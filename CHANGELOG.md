@@ -34,6 +34,20 @@
   file list.
 - Fixed: a long message at the bottom of the window was cut off; it now wraps
   onto several lines.
+- Fixed: a damaged session file replaced the copy kept of an earlier damaged one,
+  and was written over when no copy could be made. Every copy now stays, and the
+  file is left alone until there is one.
+- Fixed: when the disk was full while settings of an older version were split
+  into the new files, some settings were lost at the next start. The old file now
+  counts until all the new ones are written.
+- Fixed: file comments could be lost when something failed: all comments of a
+  folder when `descript.ion` could not be replaced on a full or failing disk, and
+  the comment of a moved file when it could not be written in the new folder. The
+  old comments now stay, and lcmd says so. Cancelling a job no longer leaves the
+  comments of the files already moved behind.
+- Fixed: when restoring an item from the trash failed, an empty file or folder
+  could be left in its old place, so that a second try found the name taken. A
+  read-only folder could not be restored at all. Both now work as expected.
 
 ## 1.0.0-beta.1 - 2026-12-28
 

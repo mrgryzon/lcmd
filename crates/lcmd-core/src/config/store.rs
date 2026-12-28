@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -12,6 +13,7 @@ use super::files::{self, ConfigFile};
 use super::migrate::{self, MigrationError};
 use super::portable::{self, PathMap};
 use super::schema::Config;
+use crate::fileops::fault::{self, Point};
 use crate::i18n::{Fill, gettext};
 
 /// The single configuration file of versions before the split into
@@ -324,7 +326,10 @@ impl ConfigStore {
         match parsed {
             Ok(config) => {
                 self.config = config;
-                self.save()?;
+                if let Err(error) = self.save() {
+                    self.remove_files();
+                    return Err(error);
+                }
                 move_aside(legacy)?;
             }
             Err(problem) => {
@@ -344,8 +349,18 @@ impl ConfigStore {
         self.config.rename.scripts = crate::rename::sample_scripts();
         self.config.rename.presets = crate::rename::sample_presets();
         if self.save().is_err() {
+            self.remove_files();
             self.config.rename.scripts.clear();
             self.config.rename.presets.clear();
+        }
+    }
+
+    /// Takes away what the first save of these files wrote when it could not
+    /// write all of them: the next start would take those that are there for
+    /// the whole of the settings. Only to be called when none was there before.
+    fn remove_files(&self) {
+        for file in ConfigFile::ALL {
+            let _ = fs::remove_file(self.file_path(file));
         }
     }
 
@@ -702,11 +717,12 @@ fn move_aside(path: &Path) -> io::Result<PathBuf> {
 
 /// Copies `path` to the next free backup name and returns it; a backup that
 /// already holds the same content is returned instead of another copy.
-fn keep_copy(path: &Path) -> io::Result<PathBuf> {
+pub(crate) fn keep_copy(path: &Path) -> io::Result<PathBuf> {
     let contents = fs::read(path)?;
     for target in backup_names(path) {
         if !target.exists() {
-            fs::copy(path, &target)?;
+            // Complete or not at all: half a copy would pass for one.
+            atomic_write(&target, &contents)?;
             return Ok(target);
         }
         if fs::read(&target).is_ok_and(|old| old == contents) {
@@ -786,9 +802,19 @@ fn atomic_write_with(
 ) -> io::Result<()> {
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(parent)?;
-    let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
+    // The name says what is left when the process ends before the rename.
+    let mut prefix = OsString::from(".");
+    prefix.push(path.file_name().unwrap_or_default());
+    prefix.push(".lcmd-save-");
+    fault::hit(Point::Create, path)?;
+    let mut temporary = tempfile::Builder::new()
+        .prefix(&prefix)
+        .tempfile_in(parent)?;
+    fault::hit(Point::Write, path)?;
     write_contents(temporary.as_file_mut())?;
+    fault::hit(Point::Sync, path)?;
     temporary.as_file().sync_all()?;
+    fault::hit(Point::Rename, path)?;
     temporary.persist(path).map_err(|error| error.error)?;
     if let Ok(directory) = fs::File::open(parent) {
         let _ = directory.sync_all();

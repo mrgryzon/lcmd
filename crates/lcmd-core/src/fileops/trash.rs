@@ -817,6 +817,7 @@ mod system {
         VfsError::from_io(&what, crate::platform::trash_error(error))
     }
 
+    #[cfg(windows)]
     pub(super) fn to_crate_item(item: &TrashItem) -> trash::TrashItem {
         trash::TrashItem {
             id: OsString::from(&item.id),
@@ -985,34 +986,35 @@ mod system {
         }
     }
 
+    /// Linux: [`super::restore_local`], not the crate's `restore_all`, which
+    /// puts an empty file or folder at the destination before its rename and
+    /// leaves it there when the rename fails.
+    #[cfg(target_os = "linux")]
     pub(super) fn restore(item: &TrashItem, destination: &Path) -> Result<(), VfsError> {
-        #[cfg(target_os = "linux")]
         still_in_a_trash(item)?;
-        #[cfg(target_os = "linux")]
-        if item.original_path != destination {
-            let physical = physical(item).ok_or(VfsError::Unsupported)?;
-            return super::restore_local(Path::new(&item.id), &physical, destination);
-        }
+        let physical = physical(item).ok_or(VfsError::Unsupported)?;
+        super::restore_local(Path::new(&item.id), &physical, destination)
+    }
+
+    /// The Recycle Bin moves an item to whatever folder and name it is told
+    /// (another name when the original one is taken).
+    #[cfg(windows)]
+    pub(super) fn restore(item: &TrashItem, destination: &Path) -> Result<(), VfsError> {
         let item = to_crate_item(item);
-        // The Recycle Bin moves an item to whatever folder and name it is told
-        // (another name when the original one is taken).
-        #[cfg(windows)]
-        let item = {
-            let (Some(folder), Some(name)) = (destination.parent(), destination.file_name()) else {
-                return Err(VfsError::Unsupported);
-            };
-            // It looks through a link that leads nowhere.
-            if std::fs::symlink_metadata(destination).is_ok() {
-                return Err(VfsError::from_io(
-                    &destination.display(),
-                    std::io::ErrorKind::AlreadyExists.into(),
-                ));
-            }
-            trash::TrashItem {
-                original_parent: folder.to_path_buf(),
-                name: name.to_owned(),
-                ..item
-            }
+        let (Some(folder), Some(name)) = (destination.parent(), destination.file_name()) else {
+            return Err(VfsError::Unsupported);
+        };
+        // It looks through a link that leads nowhere.
+        if std::fs::symlink_metadata(destination).is_ok() {
+            return Err(VfsError::from_io(
+                &destination.display(),
+                std::io::ErrorKind::AlreadyExists.into(),
+            ));
+        }
+        let item = trash::TrashItem {
+            original_parent: folder.to_path_buf(),
+            name: name.to_owned(),
+            ..item
         };
         trash::os_limited::restore_all([item])
             .map_err(|e| error(&destination.display().to_string(), e))

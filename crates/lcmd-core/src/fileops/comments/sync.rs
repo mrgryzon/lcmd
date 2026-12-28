@@ -195,6 +195,10 @@ impl CommentBatch {
             return None;
         }
         let items = std::mem::take(&mut self.items);
+        // A cancelled job has moved and deleted files all the same: their
+        // comments follow. A token not yet cancelled still stops the writing.
+        let own = CancelToken::default();
+        let cancel = if cancel.is_cancelled() { &own } else { cancel };
         let result = match sync.storage {
             CommentStorage::DescriptIon => finish_descript(sync, &items, registry, cancel),
             CommentStorage::Xattr => self.finish_attributes(&items, registry),

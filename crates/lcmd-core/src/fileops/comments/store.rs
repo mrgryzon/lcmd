@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
-use std::io::{Read, Write};
+use std::io::{self, Read, Write};
 use std::sync::{Arc, Mutex};
 
 use crate::code_page::CodePage;
@@ -366,7 +366,7 @@ impl<'a> DescriptStore<'a> {
             let temporary = self.temporary_sibling(dir)?;
             let result = self
                 .write_bytes(&temporary, &bytes)
-                .and_then(|()| self.replace(&temporary, &target));
+                .and_then(|()| self.replace(dir, &temporary, &target));
             if let Err(error) = result {
                 let _ = self.vfs.remove(&temporary, false);
                 return Err(error);
@@ -386,20 +386,29 @@ impl<'a> DescriptStore<'a> {
         Ok(())
     }
 
-    /// Renames `temporary` over `target`. File systems whose rename does not
-    /// replace (`GVfs`) get the target removed first.
-    fn replace(&self, temporary: &Location, target: &Location) -> Result<(), CommentError> {
-        match self.vfs.rename(temporary, target) {
-            Ok(()) => Ok(()),
-            Err(first) => match self.vfs.stat(target) {
-                Ok(_) => {
-                    self.vfs.remove(target, false)?;
-                    self.vfs.rename(temporary, target)?;
-                    Ok(())
-                }
-                Err(_) => Err(first.into()),
-            },
+    /// Renames `temporary` over `target`. A file system whose rename does not
+    /// replace (`GVfs`) gets the target moved aside first, and back when the
+    /// new file cannot take its name all the same.
+    fn replace(
+        &self,
+        dir: &Location,
+        temporary: &Location,
+        target: &Location,
+    ) -> Result<(), CommentError> {
+        let Err(first) = self.vfs.rename(temporary, target) else {
+            return Ok(());
+        };
+        if is_disk_failure(&first) || self.vfs.stat(target).is_err() {
+            return Err(first.into());
         }
+        let aside = self.temporary_sibling(dir)?;
+        self.vfs.rename(target, &aside)?;
+        if let Err(error) = self.vfs.rename(temporary, target) {
+            self.vfs.rename(&aside, target)?;
+            return Err(error.into());
+        }
+        let _ = self.vfs.remove(&aside, false);
+        Ok(())
     }
 
     fn temporary_sibling(&self, dir: &Location) -> Result<Location, CommentError> {
@@ -417,9 +426,21 @@ impl<'a> DescriptStore<'a> {
     }
 }
 
+/// Whether a rename failed because of the disk (full, failing), not because
+/// the name is taken: the old file then stays where it is.
+fn is_disk_failure(error: &VfsError) -> bool {
+    matches!(error, VfsError::Io { source, .. }
+        if matches!(source.kind(), io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded)
+            || (cfg!(unix)
+                && source.raw_os_error().is_some()
+                && source.kind() != io::ErrorKind::AlreadyExists))
+}
+
 /// Moves or copies comments between names and folders: one read-modify-write
-/// per folder involved, however many names. A name without a comment moves
-/// nothing; a name the format cannot hold is skipped.
+/// per folder involved, however many names (a second one where a folder both
+/// gets comments and loses some to another folder). A name without a comment moves
+/// nothing; a name the format cannot hold is skipped. A comment leaves its
+/// folder only once it is written where it goes.
 ///
 /// Returns the first error after trying every folder.
 ///
@@ -454,35 +475,51 @@ pub fn transfer_between(
     moves: &[CommentMove],
     cancel: &CancelToken,
 ) -> Result<(), CommentError> {
-    let mut sources: HashMap<Location, FolderComments> = HashMap::new();
+    let mut first_error = None;
+    // `None`: the comments of the folder cannot be read.
+    let mut sources: HashMap<Location, Option<FolderComments>> = HashMap::new();
     for item in moves {
         if !sources.contains_key(&item.from_dir) {
-            let comments = from.read(&item.from_dir, cancel).unwrap_or_default();
+            let comments = match from.read(&item.from_dir, cancel) {
+                Ok(comments) => Some(comments),
+                // The folder went with what was in it.
+                Err(CommentError::Vfs(error)) if error.is_not_found() => {
+                    Some(FolderComments::default())
+                }
+                Err(error) => {
+                    first_error.get_or_insert(error);
+                    None
+                }
+            };
             sources.insert(item.from_dir.clone(), comments);
         }
     }
-    // Clears of names that move away are of the source folders, those of
-    // replaced files of the destination folders.
+    // What the destination folders get: first the clears of replaced files and
+    // of names that move within the folder, then the new comments.
     let mut clears: Vec<(Location, Vec<CommentChange>)> = Vec::new();
-    let mut replaced: Vec<(Location, Vec<CommentChange>)> = Vec::new();
     let mut sets: Vec<(Location, Vec<CommentChange>)> = Vec::new();
+    // Comments that move to another folder: source, destination, name.
+    let mut leaving: Vec<(&Location, &Location, &OsStr)> = Vec::new();
     for item in moves {
         if item.from_dir == item.to_dir && item.from_name == item.to_name {
             continue;
         }
-        let comment = sources
-            .get(&item.from_dir)
-            .and_then(|comments| comments.get_os(&item.from_name))
-            .map(str::to_owned);
+        let Some(Some(comments)) = sources.get(&item.from_dir) else {
+            continue;
+        };
         let target_ok = item.to_name.to_str().is_some_and(descript::name_supported);
-        match comment {
+        match comments.get_os(&item.from_name) {
             Some(comment) => {
                 if item.remove_source {
-                    push(
-                        &mut clears,
-                        &item.from_dir,
-                        CommentChange::clear(&item.from_name),
-                    );
+                    if item.from_dir == item.to_dir {
+                        push(
+                            &mut clears,
+                            &item.from_dir,
+                            CommentChange::clear(&item.from_name),
+                        );
+                    } else {
+                        leaving.push((&item.from_dir, &item.to_dir, &item.from_name));
+                    }
                 }
                 if target_ok {
                     push(
@@ -494,7 +531,7 @@ pub fn transfer_between(
             }
             None if item.replaces && target_ok => {
                 push(
-                    &mut replaced,
+                    &mut clears,
                     &item.to_dir,
                     CommentChange::clear(&item.to_name),
                 );
@@ -502,38 +539,48 @@ pub fn transfer_between(
             None => {}
         }
     }
-    let mut first_error = None;
-    let mut note = |result: Result<(), CommentError>| {
-        if let Err(error) = result
-            && first_error.is_none()
-        {
-            first_error = Some(error);
-        }
-    };
     // Clears come first, so a name that is both cleared and set (a rename
-    // over a name that moves away) ends up with its new comment. A folder in
-    // two lists is one file system: one write, through `to`.
-    for (dir, changes) in &mut replaced {
-        if let Some(at) = clears.iter().position(|(known, _)| known == dir) {
-            changes.splice(0..0, clears.remove(at).1);
-        }
-    }
-    let from_clears = clears
-        .into_iter()
-        .map(|(dir, changes)| (from, dir, changes));
-    let to_clears = replaced
-        .into_iter()
-        .map(|(dir, changes)| (to, dir, changes));
-    for (store, dir, mut changes) in from_clears.chain(to_clears) {
-        if let Some(at) = sets.iter().position(|(known, _)| *known == dir) {
-            changes.extend(sets.remove(at).1);
-            note(to.update(&dir, &changes, cancel));
-        } else {
-            note(store.update(&dir, &changes, cancel));
-        }
-    }
+    // over a name that moves away) ends up with its new comment.
     for (dir, changes) in sets {
-        note(to.update(&dir, &changes, cancel));
+        for change in changes {
+            push(&mut clears, &dir, change);
+        }
+    }
+    // Names set in folders that comments also leave.
+    let sources_left: HashSet<&Location> = leaving.iter().map(|(from_dir, ..)| *from_dir).collect();
+    let mut failed = HashSet::new();
+    let mut written: HashMap<Location, HashSet<OsString>> = HashMap::new();
+    for (dir, changes) in clears {
+        match to.update(&dir, &changes, cancel) {
+            Ok(()) if sources_left.contains(&dir) => {
+                written.entry(dir).or_default().extend(
+                    changes
+                        .into_iter()
+                        .filter(|change| change.comment.is_some())
+                        .map(|change| change.name),
+                );
+            }
+            Ok(()) => {}
+            Err(error) => {
+                first_error.get_or_insert(error);
+                failed.insert(dir);
+            }
+        }
+    }
+    let mut gone: Vec<(Location, Vec<CommentChange>)> = Vec::new();
+    for (from_dir, to_dir, name) in leaving {
+        // A name that got a new comment meanwhile keeps that one.
+        let taken = written
+            .get(from_dir)
+            .is_some_and(|names| names.contains(name));
+        if !failed.contains(to_dir) && !taken {
+            push(&mut gone, from_dir, CommentChange::clear(name));
+        }
+    }
+    for (dir, changes) in gone {
+        if let Err(error) = from.update(&dir, &changes, cancel) {
+            first_error.get_or_insert(error);
+        }
     }
     first_error.map_or(Ok(()), Err)
 }

@@ -1,3 +1,5 @@
+#[cfg(all(test, target_os = "linux"))]
+mod failure_tests;
 mod files;
 mod migrate;
 mod plugins;
@@ -23,8 +25,8 @@ pub use schema::{
     ZipNameEncoding, is_custom_view, next_custom_view, snap_thumbnail_size, step_thumbnail_size,
 };
 pub use settings::{CapabilityRequirement, Setting, SettingKind, SettingsPage, SettingsSchema};
-pub(crate) use store::atomic_write;
 pub use store::{ConfigError, ConfigStore, resolve_config_dir, resolve_state_dir};
+pub(crate) use store::{atomic_write, keep_copy};
 pub use user_commands::{
     RunMode, UserCommandConfig, UserCommandKind, UserCommandProblem, WorkingFolder,
     check_user_commands, suggest_user_command_id,

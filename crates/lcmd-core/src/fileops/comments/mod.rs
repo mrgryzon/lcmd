@@ -133,5 +133,7 @@ pub fn one_line(comment: &str) -> String {
     text
 }
 
+#[cfg(all(test, target_os = "linux"))]
+mod failure_tests;
 #[cfg(test)]
 mod tests;

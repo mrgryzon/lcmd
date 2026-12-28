@@ -23208,7 +23208,7 @@ msgstr ""
 msgid "the temporary folder does not tell the names of some archive members apart"
 msgstr ""
 
-#: crates/lcmd-core/src/config/store.rs
+#: crates/lcmd-core/src/config/store.rs crates/lcmd-core/src/model/session.rs
 msgid "the text is not valid UTF-8"
 msgstr ""
 

@@ -277,8 +277,8 @@ fn enter(folder: &Folder, source: &Path, top: Option<&Path>) -> Result<(), Failu
             }
             Err(error) => return Err(Failure::Error(error.into())),
         };
-        let moved = file
-            .write_all(record.as_bytes())
+        let moved = fault::hit(fault::Point::Write, source)
+            .and_then(|()| file.write_all(record.as_bytes()))
             .and_then(|()| fault::hit(fault::Point::Rename, source))
             .and_then(|()| rename_new_at(CWD, source.as_os_str(), &folder.files, &slot));
         let Err(error) = moved else {
@@ -398,6 +398,9 @@ fn unescaped(field: &[u8]) -> PathBuf {
     OsString::from_vec(out).into()
 }
 
+#[cfg(test)]
+#[path = "tests/failure_tests.rs"]
+mod failure_tests;
 #[cfg(test)]
 #[path = "tests/put_tests.rs"]
 mod tests;

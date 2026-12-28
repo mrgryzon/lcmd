@@ -9,6 +9,7 @@ use rustix::fs::{AtFlags, CWD, RenameFlags, renameat, renameat_with, statat};
 use rustix::io::Errno;
 
 use crate::VfsError;
+use crate::fileops::fault::{self, Point};
 use crate::vfs::local::read_only::{current_user, make_movable};
 
 /// Renames the trashed item whose record is `info` and whose data is `data`
@@ -23,13 +24,16 @@ pub fn restore_local(info: &Path, data: &Path, destination: &Path) -> Result<(),
     {
         // A read-only folder moves to another parent only while writable.
         let _movable = make_movable(data, current_user());
-        rename_new(data, destination)
+        fault::hit(Point::Rename, data)
+            .and_then(|()| rename_new(data, destination))
             .map_err(|error| VfsError::from_io(&destination.display(), error))?;
     }
     // The record goes after the data: a crash in between leaves a record without
     // a file, which the trash lists as broken, never data without a record that
     // nothing can find again.
-    std::fs::remove_file(info).map_err(|error| VfsError::from_io(&info.display(), error))
+    fault::hit(Point::Unlink, info)
+        .and_then(|()| std::fs::remove_file(info))
+        .map_err(|error| VfsError::from_io(&info.display(), error))
 }
 
 /// A rename that fails when `to` exists. A file system that cannot promise that

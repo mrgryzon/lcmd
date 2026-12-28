@@ -9,8 +9,9 @@ use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::config::{atomic_write, keep_copy};
 use crate::i18n::{Fill, gettext};
-use crate::{Location, SortSpec, config::atomic_write};
+use crate::{Location, SortSpec};
 
 const SESSION_FILE_NAME: &str = "session.toml";
 /// Version 2 holds a list of main windows; version 1 had one window's fields
@@ -739,6 +740,9 @@ struct Writer {
 struct Written {
     number: u64,
     text: Option<String>,
+    /// The file could not be read and no copy of it could be made: it is
+    /// written only after one.
+    uncopied: bool,
 }
 
 /// The session as it was when [`SessionStore::prepare_save`] took it, to be
@@ -777,6 +781,12 @@ impl PendingSave {
             done.number = self.number;
             return Ok(false);
         }
+        if done.uncopied {
+            if self.path.exists() {
+                keep_copy(&self.path)?;
+            }
+            done.uncopied = false;
+        }
         atomic_write(&self.path, contents.as_bytes())?;
         done.number = self.number;
         done.text = Some(contents);
@@ -800,37 +810,53 @@ impl SessionStore {
             diagnostic: None,
             writer: Arc::default(),
         };
-        match fs::read_to_string(&store.path) {
-            Ok(contents) => match toml::from_str(&contents) {
-                Ok(session) => {
-                    store.session = session;
-                    store.session.migrate();
-                    store.session.dialog_histories.migrate_legacy_masks();
-                    store
-                        .session
-                        .dialog_histories
-                        .map_locations(crate::network::ssh_alias::to_mount_uri);
-                }
-                Err(error) => {
-                    let backup = store.path.with_extension("toml.bak");
-                    store.diagnostic = Some(match fs::copy(&store.path, &backup) {
-                        // Translators: {error} is the parse error, {path} the backup file.
-                        Ok(_) => gettext(
-                            "Could not load session ({error}); starting with defaults. Backed up to {path}.",
-                        )
-                        .fill(&[("error", &error), ("path", &backup.display())]),
-                        // Translators: {error} is the parse error, {backup_error} why the backup failed.
-                        Err(backup_error) => gettext(
-                            "Could not load session ({error}); starting with defaults. Backup failed: {backup_error}.",
-                        )
-                        .fill(&[("error", &error), ("backup_error", &backup_error)]),
-                    });
-                }
-            },
+        match fs::read(&store.path) {
+            Ok(contents) => store.load(&contents),
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) => return Err(error.into()),
         }
         Ok(store)
+    }
+
+    /// Takes the session from `contents`. A file that cannot be read is
+    /// copied, and the defaults stay.
+    fn load(&mut self, contents: &[u8]) {
+        let parsed = std::str::from_utf8(contents)
+            .map_err(|_| gettext("the text is not valid UTF-8"))
+            .and_then(|text| {
+                toml::from_str(text).map_err(|error: toml::de::Error| error.to_string())
+            });
+        match parsed {
+            Ok(session) => {
+                self.session = session;
+                self.session.migrate();
+                self.session.dialog_histories.migrate_legacy_masks();
+                self.session
+                    .dialog_histories
+                    .map_locations(crate::network::ssh_alias::to_mount_uri);
+            }
+            Err(error) => {
+                self.diagnostic = Some(match keep_copy(&self.path) {
+                    // Translators: {error} is the parse error, {path} the backup file.
+                    Ok(backup) => gettext(
+                        "Could not load session ({error}); starting with defaults. Backed up to {path}.",
+                    )
+                    .fill(&[("error", &error), ("path", &backup.display())]),
+                    Err(backup_error) => {
+                        self.writer
+                            .done
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .uncopied = true;
+                        // Translators: {error} is the parse error, {backup_error} why the backup failed.
+                        gettext(
+                            "Could not load session ({error}); starting with defaults. Backup failed: {backup_error}.",
+                        )
+                        .fill(&[("error", &error), ("backup_error", &backup_error)])
+                    }
+                });
+            }
+        }
     }
 
     pub fn path(&self) -> &Path {
