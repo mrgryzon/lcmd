@@ -57,6 +57,9 @@ mod parent_scroll_tests;
 #[path = "tests/parent_watch_tests.rs"]
 mod parent_watch_tests;
 mod refresh;
+#[cfg(test)]
+#[path = "tests/release_watch_tests.rs"]
+mod release_watch_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "tests/remote_watcher_tests.rs"]
 mod remote_watcher_tests;

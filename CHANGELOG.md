@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: on Windows, a folder could not be renamed, moved or deleted while a
+  panel showed a folder inside it through a junction or a symbolic link.
 - Fixed: on leaving an archive or a folder, the focus frame, or the cursor
   itself, could show on the ".." row for a moment before it was back on the
   item just left; on a busy computer this was easy to see.

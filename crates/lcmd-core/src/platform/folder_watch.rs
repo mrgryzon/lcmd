@@ -10,7 +10,8 @@
 //! On Windows a watched folder also holds every folder above it: none of them
 //! can be renamed while the watcher is open. The application [`register`]s its
 //! watchers, and a job that renames, moves or removes a folder closes those at
-//! and below it for its duration ([`release_below`]).
+//! and below it for its duration ([`release_below`]). A folder shown through a
+//! junction or a symbolic link holds the folders above its real place.
 
 use std::any::Any;
 use std::path::{Path, PathBuf};
@@ -31,6 +32,8 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 /// A registered watcher of a shown folder; dropping it closes the watcher.
 pub struct Watch {
     folder: PathBuf,
+    /// `folder` with its links resolved.
+    real: Option<PathBuf>,
     state: Mutex<State>,
     restore: Box<dyn Fn() + Send + Sync>,
 }
@@ -43,12 +46,14 @@ struct State {
 
 /// Registers `watcher` of `folder`. `restore` watches the folder again, or
 /// looks at what became of it, once a job that closed the watcher has ended.
+/// Reads the disk, so not for the main thread.
 pub fn register(
     folder: PathBuf,
     handle: Box<dyn Any + Send>,
     restore: impl Fn() + Send + Sync + 'static,
 ) -> Arc<Watch> {
     let registered = Arc::new(Watch {
+        real: std::fs::canonicalize(&folder).ok(),
         folder,
         state: Mutex::new(State {
             watcher: Some(handle),
@@ -69,15 +74,26 @@ pub struct Released(Vec<Arc<Watch>>);
 /// Closes the registered watchers of folders at or below any of `paths`, on
 /// the calling thread (a job's: closing one may wait for a slow disk).
 pub fn release_below(paths: &[PathBuf]) -> Released {
-    let affected: Vec<Arc<Watch>> = locked(&WATCHES)
-        .iter()
-        .filter_map(Weak::upgrade)
-        .filter(|watch| {
+    let mut affected: Vec<Arc<Watch>> = locked(&WATCHES).iter().filter_map(Weak::upgrade).collect();
+    // Without watches, as on Linux, the disk is not read.
+    if !affected.is_empty() {
+        let real: Vec<PathBuf> = paths
+            .iter()
+            .filter_map(|path| std::fs::canonicalize(path).ok())
+            .collect();
+        let below = |folder: &Path, paths: &[PathBuf]| {
             paths
                 .iter()
-                .any(|path| at_or_below(&watch.folder, path, cfg!(windows)))
-        })
-        .collect();
+                .any(|path| at_or_below(folder, path, cfg!(windows)))
+        };
+        affected.retain(|watch| {
+            below(&watch.folder, paths)
+                || watch
+                    .real
+                    .as_deref()
+                    .is_some_and(|folder| below(folder, &real))
+        });
+    }
     let mut closed = false;
     for watch in &affected {
         let watcher = {
@@ -202,6 +218,19 @@ mod tests {
         drop(watch);
         drop(release_below(&[PathBuf::from("/released-test")]));
         assert_eq!(restored.load(Ordering::SeqCst), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_shown_through_a_link_is_released_with_the_one_it_is_in() {
+        let root = std::env::temp_dir().join(format!("lcmd-release-link-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("outer/deep")).unwrap();
+        std::os::unix::fs::symlink(root.join("outer"), root.join("link")).unwrap();
+        let watch = register(root.join("link/deep"), Box::new(()), || {});
+        let released = release_below(&[root.join("outer")]);
+        assert!(locked(&watch.state).watcher.is_none());
+        drop(released);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
