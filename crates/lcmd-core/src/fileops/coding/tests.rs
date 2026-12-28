@@ -569,11 +569,24 @@ fn damaged_input_is_reported_and_kept() {
     let index = text.iter().position(|&byte| byte == b'\n').unwrap() + 10;
     text[index] = if text[index] == b'A' { b'B' } else { b'A' };
     fs::write(&path, &text).unwrap();
-    let outcome = decode_files(&manager, &[path], &decoded);
+    let outcome = decode_files(&manager, std::slice::from_ref(&path), &decoded);
     let messages = errors(&outcome);
     assert_eq!(messages.len(), 1, "{outcome:?}");
     assert!(messages[0].contains("f.bin"), "{messages:?}");
+    assert!(!messages[0].contains("was kept"), "{messages:?}");
     assert_eq!(fs::read(decoded.join("f.bin")).unwrap().len(), 3000);
+
+    // A file that is there stays, though the answer was to replace it.
+    fs::write(decoded.join("f.bin"), "good").unwrap();
+    let outcome = decode_files(&self::manager(ConflictPolicy::Overwrite), &[path], &decoded);
+    let messages = errors(&outcome);
+    assert_eq!(messages.len(), 1, "{outcome:?}");
+    assert!(
+        messages[0].contains("The existing file was kept"),
+        "{messages:?}"
+    );
+    assert_eq!(fs::read(decoded.join("f.bin")).unwrap(), b"good");
+    assert_eq!(names_in(&decoded), ["f.bin"]);
 }
 
 #[test]

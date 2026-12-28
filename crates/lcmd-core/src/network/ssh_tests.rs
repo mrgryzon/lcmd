@@ -786,3 +786,43 @@ fn an_agent_that_accepts_nobody_is_given_up() {
     assert!(started.elapsed() >= AGENT_CONNECT_TIMEOUT / 2);
     assert!(started.elapsed() < AGENT_CONNECT_TIMEOUT * 3);
 }
+
+/// Takes the connection, as one whose program hangs, and says nothing.
+#[cfg(unix)]
+#[test]
+fn an_agent_that_never_answers_is_given_up() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("agent.sock");
+    let _listener = std::os::unix::net::UnixListener::bind(&path).unwrap();
+    assert!(agent_reachable(&path.to_string_lossy()));
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for option in ["-l", "-L"] {
+            let answer = ask_agent(option, Some(&path)).map(|output| output.status);
+            sender.send(answer.map_err(|error| error.kind())).unwrap();
+        }
+    });
+    for _ in 0..2 {
+        let answer = receiver
+            .recv_timeout(AGENT_ANSWER_TIMEOUT * 5)
+            .expect("waited for the agent");
+        assert_eq!(answer.unwrap_err(), ErrorKind::TimedOut);
+    }
+}
+
+/// More than a pipe holds comes whole, and a program that hangs is ended.
+#[cfg(unix)]
+#[test]
+fn a_program_is_read_to_its_end_or_ended() {
+    let mut long = Command::new("sh");
+    long.args(["-c", "head -c 300000 /dev/zero"]);
+    let output = output_within(&mut long, Duration::from_mins(1)).unwrap();
+    assert!(output.status.success());
+    assert_eq!(output.stdout.len(), 300_000);
+
+    let started = Instant::now();
+    let error =
+        output_within(Command::new("sleep").arg("60"), Duration::from_millis(100)).unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::TimedOut);
+    assert!(started.elapsed() < Duration::from_secs(30));
+}

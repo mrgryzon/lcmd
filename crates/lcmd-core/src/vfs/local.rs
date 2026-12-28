@@ -535,8 +535,8 @@ impl Vfs for LocalVfs {
 
     /// Linux: the user's own read-only folders inside are found first
     /// ([`ReadOnlyFolders::Ask`]: nothing is removed then) or made writable
-    /// ([`ReadOnlyFolders::MakeWritable`]); see [`read_only`]. Elsewhere
-    /// [`Vfs::remove`].
+    /// ([`ReadOnlyFolders::MakeWritable`]); something mounted inside refuses it
+    /// ([`VfsError::Mounted`]). See [`read_only`]. Elsewhere [`Vfs::remove`].
     fn remove_tree(
         &self,
         location: &Location,
@@ -547,8 +547,9 @@ impl Vfs for LocalVfs {
         {
             let path = Self::path(location)?;
             let owner = read_only::current_user();
+            let folder = read_only::find_read_only_folder(path, owner, cancel)?;
             if read_only == ReadOnlyFolders::Ask
-                && let Some(folder) = read_only::find_read_only_folder(path, owner, cancel)?
+                && let Some(folder) = folder
             {
                 return Err(VfsError::ReadOnlyFolders(crate::ReadOnlyFoldersError {
                     location: location.clone(),
@@ -557,7 +558,7 @@ impl Vfs for LocalVfs {
             }
             fs::symlink_metadata(path)
                 .map_err(|error| VfsError::from_io(&location.to_string(), error))?;
-            read_only::remove_tree(
+            read_only::remove_searched_tree(
                 path,
                 owner,
                 read_only == ReadOnlyFolders::MakeWritable,

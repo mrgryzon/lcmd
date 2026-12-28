@@ -620,6 +620,11 @@ file and a folder never replace each other: skip one or rename. If the recorded
 original location is not an absolute path or contains `..`, that item is refused
 with an error and the rest are restored.
 
+**Deleting for good never enters a mount** (Linux). A folder is not deleted while
+a disk, a share or another folder is mounted at it or somewhere inside it: lcmd
+names the mount point and removes nothing. The same holds for the source of a move
+to another disk, which is then copied and stays.
+
 **Deleting from the trash** makes read-only folders inside a trashed folder
 writable for you first. Symbolic links are removed, their targets are never
 touched. Folders of other users are not changed. An item that cannot be removed
@@ -642,9 +647,10 @@ on the same disk, else to the `.Trash-<number>` folder at the top of its own
 disk. It is moved in one step, or nothing happens to it. A disk may have no
 trash for an item: its top folder cannot be written to (and nobody made a trash
 folder there), it is mounted read-only or with `x-gvfs-notrash`, or the item is
-in a btrfs subvolume of its own. The same goes for a folder with another disk
-mounted inside it. After the other items are in the trash, lcmd then asks once
-for each reason whether to delete these permanently or to skip them.
+in a btrfs subvolume of its own. After the other items are in the trash, lcmd
+then asks once for each reason whether to delete these permanently or to skip
+them. A folder with another disk mounted inside it is only reported: unmount the
+disk first.
 (A Flatpak moves to the trash through the desktop, which reports such an item as
 an error.)
 

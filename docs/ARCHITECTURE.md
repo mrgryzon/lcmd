@@ -2773,8 +2773,11 @@ does not lock out external processes or other application instances.
 
 Removing a local folder for good goes through one descriptor-based walk
 (`vfs/local/read_only.rs`, Linux): `openat`/`statat`/`unlinkat` with
-`O_NOFOLLOW` and device/inode re-checks, never following links or leaving the
-item's file system. The trash purge uses it with the user's own read-only
+`O_NOFOLLOW` and device/inode re-checks, never following links or entering
+anything that is mounted. A search for mounts, by the mount number of `statx`
+(bind mounts count, btrfs subvolumes do not), comes before the first removal and
+refuses the whole item (`VfsError::Mounted`); a mount that appears later stops the
+walk. The trash purge uses it with the user's own read-only
 folders made writable (`u+rwx`, never another user's folder); a permanent
 delete job first looks for such folders (`Vfs::remove_tree` with
 `ReadOnlyFolders::Ask`, nothing removed yet) and asks

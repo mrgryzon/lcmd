@@ -42,7 +42,7 @@ use crate::{Location, VfsError};
 
 /// The protocol version both sides must speak; bumped on every change of the
 /// messages.
-pub const PROTOCOL_VERSION: u32 = 7;
+pub const PROTOCOL_VERSION: u32 = 8;
 
 /// The largest JSON header of a frame (a listing batch of long names fits easily).
 pub const MAX_HEADER: usize = 4 * 1024 * 1024;
@@ -960,6 +960,8 @@ pub enum WireError {
         location: WireName,
         folder: WireName,
     },
+    /// Something is mounted at this folder ([`VfsError::Mounted`]).
+    Mounted(WireName),
     Io {
         location: String,
         error: WireIoError,
@@ -993,6 +995,7 @@ impl WireError {
                 },
                 _ => Self::Other(error.to_string()),
             },
+            VfsError::Mounted(folder) => Self::Mounted(WireName::from(folder.as_path())),
             VfsError::Io { location, source } => Self::Io {
                 location: location.clone(),
                 error: WireIoError::new(source),
@@ -1023,6 +1026,10 @@ impl WireError {
                     )),
                 }
             }
+            Self::Mounted(folder) => folder.to_path().map_or_else(
+                || VfsError::Helper(HelperError::Protocol("invalid path in an error".to_owned())),
+                VfsError::Mounted,
+            ),
             Self::Io { location, error } => VfsError::Io {
                 location,
                 source: error.to_io(),
@@ -1196,6 +1203,7 @@ mod tests {
                 location: "/x".into(),
                 source: io::Error::from_raw_os_error(39),
             },
+            VfsError::Mounted("/x/disk".into()),
         ];
         for error in cases {
             let back = WireError::new(&error).into_vfs();

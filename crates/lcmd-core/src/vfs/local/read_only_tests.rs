@@ -3,11 +3,18 @@
 //! is a temporary directory. The trash purge tests (`trash/purge_tests.rs`) cover
 //! the walk as the purge uses it.
 
+use std::ffi::OsStr;
 use std::fs;
+use std::os::fd::{AsFd, AsRawFd, BorrowedFd};
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 
-use super::{current_user, find_read_only_folder, make_movable, remove_tree};
+use rustix::fs::AtFlags;
+
+use super::{
+    Home, MountIds, Place, current_user, find_read_only_folder, find_read_only_folder_on,
+    make_movable, mount_id, remove_searched_tree_on, remove_tree,
+};
 use crate::{CancelToken, VfsError};
 
 /// A temporary folder, made writable again before it is cleaned up.
@@ -266,4 +273,141 @@ fn a_walk_reports_the_entries_it_removed() {
     remove_tree(&root, current_user(), false, &cancel).unwrap();
     // Two files, the folder and the root.
     assert_eq!(cancel.progress(), 4);
+}
+
+/// Mount numbers as if the folders with these names had been mounted.
+fn mounted_at(names: &'static [&'static str]) -> impl Fn(BorrowedFd<'_>, &OsStr) -> Option<u64> {
+    move |_, name| {
+        Some(if names.iter().any(|mount| *mount == name) {
+            2
+        } else {
+            1
+        })
+    }
+}
+
+/// `root/a/disk/data` and files around it.
+fn tree_with_disk(tree: &Tree) -> PathBuf {
+    let root = tree.path("root");
+    fs::create_dir_all(root.join("a/disk")).unwrap();
+    fs::write(root.join("a/disk/data"), "data").unwrap();
+    fs::write(root.join("a/before"), "b").unwrap();
+    fs::write(root.join("top"), "t").unwrap();
+    root
+}
+
+fn mounted_folder<T: std::fmt::Debug>(result: Result<T, VfsError>) -> PathBuf {
+    match result.unwrap_err() {
+        VfsError::Mounted(folder) => folder,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn the_kernel_tells_mounts_apart() {
+    let root = fs::File::open("/").unwrap();
+    let own = mount_id(root.as_fd(), OsStr::new(""));
+    if own.is_none() {
+        // Before Linux 5.8.
+        return;
+    }
+    let proc = mount_id(root.as_fd(), OsStr::new("proc"));
+    assert!(proc.is_some() && proc != own, "{proc:?} {own:?}");
+    // A folder has the number of the one it is in, open or by its name.
+    let tree = Tree::new();
+    fs::create_dir(tree.path("sub")).unwrap();
+    let folder = fs::File::open(tree.dir.path()).unwrap();
+    let sub = fs::File::open(tree.path("sub")).unwrap();
+    let id = mount_id(folder.as_fd(), OsStr::new(""));
+    assert_eq!(mount_id(folder.as_fd(), OsStr::new("sub")), id);
+    assert_eq!(mount_id(sub.as_fd(), OsStr::new("")), id);
+}
+
+#[test]
+fn the_search_finds_a_mount_inside_and_at_the_item_itself() {
+    let tree = Tree::new();
+    let root = tree_with_disk(&tree);
+    let search = |names| {
+        find_read_only_folder_on(
+            &root,
+            current_user(),
+            &CancelToken::default(),
+            &mounted_at(names),
+        )
+    };
+    assert_eq!(search(&[]).unwrap(), None);
+    assert_eq!(mounted_folder(search(&["disk"])), root.join("a/disk"));
+    assert_eq!(mounted_folder(search(&["root"])), root);
+    // A file can be a mount point too.
+    assert_eq!(mounted_folder(search(&["before"])), root.join("a/before"));
+    // Also behind a read-only folder, which is not asked about then.
+    chmod(&root.join("a"), 0o555);
+    assert_eq!(search(&[]).unwrap(), Some(root.join("a")));
+    assert_eq!(mounted_folder(search(&["disk"])), root.join("a/disk"));
+}
+
+#[test]
+fn a_real_mount_point_is_refused_by_the_search() {
+    // Only looked at: /proc is mounted wherever the tests run.
+    let root = fs::File::open("/").unwrap();
+    if mount_id(root.as_fd(), OsStr::new("")).is_none() {
+        return;
+    }
+    let found = find_read_only_folder(Path::new("/proc"), current_user(), &CancelToken::default());
+    assert_eq!(mounted_folder(found), Path::new("/proc"));
+}
+
+#[test]
+fn the_walk_stops_at_something_mounted_since_the_search() {
+    let tree = Tree::new();
+    let root = tree_with_disk(&tree);
+    let remove = |ids: MountIds<'_>| {
+        remove_searched_tree_on(&root, current_user(), true, &CancelToken::default(), ids)
+    };
+    assert_eq!(mounted_folder(remove(&mounted_at(&["root"]))), root);
+    assert!(exists(&root.join("top")) && exists(&root.join("a/before")));
+
+    assert_eq!(
+        mounted_folder(remove(&mounted_at(&["disk"]))),
+        root.join("a/disk")
+    );
+    assert!(exists(&root.join("a/disk/data")));
+
+    // Mounted between the look at the folder and the opening.
+    let disk = root.join("a/disk");
+    let late = |folder: BorrowedFd<'_>, name: &OsStr| {
+        let open = fs::read_link(format!("/proc/self/fd/{}", folder.as_raw_fd())).unwrap();
+        Some(if name.is_empty() && open == disk {
+            2
+        } else {
+            1
+        })
+    };
+    assert_eq!(mounted_folder(remove(&late)), disk);
+    assert!(exists(&disk.join("data")));
+
+    // Without anything mounted all of it goes, also where the kernel gives no
+    // numbers.
+    remove(&|_, _| None).unwrap();
+    assert!(!exists(&root));
+}
+
+/// A btrfs subvolume has a device of its own and the mount of its parent.
+#[test]
+fn only_the_mount_number_counts_where_there_is_one() {
+    let tree = Tree::new();
+    fs::create_dir(tree.path("sub")).unwrap();
+    let folder = fs::File::open(tree.dir.path()).unwrap();
+    let stat = rustix::fs::statat(&folder, "sub", AtFlags::SYMLINK_NOFOLLOW).unwrap();
+    let place = |mount, ids: MountIds<'_>| {
+        let home = Home {
+            device: stat.st_dev.wrapping_add(1),
+            mount,
+            ids,
+        };
+        home.place(folder.as_fd(), OsStr::new("sub"), &stat)
+    };
+    assert!(matches!(place(Some(1), &|_, _| Some(1)), Place::Home));
+    assert!(matches!(place(Some(1), &|_, _| Some(2)), Place::Mounted));
+    assert!(matches!(place(None, &|_, _| None), Place::OtherDevice));
 }

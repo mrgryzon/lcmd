@@ -62,8 +62,8 @@ impl NotRecycled {
         None
     }
 
-    /// Asks once for each reason and deletes for good what the user says; `false`
-    /// when the job was cancelled.
+    /// Asks once for each reason and deletes for good what the user says (a folder
+    /// with something mounted inside is only reported); `false` when the job was cancelled.
     pub(super) fn resolve(
         self,
         ctx: &mut JobCtx,
@@ -80,6 +80,14 @@ impl NotRecycled {
                 .map(|(location, _)| location.clone())
                 .collect();
             if items.is_empty() {
+                continue;
+            }
+            // Deleting for good does not enter a mount either: nothing to offer.
+            if reason == CannotRecycle::Mounted {
+                errors.extend(items.into_iter().map(|location| JobError {
+                    location,
+                    message: reason.explanation().into(),
+                }));
                 continue;
             }
             match ctx.ask_not_recyclable(&items, reason) {

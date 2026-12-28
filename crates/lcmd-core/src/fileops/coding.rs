@@ -453,6 +453,18 @@ impl DecodeSink for Writer<'_> {
             staged.discard(self.ctx);
             return Ok(());
         }
+        let reasons: Vec<String> = damage.iter().map(Damage::describe).collect();
+        let problems = reasons.join("; ");
+        // A damaged result replaces nothing.
+        if !damage.is_empty() && staged.replacing {
+            staged.discard(self.ctx);
+            // Translators: {name} is a decoded file, {problems} what is wrong with it. A file with
+            // that name was there already and stays as it was.
+            let message = gettext("{name} is damaged: {problems}. The existing file was kept.")
+                .fill(&[("name", &self.current_name), ("problems", &problems)]);
+            self.error(target, message);
+            return Ok(());
+        }
         staged.keep_mode(self.ctx, false);
         let finished = flushed.and_then(|()| {
             staged
@@ -465,12 +477,9 @@ impl DecodeSink for Writer<'_> {
             return Ok(());
         }
         if !damage.is_empty() {
-            let reasons: Vec<String> = damage.iter().map(Damage::describe).collect();
             // Translators: {name} is a decoded file, {problems} what is wrong with it.
-            let message = gettext("{name} is damaged: {problems}").fill(&[
-                ("name", &self.current_name),
-                ("problems", &reasons.join("; ")),
-            ]);
+            let message = gettext("{name} is damaged: {problems}")
+                .fill(&[("name", &self.current_name), ("problems", &problems)]);
             self.error(target, message);
         }
         Ok(())

@@ -14,7 +14,7 @@ use crate::{Location, VfsError, VfsRegistry};
 
 /// The Recycle Bin of Windows: takes what it can of a call and reports the first
 /// failure. Names say what happens: `share*` has no bin, `big*` is too large,
-/// `used*` is in use and `denied*` needs a right the user has not got.
+/// `mounted*` has a disk mounted inside, `used*` is in use and `denied*` needs a right the user has not got.
 #[derive(Default)]
 struct Bin(Mutex<HashSet<String>>);
 
@@ -46,6 +46,8 @@ impl PlatformServices for Bin {
                 std::io::Error::other(CannotRecycle::NoBin)
             } else if name.starts_with("big") {
                 std::io::Error::other(CannotRecycle::TooLarge)
+            } else if name.starts_with("mounted") {
+                std::io::Error::other(CannotRecycle::Mounted)
             } else if name.starts_with("used") {
                 std::io::Error::other("in use")
             } else if name.starts_with("denied") {
@@ -212,4 +214,24 @@ fn a_refusal_without_a_question_is_told_with_its_sentence() {
     let message = &errors[0].message;
     assert_eq!(message.plain(), "You do not have permission to do this.");
     assert!(message.technical().unwrap().contains("denied"), "{message}");
+}
+
+/// Deleting for good would refuse it as well, so that is not offered.
+#[test]
+fn a_folder_with_a_disk_mounted_inside_is_an_error_and_no_question() {
+    let root = tempdir().unwrap();
+    let names = ["mounted", "file"].map(str::to_owned);
+    let run = delete(root.path(), &names, |_| Answer::Delete);
+    assert_eq!(run.asked, []);
+    assert_eq!(run.recycled, 1);
+    let Outcome::Partial { errors, .. } = run.outcome else {
+        panic!("{:?}", run.outcome)
+    };
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].location,
+        Location::local(root.path().join("mounted"))
+    );
+    assert_eq!(errors[0].message, "Another disk is mounted inside.");
+    assert_eq!(left(root.path()), 1);
 }

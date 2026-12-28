@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use russh::keys::agent::client::{AgentClient, AgentStream};
 use russh::keys::agent::{AgentIdentity, Constraint};
-use russh::keys::{PrivateKey, PublicKey};
+use russh::keys::{HashAlg, PrivateKey, PublicKey};
 
 use crate::settings::AgentSource;
 
@@ -13,6 +13,49 @@ pub(crate) type Agent = AgentClient<Box<dyn AgentStream + Send + Unpin + 'static
 
 /// How long an agent may take to answer before it is treated as absent.
 const AGENT_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// How long an agent may take to sign: it may ask the user to confirm the use of the
+/// key, or to touch a security key. Less than the two minutes an OpenSSH server
+/// gives a login by default, so that other ways to log in can still be tried.
+const SIGN_TIMEOUT: Duration = Duration::from_secs(90);
+
+/// The agent as the signer of a login: one that does not answer is given up.
+pub(crate) struct Signing<'a> {
+    agent: &'a mut Agent,
+    limit: Duration,
+    /// It did not answer: what it says from now on may belong to the question
+    /// that was given up.
+    pub(crate) gave_up: bool,
+}
+
+impl<'a> Signing<'a> {
+    pub(crate) fn new(agent: &'a mut Agent) -> Self {
+        Self {
+            agent,
+            limit: SIGN_TIMEOUT,
+            gave_up: false,
+        }
+    }
+}
+
+impl russh::Signer for Signing<'_> {
+    type Error = russh::AgentAuthError;
+
+    async fn auth_sign(
+        &mut self,
+        key: &AgentIdentity,
+        hash_alg: Option<HashAlg>,
+        to_sign: Vec<u8>,
+    ) -> Result<Vec<u8>, Self::Error> {
+        let signed = self.agent.auth_sign(key, hash_alg, to_sign);
+        if let Ok(signed) = tokio::time::timeout(self.limit, signed).await {
+            return signed;
+        }
+        self.gave_up = true;
+        let error = std::io::Error::from(std::io::ErrorKind::TimedOut);
+        Err(russh::keys::Error::IO(error).into())
+    }
+}
 
 /// Connects to the agent of `source` (`None`: none answers). An agent counts
 /// only when it answered the question for its keys: opening the way to it
@@ -122,6 +165,40 @@ mod tests {
             }
         });
         AgentSource::Socket(path)
+    }
+
+    /// Takes connections and says nothing.
+    #[test]
+    fn an_agent_that_does_not_sign_is_given_up() {
+        use russh::Signer as _;
+        let dir = std::env::temp_dir().join(format!("lcmd-sign-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("agent");
+        let listener = UnixListener::bind(&path).unwrap();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let mut blob = b"\0\0\0\x0bssh-ed25519\0\0\0\x20".to_vec();
+        blob.extend([7; 32]);
+        let key = AgentIdentity::PublicKey {
+            key: PublicKey::from_bytes(&blob).unwrap(),
+            comment: String::new(),
+        };
+        runtime.block_on(async {
+            let mut agent = open(&AgentSource::Socket(path)).await.unwrap();
+            let mut signing = Signing::new(&mut agent);
+            // There is time to confirm the use of a key.
+            assert!(signing.limit >= Duration::from_mins(1));
+            signing.limit = Duration::from_millis(100);
+            let signed = signing.auth_sign(&key, None, vec![1, 2, 3]);
+            let signed = tokio::time::timeout(Duration::from_secs(20), signed)
+                .await
+                .expect("waited for the agent");
+            assert!(signed.is_err() && signing.gave_up);
+        });
+        drop(listener);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

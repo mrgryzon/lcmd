@@ -50,6 +50,11 @@ pub enum VfsError {
     /// ((`ReadOnlyFolders::Ask` of `lcmd_core`)); nothing was removed.
     #[error(transparent)]
     ReadOnlyFolders(ReadOnlyFoldersError),
+    /// Something is mounted at this folder, which is the folder to delete or is in
+    /// it: deleting never enters it.
+    // Translators: a folder cannot be deleted, as a disk or another folder is mounted at {folder}, inside it or in its place.
+    #[error("{}", crate::i18n::gettext("Something is mounted at “{folder}”. Unmount it first, so that nothing on it is deleted.").fill(&[("folder", &.0.display())]))]
+    Mounted(std::path::PathBuf),
     /// The elevation helper cannot do the operation: it stopped, authentication
     /// failed, or it refused the request (`lcmd_core::elevate::helper`).
     #[error(transparent)]

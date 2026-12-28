@@ -13971,6 +13971,15 @@ msgstr "Algunos de ellos"
 msgid "Some settings could not be loaded; defaults are used."
 msgstr "No se pudieron cargar algunos ajustes; se usan los predeterminados."
 
+#. Translators: a folder cannot be deleted, as a disk or another folder is mounted at {folder}, inside it or in its place.
+#: crates/lcmd-vfs/src/error.rs
+msgid ""
+"Something is mounted at “{folder}”. Unmount it first, so that nothing on it "
+"is deleted."
+msgstr ""
+"Hay algo montado en «{folder}». Desmóntelo primero para que no se elimine "
+"nada de su contenido."
+
 #: crates/lcmd-app/ui/generated/menus.ui
 msgid "Sort by"
 msgstr "Ordenar por"
@@ -27076,6 +27085,11 @@ msgstr ""
 #: crates/lcmd-core/src/fileops/coding.rs
 msgid "{name} is damaged: {problems}"
 msgstr "{name} está dañado: {problems}"
+
+#. Translators: {name} is a decoded file, {problems} what is wrong with it. A file with that name was there already and stays as it was.
+#: crates/lcmd-core/src/fileops/coding.rs
+msgid "{name} is damaged: {problems}. The existing file was kept."
+msgstr "{name} está dañado: {problems}. Se conservó el archivo existente."
 
 #. Translators: the title of a question; {name} is a drive name.
 #: crates/lcmd-app/src/places/busy.rs

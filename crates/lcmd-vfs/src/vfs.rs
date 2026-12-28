@@ -394,7 +394,8 @@ pub trait Vfs: Send + Sync {
     /// # Errors
     ///
     /// [`VfsError::ReadOnlyFolders`] (with [`ReadOnlyFolders::Ask`], before anything
-    /// is removed) when there are such folders; [`VfsError::Cancelled`] when
+    /// is removed) when there are such folders; [`VfsError::Mounted`] when something
+    /// is mounted at a local folder or inside it; [`VfsError::Cancelled`] when
     /// `cancel` stopped it; else as [`Vfs::remove`].
     fn remove_tree(
         &self,

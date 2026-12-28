@@ -18,10 +18,10 @@
 //! message).
 
 use std::ffi::OsString;
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::time::Duration;
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 use super::Secret;
 use crate::i18n::{Fill, gettext};
@@ -726,12 +726,7 @@ pub fn keys_listed(keys: &[PathBuf], listed: &str) -> Vec<PathBuf> {
 /// call off the main thread).
 #[must_use]
 pub fn keys_held_by_agent(keys: &[PathBuf]) -> Vec<PathBuf> {
-    let output = ssh_tool("ssh-add")
-        .arg("-L")
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output();
-    match output {
+    match ask_agent("-L", None) {
         Ok(output) if output.status.success() => {
             keys_listed(keys, &String::from_utf8_lossy(&output.stdout))
         }
@@ -941,7 +936,11 @@ pub fn service_agent(own: Option<&str>) -> ServiceAgent {
 pub fn agent_facts() -> AgentFacts {
     let socket = own_agent_socket();
     let reachable = socket.as_deref().is_some_and(agent_reachable);
-    let keys = if reachable { agent_key_count() } else { None };
+    let counted = reachable.then(|| count_agent_keys(None));
+    // One that takes the connection and then says nothing is of no use.
+    let silent = matches!(&counted, Some(Err(error)) if error.kind() == ErrorKind::TimedOut);
+    let reachable = reachable && !silent;
+    let keys = counted.and_then(Result::ok).flatten();
     AgentFacts {
         service: service_agent(socket.as_deref()),
         socket,
@@ -964,17 +963,74 @@ pub(super) fn ssh_tool(program: impl AsRef<std::ffi::OsStr>) -> Command {
     command
 }
 
-/// How many keys the agent holds: `ssh-add -l` lists one per line and exits
-/// with 1 when there are none.
+/// How long an agent may take to list its keys, which it does without asking
+/// the user anything.
+const AGENT_ANSWER_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// Asks the agent for its keys with `ssh-add` and `option` (`-l` or `-L`): the
+/// agent at `socket`, else that of this process. [`ErrorKind::TimedOut`] when it
+/// takes the connection and does not answer in [`AGENT_ANSWER_TIMEOUT`].
+fn ask_agent(option: &str, socket: Option<&Path>) -> std::io::Result<Output> {
+    let mut command = ssh_tool("ssh-add");
+    command.arg(option);
+    if let Some(socket) = socket {
+        command.env(AUTH_SOCK, socket);
+    }
+    output_within(&mut command, AGENT_ANSWER_TIMEOUT)
+}
+
+/// The standard output of `command`, which is ended after `limit`
+/// ([`ErrorKind::TimedOut`]).
+fn output_within(command: &mut Command, limit: Duration) -> std::io::Result<Output> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+    // Read meanwhile: many keys do not fit the pipe.
+    let reader = child.stdout.take().map(|mut stdout| {
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = stdout.read_to_end(&mut bytes);
+            bytes
+        })
+    });
+    let deadline = Instant::now() + limit;
+    let status = loop {
+        let error = match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(5));
+                continue;
+            }
+            Ok(None) => ErrorKind::TimedOut.into(),
+            Err(error) => error,
+        };
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(error);
+    };
+    let stdout = reader.and_then(|reader| reader.join().ok());
+    Ok(Output {
+        status,
+        stdout: stdout.unwrap_or_default(),
+        stderr: Vec::new(),
+    })
+}
+
+/// How many keys the agent holds, `None` when it is not known (no agent, or
+/// one that does not answer).
 #[must_use]
 pub fn agent_key_count() -> Option<usize> {
-    let output = ssh_tool("ssh-add")
-        .arg("-l")
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
-    match output.status.code() {
+    count_agent_keys(None).ok().flatten()
+}
+
+/// [`agent_key_count`] of the agent at `socket`, with the reason when `ssh-add` did
+/// not run to its end. `ssh-add -l` lists one key per line and exits with 1 when
+/// there are none.
+fn count_agent_keys(socket: Option<&Path>) -> std::io::Result<Option<usize>> {
+    let output = ask_agent("-l", socket)?;
+    Ok(match output.status.code() {
         Some(0) => Some(
             String::from_utf8_lossy(&output.stdout)
                 .lines()
@@ -983,7 +1039,7 @@ pub fn agent_key_count() -> Option<usize> {
         ),
         Some(1) => Some(0),
         _ => None,
-    }
+    })
 }
 
 /// The home directory `ssh` uses: the user database's, not `$HOME`.

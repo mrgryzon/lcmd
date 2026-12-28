@@ -13813,6 +13813,15 @@ msgstr "Mõned neist"
 msgid "Some settings could not be loaded; defaults are used."
 msgstr "Mõnda sätet ei saanud laadida; kasutatakse vaikeväärtusi."
 
+#. Translators: a folder cannot be deleted, as a disk or another folder is mounted at {folder}, inside it or in its place.
+#: crates/lcmd-vfs/src/error.rs
+msgid ""
+"Something is mounted at “{folder}”. Unmount it first, so that nothing on it "
+"is deleted."
+msgstr ""
+"Kohta „{folder}“ on midagi haagitud. Lahutage see kõigepealt, et sealt "
+"midagi ei kustutataks."
+
 #: crates/lcmd-app/ui/generated/menus.ui
 msgid "Sort by"
 msgstr "Sortimisalus"
@@ -26575,6 +26584,11 @@ msgstr ""
 #: crates/lcmd-core/src/fileops/coding.rs
 msgid "{name} is damaged: {problems}"
 msgstr "{name} on rikutud: {problems}"
+
+#. Translators: {name} is a decoded file, {problems} what is wrong with it. A file with that name was there already and stays as it was.
+#: crates/lcmd-core/src/fileops/coding.rs
+msgid "{name} is damaged: {problems}. The existing file was kept."
+msgstr "{name} on rikutud: {problems}. Olemasolev fail jäeti alles."
 
 #. Translators: the title of a question; {name} is a drive name.
 #: crates/lcmd-app/src/places/busy.rs

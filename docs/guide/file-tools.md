@@ -224,7 +224,8 @@ A file name in the input that is a path, goes up with `..`, has a drive or
 control characters (or is a reserved name such as `CON` on Windows) is not used;
 it is reported and the other files are still written. Damaged input (wrong
 characters, a CRC-32 mismatch, a missing end line or yEnc part) is reported as an
-error, and what could be decoded is kept.
+error, and what could be decoded is kept. A damaged result never replaces a file
+that is there already, whatever you answered: that file stays as it was.
 
 ## Comparing files
 

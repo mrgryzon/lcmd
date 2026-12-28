@@ -74,6 +74,7 @@ impl Place {
                 location: name(location),
                 folder: name(folder),
             },
+            WireError::Mounted(folder) => WireError::Mounted(name(folder)),
             other => other,
         }
     }

@@ -13902,6 +13902,15 @@ msgstr "Daži no tiem"
 msgid "Some settings could not be loaded; defaults are used."
 msgstr "Dažus iestatījumus neizdevās ielādēt; tiek izmantoti noklusējuma."
 
+#. Translators: a folder cannot be deleted, as a disk or another folder is mounted at {folder}, inside it or in its place.
+#: crates/lcmd-vfs/src/error.rs
+msgid ""
+"Something is mounted at “{folder}”. Unmount it first, so that nothing on it "
+"is deleted."
+msgstr ""
+"Vietā “{folder}” kaut kas ir piemontēts. Vispirms atmontējiet to, lai no tā "
+"nekas netiktu dzēsts."
+
 #: crates/lcmd-app/ui/generated/menus.ui
 msgid "Sort by"
 msgstr "Kārtot pēc"
@@ -26728,6 +26737,11 @@ msgstr ""
 #: crates/lcmd-core/src/fileops/coding.rs
 msgid "{name} is damaged: {problems}"
 msgstr "{name} ir bojāts: {problems}"
+
+#. Translators: {name} is a decoded file, {problems} what is wrong with it. A file with that name was there already and stays as it was.
+#: crates/lcmd-core/src/fileops/coding.rs
+msgid "{name} is damaged: {problems}. The existing file was kept."
+msgstr "{name} ir bojāts: {problems}. Esošais fails tika saglabāts."
 
 #. Translators: the title of a question; {name} is a drive name.
 #: crates/lcmd-app/src/places/busy.rs

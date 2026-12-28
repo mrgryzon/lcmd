@@ -21,8 +21,13 @@
 //!   user. A folder of another user is reported, not changed. Files need no change:
 //!   removing a file depends on its folder, not on the file's own mode. The folder
 //!   the item is in is never changed.
-//! - The walk stays on the item's file system: a folder on another device (a mount
-//!   point inside the item) is reported, not entered.
+//! - Nothing that is mounted is entered, neither the item itself nor a folder
+//!   inside: [`remove_tree`] looks for mounts before it removes anything, and stops
+//!   at one that appears while it runs ([`VfsError::Mounted`]). Mounts are told by
+//!   their number (`statx`), so that a folder of the same file system mounted
+//!   again counts and a btrfs subvolume, which has a device of its own, does not.
+//!   Where the kernel gives no number (before Linux 5.8), a folder on another
+//!   device is reported and not entered, and the rest is removed.
 //! - What cannot be removed (another user's folder, an immutable file, a folder
 //!   nested deeper than [`MAX_DEPTH`]) is reported with its path and a reason; the
 //!   rest of the item is still removed.
@@ -33,7 +38,7 @@ use std::os::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
-use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, Stat};
+use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, Stat, StatxFlags};
 use rustix::io::Errno;
 
 use crate::i18n::gettext;
@@ -55,6 +60,8 @@ enum Reason {
     /// `EPERM`: an immutable or append-only entry, or a policy that forbids it.
     NotPermitted,
     OtherFileSystem,
+    /// Something is mounted there.
+    Mounted,
     TooDeep,
     /// The folder changed into something else between looking and opening.
     Replaced,
@@ -68,7 +75,7 @@ impl Reason {
             Self::NotPermitted => gettext(
                 "The system does not allow removing it (it may be immutable or append-only)",
             ),
-            Self::OtherFileSystem => {
+            Self::OtherFileSystem | Self::Mounted => {
                 gettext("It is on another file system (a mount point inside the item)")
             }
             Self::TooDeep => gettext("The folders are nested too deeply"),
@@ -81,8 +88,81 @@ impl Reason {
         match self {
             Self::OtherUser | Self::NotPermitted => io::ErrorKind::PermissionDenied,
             Self::Io(error) => error.kind(),
-            Self::OtherFileSystem | Self::TooDeep | Self::Replaced => io::ErrorKind::Other,
+            Self::OtherFileSystem | Self::Mounted | Self::TooDeep | Self::Replaced => {
+                io::ErrorKind::Other
+            }
         }
+    }
+}
+
+/// Gives the number of the mount that a name in an open folder is on (an empty
+/// name: the folder itself), `None` when the system does not say. The tests
+/// supply their own, as they cannot mount anything.
+type MountIds<'a> = &'a dyn Fn(BorrowedFd<'_>, &OsStr) -> Option<u64>;
+
+fn mount_id(folder: BorrowedFd<'_>, name: &OsStr) -> Option<u64> {
+    let mut flags = AtFlags::SYMLINK_NOFOLLOW | AtFlags::NO_AUTOMOUNT | AtFlags::STATX_DONT_SYNC;
+    if name.is_empty() {
+        flags |= AtFlags::EMPTY_PATH;
+    }
+    let stat = rustix::fs::statx(folder, name, flags, StatxFlags::MNT_ID).ok()?;
+    StatxFlags::from_bits_retain(stat.stx_mask)
+        .contains(StatxFlags::MNT_ID)
+        .then_some(stat.stx_mnt_id)
+}
+
+/// The mount a walk stays on.
+#[derive(Clone, Copy)]
+struct Home<'a> {
+    device: u64,
+    mount: Option<u64>,
+    ids: MountIds<'a>,
+}
+
+/// Where a folder met by a walk is.
+enum Place {
+    Home,
+    Mounted,
+    /// On another device, on a kernel that does not number the mounts.
+    OtherDevice,
+}
+
+impl<'a> Home<'a> {
+    /// The mount of the item `name` (`stat`) of `parent`; [`VfsError::Mounted`] when
+    /// `path`, the item itself, is a mount point.
+    fn of(
+        parent: &OwnedFd,
+        name: &OsStr,
+        path: &Path,
+        stat: &Stat,
+        ids: MountIds<'a>,
+    ) -> Result<Self, VfsError> {
+        let mount = ids(parent.as_fd(), OsStr::new(""));
+        let home = Self {
+            device: stat.st_dev,
+            mount,
+            ids,
+        };
+        match home.place(parent.as_fd(), name, stat) {
+            Place::Mounted => Err(VfsError::Mounted(path.to_path_buf())),
+            _ => Ok(home),
+        }
+    }
+
+    fn place(&self, parent: BorrowedFd<'_>, name: &OsStr, stat: &Stat) -> Place {
+        match (self.mount, (self.ids)(parent, name)) {
+            (Some(home), Some(other)) if home != other => Place::Mounted,
+            (Some(_), Some(_)) => Place::Home,
+            _ if stat.st_dev == self.device => Place::Home,
+            _ => Place::OtherDevice,
+        }
+    }
+
+    /// Whether something is mounted at the entry `name` of `parent`, a file say, as far
+    /// as the mounts are numbered.
+    fn is_mount_point(&self, parent: BorrowedFd<'_>, name: &OsStr) -> bool {
+        self.mount
+            .is_some_and(|home| (self.ids)(parent, name).is_some_and(|other| other != home))
     }
 }
 
@@ -90,7 +170,7 @@ struct Walk<'a> {
     owner: u32,
     /// Whether the owner's read-only folders are made writable.
     make_writable: bool,
-    device: u64,
+    home: Home<'a>,
     /// The first entry left behind.
     first: Option<(PathBuf, Reason)>,
     /// Checked for every entry; each entry removed is reported to it
@@ -98,6 +178,8 @@ struct Walk<'a> {
     cancel: &'a CancelToken,
     /// The token was cancelled: the walk stops without reporting anything left.
     cancelled: bool,
+    /// Where something is mounted that was not when the walk began: it stops.
+    mounted: Option<PathBuf>,
 }
 
 /// The folder `path` is in, open (`O_PATH`: it need not be readable), its name in
@@ -130,7 +212,9 @@ fn open_item(path: &Path) -> Result<Option<(OwnedFd, &OsStr, Stat)>, VfsError> {
 ///
 /// # Errors
 ///
-/// The first entry that could not be removed, with the reason; the rest is removed.
+/// [`VfsError::Mounted`] when something is mounted at `path` or inside: found before
+/// anything is removed, or where the walk stopped if it was mounted meanwhile. Else
+/// the first entry that could not be removed, with the reason; the rest is removed.
 /// [`VfsError::Cancelled`] when `cancel` stopped the walk (checked for every
 /// entry; what is removed stays removed).
 pub(crate) fn remove_tree(
@@ -139,20 +223,46 @@ pub(crate) fn remove_tree(
     make_writable: bool,
     cancel: &CancelToken,
 ) -> Result<(), VfsError> {
+    find_read_only_folder(path, owner, cancel)?;
+    remove_searched_tree(path, owner, make_writable, cancel)
+}
+
+/// [`remove_tree`] for a tree that [`find_read_only_folder`] has just gone through: the
+/// search for mounts is not repeated.
+pub(crate) fn remove_searched_tree(
+    path: &Path,
+    owner: u32,
+    make_writable: bool,
+    cancel: &CancelToken,
+) -> Result<(), VfsError> {
+    remove_searched_tree_on(path, owner, make_writable, cancel, &mount_id)
+}
+
+fn remove_searched_tree_on(
+    path: &Path,
+    owner: u32,
+    make_writable: bool,
+    cancel: &CancelToken,
+    ids: MountIds<'_>,
+) -> Result<(), VfsError> {
     let Some((directory, name, stat)) = open_item(path)? else {
         return Ok(());
     };
     let mut walk = Walk {
         owner,
         make_writable,
-        device: stat.st_dev,
+        home: Home::of(&directory, name, path, &stat, ids)?,
         first: None,
         cancel,
         cancelled: false,
+        mounted: None,
     };
     walk.remove(directory.as_fd(), name, path, &stat, 0, false);
     if walk.cancelled {
         return Err(VfsError::Cancelled);
+    }
+    if let Some(folder) = walk.mounted {
+        return Err(VfsError::Mounted(folder));
     }
     match walk.first {
         None => Ok(()),
@@ -175,11 +285,13 @@ impl Walk<'_> {
     /// Whether the walk must stop; remembered, so every level unwinds at once.
     fn stop(&mut self) -> bool {
         self.cancelled = self.cancelled || self.cancel.is_cancelled();
-        self.cancelled
+        self.cancelled || self.mounted.is_some()
     }
 
     fn leave(&mut self, path: &Path, reason: Reason) {
-        if self.first.is_none() {
+        if matches!(reason, Reason::Mounted) {
+            self.mounted.get_or_insert_with(|| path.to_path_buf());
+        } else if self.first.is_none() {
             self.first = Some((path.to_path_buf(), reason));
         }
     }
@@ -210,8 +322,13 @@ impl Walk<'_> {
             return false;
         }
         if is_dir(stat) {
-            if stat.st_dev != self.device {
-                self.leave(path, Reason::OtherFileSystem);
+            let left = match self.home.place(parent, name, stat) {
+                Place::Home => None,
+                Place::Mounted => Some(Reason::Mounted),
+                Place::OtherDevice => Some(Reason::OtherFileSystem),
+            };
+            if let Some(reason) = left {
+                self.leave(path, reason);
                 return false;
             }
             if depth > MAX_DEPTH {
@@ -237,7 +354,12 @@ impl Walk<'_> {
                 true
             }
             Err(error) => {
-                let reason = Self::reason(error, foreign_parent);
+                let mut reason = Self::reason(error, foreign_parent);
+                // The kernel does not remove a mount point: a file, or what was
+                // mounted since the look at it.
+                if error == Errno::BUSY && self.home.is_mount_point(parent, name) {
+                    reason = Reason::Mounted;
+                }
                 // Another user's folder is the one to name, not the entry in it.
                 let at = match reason {
                     Reason::OtherUser => path.parent().unwrap_or(path),
@@ -269,8 +391,16 @@ impl Walk<'_> {
                 Mode::empty(),
             )
         };
+        let home = self.home;
         let checked = |fd: OwnedFd| -> Result<(OwnedFd, Stat), Errno> {
             let opened = rustix::fs::fstat(&fd)?;
+            // Mounted between the look at it and the opening.
+            if matches!(
+                home.place(fd.as_fd(), OsStr::new(""), &opened),
+                Place::Mounted
+            ) {
+                return Err(Errno::XDEV);
+            }
             if same(&opened, stat) && is_dir(&opened) {
                 Ok((fd, opened))
             } else {
@@ -280,6 +410,7 @@ impl Walk<'_> {
         let fail = |walk: &mut Self, error: Errno| {
             let reason = match error {
                 Errno::STALE | Errno::LOOP | Errno::NOTDIR => Reason::Replaced,
+                Errno::XDEV => Reason::Mounted,
                 Errno::ACCESS if !ours => Reason::OtherUser,
                 other => Self::reason(other, false),
             };
@@ -384,15 +515,15 @@ fn add_owner_rights(fd: &OwnedFd, stat: &Stat) -> Result<(), Errno> {
 
 /// The first folder of `owner` in the tree `path` (`path` itself included) that
 /// lacks `u+rwx`, so that removing the tree needs it made writable; `None` when
-/// there is none (or `path` is not a folder). Looks only: nothing is changed. Like
-/// [`remove_tree`] it never follows a link, stays on the item's file system and stops
-/// at [`MAX_DEPTH`]; folders it cannot read are left to [`remove_tree`] to report.
-/// Cheap: only folders are inspected (files are told apart by their directory
-/// entry), and the walk ends at the first find. `cancel` is checked for every entry
-/// and told about each one met ([`CancelToken::add_progress`]).
+/// there is none (or `path` is not a folder). Also makes sure that nothing is
+/// mounted in the tree. Looks only: nothing is changed. Like [`remove_tree`] it never
+/// follows a link, enters nothing that is mounted and stops at [`MAX_DEPTH`]; folders
+/// it cannot read are left to [`remove_tree`] to report. Of files, told apart by their
+/// directory entry, only the mount is looked at. `cancel` is checked for every entry.
 ///
 /// # Errors
 ///
+/// [`VfsError::Mounted`] when something is mounted at `path` or inside.
 /// When the folder `path` is in cannot be opened or `path` cannot be inspected;
 /// [`VfsError::Cancelled`] when `cancel` stopped the walk.
 pub(crate) fn find_read_only_folder(
@@ -400,82 +531,104 @@ pub(crate) fn find_read_only_folder(
     owner: u32,
     cancel: &CancelToken,
 ) -> Result<Option<PathBuf>, VfsError> {
+    find_read_only_folder_on(path, owner, cancel, &mount_id)
+}
+
+fn find_read_only_folder_on(
+    path: &Path,
+    owner: u32,
+    cancel: &CancelToken,
+    ids: MountIds<'_>,
+) -> Result<Option<PathBuf>, VfsError> {
     let Some((directory, name, stat)) = open_item(path)? else {
         return Ok(None);
     };
-    let found = find_in(
-        directory.as_fd(),
-        name,
-        path,
-        &stat,
-        &Finder {
-            owner,
-            device: stat.st_dev,
-            cancel,
-        },
-        0,
-    );
+    let mut finder = Finder {
+        owner,
+        home: Home::of(&directory, name, path, &stat, ids)?,
+        cancel,
+        read_only: None,
+    };
+    let searched = find_in(directory.as_fd(), name, path, &stat, &mut finder, 0);
     if cancel.is_cancelled() {
         return Err(VfsError::Cancelled);
     }
-    Ok(found)
+    searched?;
+    Ok(finder.read_only)
 }
 
-/// What a [`find_read_only_folder`] walk keeps the same at every level.
+/// What a [`find_read_only_folder`] walk keeps from level to level.
 struct Finder<'a> {
     owner: u32,
-    device: u64,
+    home: Home<'a>,
     cancel: &'a CancelToken,
+    /// The first read-only folder.
+    read_only: Option<PathBuf>,
 }
 
+/// Searches the folder `name` (`stat`, at `path`) of `parent`; an error only for
+/// something mounted.
 fn find_in(
     parent: BorrowedFd<'_>,
     name: &OsStr,
     path: &Path,
     stat: &Stat,
-    finder: &Finder<'_>,
+    finder: &mut Finder<'_>,
     depth: usize,
-) -> Option<PathBuf> {
-    let Finder {
-        owner,
-        device,
-        cancel,
-    } = *finder;
-    if !is_dir(stat) || stat.st_dev != device || depth > MAX_DEPTH || cancel.is_cancelled() {
-        return None;
+) -> Result<(), VfsError> {
+    if !is_dir(stat) || depth > MAX_DEPTH || finder.cancel.is_cancelled() {
+        return Ok(());
     }
-    if stat.st_uid == owner && stat.st_mode & 0o700 != 0o700 {
-        return Some(path.to_path_buf());
+    // Something mounted was found by the caller.
+    if !matches!(finder.home.place(parent, name, stat), Place::Home) {
+        return Ok(());
     }
-    let fd = rustix::fs::openat(
+    if finder.read_only.is_none() && stat.st_uid == finder.owner && stat.st_mode & 0o700 != 0o700 {
+        finder.read_only = Some(path.to_path_buf());
+    }
+    let Ok(fd) = rustix::fs::openat(
         parent,
         name,
         OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
         Mode::empty(),
-    )
-    .ok()?;
+    ) else {
+        return Ok(());
+    };
     if !rustix::fs::fstat(&fd).is_ok_and(|opened| same(&opened, stat)) {
-        return None;
+        return Ok(());
     }
-    let mut folder = Dir::new(fd).ok()?;
-    let mut folders: Vec<OsString> = Vec::new();
+    let Ok(mut folder) = Dir::new(fd) else {
+        return Ok(());
+    };
+    let mut entries: Vec<(OsString, bool)> = Vec::new();
     while let Some(Ok(entry)) = folder.read() {
-        if cancel.is_cancelled() {
-            return None;
+        if finder.cancel.is_cancelled() {
+            return Ok(());
         }
         let bytes = entry.file_name().to_bytes();
-        if bytes != b"."
-            && bytes != b".."
-            && matches!(entry.file_type(), FileType::Directory | FileType::Unknown)
-        {
-            folders.push(OsStr::from_bytes(bytes).to_owned());
+        if bytes != b"." && bytes != b".." {
+            let folder = matches!(entry.file_type(), FileType::Directory | FileType::Unknown);
+            entries.push((OsStr::from_bytes(bytes).to_owned(), folder));
         }
     }
-    let fd = folder.fd().ok()?;
-    folders.into_iter().find_map(|child| {
-        let stat = rustix::fs::statat(fd, child.as_os_str(), AtFlags::SYMLINK_NOFOLLOW).ok()?;
-        find_in(fd, &child, &path.join(&child), &stat, finder, depth + 1)
-    })
+    let Ok(fd) = folder.fd() else {
+        return Ok(());
+    };
+    for (child, folder) in entries {
+        if finder.cancel.is_cancelled() {
+            return Ok(());
+        }
+        if finder.home.is_mount_point(fd, &child) {
+            return Err(VfsError::Mounted(path.join(&child)));
+        }
+        if !folder {
+            continue;
+        }
+        if let Ok(stat) = rustix::fs::statat(fd, child.as_os_str(), AtFlags::SYMLINK_NOFOLLOW) {
+            find_in(fd, &child, &path.join(&child), &stat, finder, depth + 1)?;
+        }
+    }
+    Ok(())
 }
 
 /// A folder of the user made movable by [`make_movable`]: gives the folder its mode

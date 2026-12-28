@@ -10,6 +10,16 @@
   right after an arrow key. It now stays where you scrolled it.
 - Fixed: the cursor jumped to a new or renamed item that was listed late, also
   when you had moved the cursor in the meantime.
+- Fixed: decoding a damaged file replaced a good file of the same name. The
+  existing file now stays, and lcmd says so.
+- Fixed: deleting a folder permanently also deleted what was in another folder
+  mounted inside it (a bind mount). A folder with anything mounted in it is now
+  left alone, and lcmd names the mount point. On btrfs, subvolumes inside a folder
+  no longer stop its deletion.
+- Fixed: a login to an SFTP server waited for ever when the SSH agent accepted
+  the connection but never answered. lcmd now goes on without the agent after a
+  few seconds, or after a minute and a half when the agent was to sign, as it may
+  be asking you to confirm.
 
 ## 1.0.0-beta.1 - 2026-12-28
 

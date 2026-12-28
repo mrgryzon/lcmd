@@ -697,11 +697,15 @@ async fn agent_login(
     }
     for key in keys {
         let hash = rsa_hash(handle, &key.algorithm()).await;
+        let mut signing = agent::Signing::new(&mut agent);
         if let Ok(AuthResult::Success) = handle
-            .authenticate_publickey_with(auth.user, key, hash, &mut agent)
+            .authenticate_publickey_with(auth.user, key, hash, &mut signing)
             .await
         {
             return Some(LoggedIn::Agent);
+        }
+        if signing.gave_up {
+            break;
         }
     }
     None

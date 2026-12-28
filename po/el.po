@@ -14045,6 +14045,15 @@ msgstr ""
 "Ορισμένες ρυθμίσεις δεν ήταν δυνατό να φορτωθούν· χρησιμοποιούνται οι "
 "προεπιλογές."
 
+#. Translators: a folder cannot be deleted, as a disk or another folder is mounted at {folder}, inside it or in its place.
+#: crates/lcmd-vfs/src/error.rs
+msgid ""
+"Something is mounted at “{folder}”. Unmount it first, so that nothing on it "
+"is deleted."
+msgstr ""
+"Κάτι είναι προσαρτημένο στο «{folder}». Αποπροσαρτήστε το πρώτα, ώστε να μη "
+"διαγραφεί τίποτα από αυτό."
+
 #: crates/lcmd-app/ui/generated/menus.ui
 msgid "Sort by"
 msgstr "Ταξινόμηση κατά"
@@ -27332,6 +27341,12 @@ msgstr ""
 #: crates/lcmd-core/src/fileops/coding.rs
 msgid "{name} is damaged: {problems}"
 msgstr "{name}: είναι κατεστραμμένο: {problems}"
+
+#. Translators: {name} is a decoded file, {problems} what is wrong with it. A file with that name was there already and stays as it was.
+#: crates/lcmd-core/src/fileops/coding.rs
+msgid "{name} is damaged: {problems}. The existing file was kept."
+msgstr ""
+"{name}: είναι κατεστραμμένο: {problems}. Το υπάρχον αρχείο διατηρήθηκε."
 
 #. Translators: the title of a question; {name} is a drive name.
 #: crates/lcmd-app/src/places/busy.rs
