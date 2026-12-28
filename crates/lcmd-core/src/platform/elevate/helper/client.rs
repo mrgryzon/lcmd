@@ -630,6 +630,42 @@ fn wire_paths(paths: &[PathBuf]) -> Result<Vec<WireName>, VfsError> {
         .collect()
 }
 
+impl HelperVfs {
+    /// The copy runs in the helper; it reports the bytes copied at most every
+    /// [`protocol::COPY_PROGRESS_INTERVAL`], and a cancel stops it there (the
+    /// partial file is removed). `free`: nothing is to be at the target.
+    fn copy_in_helper(
+        &self,
+        (from, to): (&Location, &Location),
+        mode: Option<u32>,
+        free: bool,
+        cancel: &CancelToken,
+        progress: &mut dyn FnMut(u64),
+    ) -> Result<(), VfsError> {
+        let from = Self::path(from)?;
+        let to = Self::path(to)?;
+        let request = Request::CopyFile {
+            from,
+            to,
+            native: self.native_copy(),
+            mode,
+            free,
+        };
+        let mut partial = |response: Response| {
+            if let Response::Copied(bytes) = response {
+                progress(bytes);
+            }
+        };
+        match self
+            .connection
+            .call_with(&request, &[], Some(cancel), &mut partial)?
+        {
+            (Response::Done, _) => Ok(()),
+            (other, _) => Err(unexpected(&other)),
+        }
+    }
+}
+
 impl Vfs for HelperVfs {
     /// [`LocalVfs`]'s, plus [`VfsCaps::SERVER_SIDE_COPY`] and [`VfsCaps::ELEVATED`],
     /// without [`VfsCaps::TRASH`] (the helper would move the files to the
@@ -814,6 +850,13 @@ impl Vfs for HelperVfs {
             .call_done(&Request::Rename { from, to }, None)
     }
 
+    fn rename_new(&self, from: &Location, to: &Location) -> Result<(), VfsError> {
+        let from = Self::path(from)?;
+        let to = Self::path(to)?;
+        self.connection
+            .call_done(&Request::RenameNew { from, to }, None)
+    }
+
     fn copy_file(
         &self,
         from: &Location,
@@ -833,9 +876,6 @@ impl Vfs for HelperVfs {
         self.copy_file_with_mode(from, to, None, cancel, progress)
     }
 
-    /// The copy runs in the helper; it reports the bytes copied at most every
-    /// [`protocol::COPY_PROGRESS_INTERVAL`], and a cancel stops it there (the
-    /// partial file is removed).
     fn copy_file_with_mode(
         &self,
         from: &Location,
@@ -844,26 +884,18 @@ impl Vfs for HelperVfs {
         cancel: &CancelToken,
         progress: &mut dyn FnMut(u64),
     ) -> Result<(), VfsError> {
-        let from = Self::path(from)?;
-        let to = Self::path(to)?;
-        let request = Request::CopyFile {
-            from,
-            to,
-            native: self.native_copy(),
-            mode,
-        };
-        let mut partial = |response: Response| {
-            if let Response::Copied(bytes) = response {
-                progress(bytes);
-            }
-        };
-        match self
-            .connection
-            .call_with(&request, &[], Some(cancel), &mut partial)?
-        {
-            (Response::Done, _) => Ok(()),
-            (other, _) => Err(unexpected(&other)),
-        }
+        self.copy_in_helper((from, to), mode, false, cancel, progress)
+    }
+
+    fn copy_file_new(
+        &self,
+        from: &Location,
+        to: &Location,
+        mode: Option<u32>,
+        cancel: &CancelToken,
+        progress: &mut dyn FnMut(u64),
+    ) -> Result<(), VfsError> {
+        self.copy_in_helper((from, to), mode, true, cancel, progress)
     }
 
     fn create_symlink(&self, location: &Location, target: &Path) -> Result<(), VfsError> {

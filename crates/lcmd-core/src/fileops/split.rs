@@ -640,9 +640,7 @@ impl Staged {
                 return crate::ops::in_place::rename_new(from, to)
                     .map_err(|error| io_error(target, error));
             }
-            if exists(&*vfs, target, &ctx.cancel) {
-                return Err(taken(target));
-            }
+            return vfs.rename_new(&self.written, target);
         }
         crate::ops::move_into_place(&*vfs, &self.written, target, ctx)
     }

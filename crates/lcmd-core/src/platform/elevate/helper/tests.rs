@@ -299,6 +299,47 @@ fn cancelling_stops_a_long_copy_and_leaves_nothing_behind() {
 }
 
 #[test]
+fn a_copy_to_a_free_name_keeps_what_appears_while_it_runs() {
+    let running = Running::start(Tuning {
+        copy_chunk: Some(4096),
+        copy_delay: Some(protocol::COPY_PROGRESS_INTERVAL),
+        ..Tuning::default()
+    });
+    running.vfs.set_native_copy(false);
+    let root = tempfile::tempdir().unwrap();
+    let at = |name: &str| root.path().join(name);
+    std::fs::write(at("source"), pattern(4 * 4096)).unwrap();
+    std::fs::write(at("replaced"), "old").unwrap();
+    let copy = |to: &str, free: bool, appears: bool| {
+        let (from, to) = (Location::local(at("source")), at(to));
+        let mut report = |_| {
+            if appears {
+                std::fs::write(&to, "new").unwrap();
+            }
+        };
+        let (vfs, cancel) = (&running.vfs, CancelToken::default());
+        let target = Location::local(&to);
+        if free {
+            vfs.copy_file_new(&from, &target, None, &cancel, &mut report)
+        } else {
+            vfs.copy_file_with_mode(&from, &target, None, &cancel, &mut report)
+        }
+    };
+    let error = copy("late", true, true).unwrap_err();
+    assert!(error.is_already_exists(), "{error:?}");
+    assert!(error.to_string().contains("late"), "{error}");
+    copy("free", true, false).unwrap();
+    copy("replaced", false, true).unwrap();
+    assert_eq!(std::fs::read(at("late")).unwrap(), b"new");
+    for name in ["free", "replaced"] {
+        assert_eq!(std::fs::read(at(name)).unwrap(), pattern(4 * 4096));
+    }
+    // No partial file is left.
+    assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 4);
+    running.stop().unwrap();
+}
+
+#[test]
 fn reading_and_seeking_match_local_files() {
     let running = Running::start(Tuning::default());
     let root = tempfile::tempdir().unwrap();
@@ -692,6 +733,13 @@ fn invalid_requests_are_refused_and_the_helper_goes_on() {
             Request::CreateSymlink {
                 path: WireName::from(absolute.join("link").as_path()),
                 target: WireName::Utf8("a\0b".into()),
+            },
+            &[],
+        ),
+        (
+            Request::RenameNew {
+                from: here.clone(),
+                to: WireName::Utf8("relative".into()),
             },
             &[],
         ),

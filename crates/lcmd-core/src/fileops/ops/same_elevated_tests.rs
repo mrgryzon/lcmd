@@ -78,11 +78,16 @@ fn transfer(
     (outcome, asked)
 }
 
-/// `text` without the folder of the test, to compare two runs.
+/// `text` without the folder of the test and the times in questions, to compare
+/// two runs.
 fn neutral(text: &str, folders: &[&Path]) -> String {
-    folders.iter().fold(text.to_owned(), |text, folder| {
+    let text = folders.iter().fold(text.to_owned(), |text, folder| {
         text.replace(&folder.display().to_string(), "ROOT")
-    })
+    });
+    text.split(" (Unix time)")
+        .map(|part| part.trim_end_matches(|c: char| c.is_ascii_digit()))
+        .collect::<Vec<_>>()
+        .join("TIME")
 }
 
 #[test]
@@ -254,7 +259,7 @@ impl Operation for Probe {
     }
 }
 
-fn probe<T: Send + 'static>(
+pub(super) fn probe<T: Send + 'static>(
     session: &Session,
     look: impl FnOnce(&JobCtx) -> T + Send + 'static,
 ) -> T {

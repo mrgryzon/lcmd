@@ -42,7 +42,7 @@ use crate::{Location, VfsError};
 
 /// The protocol version both sides must speak; bumped on every change of the
 /// messages.
-pub const PROTOCOL_VERSION: u32 = 8;
+pub const PROTOCOL_VERSION: u32 = 9;
 
 /// The largest JSON header of a frame (a listing batch of long names fits easily).
 pub const MAX_HEADER: usize = 4 * 1024 * 1024;
@@ -212,6 +212,9 @@ pub enum Request {
     RemoveTree { path: WireName, make_writable: bool },
     /// Renames or moves within one file system.
     Rename { from: WireName, to: WireName },
+    /// [`Self::Rename`] that never replaces: "already exists" when anything is at
+    /// `to` ([`crate::Vfs::rename_new`]).
+    RenameNew { from: WireName, to: WireName },
     /// Creates a symbolic link at `path` storing `target` as given (it may be
     /// relative; not resolved or checked against anything but [`valid_target`]).
     CreateSymlink { path: WireName, target: WireName },
@@ -232,12 +235,14 @@ pub enum Request {
     /// (at most [`COPY_PROGRESS_INTERVAL`] apart) before the final
     /// [`Response::Done`]. With `mode`, nobody whom these permission bits give
     /// no access can open the copy; the bits themselves are set by
-    /// [`Request::SetPermissions`].
+    /// [`Request::SetPermissions`]. With `free`, nothing is replaced: "already
+    /// exists" when anything is at `to` once the data is copied.
     CopyFile {
         from: WireName,
         to: WireName,
         native: bool,
         mode: Option<u32>,
+        free: bool,
     },
     /// Gives the entry `path`, which the helper made since it started, to
     /// `owner`, and sets the permission bits `mode`; anything else is refused
@@ -298,6 +303,7 @@ impl Request {
             Self::Remove { .. } => "remove",
             Self::RemoveTree { .. } => "remove_tree",
             Self::Rename { .. } => "rename",
+            Self::RenameNew { .. } => "rename_new",
             Self::CreateSymlink { .. } => "create_symlink",
             Self::HardLink { .. } => "hard_link",
             Self::SetPermissions { .. } => "set_permissions",
@@ -1095,6 +1101,7 @@ mod tests {
                 to: WireName::Bytes("/w==".into()),
                 native: true,
                 mode: Some(0o640),
+                free: true,
             },
             Request::ChangeAttributes {
                 paths: vec![path.clone()],

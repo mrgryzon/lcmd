@@ -43,9 +43,9 @@ pub(super) fn rename(
     rename_over_target(ctx, src, folder, None, false, attempt)
 }
 
-/// [`rename`] to `dst`, through a backend that may replace what is there: where
-/// nothing is to be (`free`), it is looked at right before. Not on a server,
-/// which would be asked once more for every item.
+/// [`rename`] to `dst`, through a backend. Where nothing is to be there (`free`),
+/// nothing is replaced; not on a server, which would be asked once more for every
+/// item.
 pub(super) fn rename_through(
     ctx: &JobCtx,
     src: &Location,
@@ -56,10 +56,11 @@ pub(super) fn rename_through(
 ) -> InPlace {
     let free = free && matches!(dst, Location::Local(_));
     rename_over_target(ctx, src, folder, None, free, || {
-        if free && vfs.stat(dst).is_ok() {
-            return Err(super::late::taken(dst));
+        if free {
+            vfs.rename_new(src, dst)
+        } else {
+            vfs.rename(src, dst)
         }
-        vfs.rename(src, dst)
     })
 }
 

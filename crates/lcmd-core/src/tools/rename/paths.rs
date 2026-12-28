@@ -435,13 +435,13 @@ impl RenameFs<'_> {
     }
 
     fn rename_once(self, from: &Path, to: &Path) -> io::Result<()> {
+        // Every name a batch gives was free when it was looked at.
         if self.native() {
             crate::fileops::fault::hit(crate::fileops::fault::Point::Rename, from)?;
-            // Every name a batch gives was free when it was looked at.
             return crate::fileops::ops::in_place::rename_new(from, to);
         }
         self.0
-            .rename(&Location::local(from), &Location::local(to))
+            .rename_new(&Location::local(from), &Location::local(to))
             .map_err(to_io)
     }
 

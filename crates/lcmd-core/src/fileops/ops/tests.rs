@@ -1668,7 +1668,7 @@ impl Vfs for RemoteTestVfs {
     }
 }
 
-fn test_remote(uri: &str) -> Location {
+pub(super) fn test_remote(uri: &str) -> Location {
     Location::Remote {
         uri: format!("test://host/{uri}"),
     }

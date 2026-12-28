@@ -166,14 +166,6 @@ impl LocalVfs {
         entry.attrs.gid = None;
     }
 
-    /// [`Vfs::rename`] to a name that must be free: "already exists" when it is
-    /// not.
-    pub(crate) fn rename_new(from: &Path, to: &Path) -> Result<(), VfsError> {
-        crate::fileops::fault::hit(crate::fileops::fault::Point::Rename, from)
-            .and_then(|()| crate::fileops::ops::in_place::rename_new(from, to))
-            .map_err(|error| rename_error(from, to, error))
-    }
-
     /// Whether the entry is hidden under the platform's rules: a leading dot
     /// on Unix, the hidden attribute on Windows (where dotfiles are ordinary).
     pub(crate) fn is_hidden(name: &std::ffi::OsStr, windows_flags: u32) -> bool {
@@ -637,6 +629,14 @@ impl Vfs for LocalVfs {
                 held.done();
                 Ok(())
             })
+            .map_err(|error| rename_error(from, to, error))
+    }
+
+    fn rename_new(&self, from: &Location, to: &Location) -> Result<(), VfsError> {
+        let from = Self::path(from)?;
+        let to = Self::path(to)?;
+        crate::fileops::fault::hit(crate::fileops::fault::Point::Rename, from)
+            .and_then(|()| crate::fileops::ops::in_place::rename_new(from, to))
             .map_err(|error| rename_error(from, to, error))
     }
 

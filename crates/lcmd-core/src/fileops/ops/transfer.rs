@@ -1756,30 +1756,28 @@ fn copy_file_attempt(
     progress.current_bytes_done = 0;
     progress.current_bytes_total = source_metadata.size.unwrap_or(0);
     ctx.set_progress(progress);
-    // The administrator helper writes over what is there: looked at before.
-    let given = if to_fs.names.is_free(dst) && copies_on_server(src_vfs, to_fs) {
-        to_fs.give_name(
-            ctx,
-            src_vfs,
-            src,
-            dst,
-            &EntryKind::File,
-            options,
-            |dst, replace| match dst_vfs.stat_with_cancel(dst, &ctx.cancel) {
-                Ok(_) if !replace => Err(late::taken(dst)),
-                _ => Ok(()),
-            },
-        )?
-    } else {
-        Some(dst.clone())
-    };
-    let Some(given) = given else {
-        return Ok(None);
-    };
-    let dst = &given;
-    if copy_on_server(src, dst, ctx, options, src_vfs, to_fs, &source_metadata)? {
-        settle_file(ctx, src, dst, to_fs, &source_metadata, true, options)?;
-        return Ok(Some(given));
+    if copies_on_server(src_vfs, to_fs) {
+        let kind = &EntryKind::File;
+        let copied = to_fs.give_name(ctx, src_vfs, src, dst, kind, options, |dst, replace| {
+            copy_on_server(
+                src,
+                dst,
+                !replace,
+                ctx,
+                options,
+                src_vfs,
+                to_fs,
+                &source_metadata,
+            )
+        });
+        match copied {
+            Err(VfsError::Unsupported) => {}
+            Ok(Some(given)) => {
+                settle_file(ctx, src, &given, to_fs, &source_metadata, true, options)?;
+                return Ok(Some(given));
+            }
+            left_or_failed => return left_or_failed,
+        }
     }
     let mut input = to_fs.reading(src_vfs.open_read_with_cancel(src, &ctx.cancel))?;
     if to_fs.info.allows(VfsCaps::ATOMIC_REPLACE) {
@@ -1793,7 +1791,7 @@ fn copy_file_attempt(
             &mut *input,
             &source_metadata,
         )
-        .map(|()| Some(given));
+        .map(|()| Some(dst.clone()));
     }
 
     if let Some(dst_path) = local_path(ctx, dst) {
@@ -2041,7 +2039,7 @@ fn copy_file_attempt(
                 });
             }
         }
-        return Ok(Some(given));
+        return Ok(Some(dst.clone()));
     }
     // Other backends get the file under a temporary name first and renamed into
     // place, so an interrupted copy never leaves a truncated destination.
@@ -2151,12 +2149,12 @@ fn copy_file_attempt(
             &EntryKind::File,
             options,
             |dst, replace| {
-                // Only what is local is looked at: the administrator helper has no
-                // rename that never replaces.
-                if !replace && dst_vfs.stat_with_cancel(dst, &ctx.cancel).is_ok() {
-                    return Err(late::taken(dst));
+                // Only a local name is ever one that must be free.
+                if replace {
+                    move_into_place(dst_vfs, &temp, dst, ctx)
+                } else {
+                    dst_vfs.rename_new(&temp, dst)
                 }
-                move_into_place(dst_vfs, &temp, dst, ctx)
             },
         )
     })();
@@ -2363,26 +2361,30 @@ fn copies_on_server(src_vfs: &dyn crate::Vfs, to_fs: &CopyDest<'_>) -> bool {
 }
 
 /// Copies `src` to `dst` on the server when both are on one backend that can
-/// ([`VfsCaps::SERVER_SIDE_COPY`], [`crate::Vfs::copy_file`]). `Ok(false)`: the data
-/// has to be streamed instead.
-pub(super) fn copy_on_server(
+/// ([`VfsCaps::SERVER_SIDE_COPY`], [`crate::Vfs::copy_file`]). `free`: nothing is to
+/// be at `dst`, else it fails with "already exists".
+///
+/// # Errors
+/// [`VfsError::Unsupported`]: the data has to be streamed instead.
+#[allow(clippy::too_many_arguments)]
+fn copy_on_server(
     src: &Location,
     dst: &Location,
+    free: bool,
     ctx: &JobCtx,
     options: &CopyOptions,
     src_vfs: &dyn crate::Vfs,
     to_fs: &CopyDest<'_>,
     source: &crate::Entry,
-) -> Result<bool, VfsError> {
+) -> Result<(), VfsError> {
     let size = source.size;
     let mode = source
         .attrs
         .unix_mode
         .filter(|_| options.preserve_permissions);
-    if !copies_on_server(src_vfs, to_fs) {
-        return Ok(false);
-    }
     match to_fs.vfs.stat_with_cancel(dst, &ctx.cancel) {
+        // Before the data is copied for nothing.
+        Ok(_) if free => return Err(late::taken(dst)),
         Ok(entry) if entry.is_dir() => {
             return Err(VfsError::Io {
                 location: dst.to_string(),
@@ -2404,24 +2406,33 @@ pub(super) fn copy_on_server(
         progress.current_bytes_done = copied;
         ctx.set_progress(progress);
     };
-    match to_fs
-        .vfs
-        .copy_file_with_mode(src, dst, mode, &ctx.cancel, &mut report)
-    {
+    let copied = if free {
+        to_fs
+            .vfs
+            .copy_file_new(src, dst, mode, &ctx.cancel, &mut report)
+    } else {
+        to_fs
+            .vfs
+            .copy_file_with_mode(src, dst, mode, &ctx.cancel, &mut report)
+    };
+    match copied {
         Ok(()) => {
             let size = size.unwrap_or(0);
             let mut progress = ctx.progress();
             progress.bytes_done = start.saturating_add(size);
             progress.current_bytes_done = size;
             ctx.set_progress(progress);
-            Ok(true)
+            Ok(())
         }
-        Err(VfsError::Unsupported) => {
+        // It is copied again, or by other means.
+        Err(error)
+            if matches!(error, VfsError::Unsupported) || (free && error.is_already_exists()) =>
+        {
             let mut progress = ctx.progress();
             progress.bytes_done = start;
             progress.current_bytes_done = 0;
             ctx.set_progress(progress);
-            Ok(false)
+            Err(error)
         }
         Err(error) => {
             // The server reads and writes: see whether the source can be read.

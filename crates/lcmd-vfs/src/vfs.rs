@@ -410,6 +410,16 @@ pub trait Vfs: Send + Sync {
         self.remove(location, true)
     }
     fn rename(&self, from: &Location, to: &Location) -> Result<(), VfsError>;
+    /// [`Vfs::rename`] that never replaces: "already exists"
+    /// ([`VfsError::is_already_exists`]) when anything is at `to`. In one step where
+    /// the backend can; the default looks at `to` right before.
+    fn rename_new(&self, from: &Location, to: &Location) -> Result<(), VfsError> {
+        match self.stat(to) {
+            Ok(_) => Err(VfsError::already_exists(to)),
+            Err(missing) if missing.is_not_found() => self.rename(from, to),
+            Err(error) => Err(error),
+        }
+    }
     /// Copies the file `from` to `to` without streaming the data through lcmd (the
     /// server copies it), replacing `to`. Both locations are this backend's. Only
     /// called when [`FsInfo::caps`] has [`VfsCaps::SERVER_SIDE_COPY`]; a backend that
@@ -452,6 +462,25 @@ pub trait Vfs: Send + Sync {
     ) -> Result<(), VfsError> {
         let _ = mode;
         self.copy_file_with_progress(from, to, cancel, progress)
+    }
+    /// [`Vfs::copy_file_with_mode`] that never replaces: "already exists"
+    /// ([`VfsError::is_already_exists`]) when anything is at `to` once the data is
+    /// copied. The default looks at `to` before the copy.
+    fn copy_file_new(
+        &self,
+        from: &Location,
+        to: &Location,
+        mode: Option<u32>,
+        cancel: &CancelToken,
+        progress: &mut dyn FnMut(u64),
+    ) -> Result<(), VfsError> {
+        match self.stat_with_cancel(to, cancel) {
+            Ok(_) => Err(VfsError::already_exists(to)),
+            Err(missing) if missing.is_not_found() => {
+                self.copy_file_with_mode(from, to, mode, cancel, progress)
+            }
+            Err(error) => Err(error),
+        }
     }
     /// Whether this backend is lcmd's own access to local files ([`LocalVfs`]): its
     /// `Location::Local` paths may then be used directly with `std::fs` (the copy

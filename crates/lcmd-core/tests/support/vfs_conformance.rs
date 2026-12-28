@@ -128,6 +128,22 @@ pub(crate) fn rename_and_remove(vfs: &dyn Vfs, root: &dyn Root) {
     vfs.rename(&original, &renamed).unwrap();
     assert_eq!(vfs.stat(&renamed).unwrap().size, Some(9));
     assert!(vfs.stat(&original).is_err_and(|error| error.is_not_found()));
+
+    // Never over something, else as an ordinary rename.
+    let taken = root.location("taken.txt");
+    {
+        let mut writer = vfs.open_write(&taken, WriteOpts).unwrap();
+        writer.write_all(b"keep").unwrap();
+        writer.flush().unwrap();
+    }
+    let error = vfs.rename_new(&renamed, &taken).unwrap_err();
+    assert!(error.is_already_exists(), "{error:?}");
+    assert_eq!(vfs.stat(&renamed).unwrap().size, Some(9));
+    assert_eq!(vfs.stat(&taken).unwrap().size, Some(4));
+    vfs.remove(&taken, false).unwrap();
+    vfs.rename_new(&renamed, &original).unwrap();
+    assert!(vfs.stat(&renamed).is_err_and(|error| error.is_not_found()));
+    vfs.rename_new(&original, &renamed).unwrap();
     vfs.remove(&renamed, false).unwrap();
     assert!(vfs.stat(&renamed).is_err_and(|error| error.is_not_found()));
 

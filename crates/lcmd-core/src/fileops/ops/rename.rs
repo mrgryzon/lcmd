@@ -1,6 +1,6 @@
 use super::CopyOptions;
 use super::filtered::source_name;
-use super::locations::{local_path, reservation_target};
+use super::locations::reservation_target;
 use super::move_op::{is_case_only_rename, remove_moved_source};
 use super::same::Sources;
 use super::transfer::{CopyDest, copy_location_recursive_with_vfs};
@@ -143,13 +143,18 @@ impl Operation for Rename {
 
 impl Rename {
     /// Never over something else: this job asks nothing.
-    fn rename(&self, ctx: &JobCtx, vfs: &dyn crate::Vfs, info: &FsInfo) -> Result<(), VfsError> {
-        match (local_path(ctx, &self.from), local_path(ctx, &self.to)) {
-            (Some(from), Some(to))
+    pub(super) fn rename(
+        &self,
+        ctx: &JobCtx,
+        vfs: &dyn crate::Vfs,
+        info: &FsInfo,
+    ) -> Result<(), VfsError> {
+        match (&self.from, &self.to) {
+            (Location::Local(_), Location::Local(_))
                 if !is_case_only_rename(&self.from, &self.to, info)
                     && !Sources::is_entry(ctx, &self.from, &self.to) =>
             {
-                crate::LocalVfs::rename_new(from, to)
+                vfs.rename_new(&self.from, &self.to)
             }
             _ => vfs.rename(&self.from, &self.to),
         }

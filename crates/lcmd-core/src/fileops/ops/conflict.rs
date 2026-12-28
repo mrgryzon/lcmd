@@ -314,11 +314,13 @@ pub(super) fn rename_existing(
 
 /// Renames `from` to `to`, which was free a moment ago; local files never over
 /// something else.
-fn rename_to_free(vfs: &dyn crate::Vfs, from: &Location, to: &Location) -> Result<(), VfsError> {
+pub(crate) fn rename_to_free(
+    vfs: &dyn crate::Vfs,
+    from: &Location,
+    to: &Location,
+) -> Result<(), VfsError> {
     match (from, to) {
-        (Location::Local(from), Location::Local(to)) if vfs.native_paths() => {
-            crate::LocalVfs::rename_new(from, to)
-        }
+        (Location::Local(_), Location::Local(_)) => vfs.rename_new(from, to),
         _ => vfs.rename(from, to),
     }
 }

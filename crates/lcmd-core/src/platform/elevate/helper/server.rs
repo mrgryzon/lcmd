@@ -484,6 +484,11 @@ impl Server {
                 let renamed = vfs.rename(&at(&from), &at(&to));
                 done(renamed).map_err(|error| to.named(from.named(error)))
             }
+            Request::RenameNew { from, to } => {
+                let (from, to) = self.trust.places(&checked(&from)?, &checked(&to)?)?;
+                let renamed = vfs.rename_new(&at(&from), &at(&to));
+                done(renamed).map_err(|error| to.named(from.named(error)))
+            }
             Request::CreateSymlink { path, target } => {
                 let place = self.trust.place(&checked(&path)?, false)?;
                 let target = target
@@ -530,6 +535,7 @@ impl Server {
                 to,
                 native,
                 mode,
+                free,
             } => {
                 let from = checked(&from)?;
                 let to = self.trust.place(&checked(&to)?, false)?;
@@ -546,7 +552,8 @@ impl Server {
                     }
                 };
                 let input = self.trust.source(&from)?;
-                done(self.copy_file((&input, &from), &to, native, mode, cancel, report))
+                let to = (&to, free);
+                done(self.copy_file((&input, &from), to, native, mode, cancel, report))
             }
             Request::Give { path, owner, mode } => {
                 let refused =
@@ -647,15 +654,17 @@ impl Server {
         }
     }
 
-    /// Copies the regular file `from` to `to` (replacing it) through a temporary
-    /// file next to `to`, keeping the modification time. With `native`, the
+    /// Copies the regular file `from` to `to` through a temporary file next to it,
+    /// keeping the modification time. What is at `to` is replaced; where the
+    /// name is to be `free`, it is kept and the copy fails with "already exists".
+    /// With `native`, the
     /// kernel copies the data (reflink, then `copy_file_range`); otherwise, or when
     /// the kernel cannot, a read/write loop. The new file is open to nobody
     /// whom `mode` closes it to.
     fn copy_file(
         &self,
         (input, from): (&File, &Path),
-        to: &Place,
+        (to, free): (&Place, bool),
         native: bool,
         mode: Option<u32>,
         cancel: &CancelToken,
@@ -689,6 +698,10 @@ impl Server {
                         .map_err(|error| VfsError::from_io(&to.display(), error))?;
                 }
                 drop(output);
+                if free {
+                    return crate::fileops::ops::in_place::rename_new(&temp, place.path())
+                        .map_err(|error| VfsError::from_io(&to.display(), error));
+                }
                 crate::fileops::ops::replacing::flush_before_replacing(&temp, place.path())
                     .and_then(|held| fs::rename(&temp, place.path()).map(|()| held.done()))
                     .map_err(|error| VfsError::from_io(&to.display(), error))

@@ -34,6 +34,7 @@ use crate::jobs::{
     DeleteMode, ErrorAction, ItemErrors, JobCtx, JobError, JobKind, LeftOutLinks, Operation,
     Outcome, Plan, VfsErrorCompat,
 };
+use crate::ops::conflict::rename_to_free;
 use crate::ops::owner::{self, Written};
 use crate::ops::{Delete, DeleteOptions, Mkdir, rename_sibling, source_name};
 use crate::policy::{Denial, DenialCode, FsOperation, OpContext};
@@ -411,7 +412,7 @@ fn put_back(ctx: &JobCtx, replacement: &Replacement, state: &mut State) {
             Err(missing) if missing.is_not_found() => {}
             Err(error) => return Err(error),
         }
-        vfs.rename(aside, original)
+        rename_to_free(vfs.as_ref(), aside, original)
     });
     if let Err(error) = result {
         ctx.report_despite_cancel();
@@ -629,6 +630,7 @@ fn rename(
                 Err(missing) if missing.is_not_found() => {}
                 Err(error) => return Err(error),
             }
+            return rename_to_free(vfs.as_ref(), from, to);
         }
         vfs.rename(from, to)
     });
@@ -874,12 +876,16 @@ fn rename_to_free_name(
             Err(error) => return Err(error),
         }
         let unfinished = crate::unfinished::aside([(old, &aside)]);
-        let Err(error) = vfs.rename(old, &aside) else {
+        let Err(error) = rename_to_free(vfs, old, &aside) else {
             return Ok((aside, unfinished));
         };
         // A lost reply: the rename was made all the same.
         if vfs.stat(old).is_err_and(|e| e.is_not_found()) && vfs.stat(&aside).is_ok() {
             return Ok((aside, unfinished));
+        }
+        // Taken since it was found free: the next one.
+        if error.is_already_exists() {
+            continue;
         }
         return Err(error);
     }

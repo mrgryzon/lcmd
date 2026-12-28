@@ -85,6 +85,10 @@ fn map_request(request: Request, from: &Path, to: &Path) -> Request {
             from: map(from),
             to: map(to),
         },
+        Request::RenameNew { from, to } => Request::RenameNew {
+            from: map(from),
+            to: map(to),
+        },
         Request::CreateSymlink { path, target } => Request::CreateSymlink {
             path: map(path),
             target: map(target),
@@ -115,11 +119,13 @@ fn map_request(request: Request, from: &Path, to: &Path) -> Request {
             to,
             native,
             mode,
+            free,
         } => Request::CopyFile {
             from: map(from),
             to: map(to),
             native,
             mode,
+            free,
         },
         Request::Give { path, owner, mode } => Request::Give {
             path: map(path),
@@ -183,6 +189,9 @@ pub(crate) struct Accounts {
     pub(crate) unseen: Vec<PathBuf>,
     /// The entries asked for, by the ids of the requests.
     asked: BTreeMap<u64, PathBuf>,
+    /// Files that another program makes, with these texts, each right before
+    /// the first rename or copy to its name.
+    pub(crate) appears: Vec<(PathBuf, &'static str)>,
 }
 
 impl Accounts {
@@ -310,6 +319,16 @@ fn forward_requests(
             id: frame.id,
             request: map_request(frame.request, from, to),
         };
+        if let Request::Rename { to, .. }
+        | Request::RenameNew { to, .. }
+        | Request::CopyFile { to, .. } = &frame.request
+        {
+            let to = to.to_path().unwrap();
+            let appears = &mut accounts.lock().unwrap().appears;
+            for (path, text) in appears.extract_if(.., |(path, _)| *path == to) {
+                std::fs::write(path, text).unwrap();
+            }
+        }
         let header = protocol::encode(&frame).unwrap();
         if protocol::write_frame(&mut output, &header, &payload).is_err() {
             return;
@@ -441,7 +460,7 @@ impl Session {
         }
     }
 
-    fn counts(&self) -> BTreeMap<&'static str, u64> {
+    pub(crate) fn counts(&self) -> BTreeMap<&'static str, u64> {
         self.elevated
             .as_ref()
             .map(Elevated::counts)
@@ -583,7 +602,7 @@ fn moving_within_a_file_system_renames_in_the_helper() {
     assert_eq!(native, elevated);
     assert!(!elevated.contains_key(Path::new("source")));
     assert!(elevated.contains_key(Path::new("target/source/nested/b.bin")));
-    assert_eq!(counts.get("rename"), Some(&1), "{counts:?}");
+    assert_eq!(counts.get("rename_new"), Some(&1), "{counts:?}");
     assert_none_of(&counts, &["copy_file", "open_read", "open_write"]);
 }
 

@@ -224,6 +224,9 @@ mod same_tests;
 #[cfg(all(test, target_os = "linux"))]
 mod same_elevated_tests;
 
+#[cfg(all(test, target_os = "linux"))]
+mod rename_elevated_tests;
+
 #[cfg(test)]
 mod rename_mask_tests;
 

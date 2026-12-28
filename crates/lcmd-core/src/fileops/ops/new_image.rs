@@ -86,8 +86,7 @@ pub fn create_with_content(
     let temporary = temporary_name(vfs.as_ref(), location)?;
     let result = write(vfs.as_ref(), &temporary, data, cancel)
         .and_then(|()| check())
-        .and_then(|()| ensure_free(vfs.as_ref(), location))
-        .and_then(|()| vfs.rename(&temporary, location));
+        .and_then(|()| vfs.rename_new(&temporary, location));
     if result.is_err() {
         // Best effort, as above; there may be nothing to remove.
         let _ = vfs.remove(&temporary, false);

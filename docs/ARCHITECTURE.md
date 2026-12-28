@@ -605,7 +605,8 @@ small process without GTK, GLib, scripting or archive parsers, started through
   `Hello { version }` first; any other version is refused.
 - *Server* (`helper/server.rs`, `serve(Read, Write)`): the requests are the
   `LocalVfs` operations (info, streamed `read_dir`, stat, read/seek and write
-  handles, create, remove, `remove_tree`, rename, `set_modified`), `CopyFile`
+  handles, create, remove, `remove_tree`, rename, a rename that never replaces
+  (`RenameNew`, since protocol version 9), `set_modified`), `CopyFile`
   (temporary file next to the target, `ops::native_copy` reflink then
   `copy_file_range` or a read/write loop, modification time kept, renamed over
   the target), `CountAttributes`/`ChangeAttributes` (`perms::apply_native`, the
@@ -630,7 +631,9 @@ small process without GTK, GLib, scripting or archive parsers, started through
   never passes through lcmd; the job's byte progress follows `Copied`) and
   moves use `rename`. The mode the file gets at the end goes with the request
   (`CopyFile::mode`, protocol version 4): the helper makes its temporary file no
-  more open than that. `request_counts` counts the requests sent (tests);
+  more open than that. `copy_file_new` (`CopyFile::free`, since protocol version
+  9) is for a name that is to be free: the finished file gets it without
+  replacing anything, and the job asks when it was taken meanwhile. `request_counts` counts the requests sent (tests);
   `set_native_copy` follows `file_ops.native_copy`. `count_attributes` and
   `change_attributes` run the permissions walk in the helper.
 - *Owner of what a job makes* (`fileops/ops/owner.rs`, `helper/created.rs`,
@@ -697,7 +700,7 @@ small process without GTK, GLib, scripting or archive parsers, started through
   and parents through `create_dir`/`stat`, links through `create_symlink` and
   `hard_link`, kept modes through `set_permissions`, streamed copies into a
   temporary sibling renamed over the target, moves through `rename` within the
-  helper (copy + delete across file systems is still `copy_file` in the
+  helper, or `rename_new`, which never replaces, where the name is to be free (copy + delete across file systems is still `copy_file` in the
   helper), permissions through `count_attributes`/`change_attributes`. Pack
   and Unpack (`fileops/ops/archive/elevated.rs`) stage in a user-owned temporary
   folder: sources and archives are downloaded through the helper, the archive
