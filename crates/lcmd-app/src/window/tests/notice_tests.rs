@@ -361,3 +361,45 @@ fn a_long_notice_is_shown_in_full() {
                 || label.text() != "Created file")
     );
 }
+
+/// A screen reader gets the whole text of a long message once, although the
+/// toast itself then only says that it appeared.
+#[cfg(unix)]
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn atspi_long_notices_reach_the_bus_once() {
+    use crate::tests::a11y_bus::{ASSERTIVE, Listener, POLITE};
+    use gtk::subclass::prelude::ObjectSubclassIsExt;
+
+    if std::env::var_os("DISPLAY").is_none() {
+        return;
+    }
+    let bus = Listener::new();
+    let h = Harness::new("noticebus");
+    let long = |start: &str| format!("{start}: {}", "a rather long message ".repeat(6));
+    let say = |notice: Notice, text: &str, politeness: i32| {
+        h.window.notify(notice.timeout(0));
+        h.wait("the text on the bus", &|| bus.has(text));
+        Harness::pump(Duration::from_millis(600));
+        let said: Vec<i32> = bus
+            .heard()
+            .into_iter()
+            .filter(|(_, said)| said == text)
+            .map(|(politeness, _)| politeness)
+            .collect();
+        assert_eq!(said, [politeness], "{:?}", bus.heard());
+        h.window.current_toast_overlay().dismiss_all();
+        Harness::pump(Duration::from_millis(600));
+    };
+    let text = long("Plain");
+    say(Notice::new(text.as_str()), &text, POLITE);
+    let text = long("Error");
+    say(Notice::new(text.as_str()).high(), &text, ASSERTIVE);
+    // Over a page that covers the panels.
+    gio::prelude::ActionGroupExt::activate_action(&h.window, "preferences", None);
+    h.wait("Preferences", &|| {
+        h.window.current_toast_overlay() != h.window.imp().toast_overlay.get()
+    });
+    let text = long("Over Preferences");
+    say(Notice::new(text.as_str()), &text, POLITE);
+}

@@ -230,9 +230,19 @@ pub(crate) fn wrap_title(toast: &adw::Toast, text: &str, width: i32) {
     let attributes = gtk::pango::AttrList::new();
     attributes.insert(gtk::pango::AttrInt::new_insert_hyphens(false));
     label.set_attributes(Some(&attributes));
-    label.connect_map(|label| {
-        // A toast announces its title, not a label in its place.
-        label.announce(&label.text(), gtk::AccessibleAnnouncementPriority::Medium);
+    let weak = toast.downgrade();
+    label.connect_map(move |label| {
+        // A toast announces its title, not a label in its place: it only says
+        // that it appeared.
+        let high = weak
+            .upgrade()
+            .is_some_and(|toast| toast.priority() == adw::ToastPriority::High);
+        let priority = if high {
+            gtk::AccessibleAnnouncementPriority::High
+        } else {
+            gtk::AccessibleAnnouncementPriority::Medium
+        };
+        crate::a11y::announce_with_priority(label, &label.text(), priority);
         // The round ends of a toast would cut off the corners of the text.
         let toast = std::iter::successors(label.parent(), WidgetExt::parent)
             .find(|widget| widget.css_name() == "toast");

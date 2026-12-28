@@ -1,3 +1,5 @@
+#[cfg(all(test, unix))]
+pub(crate) mod a11y_bus;
 #[cfg(test)]
 pub(crate) mod gate_vfs;
 #[cfg(test)]

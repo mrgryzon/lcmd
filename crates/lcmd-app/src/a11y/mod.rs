@@ -56,12 +56,20 @@ pub(crate) fn label(widget: &impl IsA<gtk::Accessible>, text: &str) {
 /// at its first search result. GTK's test backend (`GTK_A11Y=test`, used by
 /// the accessibility audit) has the same gap.
 pub(crate) fn announce(widget: &impl IsA<gtk::Accessible>, text: &str) {
+    announce_with_priority(widget, text, gtk::AccessibleAnnouncementPriority::Medium);
+}
+
+/// [`announce`] with a priority of its own, `High` for what may interrupt.
+pub(crate) fn announce_with_priority(
+    widget: &impl IsA<gtk::Accessible>,
+    text: &str,
+    priority: gtk::AccessibleAnnouncementPriority,
+) {
     #[cfg(test)]
     ANNOUNCED.with(|log| log.borrow_mut().push(text.to_owned()));
     if cfg!(windows) || std::env::var_os("GTK_A11Y").is_some_and(|backend| backend == "test") {
         return;
     }
-    let priority = gtk::AccessibleAnnouncementPriority::Medium;
     match window_of(widget.upcast_ref()) {
         Some(window) => window.announce(text, priority),
         None => widget.announce(text, priority),
