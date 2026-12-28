@@ -8,6 +8,7 @@ use super::filtered::{
     auto_rename, auto_rename_folder, filtered_plan, filtered_run, scan_location, source_name,
 };
 use super::follow;
+use super::late::Destination;
 use super::locations::{destination_name, location_is_within, reservation_target};
 use super::merge;
 use super::owner;
@@ -133,6 +134,7 @@ impl Operation for Copy {
         if self.options.conflict_policy == ConflictPolicy::SkipSame {
             ctx.skip_same_files();
         }
+        ctx.start_target(&self.target);
         unlock_archives(std::slice::from_ref(&self.target), ctx)?;
         ctx.registry
             .check(FsOperation::Copy, &self.sources, Some(&self.target))
@@ -654,6 +656,11 @@ impl Copy {
             batch.capture(&src, true);
             let start_bytes = ctx.progress().bytes_done;
             loop {
+                let given = self.apply_all.lock().unwrap().clone();
+                to_fs.names.expect(
+                    fresh,
+                    given.or_else(|| self.options.conflict_policy.answer()),
+                );
                 let result = if resume {
                     match conflict::resume_file(
                         &src,
@@ -694,8 +701,26 @@ impl Copy {
                 let itself = to_fs.left_out_itself(&src);
                 let unsafe_links = to_fs.take_links();
                 let same = to_fs.take_same();
+                let mut late = to_fs.names.take_late();
+                if let Some(answer) = late.for_all.take() {
+                    *self.apply_all.lock().unwrap() = Some(answer);
+                }
+                late.settle(
+                    &mut Destination {
+                        at: &mut destination,
+                        fresh: &mut fresh,
+                        replaced: &mut replaced,
+                        aside: &mut aside,
+                    },
+                    batch.enabled(),
+                );
                 match result {
+                    Ok(()) if late.left_itself(&src) => {
+                        skipped.push(src);
+                        break;
+                    }
                     Ok(()) => {
+                        skipped.append(&mut late.left);
                         errors.extend(left_out);
                         links.append(unsafe_links);
                         let nothing = itself || same.iter().any(|error| error.location == src);
@@ -766,6 +791,11 @@ impl Copy {
                                     location: src,
                                     message: ctx.error_text(&compat),
                                 });
+                                // The others would fail the same way.
+                                if ctx.is_target_lost(&self.target) {
+                                    aborted = true;
+                                    break 'sources;
+                                }
                                 break;
                             }
                             ErrorAction::Abort => {

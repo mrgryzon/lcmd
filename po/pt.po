@@ -15492,6 +15492,13 @@ msgstr "A pasta de onde o item foi eliminado"
 msgid "The folder {folder} does not exist"
 msgstr "A pasta {folder} não existe"
 
+#. Translators: a copy or move stops because the folder it writes into was removed, unmounted or replaced meanwhile. {folder} is its path.
+#: crates/lcmd-core/src/fileops/ops/target_folders.rs
+msgid ""
+"The folder {folder} is gone or another one is in its place. Nothing more was "
+"written there."
+msgstr "A pasta {folder} desapareceu ou há outra no seu lugar. Nada mais foi escrito nela."
+
 #. Translators: {folder} is a quoted folder name.
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid ""
@@ -20893,10 +20900,6 @@ msgstr "copiar para a área de transferência;área de transferência"
 #: crates/lcmd-core/src/fileops/ops/move_op.rs
 msgid "copying a folder into itself is not allowed"
 msgstr "não é permitido copiar uma pasta para dentro de si própria"
-
-#: crates/lcmd-core/src/fileops/ops/move_op.rs
-msgid "could not create destination folder"
-msgstr "não foi possível criar a pasta de destino"
 
 #: crates/lcmd-core/src/fileops/names.rs
 #: crates/lcmd-core/src/fileops/ops/filtered.rs
@@ -28239,6 +28242,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (quebrada)"
+
+#~ msgid "could not create destination folder"
+#~ msgstr "não foi possível criar a pasta de destino"
 
 #~ msgid "A new application icon."
 #~ msgstr "Um novo ícone da aplicação."

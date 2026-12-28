@@ -437,6 +437,10 @@ together count as one job. The Copy dialog and Preferences > File operations >
 if newer, smaller or larger), Skip if same size and date (which
 still asks about the files that differ) or Auto rename.
 
+**A file that appears during the job.** When another program makes a file or folder
+under a name that was free at the start, it is not replaced either: the same
+question comes, or the answer you gave for all.
+
 **The source is safe.** If the destination turns out to be the source reached
 another way (a link leading back into it, a hard link, a bind mount), the item
 is left alone and reported, and a move keeps it. On servers and inside archives
@@ -463,6 +467,11 @@ covers later ones. The job ends as partly done, and a move keeps the source
 folder. Problems of the destination (full, read-only) and a lost connection are
 asked about once for the whole folder. Packing asks the same way about what it
 cannot open, and writes the archive without what you skip.
+
+**The destination folder is gone.** When a local destination folder is removed, unmounted or
+replaced by another one or by a link during a job, nothing more is written there
+and no new folder is made in its place. After **Skip** the job ends; a move keeps
+what it had not moved yet. **Retry** goes on once the folder is back.
 
 Common failures (no space, connection lost, no answer, a drive that was pulled
 out or is damaged) are said in one sentence, in the question and in the message

@@ -56,6 +56,8 @@ pub(super) fn destination_name(
             std::io::Error::from(std::io::ErrorKind::InvalidFilename),
         ));
     }
+    // One that is gone by now is no name to copy to.
+    let is_folder = |path: &Path| path.is_dir() || ctx.was_target_folder(path);
     if let Some(mask) = options
         .rename_mask
         .as_deref()
@@ -64,7 +66,7 @@ pub(super) fn destination_name(
         // The target is the folder the masked names go into.
         name = super::name_mask::apply_name_mask(&name.to_string_lossy(), mask).into();
         return match target {
-            Location::Local(path) if local_path(ctx, target).is_some() && path.is_dir() => {
+            Location::Local(path) if local_path(ctx, target).is_some() && is_folder(path) => {
                 Ok(Location::Local(path.join(name)))
             }
             _ => match ctx.registry.resolve(target).stat(target) {
@@ -82,7 +84,7 @@ pub(super) fn destination_name(
             if exact_destination {
                 return Ok(Location::Local(path.clone()));
             }
-            if path.is_dir() {
+            if is_folder(path) {
                 return Ok(Location::Local(path.join(name)));
             }
             match fs::symlink_metadata(path) {

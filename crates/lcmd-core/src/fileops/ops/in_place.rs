@@ -23,6 +23,8 @@ pub(super) enum InPlace {
     /// Left as it was, with the reason.
     Skipped(FailureText),
     Cancelled,
+    /// Something is there, where nothing was to be.
+    Taken,
 }
 
 /// How often a refused rename is tried again before asking: a handle that a
@@ -38,15 +40,37 @@ pub(super) fn rename(
     folder: bool,
     attempt: impl FnMut() -> Result<(), VfsError>,
 ) -> InPlace {
-    rename_over_target(ctx, src, folder, None, attempt)
+    rename_over_target(ctx, src, folder, None, false, attempt)
 }
 
-/// [`rename`] onto `target`, a local path that may be a file to replace.
+/// [`rename`] to `dst`, through a backend that may replace what is there: where
+/// nothing is to be (`free`), it is looked at right before. Not on a server,
+/// which would be asked once more for every item.
+pub(super) fn rename_through(
+    ctx: &JobCtx,
+    src: &Location,
+    folder: bool,
+    vfs: &dyn crate::Vfs,
+    dst: &Location,
+    free: bool,
+) -> InPlace {
+    let free = free && matches!(dst, Location::Local(_));
+    rename_over_target(ctx, src, folder, None, free, || {
+        if free && vfs.stat(dst).is_ok() {
+            return Err(super::late::taken(dst));
+        }
+        vfs.rename(src, dst)
+    })
+}
+
+/// [`rename`] onto `target`, a local path that may be a file to replace;
+/// `free`: nothing is to be there.
 fn rename_over_target(
     ctx: &JobCtx,
     src: &Location,
     folder: bool,
     target: Option<&Path>,
+    free: bool,
     mut attempt: impl FnMut() -> Result<(), VfsError>,
 ) -> InPlace {
     let mut item = ItemErrors::default();
@@ -55,6 +79,9 @@ fn rename_over_target(
         let Err(error) = attempt() else {
             return InPlace::Renamed;
         };
+        if free && error.is_already_exists() {
+            return InPlace::Taken;
+        }
         let Some(refused) = refusal(&error, src, folder) else {
             return InPlace::CopyInstead(error);
         };
@@ -114,14 +141,18 @@ fn is_busy(error: &io::Error) -> bool {
 
 /// [`rename`] of the local item `from` to `to`. A file that is replaced is not
 /// given up for one that is not on the disk: a flush that fails is an error of
-/// the item, not a reason to copy it instead.
+/// the item, not a reason to copy it instead. `free`: nothing is to be at `to`.
 pub(super) fn rename_local(
     ctx: &JobCtx,
     src: &Location,
     folder: bool,
     from: &Path,
     to: &Path,
+    free: bool,
 ) -> InPlace {
+    if free {
+        return rename_over_target(ctx, src, folder, None, true, || local(from, to, true));
+    }
     let mut item = ItemErrors::default();
     // What is moved may have been written a moment ago.
     let held = loop {
@@ -135,7 +166,7 @@ pub(super) fn rename_local(
             return end;
         }
     };
-    let renamed = rename_over_target(ctx, src, folder, Some(to), || local(from, to));
+    let renamed = rename_over_target(ctx, src, folder, Some(to), false, || local(from, to, false));
     if matches!(renamed, InPlace::Renamed) {
         held.done();
     }
@@ -143,12 +174,76 @@ pub(super) fn rename_local(
 }
 
 /// [`std::fs::rename`] of a local item.
-fn local(from: &Path, to: &Path) -> Result<(), VfsError> {
-    let renamed = fault::hit(Point::Rename, from).and_then(|()| rename_over(from, to));
+fn local(from: &Path, to: &Path, free: bool) -> Result<(), VfsError> {
+    let renamed = fault::hit(Point::Rename, from).and_then(|()| {
+        if free {
+            rename_new(from, to)
+        } else {
+            rename_over(from, to)
+        }
+    });
     renamed.map_err(|source| VfsError::Io {
         location: from.display().to_string(),
         source,
     })
+}
+
+/// Renames `from` to `to`, which fails with "already exists" when anything is
+/// there. Where the system or the file system has no such rename, `to` is
+/// looked at right before.
+pub(crate) fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+    let renamed = fault::hit(Point::NoReplace, to).and_then(|()| never_replace(from, to));
+    match renamed {
+        // "Already exists" too: what was there may be gone again.
+        Err(error) if is_unknown(&error) || error.kind() == io::ErrorKind::AlreadyExists => {
+            if std::fs::symlink_metadata(to).is_ok() {
+                return Err(io::ErrorKind::AlreadyExists.into());
+            }
+            std::fs::rename(from, to)
+        }
+        renamed => renamed,
+    }
+}
+
+/// Whether `error` may say that a rename that replaces nothing is not known.
+/// `EINVAL` also means other things, which the plain rename then says again.
+fn is_unknown(error: &io::Error) -> bool {
+    #[cfg(target_os = "linux")]
+    if let Some(errno) = rustix::io::Errno::from_io_error(error) {
+        use rustix::io::Errno;
+        return matches!(errno, Errno::INVAL | Errno::NOSYS | Errno::OPNOTSUPP);
+    }
+    error.kind() == io::ErrorKind::Unsupported
+}
+
+#[cfg(target_os = "linux")]
+fn never_replace(from: &Path, to: &Path) -> io::Result<()> {
+    use rustix::fs::{CWD, RenameFlags, renameat_with};
+
+    Ok(renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE)?)
+}
+
+/// The call of the standard library always replaces. This one takes neither
+/// long paths nor names that are not Unicode.
+#[cfg(windows)]
+fn never_replace(from: &Path, to: &Path) -> io::Result<()> {
+    const LONGEST: usize = 240;
+    let plain = |path: &Path| {
+        path.to_str()
+            .filter(|path| path.encode_utf16().count() < LONGEST && !path.contains('\0'))
+            .map(str::to_owned)
+    };
+    let (Some(from), Some(to)) = (plain(from), plain(to)) else {
+        return Err(io::ErrorKind::Unsupported.into());
+    };
+    // No flag: nothing is replaced, and nothing copied to another drive.
+    winsafe::MoveFileEx(&from, Some(&to), winsafe::co::MOVEFILE::default())
+        .map_err(|error| io::Error::from_raw_os_error(error.raw().cast_signed()))
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn never_replace(_from: &Path, _to: &Path) -> io::Result<()> {
+    Err(io::ErrorKind::Unsupported.into())
 }
 
 #[cfg(not(windows))]

@@ -15529,6 +15529,13 @@ msgstr "La carpeta de la que se eliminó el elemento"
 msgid "The folder {folder} does not exist"
 msgstr "La carpeta {folder} no existe"
 
+#. Translators: a copy or move stops because the folder it writes into was removed, unmounted or replaced meanwhile. {folder} is its path.
+#: crates/lcmd-core/src/fileops/ops/target_folders.rs
+msgid ""
+"The folder {folder} is gone or another one is in its place. Nothing more was "
+"written there."
+msgstr "La carpeta {folder} ya no está o hay otra en su lugar. No se ha escrito nada más en ella."
+
 #. Translators: {folder} is a quoted folder name.
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid ""
@@ -20985,10 +20992,6 @@ msgstr "copiar al portapapeles;portapapeles"
 #: crates/lcmd-core/src/fileops/ops/move_op.rs
 msgid "copying a folder into itself is not allowed"
 msgstr "no se permite copiar una carpeta dentro de sí misma"
-
-#: crates/lcmd-core/src/fileops/ops/move_op.rs
-msgid "could not create destination folder"
-msgstr "no se pudo crear la carpeta de destino"
 
 #: crates/lcmd-core/src/fileops/names.rs
 #: crates/lcmd-core/src/fileops/ops/filtered.rs
@@ -28382,6 +28385,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (roto)"
+
+#~ msgid "could not create destination folder"
+#~ msgstr "no se pudo crear la carpeta de destino"
 
 #~ msgid "A new application icon."
 #~ msgstr "Un nuevo icono de la aplicación."

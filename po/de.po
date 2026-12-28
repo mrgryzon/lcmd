@@ -15601,6 +15601,13 @@ msgstr "Der Ordner, aus dem das Objekt gelöscht wurde"
 msgid "The folder {folder} does not exist"
 msgstr "Der Ordner {folder} ist nicht vorhanden"
 
+#. Translators: a copy or move stops because the folder it writes into was removed, unmounted or replaced meanwhile. {folder} is its path.
+#: crates/lcmd-core/src/fileops/ops/target_folders.rs
+msgid ""
+"The folder {folder} is gone or another one is in its place. Nothing more was "
+"written there."
+msgstr "Der Ordner {folder} ist nicht mehr da, oder ein anderer ist an seiner Stelle. Es wurde nichts weiter dorthin geschrieben."
+
 #. Translators: {folder} is a quoted folder name.
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid ""
@@ -21105,10 +21112,6 @@ msgstr "kopieren;strg c;in zwischenablage kopieren"
 #: crates/lcmd-core/src/fileops/ops/move_op.rs
 msgid "copying a folder into itself is not allowed"
 msgstr "das Kopieren eines Ordners in sich selbst ist nicht erlaubt"
-
-#: crates/lcmd-core/src/fileops/ops/move_op.rs
-msgid "could not create destination folder"
-msgstr "Zielordner konnte nicht angelegt werden"
 
 #: crates/lcmd-core/src/fileops/names.rs
 #: crates/lcmd-core/src/fileops/ops/filtered.rs
@@ -28575,6 +28578,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (defekt)"
+
+#~ msgid "could not create destination folder"
+#~ msgstr "Zielordner konnte nicht angelegt werden"
 
 #~ msgid "A new application icon."
 #~ msgstr "Ein neues Anwendungssymbol."

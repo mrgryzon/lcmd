@@ -15613,6 +15613,13 @@ msgstr "Ο φάκελος από τον οποίο διαγράφηκε το σ�
 msgid "The folder {folder} does not exist"
 msgstr "Ο φάκελος {folder} δεν υπάρχει"
 
+#. Translators: a copy or move stops because the folder it writes into was removed, unmounted or replaced meanwhile. {folder} is its path.
+#: crates/lcmd-core/src/fileops/ops/target_folders.rs
+msgid ""
+"The folder {folder} is gone or another one is in its place. Nothing more was "
+"written there."
+msgstr "Ο φάκελος {folder} χάθηκε ή στη θέση του βρίσκεται άλλος. Δεν γράφτηκε τίποτα άλλο εκεί."
+
 #. Translators: {folder} is a quoted folder name.
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid ""
@@ -21125,10 +21132,6 @@ msgstr "αντιγραφή;ctrl c;αντιγραφή στο πρόχειρο"
 #: crates/lcmd-core/src/fileops/ops/move_op.rs
 msgid "copying a folder into itself is not allowed"
 msgstr "δεν επιτρέπεται η αντιγραφή φακέλου μέσα στον εαυτό του"
-
-#: crates/lcmd-core/src/fileops/ops/move_op.rs
-msgid "could not create destination folder"
-msgstr "δεν ήταν δυνατή η δημιουργία του φακέλου προορισμού"
 
 #: crates/lcmd-core/src/fileops/names.rs
 #: crates/lcmd-core/src/fileops/ops/filtered.rs
@@ -28651,6 +28654,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (κατεστραμμένος)"
+
+#~ msgid "could not create destination folder"
+#~ msgstr "δεν ήταν δυνατή η δημιουργία του φακέλου προορισμού"
 
 #~ msgid "A new application icon."
 #~ msgstr "Νέο εικονίδιο εφαρμογής."

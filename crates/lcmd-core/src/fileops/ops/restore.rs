@@ -502,6 +502,7 @@ impl Restore {
         });
         let moved = match rename {
             InPlace::Renamed => Ok(()),
+            InPlace::Taken => return Err(super::late::taken(destination)),
             InPlace::Cancelled => return Err(VfsError::Cancelled),
             InPlace::Skipped(message) => {
                 errors.push(not_restored(source, path, &message));

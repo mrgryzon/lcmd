@@ -27,9 +27,10 @@ mod durable;
 mod filtered;
 mod folder_attributes;
 mod follow;
-mod in_place;
+pub(crate) mod in_place;
 #[cfg(test)]
 mod in_place_tests;
+mod late;
 mod locations;
 mod merge;
 mod mkdir;
@@ -42,6 +43,7 @@ mod rename;
 pub(crate) mod replacing;
 mod same;
 mod space;
+mod target_folders;
 #[cfg(test)]
 mod tests;
 mod transfer;
@@ -58,6 +60,7 @@ use move_op::remove_moved_source;
 pub use move_op::{Move, MoveOperation};
 pub(crate) use remembered::Remembered;
 pub use rename::{Rename, RenameOperation};
+pub(crate) use target_folders::TargetFolders;
 pub use transfer::rename_sibling;
 #[cfg(unix)]
 pub(crate) use transfer::settable;
@@ -199,6 +202,9 @@ mod conflict_tests;
 
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) mod fault_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+mod late_tests;
 
 #[cfg(all(test, target_os = "linux"))]
 mod replacing_tests;

@@ -2828,6 +2828,17 @@ entries meanwhile is kept, and one whose local copy is no longer there with its
 size. The steps can be made to fail, or the process
 killed there, in tests (`fileops/fault.rs`, `ops/fault_tests.rs`).
 
+**Nothing replaced unasked, nothing in the wrong folder.** A name that was free
+when a job looked is given with a rename that never replaces
+(`in_place::rename_new`: `RENAME_NOREPLACE`, `MoveFileEx` without its flag; a
+look right before where there is none). When it is taken by then, `ops/late.rs`
+treats the item as an ordinary conflict and names the finished copy after the
+answer. Copy and move know their local target folders by device and inode
+(`ops/target_folders.rs`) and look at them before they create or rename
+something there. File systems that make inode numbers up (FAT, exFAT, network,
+FUSE) and Windows are judged by device and resolved path. Servers are not asked
+again: there an item may still replace what appeared.
+
 **What a run leaves when it is killed** (`fileops/unfinished.rs`). A guard
 (`Unfinished`) stands for every temporary file and folder a job makes; a thread
 writes down, twice a second, those that are still there, in

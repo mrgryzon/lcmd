@@ -12,6 +12,7 @@ use super::durable::Taken;
 use super::filtered::{auto_rename, child_location, is_single_component, source_name};
 use super::follow::{self, LinkPlan};
 use super::in_place;
+use super::late::{self, Names};
 #[cfg(windows)]
 use super::link::explained_link_error;
 #[cfg(windows)]
@@ -214,6 +215,8 @@ pub(super) struct CopyDest<'a> {
     unfinished: std::cell::RefCell<HashSet<Location>>,
     /// The entries copied, noted for a move (see [`Taken`]).
     taken: Option<std::cell::RefCell<Taken>>,
+    /// Which names nothing is to have (see `late`).
+    pub(super) names: Names,
 }
 
 impl<'a> CopyDest<'a> {
@@ -238,6 +241,7 @@ impl<'a> CopyDest<'a> {
             written_as: std::cell::RefCell::default(),
             unfinished: std::cell::RefCell::default(),
             taken: None,
+            names: Names::default(),
         }
     }
 
@@ -630,14 +634,19 @@ impl Drop for OpenFolder<'_, '_> {
     }
 }
 
-/// Makes `dst` a link to `target`. What is there is replaced only by the
-/// finished link: it is made beside it and renamed over it.
+/// Makes `dst` a link to `target`. What is there is replaced only when it may be
+/// (`replace`) and by the finished link: it is made beside it and renamed over it.
 #[cfg(unix)]
-fn replace_with_link(target: &std::ffi::OsStr, dst: &Path, ctx: &JobCtx) -> std::io::Result<()> {
+fn make_link(
+    target: &std::ffi::OsStr,
+    dst: &Path,
+    ctx: &JobCtx,
+    replace: bool,
+) -> std::io::Result<()> {
     use std::os::unix::fs::symlink;
 
     fault::hit(Point::Create, dst)?;
-    if fs::symlink_metadata(dst).is_err() {
+    if !replace || fs::symlink_metadata(dst).is_err() {
         return symlink(target, dst);
     }
     let temp = temporary_local_sibling(dst, ctx);
@@ -728,6 +737,7 @@ fn copy_entry(
                 let result =
                     copy_location_recursive_with_vfs(&resolved, dst, ctx, options, from, to_fs);
                 to_fs.leave_link(link, src, Some(&resolved), dst, result.is_ok());
+                to_fs.names.left_link(&resolved, src);
                 return result;
             }
             LinkPlan::Follow {
@@ -743,6 +753,7 @@ fn copy_entry(
     let mut aside = None;
     let asked = dst;
     let elsewhere;
+    let elsewhere_late;
     let dst = match to_fs.ruled(ctx, src_vfs, src, dst, &kind, &metadata)? {
         Unblocked::Write => dst,
         Unblocked::Elsewhere(renamed) => {
@@ -758,15 +769,52 @@ fn copy_entry(
     // A link to a folder of a server, followed through the link itself:
     // nothing behind it is taken away by a move.
     let link = (metadata.is_link() && kind == EntryKind::Dir).then(|| to_fs.enter_link());
+    // Under another name than `dst` when that was taken meanwhile; `None`: left
+    // out for it.
     let done = match &kind {
         EntryKind::Dir => {
-            let _open = OpenFolder::enter(to_fs, src);
             let attributes = FolderAttributes::of(src, &metadata, options);
-            let made = make_folder(src, dst, ctx, dst_vfs, &attributes)?;
+            let mut made = false;
+            let free = to_fs.names.is_free(dst);
+            let given =
+                to_fs.give_name(ctx, src_vfs, src, dst, &kind, options, |dst, replace| {
+                    made = make_folder(src, dst, ctx, dst_vfs, &attributes)?;
+                    // Inside the new folder one of someone else is used too (not a
+                    // link, which leads elsewhere), and each item in it is asked
+                    // about.
+                    if !made
+                        && !replace
+                        && (to_fs.names.at_top()
+                            || !dst_vfs.stat(dst).is_ok_and(|entry| entry.is_dir()))
+                    {
+                        return Err(late::taken(dst));
+                    }
+                    Ok(())
+                })?;
+            let Some(given) = given else {
+                if let Some(link) = link {
+                    to_fs.leave_link(link, src, None, dst, false);
+                }
+                return Ok(());
+            };
+            let shared = free && !made && !to_fs.names.at_top();
+            if shared {
+                to_fs.names.share(&given);
+            }
+            let dst = &given;
+            let _open = OpenFolder::enter(to_fs, src);
             let present = to_fs.present(ctx, dst, made, options);
             if made {
                 to_fs.unfinished.borrow_mut().insert(dst.clone());
             }
+            let ruled = to_fs
+                .merge
+                .borrow()
+                .as_ref()
+                .is_some_and(|merge| !merge.overwrites());
+            let _inside = to_fs
+                .names
+                .enter(shared || ruled || to_fs.unfinished.borrow().contains(dst));
             to_fs.entered(dst);
             let cancel = &ctx.cancel;
             let mut child_error = None;
@@ -951,7 +999,8 @@ fn copy_entry(
             {
                 to_fs.record_skipped(src, not_kept(&error));
             }
-            Ok(())
+            ctx.left_target(dst);
+            Ok(Some(given))
         }
         EntryKind::Symlink { target, .. } => {
             // Security: links from archives are never recreated by copying (only
@@ -963,35 +1012,33 @@ fn copy_entry(
                 return Err(error);
             }
             let trashed = crate::trash::is_trash(src);
-            if let (true, Some(dst)) = (
-                trashed || local_path(ctx, src).is_some(),
-                local_path(ctx, dst),
-            ) {
+            if (trashed || local_path(ctx, src).is_some()) && local_path(ctx, dst).is_some() {
                 policy::check(
                     FsOperation::CreateSymlink,
                     &policy::OpContext::new().target(to_fs.info),
                 )
                 .map_err(VfsError::Denied)?;
-                #[cfg(unix)]
-                {
-                    replace_with_link(target, dst, ctx)
-                        .map_err(|error| VfsError::from_io(&dst.display().to_string(), error))?;
-                }
-                #[cfg(windows)]
-                if fs::symlink_metadata(dst).is_ok() {
-                    remove_file_or_link(dst)
+                to_fs.give_name(ctx, src_vfs, src, dst, &kind, options, |dst, replace| {
+                    let Some(dst) = local_path(ctx, dst) else {
+                        return Err(VfsError::Unsupported);
+                    };
+                    ctx.target_ready(dst)?;
+                    #[cfg(unix)]
+                    make_link(target, dst, ctx, replace)
                         .map_err(|error| VfsError::from_io(&dst.display(), error))?;
-                }
-                #[cfg(windows)]
-                {
-                    let source = link_path(ctx, src).unwrap_or_else(|| ".".into());
-                    create_copied_symlink(&source, target, dst).map_err(|error| {
-                        VfsError::from_io(&dst.display().to_string(), explained_link_error(error))
-                    })?;
-                }
-                #[cfg(not(any(unix, windows)))]
-                return Err(VfsError::Unsupported);
-                Ok(())
+                    #[cfg(windows)]
+                    {
+                        if replace && fs::symlink_metadata(dst).is_ok() {
+                            remove_file_or_link(dst)
+                                .map_err(|error| VfsError::from_io(&dst.display(), error))?;
+                        }
+                        let source = link_path(ctx, src).unwrap_or_else(|| ".".into());
+                        create_copied_symlink(&source, target, dst).map_err(|error| {
+                            VfsError::from_io(&dst.display(), explained_link_error(error))
+                        })?;
+                    }
+                    Ok(())
+                })
             } else if (trashed || matches!(src, Location::Local(_)))
                 && matches!(dst, Location::Local(_))
             {
@@ -1001,14 +1048,20 @@ fn copy_entry(
                     &policy::OpContext::new().target(to_fs.info),
                 )
                 .map_err(VfsError::Denied)?;
-                match dst_vfs.stat_with_cancel(dst, &ctx.cancel) {
-                    Ok(_) => dst_vfs.remove(dst, false)?,
-                    Err(missing) if missing.is_not_found() => {}
-                    Err(error) => return Err(error),
-                }
-                dst_vfs.create_symlink(dst, Path::new(target))?;
-                match ctx.owners_at(dst) {
-                    Some(owners) => owners.settle(
+                let given =
+                    to_fs.give_name(ctx, src_vfs, src, dst, &kind, options, |dst, replace| {
+                        match dst_vfs.stat_with_cancel(dst, &ctx.cancel) {
+                            Ok(_) if replace => dst_vfs.remove(dst, false)?,
+                            Ok(_) => return Err(late::taken(dst)),
+                            Err(missing) if missing.is_not_found() => {}
+                            Err(error) => return Err(error),
+                        }
+                        dst_vfs.create_symlink(dst, Path::new(target))
+                    })?;
+                if let Some(dst) = &given
+                    && let Some(owners) = ctx.owners_at(dst)
+                {
+                    owners.settle(
                         ctx,
                         dst,
                         &Made {
@@ -1017,9 +1070,9 @@ fn copy_entry(
                             by_helper: false,
                             mode: None,
                         },
-                    ),
-                    None => Ok(()),
+                    )?;
                 }
+                Ok(given)
             } else {
                 Err(VfsError::Unsupported)
             }
@@ -1031,6 +1084,17 @@ fn copy_entry(
             copy_regular_file(src, dst, ctx, options, src_vfs, to_fs)
         }
     };
+    let done = match done {
+        Ok(Some(given)) => {
+            elsewhere_late = given;
+            Ok(&elsewhere_late)
+        }
+        // What `ruled` renamed gets its name back.
+        Ok(None) => return Ok(()),
+        Err(error) => Err(error),
+    };
+    let dst = *done.as_ref().unwrap_or(&dst);
+    let done = done.map(|_| ());
     if let Some(link) = link {
         to_fs.leave_link(link, src, None, dst, done.is_ok());
     } else if done.is_ok() {
@@ -1186,6 +1250,25 @@ fn special_file_not_copied(src: &Location, entry: &crate::Entry) -> Option<VfsEr
 /// Makes the folder `dst` for the source folder `src`, which it is to get
 /// `attributes` of. `false`: it was there.
 pub(super) fn make_folder(
+    src: &Location,
+    dst: &Location,
+    ctx: &JobCtx,
+    dst_vfs: &dyn crate::Vfs,
+    attributes: &FolderAttributes,
+) -> Result<bool, VfsError> {
+    if let Some(path) = local_path(ctx, dst) {
+        ctx.target_ready(path)?;
+        // One this job made or entered before an error is not made again.
+        if ctx.was_target_folder(path) {
+            ctx.target_folders.ready(path)?;
+        }
+    }
+    let made = make_folder_there(src, dst, ctx, dst_vfs, attributes)?;
+    ctx.entered_target(dst);
+    Ok(made)
+}
+
+fn make_folder_there(
     src: &Location,
     dst: &Location,
     ctx: &JobCtx,
@@ -1374,15 +1457,17 @@ pub(super) fn stream_archive_member(
 }
 
 #[cfg(target_os = "linux")]
-pub(super) fn copy_archive_file(
+fn copy_archive_file(
     src: &Location,
     dst: &Path,
     ctx: &JobCtx,
     options: &CopyOptions,
-) -> Result<(), VfsError> {
+    to_fs: &CopyDest<'_>,
+) -> Result<Option<Location>, VfsError> {
     use rustix::fs::{AtFlags, FileType, Mode, OFlags, openat, renameat, statat, unlinkat};
     use std::os::fd::AsFd as _;
 
+    ctx.target_ready(dst)?;
     let parent = dst
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -1394,7 +1479,7 @@ pub(super) fn copy_archive_file(
         )
     })?;
     let dir = archive_open_dir(parent)?;
-    let check_leaf = || -> Result<(), VfsError> {
+    let check_leaf = |dst: &Path, name: &OsStr| -> Result<(), VfsError> {
         match statat(&dir, name, AtFlags::SYMLINK_NOFOLLOW) {
             Ok(stat) if FileType::from_raw_mode(stat.st_mode) == FileType::Symlink => {
                 Err(VfsError::from_io(
@@ -1406,7 +1491,10 @@ pub(super) fn copy_archive_file(
             Err(e) => Err(VfsError::from_io(&dst.display(), e.into())),
         }
     };
-    check_leaf()?;
+    let target = Location::local(dst);
+    if !to_fs.names.is_free(&target) {
+        check_leaf(dst, name)?;
+    }
     let src_vfs = ctx.registry.resolve(src);
     let mut input = src_vfs.open_read_with_cancel(src, &ctx.cancel)?;
     let mut progress = ctx.progress();
@@ -1432,15 +1520,37 @@ pub(super) fn copy_archive_file(
             crate::perms::set_modified_no_follow_at(dir.as_fd(), temp.as_ref(), modified)
                 .map_err(|e| VfsError::from_io(&dst.display(), e))?;
         }
-        check_leaf()?;
-        let held = replacing::prepare(ctx, &parent.join(&temp), dst)?;
-        fault::hit(Point::Rename, dst).map_err(|e| VfsError::from_io(&dst.display(), e))?;
-        renameat(&dir, temp.as_str(), &dir, name)
-            .map_err(|e| VfsError::from_io(&dst.display(), e.into()))?;
-        held.done();
-        Ok(())
+        to_fs.give_name(
+            ctx,
+            src_vfs.as_ref(),
+            src,
+            &target,
+            &EntryKind::File,
+            options,
+            |dst, replace| {
+                let (Some(dst), name) = (local_path(ctx, dst), source_name(dst)) else {
+                    return Err(VfsError::Unsupported);
+                };
+                ctx.target_ready(dst)?;
+                let failed = |error| VfsError::from_io(&dst.display(), error);
+                if !replace {
+                    return fault::hit(Point::Rename, dst)
+                        .and_then(|()| {
+                            crate::trash::rename_new_at(&dir, temp.as_ref(), &dir, &name)
+                        })
+                        .map_err(failed);
+                }
+                check_leaf(dst, &name)?;
+                let held = replacing::prepare(ctx, &parent.join(&temp), dst)?;
+                fault::hit(Point::Rename, dst).map_err(failed)?;
+                renameat(&dir, temp.as_str(), &dir, name.as_os_str())
+                    .map_err(|error| failed(error.into()))?;
+                held.done();
+                Ok(())
+            },
+        )
     })();
-    if result.is_err() {
+    if !matches!(result, Ok(Some(_))) {
         let removed = unlinkat(&dir, temp.as_str(), AtFlags::empty());
         let location = Location::local(parent.join(&temp));
         remove_temp_file(ctx, &location, removed.map_err(Into::into));
@@ -1453,12 +1563,14 @@ pub(super) fn copy_archive_file(
 /// links, the member is written to a temporary file next to the destination and
 /// moved into place once complete, and a destination that is a link is refused.
 #[cfg(not(target_os = "linux"))]
-pub(super) fn copy_archive_file(
+fn copy_archive_file(
     src: &Location,
     dst: &Path,
     ctx: &JobCtx,
     options: &CopyOptions,
-) -> Result<(), VfsError> {
+    to_fs: &CopyDest<'_>,
+) -> Result<Option<Location>, VfsError> {
+    ctx.target_ready(dst)?;
     let parent = dst
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -1470,7 +1582,7 @@ pub(super) fn copy_archive_file(
         ));
     }
     archive_create_dir(parent)?;
-    let check_leaf = || -> Result<(), VfsError> {
+    let check_leaf = |dst: &Path| -> Result<(), VfsError> {
         match fs::symlink_metadata(dst) {
             Ok(metadata) if metadata.file_type().is_symlink() => Err(VfsError::from_io(
                 &dst.display(),
@@ -1481,7 +1593,10 @@ pub(super) fn copy_archive_file(
             Err(error) => Err(VfsError::from_io(&dst.display(), error)),
         }
     };
-    check_leaf()?;
+    let target = Location::local(dst);
+    if !to_fs.names.is_free(&target) {
+        check_leaf(dst)?;
+    }
     let src_vfs = ctx.registry.resolve(src);
     let mut input = src_vfs.open_read_with_cancel(src, &ctx.cancel)?;
     let mut progress = ctx.progress();
@@ -1505,13 +1620,31 @@ pub(super) fn copy_archive_file(
             crate::perms::set_modified_no_follow(&temp, modified)
                 .map_err(|e| VfsError::from_io(&dst.display(), e))?;
         }
-        check_leaf()?;
-        let held = replacing::prepare(ctx, &temp, dst)?;
-        fs::rename(&temp, dst).map_err(|e| VfsError::from_io(&dst.display(), e))?;
-        held.done();
-        Ok(())
+        to_fs.give_name(
+            ctx,
+            src_vfs.as_ref(),
+            src,
+            &target,
+            &EntryKind::File,
+            options,
+            |dst, replace| {
+                let Some(dst) = local_path(ctx, dst) else {
+                    return Err(VfsError::Unsupported);
+                };
+                ctx.target_ready(dst)?;
+                let failed = |error| VfsError::from_io(&dst.display(), error);
+                if !replace {
+                    return in_place::rename_new(&temp, dst).map_err(failed);
+                }
+                check_leaf(dst)?;
+                let held = replacing::prepare(ctx, &temp, dst)?;
+                fs::rename(&temp, dst).map_err(failed)?;
+                held.done();
+                Ok(())
+            },
+        )
     })();
-    if result.is_err() {
+    if !matches!(result, Ok(Some(_))) {
         let location = Location::local(&temp);
         remove_temp_file(ctx, &location, fs::remove_file(&temp));
     }
@@ -1521,15 +1654,16 @@ pub(super) fn copy_archive_file(
 /// Copies one file. A member of an encrypted archive asks for the archive's password
 /// when it needs one (again after a wrong one, noticed while reading) and is copied
 /// again: each attempt writes a temporary file that replaces the destination only once
-/// the whole member was read and checked.
-pub(super) fn copy_regular_file(
+/// the whole member was read and checked. Returns the name of the copy, another
+/// one than `dst` when that was taken meanwhile; `None`: left out for it.
+fn copy_regular_file(
     src: &Location,
     dst: &Location,
     ctx: &JobCtx,
     options: &CopyOptions,
     src_vfs: &dyn crate::Vfs,
     to_fs: &CopyDest<'_>,
-) -> Result<(), VfsError> {
+) -> Result<Option<Location>, VfsError> {
     if !matches!(src, Location::Archive { .. }) {
         return copy_regular_file_once(src, dst, ctx, options, src_vfs, to_fs);
     }
@@ -1554,24 +1688,24 @@ pub(super) fn copy_regular_file(
                 location: src.clone(),
                 message: FailureText::of(&error),
             });
-            Ok(())
+            Ok(Some(dst.clone()))
         }
         result => result,
     }
 }
 
-pub(super) fn copy_regular_file_once(
+fn copy_regular_file_once(
     src: &Location,
     dst: &Location,
     ctx: &JobCtx,
     options: &CopyOptions,
     src_vfs: &dyn crate::Vfs,
     to_fs: &CopyDest<'_>,
-) -> Result<(), VfsError> {
-    copy_file_attempt(src, dst, ctx, options, src_vfs, to_fs)?;
+) -> Result<Option<Location>, VfsError> {
+    let given = copy_file_attempt(src, dst, ctx, options, src_vfs, to_fs)?;
     // The server answers: what an earlier attempt left there can go.
     ctx.remove_left_behind(dst);
-    Ok(())
+    Ok(given)
 }
 
 fn copy_file_attempt(
@@ -1581,7 +1715,7 @@ fn copy_file_attempt(
     options: &CopyOptions,
     src_vfs: &dyn crate::Vfs,
     to_fs: &CopyDest<'_>,
-) -> Result<(), VfsError> {
+) -> Result<Option<Location>, VfsError> {
     let dst_vfs = to_fs.vfs;
     let source_metadata = to_fs.reading(src_vfs.stat_with_cancel(src, &ctx.cancel))?;
     if let Err(denial) = policy::check_file(
@@ -1600,7 +1734,7 @@ fn copy_file_attempt(
                 location: src.clone(),
                 message: denial.reason.into(),
             });
-            return Ok(());
+            return Ok(Some(dst.clone()));
         }
         return Err(VfsError::Denied(denial));
     }
@@ -1609,15 +1743,37 @@ fn copy_file_attempt(
     if matches!(src, Location::Archive { .. })
         && let Some(path) = local_path(ctx, dst)
     {
-        return copy_archive_file(src, path, ctx, options);
+        return copy_archive_file(src, path, ctx, options, to_fs);
     }
     let mut progress = ctx.progress();
     progress.current = Some(src.clone());
     progress.current_bytes_done = 0;
     progress.current_bytes_total = source_metadata.size.unwrap_or(0);
     ctx.set_progress(progress);
+    // The administrator helper writes over what is there: looked at before.
+    let given = if to_fs.names.is_free(dst) && copies_on_server(src_vfs, to_fs) {
+        to_fs.give_name(
+            ctx,
+            src_vfs,
+            src,
+            dst,
+            &EntryKind::File,
+            options,
+            |dst, replace| match dst_vfs.stat_with_cancel(dst, &ctx.cancel) {
+                Ok(_) if !replace => Err(late::taken(dst)),
+                _ => Ok(()),
+            },
+        )?
+    } else {
+        Some(dst.clone())
+    };
+    let Some(given) = given else {
+        return Ok(None);
+    };
+    let dst = &given;
     if copy_on_server(src, dst, ctx, options, src_vfs, to_fs, &source_metadata)? {
-        return settle_file(ctx, src, dst, to_fs, &source_metadata, true, options);
+        settle_file(ctx, src, dst, to_fs, &source_metadata, true, options)?;
+        return Ok(Some(given));
     }
     let mut input = to_fs.reading(src_vfs.open_read_with_cancel(src, &ctx.cancel))?;
     if to_fs.info.allows(VfsCaps::ATOMIC_REPLACE) {
@@ -1630,14 +1786,12 @@ fn copy_file_attempt(
             to_fs,
             &mut *input,
             &source_metadata,
-        );
+        )
+        .map(|()| Some(given));
     }
 
     if let Some(dst_path) = local_path(ctx, dst) {
-        if let Some(parent) = dst_path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|error| VfsError::from_io(&parent.display().to_string(), error))?;
-        }
+        ctx.make_target_ready(dst_path)?;
         let temp = temporary_local_sibling(dst_path, ctx);
         let mut create = fs::OpenOptions::new();
         create.write(true).create_new(true);
@@ -1661,7 +1815,7 @@ fn copy_file_attempt(
             }
         })?;
         let _unfinished = unfinished::part(&Location::local(&temp));
-        let temp_result = (|| -> Result<(), VfsError> {
+        let temp_result = (|| -> Result<Option<Location>, VfsError> {
             let mut buffer = vec![0u8; options.buffer_size];
             let mut hash = blake3::Hasher::new();
             let sync = options
@@ -1778,19 +1932,21 @@ fn copy_file_attempt(
                     });
                 }
             }
-            // Over what is there, in one step: the old file stays until the new
-            // one has its name.
-            let held = replacing::prepare(ctx, &temp, dst_path)?;
-            fault::hit(Point::Rename, &temp)
-                .and_then(|()| in_place::rename_over(&temp, dst_path))
-                .map_err(|error| VfsError::from_io(&dst.to_string(), error))?;
-            held.done();
-            if let Some(src_path) = local_path(ctx, src) {
-                preserve_local_metadata(src_path, dst_path, options)?;
+            let given = to_fs.give_name(
+                ctx,
+                src_vfs,
+                src,
+                dst,
+                &EntryKind::File,
+                options,
+                |dst, replace| name_copy(ctx, &temp, dst, replace),
+            )?;
+            if let (Some(src_path), Some(Location::Local(copy))) = (local_path(ctx, src), &given) {
+                preserve_local_metadata(src_path, copy, options)?;
             }
-            Ok(())
+            Ok(given)
         })();
-        if temp_result.is_err() {
+        if !matches!(temp_result, Ok(Some(_))) {
             let location = Location::local(&temp);
             remove_temp_file(ctx, &location, fs::remove_file(&temp));
         }
@@ -1879,7 +2035,7 @@ fn copy_file_attempt(
                 });
             }
         }
-        return Ok(());
+        return Ok(Some(given));
     }
     // Other backends get the file under a temporary name first and renamed into
     // place, so an interrupted copy never leaves a truncated destination.
@@ -1917,7 +2073,7 @@ fn copy_file_attempt(
     let _unfinished = unfinished::part(&temp);
     let mut buffer = vec![0u8; options.buffer_size];
     let mut hash = blake3::Hasher::new();
-    let copy_result = (|| -> Result<(), VfsError> {
+    let copy_result = (|| -> Result<Option<Location>, VfsError> {
         loop {
             ctx.wait_if_paused();
             if ctx.cancel.is_cancelled() {
@@ -1981,10 +2137,31 @@ fn copy_file_attempt(
         }
         keep_modified(dst_vfs, &temp, source_metadata.modified, options)?;
         settle_file(ctx, src, &temp, to_fs, &source_metadata, false, options)?;
-        move_into_place(dst_vfs, &temp, dst, ctx)
+        to_fs.give_name(
+            ctx,
+            src_vfs,
+            src,
+            dst,
+            &EntryKind::File,
+            options,
+            |dst, replace| {
+                // Only what is local is looked at: the administrator helper has no
+                // rename that never replaces.
+                if !replace && dst_vfs.stat_with_cancel(dst, &ctx.cancel).is_ok() {
+                    return Err(late::taken(dst));
+                }
+                move_into_place(dst_vfs, &temp, dst, ctx)
+            },
+        )
     })();
     match copy_result {
-        Ok(()) => Ok(()),
+        Ok(None) => {
+            if dst_vfs.remove(&temp, false).is_err() {
+                ctx.left_behind(&temp);
+            }
+            Ok(None)
+        }
+        Ok(given) => Ok(given),
         Err(error) => {
             let error = cleanup_remote_temp(ctx, dst_vfs, &temp, error);
             // A partial file left behind is the target's trouble.
@@ -1994,6 +2171,27 @@ fn copy_file_attempt(
             Err(error)
         }
     }
+}
+
+/// Gives the finished local copy `temp` the name `dst`. Over what is there
+/// (`replace`), in one step: the old file stays until the new one has its name.
+fn name_copy(ctx: &JobCtx, temp: &Path, dst: &Location, replace: bool) -> Result<(), VfsError> {
+    let Some(path) = local_path(ctx, dst) else {
+        return Err(VfsError::Unsupported);
+    };
+    ctx.target_ready(path)?;
+    let failed = |error| VfsError::from_io(dst, error);
+    if !replace {
+        return fault::hit(Point::Rename, temp)
+            .and_then(|()| in_place::rename_new(temp, path))
+            .map_err(failed);
+    }
+    let held = replacing::prepare(ctx, temp, path)?;
+    fault::hit(Point::Rename, temp)
+        .and_then(|()| in_place::rename_over(temp, path))
+        .map_err(failed)?;
+    held.done();
+    Ok(())
 }
 
 /// From this size on a file is closed on a thread of its own: a drive mounted to
@@ -2154,6 +2352,10 @@ pub(crate) fn move_into_place(
     Ok(())
 }
 
+fn copies_on_server(src_vfs: &dyn crate::Vfs, to_fs: &CopyDest<'_>) -> bool {
+    to_fs.info.allows(VfsCaps::SERVER_SIDE_COPY) && std::ptr::addr_eq(src_vfs, to_fs.vfs)
+}
+
 /// Copies `src` to `dst` on the server when both are on one backend that can
 /// ([`VfsCaps::SERVER_SIDE_COPY`], [`crate::Vfs::copy_file`]). `Ok(false)`: the data
 /// has to be streamed instead.
@@ -2171,7 +2373,7 @@ pub(super) fn copy_on_server(
         .attrs
         .unix_mode
         .filter(|_| options.preserve_permissions);
-    if !to_fs.info.allows(VfsCaps::SERVER_SIDE_COPY) || !std::ptr::addr_eq(src_vfs, to_fs.vfs) {
+    if !copies_on_server(src_vfs, to_fs) {
         return Ok(false);
     }
     match to_fs.vfs.stat_with_cancel(dst, &ctx.cancel) {

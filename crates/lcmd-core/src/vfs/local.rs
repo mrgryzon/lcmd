@@ -163,6 +163,14 @@ impl LocalVfs {
         entry.attrs.gid = None;
     }
 
+    /// [`Vfs::rename`] to a name that must be free: "already exists" when it is
+    /// not.
+    pub(crate) fn rename_new(from: &Path, to: &Path) -> Result<(), VfsError> {
+        crate::fileops::fault::hit(crate::fileops::fault::Point::Rename, from)
+            .and_then(|()| crate::fileops::ops::in_place::rename_new(from, to))
+            .map_err(|error| rename_error(from, to, error))
+    }
+
     /// Whether the entry is hidden under the platform's rules: a leading dot
     /// on Unix, the hidden attribute on Windows (where dotfiles are ordinary).
     pub(crate) fn is_hidden(name: &std::ffi::OsStr, windows_flags: u32) -> bool {
@@ -493,8 +501,8 @@ impl Vfs for LocalVfs {
         }
         #[cfg(not(unix))]
         let _ = mode;
-        builder
-            .create(path)
+        crate::fileops::fault::hit(crate::fileops::fault::Point::Create, path)
+            .and_then(|()| builder.create(path))
             .or_else(|error| match path.parent() {
                 Some(parent)
                     if error.kind() == std::io::ErrorKind::NotFound
@@ -605,14 +613,7 @@ impl Vfs for LocalVfs {
                 held.done();
                 Ok(())
             })
-            .map_err(|error| {
-                let refused = if is_about_source(&error, to, cfg!(windows)) {
-                    from
-                } else {
-                    to
-                };
-                VfsError::from_io(&refused.display().to_string(), error)
-            })
+            .map_err(|error| rename_error(from, to, error))
     }
 
     fn native_paths(&self) -> bool {
@@ -717,6 +718,15 @@ fn is_about_source(error: &std::io::Error, to: &Path, windows: bool) -> bool {
     windows
         && refused
         && fs::symlink_metadata(to).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+}
+
+fn rename_error(from: &Path, to: &Path, error: std::io::Error) -> VfsError {
+    let refused = if is_about_source(&error, to, cfg!(windows)) {
+        from
+    } else {
+        to
+    };
+    VfsError::from_io(&refused.display().to_string(), error)
 }
 
 /// Renames with `rename`, also where only the case changes on a drive that

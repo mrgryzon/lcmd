@@ -294,14 +294,33 @@ pub(super) fn rename_existing(
         &policy::OpContext::new().source(&dst_vfs.info(existing)),
     )
     .map_err(VfsError::Denied)?;
-    let aside = if name.is_empty() {
-        auto_rename_from(existing, dst_vfs, 2)?
-    } else {
-        free_sibling(dst_vfs, existing, name)?
-    };
     let _released = crate::platform::folder_watch::release_locations([existing]);
-    dst_vfs.rename(existing, &aside)?;
-    Ok(aside)
+    loop {
+        let aside = if name.is_empty() {
+            auto_rename_from(existing, dst_vfs, 2)?
+        } else {
+            free_sibling(dst_vfs, existing, name)?
+        };
+        match rename_to_free(dst_vfs, existing, &aside) {
+            // Taken since it was found free: the next one.
+            Err(error)
+                if name.is_empty()
+                    && error.is_already_exists()
+                    && location_exists(dst_vfs, &aside)? => {}
+            renamed => return renamed.map(|()| aside),
+        }
+    }
+}
+
+/// Renames `from` to `to`, which was free a moment ago; local files never over
+/// something else.
+fn rename_to_free(vfs: &dyn crate::Vfs, from: &Location, to: &Location) -> Result<(), VfsError> {
+    match (from, to) {
+        (Location::Local(from), Location::Local(to)) if vfs.native_paths() => {
+            crate::LocalVfs::rename_new(from, to)
+        }
+        _ => vfs.rename(from, to),
+    }
 }
 
 /// An entry renamed by [`rename_existing`] that goes back to its name when
@@ -343,7 +362,7 @@ impl Drop for RenamedAside {
                 .stat(&self.original)
                 .is_err_and(|e| e.is_not_found())
         {
-            let _ = self.vfs.rename(&self.aside, &self.original);
+            let _ = rename_to_free(self.vfs.as_ref(), &self.aside, &self.original);
         }
     }
 }

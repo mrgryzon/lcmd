@@ -20,6 +20,12 @@
   the connection but never answered. lcmd now goes on without the agent after a
   few seconds, or after a minute and a half when the agent was to sign, as it may
   be asking you to confirm.
+- Fixed: a copy or move replaced, without asking, a file that another program had
+  made under the same name while the job ran. It is now a conflict like any
+  other.
+- Fixed: when the destination folder was unmounted, removed or replaced by a link
+  during a copy or move, the rest of the files went to the wrong place. The job
+  now stops and says so, and a move keeps its sources.
 
 ## 1.0.0-beta.1 - 2026-12-28
 

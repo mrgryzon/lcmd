@@ -375,12 +375,13 @@ fn error_questions_are_asked_only_through_the_shared_helper() {
         match file.as_str() {
             // The helper itself asks the raw question once.
             "jobs.rs" => assert_eq!((*raw, *helper), (1, 0)),
-            // Copy (two), move, renaming, delete, denied entries, packing and
+            // Copy (two), renaming, delete, denied entries, packing and
             // folder synchronization: one call in each of these files.
-            "copy.rs" | "delete.rs" | "in_place.rs" | "move_op.rs" | "pack.rs" | "run.rs"
-            | "transfer.rs" => {
+            "copy.rs" | "delete.rs" | "in_place.rs" | "pack.rs" | "run.rs" | "transfer.rs" => {
                 assert_eq!((*raw, *helper), (0, 1));
             }
+            // Also about the folder an item is to be renamed into.
+            "move_op.rs" => assert_eq!((*raw, *helper), (0, 2)),
             // A masked copy asks about a folder it cannot list and about a
             // file, a masked move also about a source it cannot remove.
             "filtered.rs" => assert_eq!((*raw, *helper), (0, 3)),

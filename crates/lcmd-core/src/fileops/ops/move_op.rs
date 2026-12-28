@@ -12,6 +12,7 @@ use super::filtered::{
 };
 use super::follow;
 use super::in_place::{self, InPlace};
+use super::late::Destination;
 use super::locations::{
     destination_name, local_path, location_is_within, require_removable, reservation_target,
 };
@@ -109,6 +110,7 @@ impl Operation for Move {
         if self.options.copy_options.conflict_policy == crate::ConflictPolicy::SkipSame {
             ctx.skip_same_files();
         }
+        ctx.start_target(&self.target);
         unlock_archives(std::slice::from_ref(&self.target), ctx)?;
         unlock_archives(&self.sources, ctx)?;
         ctx.registry
@@ -268,7 +270,11 @@ impl Move {
         // current one.
         let start = ctx.progress();
         let (mut counted, mut counted_bytes) = (start.files_done, start.bytes_done);
-        for (index, src) in self.sources.clone().iter().enumerate() {
+        let list = self.sources.clone();
+        let mut next = 0;
+        while let Some(src) = list.get(next) {
+            let index = next;
+            next += 1;
             ctx.wait_if_paused();
             if ctx.cancel.is_cancelled() {
                 return true;
@@ -283,7 +289,7 @@ impl Move {
             if due(waiting) || waiting.iter().any(within) {
                 finish_waiting(waiting, ctx, batch, self.undo.as_ref(), report);
             }
-            let before = counted;
+            let (before, before_bytes) = (counted, counted_bytes);
             let planned = self.planned.get(index).copied().unwrap_or_default();
             counted = counted.saturating_add(planned.items);
             counted_bytes = counted_bytes.saturating_add(planned.bytes);
@@ -351,6 +357,7 @@ impl Move {
                     }
                     InPlace::CopyInstead(error) => Some(FailureText::of(&error)),
                     InPlace::Skipped(message) => Some(message),
+                    InPlace::Taken => None,
                     InPlace::Cancelled => return true,
                 };
                 report.errors.extend(message.map(|message| JobError {
@@ -570,13 +577,22 @@ impl Move {
                         continue;
                     }
                     let folder = src_vfs.stat(src).is_ok_and(|entry| entry.is_dir());
-                    match in_place::rename(ctx, src, folder, || target_vfs.rename(src, &dst)) {
+                    let to = target_vfs.as_ref();
+                    match in_place::rename_through(ctx, src, folder, to, &dst, fresh) {
                         InPlace::Renamed => {
                             batch.moved(src, &dst, replaced);
                             record_moved(self.undo.as_ref(), ctx, src, &dst, fresh, &mut aside);
                             continue;
                         }
                         InPlace::CopyInstead(_) => {}
+                        InPlace::Taken => {
+                            // Something came there meanwhile: from the start.
+                            if let Some(renamed) = &mut aside {
+                                renamed.keep();
+                            }
+                            (next, counted, counted_bytes) = (index, before, before_bytes);
+                            continue;
+                        }
                         InPlace::Skipped(message) => {
                             report.errors.push(JobError {
                                 location: src.clone(),
@@ -594,23 +610,42 @@ impl Move {
                 && let (Some(src_path), Some(dst_path)) =
                     (local_path(ctx, src), local_path(ctx, &dst))
             {
-                if let Some(parent) = dst_path.parent()
-                    && fs::create_dir_all(parent).is_err()
-                {
-                    report.errors.push(JobError {
-                        location: src.clone(),
-                        message: gettext("could not create destination folder").into(),
-                    });
+                let mut item_errors = ItemErrors::default();
+                if let Err(error) = ctx.make_target_ready(dst_path) {
+                    let compat = crate::jobs::VfsErrorCompat::of(&error, src);
+                    match ctx.resolve_error(src.clone(), &compat, &mut item_errors) {
+                        ErrorAction::Retry => {
+                            (next, counted, counted_bytes) = (index, before, before_bytes);
+                            continue;
+                        }
+                        ErrorAction::Skip => report.errors.push(JobError {
+                            location: src.clone(),
+                            message: ctx.error_text(&compat),
+                        }),
+                        ErrorAction::Abort => return true,
+                    }
+                    if ctx.is_target_lost(&self.target) {
+                        break;
+                    }
                     continue;
                 }
                 if let Ok(metadata) = fs::symlink_metadata(src_path) {
-                    match in_place::rename_local(ctx, src, metadata.is_dir(), src_path, dst_path) {
+                    let folder = metadata.is_dir();
+                    match in_place::rename_local(ctx, src, folder, src_path, dst_path, fresh) {
                         InPlace::Renamed => {
                             batch.moved(src, &dst, replaced);
                             record_moved(self.undo.as_ref(), ctx, src, &dst, fresh, &mut aside);
                             continue;
                         }
                         InPlace::CopyInstead(_) => {}
+                        InPlace::Taken => {
+                            // Something came there meanwhile: from the start.
+                            if let Some(renamed) = &mut aside {
+                                renamed.keep();
+                            }
+                            (next, counted, counted_bytes) = (index, before, before_bytes);
+                            continue;
+                        }
                         InPlace::Skipped(message) => {
                             report.errors.push(JobError {
                                 location: src.clone(),
@@ -669,7 +704,13 @@ impl Move {
                 to_fs.merge_with(merging);
             }
             let start_bytes = ctx.progress().bytes_done;
+            let mut target_lost = false;
             loop {
+                let given = self.remembered.answer(true).cloned();
+                to_fs.names.expect(
+                    fresh,
+                    given.or_else(|| self.options.copy_options.conflict_policy.answer()),
+                );
                 let result = if resume {
                     match to_fs.noting(src, &dst, || {
                         conflict::resume_file(
@@ -710,13 +751,33 @@ impl Move {
                 // The move of a link that is left out ends here.
                 let itself = to_fs.left_out_itself(src);
                 let unsafe_links = to_fs.take_links();
-                let incomplete = !unsafe_links.is_empty();
+                let mut late = to_fs.names.take_late();
+                if let Some(answer) = late.for_all.take() {
+                    self.remembered.remember(&answer, true);
+                }
+                late.settle(
+                    &mut Destination {
+                        at: &mut dst,
+                        fresh: &mut fresh,
+                        replaced: &mut replaced,
+                        aside: &mut aside,
+                    },
+                    batch.enabled(),
+                );
+                // What was left out for something that came there stays at the
+                // source, and the folders it is in with it.
+                let incomplete = !unsafe_links.is_empty() || !late.left.is_empty();
                 match result {
+                    Ok(()) if late.left_itself(src) => {
+                        report.skipped.push(src.clone());
+                        break;
+                    }
                     Ok(()) => {
                         report.links.append(unsafe_links);
                         if itself {
                             break;
                         }
+                        report.skipped.append(&mut late.left);
                         let same = to_fs.take_same();
                         if same.iter().any(|error| error.location == *src) {
                             report.errors.extend(same);
@@ -780,12 +841,17 @@ impl Move {
                                     location: src.clone(),
                                     message: ctx.error_text(&compat),
                                 });
+                                target_lost = ctx.is_target_lost(&self.target);
                                 break;
                             }
                             ErrorAction::Abort => return true,
                         }
                     }
                 }
+            }
+            // The others would fail the same way.
+            if target_lost {
+                break;
             }
         }
         ctx.count_entries_up_to(None);

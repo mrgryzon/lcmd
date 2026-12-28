@@ -686,6 +686,8 @@ pub struct JobCtx {
     /// Whom the copies of a job in administrator mode belong to, once that is
     /// decided; `None` inside: nothing is done about it.
     pub(crate) owners: OnceLock<Option<Owners>>,
+    /// The folders it writes into, as they were.
+    pub(crate) target_folders: crate::fileops::ops::TargetFolders,
 }
 
 /// Members of an archive, unpacked into a staging folder that the user must
@@ -932,6 +934,7 @@ impl JobCtx {
             shown_paths: Mutex::default(),
             staged: None,
             owners: OnceLock::new(),
+            target_folders: crate::fileops::ops::TargetFolders::default(),
         }
     }
 
@@ -3041,6 +3044,7 @@ impl JobManager {
                     shown_paths: Mutex::default(),
                     staged: None,
                     owners: OnceLock::new(),
+                    target_folders: crate::fileops::ops::TargetFolders::default(),
                 };
                 event_tx.send(&JobEvent::State {
                     id: job_id,

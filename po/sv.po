@@ -15334,6 +15334,13 @@ msgstr "Mappen som objektet togs bort från"
 msgid "The folder {folder} does not exist"
 msgstr "Mappen {folder} finns inte"
 
+#. Translators: a copy or move stops because the folder it writes into was removed, unmounted or replaced meanwhile. {folder} is its path.
+#: crates/lcmd-core/src/fileops/ops/target_folders.rs
+msgid ""
+"The folder {folder} is gone or another one is in its place. Nothing more was "
+"written there."
+msgstr "Mappen {folder} är borta eller så finns en annan på dess plats. Inget mer skrevs dit."
+
 #. Translators: {folder} is a quoted folder name.
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid ""
@@ -20687,10 +20694,6 @@ msgstr "kopiera;ctrl c;kopiera till urklipp"
 #: crates/lcmd-core/src/fileops/ops/move_op.rs
 msgid "copying a folder into itself is not allowed"
 msgstr "det är inte tillåtet att kopiera en mapp in i sig själv"
-
-#: crates/lcmd-core/src/fileops/ops/move_op.rs
-msgid "could not create destination folder"
-msgstr "kunde inte skapa målmappen"
 
 #: crates/lcmd-core/src/fileops/names.rs
 #: crates/lcmd-core/src/fileops/ops/filtered.rs
@@ -27929,6 +27932,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (bruten)"
+
+#~ msgid "could not create destination folder"
+#~ msgstr "kunde inte skapa målmappen"
 
 #~ msgid "A new application icon."
 #~ msgstr "En ny programikon."

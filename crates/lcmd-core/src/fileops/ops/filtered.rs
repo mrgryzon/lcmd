@@ -9,6 +9,7 @@ use super::conflict;
 use super::durable::{self, Taken};
 use super::follow;
 use super::in_place::{self, InPlace};
+use super::late::Destination;
 use super::locations::{
     destination_name, link_path, local_path, location_is_within, percent_decode_segment,
     remote_child_location, split_uri_suffix,
@@ -671,9 +672,47 @@ fn rename_filtered_file(
             ctx.set_progress(progress);
             Ok(Some(Transferred::Done))
         }
-        InPlace::CopyInstead(_) => Ok(None),
+        // `Taken` is dealt with before (`rename_to_free_name`).
+        InPlace::CopyInstead(_) | InPlace::Taken => Ok(None),
         InPlace::Skipped(message) => Ok(Some(Transferred::LeftInPlace(message))),
         InPlace::Cancelled => Err(VfsError::Cancelled),
+    }
+}
+
+/// [`rename_filtered_file`] of what `attempt` did, which gets the name and
+/// whether nothing is to have it. When something has it by then, that is a
+/// conflict like any other.
+fn rename_to_free_name(
+    file: &FilteredFile,
+    dst: &Location,
+    options: &CopyOptions,
+    ctx: &JobCtx,
+    to_fs: &CopyDest<'_>,
+    mut attempt: impl FnMut(&Location, bool) -> InPlace,
+) -> Result<Option<Transferred>, VfsError> {
+    let mut ended = None;
+    let named = to_fs.give_name(
+        ctx,
+        file.src_vfs.as_ref(),
+        &file.src,
+        dst,
+        &EntryKind::File,
+        options,
+        |dst, replace| match attempt(dst, !replace) {
+            InPlace::Renamed => Ok(()),
+            InPlace::Taken => Err(super::late::taken(dst)),
+            other => {
+                ended = Some(other);
+                Err(VfsError::Unsupported)
+            }
+        },
+    );
+    match (named, ended) {
+        (Ok(Some(_)), _) => rename_filtered_file(file, ctx, InPlace::Renamed),
+        // Left out, which the job sees by what the copy noted.
+        (Ok(None), _) => Ok(Some(Transferred::Done)),
+        (Err(_), Some(ended)) => rename_filtered_file(file, ctx, ended),
+        (Err(error), None) => Err(error),
     }
 }
 
@@ -701,11 +740,8 @@ fn transfer_filtered_file(
     // parents itself without following destination symlinks (security), so only
     // other local copies create them here.
     if let Some(dst_path) = local_path(ctx, dst) {
-        if !matches!(file.src, Location::Archive { .. })
-            && let Some(parent) = dst_path.parent()
-        {
-            fs::create_dir_all(parent)
-                .map_err(|error| VfsError::from_io(&parent.display(), error))?;
+        if !matches!(file.src, Location::Archive { .. }) {
+            ctx.make_target_ready(dst_path)?;
         }
     } else if matches!(dst, Location::Local(_)) {
         // Through the elevation helper, which creates the missing parents.
@@ -718,13 +754,11 @@ fn transfer_filtered_file(
                 return Ok(Transferred::Done);
             }
             if !onto_folder
-                && let Some(done) = rename_filtered_file(
-                    file,
-                    ctx,
-                    in_place::rename(ctx, &file.src, false, || {
-                        file.src_vfs.rename(&file.src, dst)
-                    }),
-                )?
+                && let Some(done) =
+                    rename_to_free_name(file, dst, options, ctx, to_fs, |dst, free| {
+                        let vfs = file.src_vfs.as_ref();
+                        in_place::rename_through(ctx, &file.src, false, vfs, dst, free)
+                    })?
             {
                 return Ok(done);
             }
@@ -749,11 +783,10 @@ fn transfer_filtered_file(
             return Ok(Transferred::Done);
         }
         if !onto_folder
-            && let Some(done) = rename_filtered_file(
-                file,
-                ctx,
-                in_place::rename_local(ctx, &file.src, false, src_path, dst_path),
-            )?
+            && let Some(done) = rename_to_free_name(file, dst, options, ctx, to_fs, |dst, free| {
+                let to = local_path(ctx, dst).unwrap_or(dst_path);
+                in_place::rename_local(ctx, &file.src, false, src_path, to, free)
+            })?
         {
             return Ok(done);
         }
@@ -956,6 +989,7 @@ pub(super) fn filtered_run(
     // Copies that a Cancel left unfinished and that are still there.
     let mut unfinished = Vec::new();
     let mut cancelled = false;
+    let mut lost = false;
     // The count at the end of the files before the current one.
     let mut counted = ctx.progress().files_done;
     'files: for file in files {
@@ -1178,9 +1212,31 @@ pub(super) fn filtered_run(
         batch.capture(&file.src, !move_file);
         let start_bytes = ctx.progress().bytes_done;
         loop {
+            let given = apply_all.clone();
+            to_fs
+                .names
+                .expect(fresh, given.or_else(|| options.conflict_policy.answer()));
             let make_folders = || folders.make(ctx, file.dst_vfs.as_ref(), &on_the_way);
-            match transfer_filtered_file(&file, &dst, options, ctx, move_file, &to_fs, make_folders)
-            {
+            let transferred =
+                transfer_filtered_file(&file, &dst, options, ctx, move_file, &to_fs, make_folders);
+            let mut late = to_fs.names.take_late();
+            if let Some(answer) = late.for_all.take() {
+                apply_all = Some(answer);
+            }
+            late.settle(
+                &mut Destination {
+                    at: &mut dst,
+                    fresh: &mut fresh,
+                    replaced: &mut replaced,
+                    aside: &mut aside,
+                },
+                batch.enabled(),
+            );
+            match transferred {
+                Ok(_) if !late.left.is_empty() => {
+                    skipped.append(&mut late.left);
+                    break;
+                }
                 Ok(Transferred::LeftInPlace(message)) => {
                     errors.push(JobError {
                         location: file.src.clone(),
@@ -1262,6 +1318,11 @@ pub(super) fn filtered_run(
                             break 'files;
                         }
                     }
+                    // The others would fail the same way.
+                    if ctx.is_target_lost(target) {
+                        lost = true;
+                        break 'files;
+                    }
                     break;
                 }
             }
@@ -1274,6 +1335,9 @@ pub(super) fn filtered_run(
         // The links are not moved any more.
         give_up_files(&mut moved_links, ctx, batch, &mut unfinished);
         return cancelled_move(ctx, errors, skipped, unsafe_links, unfinished);
+    }
+    if lost {
+        return Outcome::from_results(errors, skipped).with_links(unsafe_links);
     }
     folders.finish(ctx, ctx.registry.resolve(target).as_ref(), &mut errors);
     ctx.items_done(counted);

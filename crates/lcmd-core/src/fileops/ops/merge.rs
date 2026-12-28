@@ -77,7 +77,7 @@ impl CopyDest<'_> {
             kept: Vec::new(),
             copied: Vec::new(),
             held: Vec::new(),
-            behind: 0,
+            behind: self.names.links(),
         });
     }
 
@@ -164,7 +164,10 @@ impl CopyDest<'_> {
                 },
             );
             match answer {
-                Answer::Overwrite | Answer::Retry => return Ok(Unblocked::Write),
+                Answer::Overwrite | Answer::Retry => {
+                    self.names.allow(dst);
+                    return Ok(Unblocked::Write);
+                }
                 Answer::Rename(name) => {
                     let renamed = if name.is_empty() {
                         auto_rename(dst, self.vfs())
@@ -200,6 +203,7 @@ impl CopyDest<'_> {
             self.merge_keep(src);
             return Ok(Unblocked::Leave);
         }
+        self.names.allow(dst);
         Ok(Unblocked::Write)
     }
 
@@ -269,6 +273,7 @@ impl CopyDest<'_> {
 
     /// Goes behind a followed link to a folder or a file.
     pub(super) fn enter_link(&self) -> Mark {
+        self.names.enter_link();
         let mark = self.merge_mark();
         if let Some(merge) = self.merge.borrow_mut().as_mut() {
             merge.behind += 1;
@@ -287,6 +292,7 @@ impl CopyDest<'_> {
         dst: &Location,
         done: bool,
     ) {
+        self.names.leave_link();
         for error in self.same.borrow_mut().iter_mut() {
             if Some(&error.location) == resolved {
                 error.location = link.clone();

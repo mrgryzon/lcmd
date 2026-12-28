@@ -1,7 +1,8 @@
 use super::CopyOptions;
 use super::filtered::source_name;
-use super::locations::reservation_target;
-use super::move_op::remove_moved_source;
+use super::locations::{local_path, reservation_target};
+use super::move_op::{is_case_only_rename, remove_moved_source};
+use super::same::Sources;
 use super::transfer::{CopyDest, copy_location_recursive_with_vfs};
 use crate::comments::{CommentBatch, CommentSync};
 use crate::jobs::FailureText;
@@ -141,6 +142,19 @@ impl Operation for Rename {
 }
 
 impl Rename {
+    /// Never over something else: this job asks nothing.
+    fn rename(&self, ctx: &JobCtx, vfs: &dyn crate::Vfs, info: &FsInfo) -> Result<(), VfsError> {
+        match (local_path(ctx, &self.from), local_path(ctx, &self.to)) {
+            (Some(from), Some(to))
+                if !is_case_only_rename(&self.from, &self.to, info)
+                    && !Sources::is_entry(&self.from, &self.to) =>
+            {
+                crate::LocalVfs::rename_new(from, to)
+            }
+            _ => vfs.rename(&self.from, &self.to),
+        }
+    }
+
     fn run_items(&mut self, ctx: &mut JobCtx, batch: &mut CommentBatch) -> Outcome {
         if ctx.cancel.is_cancelled() {
             return Outcome::Cancelled;
@@ -151,7 +165,7 @@ impl Rename {
             return self.rename_by_copying(ctx, vfs.as_ref(), &info, batch);
         }
         // An encrypted archive may need its password.
-        match ctx.with_archive_password(|| vfs.rename(&self.from, &self.to)) {
+        match ctx.with_archive_password(|| self.rename(ctx, vfs.as_ref(), &info)) {
             Ok(()) => {
                 batch.moved(&self.from, &self.to, false);
                 if let Some(recorder) = &self.undo {

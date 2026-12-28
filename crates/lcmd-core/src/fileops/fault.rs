@@ -20,6 +20,9 @@ pub(crate) enum Point {
     Chmod,
     Utimes,
     Rename,
+    /// Before a rename that must not replace anything: the file system may not
+    /// know such a rename.
+    NoReplace,
     /// Before the destination is made durable.
     Sync,
     /// Before a file that replaces another is flushed.
