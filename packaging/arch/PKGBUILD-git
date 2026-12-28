@@ -1,0 +1,99 @@
+# Maintainer: lcmd contributors
+pkgbase=lcmd-git
+pkgname=lcmd
+pkgver=1.0.0beta.1.r0.g0000000
+pkgrel=1
+pkgdesc='Development snapshot of the dual-pane GTK4 file manager'
+arch=('x86_64' 'aarch64')
+url='https://github.com/mrgryzon/lcmd'
+license=('GPL-3.0-or-later')
+depends=('gtk4' 'libadwaita' 'glib2' 'xz' 'vte4' 'dav1d')
+optdepends=(
+  'polkit: administrator mode (pkexec starts the helper)'
+  'gvfs: access remote filesystems through GIO'
+  'gvfs-smb: access SMB shares through GVFS'
+  '7zip: 7z, RAR and UDF images, multipart and encrypted archives'
+  'unrar: browsing and extracting RAR archives (read-only); either unrar or 7-Zip is enough'
+  'libheif: HEIC pictures (through glycin)'
+  'openssh: SSH host aliases, host keys and the SSH agent for SFTP'
+  'git: the Git column of the file panels'
+  'org.freedesktop.secrets: remember passwords of network locations (GNOME Keyring, KWallet)'
+)
+makedepends=('cargo' 'git' 'gettext')
+# makepkg's LTO compiles the C parts of crates (ring) to GCC bitcode, which
+# the linker rustc uses (rust-lld) cannot read: the link fails with undefined
+# ring_core_* symbols.
+# !strip and !debug keep the function names in the programs, for the backtrace
+# in a crash report.
+options=('!lto' '!strip' '!debug')
+source=('git+https://github.com/mrgryzon/lcmd.git')
+sha256sums=('SKIP')
+
+# The version in front comes from Cargo.toml; the pkgver= line above is only
+# what it says before the first build (`cargo xtask release-check` keeps it).
+pkgver() {
+  cd "$srcdir/lcmd"
+  local version
+  version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+  printf '%s.r%s.g%s' "${version//-/}" \
+    "$(git rev-list --count HEAD)" \
+    "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd "$srcdir/lcmd"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$srcdir/lcmd"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  # No folder of the build computer in the programs: not the sources, not the
+  # crates in cargo's folder (the later option wins where both match), in Rust
+  # and in the C code of crates, and not the catalogs of the build.
+  local cargo_home=${CARGO_HOME:-$HOME/.cargo} sources=/usr/src/debug/$pkgname-$pkgver
+  export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--remap-path-prefix=$srcdir=$sources --remap-path-prefix=$cargo_home=$sources/cargo"
+  export CFLAGS="${CFLAGS:+$CFLAGS }-ffile-prefix-map=$srcdir=$sources -ffile-prefix-map=$cargo_home=$sources/cargo"
+  export LCMD_PACKAGE_BUILD=1
+  cargo build --release --frozen --package lcmd-app --bin lcmd \
+    --package lcmd-helper --bin lcmd-helper \
+    --package xtask --bin xtask
+}
+
+# Optional: also install the org.freedesktop.FileManager1 D-Bus service so
+# browsers and editors can activate lcmd for "Show in folder". Nautilus,
+# Dolphin, Thunar, ... ship the same service file, so this conflicts with them
+# (and with their packages' file lists). Build with
+#   _install_dbus_service=1 makepkg
+# if lcmd is your only file manager.
+_install_dbus_service=${_install_dbus_service:-0}
+
+package() {
+  cd "$srcdir/lcmd"
+
+  install -Dm755 target/release/lcmd "$pkgdir/usr/bin/lcmd"
+  # Administrator mode: the helper that pkexec starts and its polkit policy.
+  install -Dm755 target/release/lcmd-helper "$pkgdir/usr/libexec/lcmd-helper"
+  install -Dm644 data/io.github.mrgryzon.lcmd.policy \
+    "$pkgdir/usr/share/polkit-1/actions/io.github.mrgryzon.lcmd.policy"
+  packaging/linux/install-locale.sh "$pkgdir/usr/share/locale"
+  # xtask merges the translations into the desktop entry and the metainfo.
+  LCMD_XTASK=target/release/xtask \
+    packaging/linux/install-appdata.sh "$pkgdir/usr/share"
+  install -Dm644 data/icons/hicolor/scalable/apps/io.github.mrgryzon.lcmd.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.mrgryzon.lcmd.svg"
+  install -Dm644 data/icons/hicolor/symbolic/apps/io.github.mrgryzon.lcmd-symbolic.svg \
+    "$pkgdir/usr/share/icons/hicolor/symbolic/apps/io.github.mrgryzon.lcmd-symbolic.svg"
+  if [ "$_install_dbus_service" = 1 ]; then
+    install -Dm644 data/dbus/org.freedesktop.FileManager1.service \
+      "$pkgdir/usr/share/dbus-1/services/org.freedesktop.FileManager1.service"
+  fi
+  install -Dm644 packaging/linux/lcmd.1 "$pkgdir/usr/share/man/man1/lcmd.1"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/lcmd/README.md"
+  install -Dm644 CHANGELOG.md "$pkgdir/usr/share/doc/lcmd/CHANGELOG.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/lcmd/LICENSE"
+  install -Dm644 THIRD_PARTY_LICENSES.txt \
+    "$pkgdir/usr/share/licenses/lcmd/THIRD_PARTY_LICENSES.txt"
+}

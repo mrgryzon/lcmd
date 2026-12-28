@@ -1,0 +1,4 @@
+«comment:# /etc/fstab: static file system information.»
+«tag:UUID=1234-ABCD»  «key:/boot/efi»  «keyword:vfat»  «string:umask=0077»  «number:0»  «number:2»
+«tag:/dev/sda2»   «key:/»   «keyword:ext4»    «string:defaults,noatime»  «number:0»  «number:1»
+«tag:tmpfs»  «key:/tmp»  «keyword:tmpfs»  «string:nosuid,nodev»  «number:0»  «number:0»   «comment:# scratch»

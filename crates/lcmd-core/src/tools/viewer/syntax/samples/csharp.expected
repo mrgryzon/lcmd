@@ -1,0 +1,22 @@
+«keyword:using» System«punctuation:;»
+«tag:#region» Demo
+«keyword:namespace» Demo«punctuation:;»
+
+«comment:/// <summary>Summary.</summary>»
+«keyword:public» «keyword:sealed» «keyword:class» Program
+«punctuation:{»
+    «keyword:private» «keyword:const» «keyword:string» Path «punctuation:=» «string:@"C:\temp\file ""quoted"""»«punctuation:;»
+    «keyword:private» «keyword:readonly» «keyword:string» Multi «punctuation:=» «string:@"first»
+«string:second"»«punctuation:;»
+    «keyword:public» «keyword:static» «keyword:async» Task Main«punctuation:(»«keyword:string»«punctuation:[]» args«punctuation:)»
+    «punctuation:{»
+        «keyword:var» name «punctuation:=» «string:$"Hello, {args[0]}!"»«punctuation:;»
+        «keyword:char» c «punctuation:=» «string:'\n'»«punctuation:;»
+        «keyword:decimal» money «punctuation:=» «number:12.50m» «punctuation:+» «number:0x1F»«punctuation:;»
+        «keyword:string» raw «punctuation:=» «string:"""»
+«string:            a "raw" string»
+«string:            """»«punctuation:;»
+        «keyword:await» Console.Out.WriteLineAsync«punctuation:(»name«punctuation:);» «comment:/* done */»
+    «punctuation:}»
+«punctuation:}»
+«tag:#endregion»

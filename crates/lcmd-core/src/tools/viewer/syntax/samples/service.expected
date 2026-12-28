@@ -1,0 +1,14 @@
+«comment:# Example unit»
+«punctuation:[»«tag:Unit»«punctuation:]»
+«key:Description»«punctuation:=»My service
+«key:After»«punctuation:=»network.target
+
+«punctuation:[»«tag:Service»«punctuation:]»
+«key:Type»«punctuation:=»simple
+«key:ExecStart»«punctuation:=»/usr/bin/foo --port «number:8080» «tag:$OPTIONS»
+«key:Restart»«punctuation:=»on-failure
+«key:TimeoutStopSec»«punctuation:=»«number:30s»
+«key:Environment»«punctuation:=»«string:"A=1"» «string:"B=two"»
+
+«punctuation:[»«tag:Install»«punctuation:]»
+«key:WantedBy»«punctuation:=»multi-user.target

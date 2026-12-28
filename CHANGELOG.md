@@ -1,0 +1,52 @@
+# Changelog
+
+## 1.0.0-beta.1 - 2026-12-28
+
+This is the first public version of lcmd, a keyboard-driven, dual-pane file
+manager for Linux and Windows. It is a beta: please report what goes wrong in
+[Issues](https://github.com/mrgryzon/lcmd/issues), and keep backups of anything
+important.
+
+- Two panels with tabs, history and several views; more windows if you want.
+- Function keys, a command palette (Ctrl+Shift+P) and a shortcut you can change
+  for every command.
+- Copy, move and delete as jobs you can queue, with questions about existing
+  files, checking of copies and Undo.
+- ZIP, TAR, 7z and RAR archives open like folders; pack, unpack and test them.
+- Disc, floppy and virtual disk images open like folders, also encrypted ones
+  such as LUKS and BitLocker.
+- Search by name, text, size and date; rename many files at once with a preview;
+  compare and synchronize folders.
+- Find duplicates, see what takes up disk space, check checksums.
+- A viewer for text, hex, pictures, Markdown and file details, and Quick View in
+  the other panel.
+- A terminal and a command line that follow the folder of the panel.
+- SFTP, FTP and FTPS, SMB and WebDAV on Linux, S3 and Azure storage.
+- Skins, your own commands, custom columns and plugins.
+- English and 18 translations, made by machine translation.
+
+The [user manual](https://github.com/mrgryzon/lcmd/blob/v1.0.0-beta.1/docs/guide/README.md) says how to
+[install](https://github.com/mrgryzon/lcmd/blob/v1.0.0-beta.1/docs/guide/installing.md) and use it.
+
+### Known limits
+
+- The Linux packages need glibc 2.41 or newer (Debian 13, Ubuntu 25.04). On
+  older systems use the Flatpak, which has
+  [limits of its own](https://github.com/mrgryzon/lcmd/blob/v1.0.0-beta.1/docs/guide/installing.md#limits-of-the-sandbox):
+  7z and RAR do not work in it, and its terminal does not see the programs of
+  your system.
+- 7z and RAR need 7-Zip or `unrar` installed, and RAR archives cannot be made.
+  [Archives](https://github.com/mrgryzon/lcmd/blob/v1.0.0-beta.1/docs/guide/archives.md)
+- In disk images only FAT and exFAT volumes can be changed. HFS+ and APFS
+  cannot be read.
+  [Disk images](https://github.com/mrgryzon/lcmd/blob/v1.0.0-beta.1/docs/guide/disk-images.md)
+- Files in archives and on servers cannot be pasted or dragged into other
+  programs; copy them to a local folder first.
+- Search does not look into network places.
+  [Search](https://github.com/mrgryzon/lcmd/blob/v1.0.0-beta.1/docs/guide/search.md#things-search-does-not-do)
+- FTP works in passive mode only, without proxies.
+  [Network places](https://github.com/mrgryzon/lcmd/blob/v1.0.0-beta.1/docs/guide/network.md)
+- On Windows, SMB, WebDAV, NFS and AFP addresses do not work (use network drives
+  or `\\server\share`), screen readers read only the window title, and the
+  installer is not signed.
+  [Windows](https://github.com/mrgryzon/lcmd/blob/v1.0.0-beta.1/docs/guide/windows.md)

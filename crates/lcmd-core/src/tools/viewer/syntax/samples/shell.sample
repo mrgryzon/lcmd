@@ -1,0 +1,23 @@
+#!/bin/bash
+# Build and deploy
+set -euo pipefail
+NAME="demo"
+export PATH="$HOME/bin:$PATH"
+count=$((1 + 2))
+
+greet() {
+  local who=${1:-world}
+  echo "Hello, $who! It's $(date +%Y)"
+}
+
+if [ -f "$NAME.txt" ] && [[ $count -gt 2 ]]; then
+  cat <<EOF > out.txt
+Name: $NAME
+EOF
+  cat <<-'RAW'
+	literal $NAME
+	RAW
+fi
+for f in *.sh; do echo "$f" >&2; done
+echo 'single $quoted' "multi
+line" # done

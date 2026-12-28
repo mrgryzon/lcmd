@@ -1,0 +1,27 @@
+[package]
+name = "lcmd-gio"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "GIO and GVfs integration for the lcmd file manager"
+repository.workspace = true
+publish = false
+
+[dependencies]
+glib.workspace = true
+gio.workspace = true
+lcmd-core = { path = "../lcmd-core" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+async-io = "2"
+futures-lite = "2"
+oo7 = { version = "0.7.3", default-features = false, features = ["async-std", "native_crypto"] }
+rustix = { version = "1.1.6", features = ["fs"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# The stand-in Secret Service of the keyring tests (the zbus oo7 uses).
+zbus = { version = "6.9", default-features = false }
+
+[lints]
+workspace = true

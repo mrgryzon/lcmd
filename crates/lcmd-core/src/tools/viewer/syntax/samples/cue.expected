@@ -1,0 +1,12 @@
+«keyword:REM» «comment:GENRE Rock»
+«keyword:REM» «comment:COMMENT "Ripped"»
+«keyword:PERFORMER» «string:"The Band"»
+«keyword:TITLE» «string:"The Album"»
+«keyword:FILE» «string:"album.flac"» WAVE
+  «keyword:TRACK» «number:01» AUDIO
+    «keyword:TITLE» «string:"First Song"»
+    «keyword:INDEX» «number:00» «number:00:00:00»
+    «keyword:INDEX» «number:01» «number:00:02:33»
+  «keyword:TRACK» «number:02» AUDIO
+    «keyword:PERFORMER» «string:"Guest"»
+    «keyword:INDEX» «number:01» «number:04:15:50»

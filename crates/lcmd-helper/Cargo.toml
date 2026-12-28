@@ -1,0 +1,22 @@
+[package]
+name = "lcmd-helper"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Elevation helper of the lcmd file manager: local file operations with administrator rights"
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "lcmd-helper"
+path = "src/main.rs"
+
+[dependencies]
+lcmd-core = { path = "../lcmd-core" }
+
+[dev-dependencies]
+tempfile = "3.27"
+
+[lints]
+workspace = true

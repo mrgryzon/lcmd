@@ -1,0 +1,25 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+require 'json'
+
+=begin
+A block comment
+=end
+module Demo
+  class Greeter < Base
+    attr_reader :name
+    def initialize(name)
+      @name = name
+      $count = 0
+    end
+
+    def greet(loud = false)
+      text = "Hello, #{@name}"
+      puts <<~TEXT
+        Dear #{@name},
+        it is #{Time.now}
+      TEXT
+      loud ? text.upcase : text
+    end
+  end
+end

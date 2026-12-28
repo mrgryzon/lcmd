@@ -1,0 +1,33 @@
+# An account book: ruled columns, figures in line, marks in red ink.
+[light]
+window_bg = "#e7ede4"
+view_bg = "#fbfcf7"
+headerbar_bg = "#e7ede4"
+sidebar_bg = "#dfe7dc"
+card_bg = "#fbfcf7"
+popover_bg = "#fbfcf7"
+dialog_bg = "#f3f6ee"
+window_fg = "#16221c"
+accent = "#1d6b4b"
+mark = "#a82017"
+
+[dark]
+window_bg = "#1b231f"
+view_bg = "#121815"
+headerbar_bg = "#1b231f"
+sidebar_bg = "#1f2924"
+card_bg = "#232e29"
+popover_bg = "#232e29"
+dialog_bg = "#202a25"
+window_fg = "#dfe9e1"
+accent = "#63c394"
+accent_fg = "#06180f"
+mark = "#ff8b7b"
+
+[shape]
+radius = 0
+border = 1
+density = "compact"
+
+[fonts]
+file_list = "Monospace 10"

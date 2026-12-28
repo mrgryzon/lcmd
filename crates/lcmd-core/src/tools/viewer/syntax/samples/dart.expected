@@ -1,0 +1,23 @@
+«keyword:import» «string:'dart:async'»«punctuation:;»
+
+«comment:// Dart»
+«comment:/* block comment */»
+«tag:@immutable»
+«keyword:class» Counter «punctuation:{»
+  «keyword:final» «keyword:int» start«punctuation:;»
+  «keyword:const» Counter«punctuation:(»«keyword:this».start«punctuation:);»
+
+  String describe«punctuation:(»String name«punctuation:)» «punctuation:{»
+    «keyword:var» raw «punctuation:=» «string:r'no \n escape'»«punctuation:;»
+    «keyword:var» multi «punctuation:=» «string:'''»
+«string:      first»
+«string:      second "line"»
+«string:    '''»«punctuation:;»
+    «keyword:var» n «punctuation:=» «number:0xFF» «punctuation:+» «number:1.5e3»«punctuation:;»
+    «keyword:return» «string:'Hello $name, ${start + 1}'» «punctuation:+» «string:"double"»«punctuation:;»
+  «punctuation:}»
+
+  Future«punctuation:<»«keyword:void»«punctuation:>» run«punctuation:()» «keyword:async» «punctuation:{»
+    «keyword:await» Future.delayed«punctuation:(»«keyword:const» Duration«punctuation:(»seconds«punctuation::» «number:1»«punctuation:));»
+  «punctuation:}»
+«punctuation:}»

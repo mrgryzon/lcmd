@@ -1,0 +1,41 @@
+# An invented KDE Plasma configuration.
+[General]
+ColorScheme=Invented Sand
+AccentColor=180,72,15
+font=DejaVu Sans,10,-1,5,50,0,0,0,0,0
+fixed=DejaVu Sans Mono,11,-1,5,50,0,0,0,0,0
+
+[Icons]
+Theme=Adwaita
+
+[Colors:Window]
+BackgroundNormal=246,240,228
+ForegroundNormal=45,38,30
+ForegroundNegative=190,40,60
+ForegroundNeutral=200,110,0
+ForegroundPositive=30,150,80
+
+[Colors:View]
+BackgroundNormal=255,251,242
+ForegroundNormal=45,38,30
+ForegroundNegative=190,40,60
+ForegroundNeutral=200,110,0
+ForegroundPositive=30,150,80
+
+[Colors:Button]
+BackgroundNormal=228,218,198
+ForegroundNormal=45,38,30
+ForegroundNegative=190,40,60
+ForegroundNeutral=200,110,0
+ForegroundPositive=30,150,80
+
+[Colors:Header]
+BackgroundNormal=228,218,198
+ForegroundNormal=45,38,30
+
+[Colors:Header][Inactive]
+BackgroundNormal=1,2,3
+
+[Colors:Selection]
+BackgroundNormal=150,80,20
+ForegroundNormal=255,255,255

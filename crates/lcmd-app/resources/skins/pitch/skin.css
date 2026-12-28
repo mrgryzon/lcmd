@@ -1,0 +1,43 @@
+/* Every surface is black; a grey line marks its edge. */
+headerbar {
+  box-shadow: inset 0 -1px alpha(@window_fg_color, 0.3);
+}
+columnview > header {
+  box-shadow: inset 0 -1px alpha(@window_fg_color, 0.3);
+}
+.panel:not(.active):not(.drop-target) {
+  border-color: alpha(@window_fg_color, 0.2);
+}
+.panel-status {
+  box-shadow: 0 -5px 0 -4px alpha(@window_fg_color, 0.25);
+}
+popover > contents,
+popover > arrow,
+floating-sheet > sheet,
+dialog sheet,
+.command-palette,
+toast {
+  box-shadow: 0 0 0 1px alpha(@window_fg_color, 0.35);
+}
+.navigation-sidebar {
+  box-shadow: inset -1px 0 alpha(@window_fg_color, 0.3);
+}
+.panel columnview > listview > row:selected {
+  background-color: alpha(@accent_bg_color, 0.2);
+  box-shadow: inset 3px 0 @accent_color;
+}
+/* The border of the skin is for buttons that stand by themselves, not for
+ * column headers, window controls and the menus of the header bar. */
+columnview > header > button {
+  border-width: 0 1px 0 0;
+  border-color: transparent alpha(@window_fg_color, 0.14) transparent transparent;
+}
+windowcontrols > button,
+headerbar menubutton > button,
+.lcmd-toolbar > menubutton > button {
+  border-color: transparent;
+}
+/* The function keys are told apart by their edges, too. */
+.lcmd-function-keys > button {
+  box-shadow: inset 0 0 0 1px alpha(@window_fg_color, 0.3);
+}

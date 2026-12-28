@@ -1,0 +1,12 @@
+«keyword:Windows Registry Editor Version 5.00»
+
+«comment:; a comment»
+«punctuation:[»«tag:HKEY_CURRENT_USER\Software\Example»«punctuation:]»
+«key:@»«punctuation:=»«string:"default value"»
+«key:"Name"»«punctuation:=»«string:"Example"»
+«key:"Count"»«punctuation:=»«keyword:dword:»«number:0000000a»
+«key:"Blob"»«punctuation:=»«keyword:hex:»«number:01,02,ff»
+«key:"Path"»«punctuation:=»«keyword:hex(2):»«number:25,00,50,00»
+«key:"Gone"»«punctuation:=-»
+
+«punctuation:[»«tag:-HKEY_CURRENT_USER\Software\Old»«punctuation:]»

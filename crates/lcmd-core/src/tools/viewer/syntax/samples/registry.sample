@@ -1,0 +1,12 @@
+Windows Registry Editor Version 5.00
+
+; a comment
+[HKEY_CURRENT_USER\Software\Example]
+@="default value"
+"Name"="Example"
+"Count"=dword:0000000a
+"Blob"=hex:01,02,ff
+"Path"=hex(2):25,00,50,00
+"Gone"=-
+
+[-HKEY_CURRENT_USER\Software\Old]

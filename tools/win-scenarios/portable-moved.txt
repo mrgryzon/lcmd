@@ -1,0 +1,14 @@
+# Portable mode, after portable-run.txt: the unpacked folder was
+# copied to C:\Users\lcmdtest\stick2 and is reached as drive X: (subst, made
+# here in the console session). The bookmark saved as ${portable}\share must
+# resolve to X:\lcmd\share: the Places popup (shot) lists it, and Enter on it
+# opens that folder. Set LCMD_WIN_EXE to X:\lcmd\bin\lcmd.exe.
+ps "subst X: /d 2>$null; subst X: C:\Users\lcmdtest\stick2; if (-not (Test-Path X:\lcmd\bin\lcmd.exe)) { throw 'X: not made' }"
+start --portable --left %WORK%
+wait 1500
+keys Ctrl+d
+wait 1000
+shot portable-moved-places
+keys Escape
+quit
+ps "subst X: /d"

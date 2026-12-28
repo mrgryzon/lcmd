@@ -1,0 +1,90 @@
+# A project of its own: the workspace of lcmd forbids `unsafe`, which calling a
+# Total Commander plugin needs. Its Cargo.lock repeats the version of lcmd (the
+# path dependencies have it), so a new version changes that file too.
+[workspace]
+
+[package]
+name = "lcmd-totalcmd"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+rust-version = "1.95"
+description = "A plugin of the lcmd file manager for packer, file system and content plugins of Total Commander"
+repository = "https://github.com/mrgryzon/lcmd"
+publish = false
+
+[dependencies]
+base64 = "0.23"
+lcmd-plugin = { path = "../../crates/lcmd-plugin" }
+libc = "0.2.191"
+libloading = "0.9.1"
+toml = "1.2.3"
+
+[dev-dependencies]
+lcmd-core = { path = "../../crates/lcmd-core" }
+lcmd-formats = { path = "../../crates/lcmd-formats" }
+lcmd-plugin-host = { path = "../../crates/lcmd-plugin-host" }
+lcmd-vfs = { path = "../../crates/lcmd-vfs" }
+serde_json = "1.0.157"
+
+# The packer plugins of the tests: one source, compiled with the functions of
+# newer, older and the oldest plugins. Cargo builds examples for `cargo test`.
+[[example]]
+name = "testwcx_wide"
+path = "test_wcx/wide.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "testwcx_ansi"
+path = "test_wcx/ansi.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "testwcx_old"
+path = "test_wcx/old.rs"
+crate-type = ["cdylib"]
+
+# For single files, which it can also pack.
+[[example]]
+name = "testwcx_single"
+path = "test_wcx/single.rs"
+crate-type = ["cdylib"]
+
+# The file system plugins of the tests, the same way; the last one cannot rename.
+[[example]]
+name = "testwfx_wide"
+path = "test_wfx/wide.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "testwfx_ansi"
+path = "test_wfx/ansi.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "testwfx_basic"
+path = "test_wfx/basic.rs"
+crate-type = ["cdylib"]
+
+# The content plugins of the tests; the second one has only the functions every one has.
+[[example]]
+name = "testwdx_wide"
+path = "test_wdx/wide.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "testwdx_ansi"
+path = "test_wdx/ansi.rs"
+crate-type = ["cdylib"]
+
+[lints.rust]
+# Allowed only in src/native/ and in the plugins of the tests.
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "warn"
+
+[profile.dev]
+debug = "line-tables-only"

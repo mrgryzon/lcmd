@@ -1,0 +1,13 @@
+# F7 asks for a folder name, Enter creates it, the folder exists on disk.
+mkdir %WORK%\left
+mkdir %WORK%\right
+start --left %WORK%\left --right %WORK%\right
+keys F7
+wait 600
+shot mkdir-dialog
+text "made-by-driver"
+keys Enter
+wait-file %WORK%\left\made-by-driver 5000
+assert-file %WORK%\left\made-by-driver
+shot mkdir-done
+quit

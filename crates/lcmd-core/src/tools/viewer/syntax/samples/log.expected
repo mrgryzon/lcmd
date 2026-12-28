@@ -1,0 +1,11 @@
+«comment:2024-03-05T10:15:30.123Z» «added:INFO»  server started on «number:127.0.0.1:8080» «key:pid»«punctuation:=»4242
+«comment:2024-03-05 10:15:31,456» «removed:ERROR» failed to open «string:"/var/db/file"»: Permission denied
+«comment:Mar  5 10:15:32» myhost «tag:sshd[1234]»: «changed:WARNING»: login from «number:192.168.1.20/24» refused
+«comment:Mar 05 10:15:33» myhost «tag:kernel»: «tag:DEBUG» trace message «key:user»«punctuation:=»root
+«punctuation:[»«comment:2024-03-05T10:15:34+0100»«punctuation:]» «punctuation:[»«tag:ALPM»«punctuation:]» installed foo «punctuation:(»1.0-1«punctuation:)»
+«punctuation:[»    «comment:12.345»«punctuation:]» «added:(II)» Loading /usr/lib/xorg/modules/drivers/intel.so
+«punctuation:[»    «comment:12.346»«punctuation:]» «changed:(WW)» warning here, «removed:(EE)» error there
+«removed:E»«punctuation::» Unable to locate package nothing
+«key:Start-Date»«punctuation::» «comment:2024-03-05»  «comment:10:15:35»
+«comment:12:00:01» not a level: info and Error mentioned
+«number:fe80::1» and 10.0.0.256 then «number:2001:db8::ff00:42:8329»

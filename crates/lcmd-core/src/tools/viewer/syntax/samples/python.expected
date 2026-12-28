@@ -1,0 +1,17 @@
+«comment:#!/usr/bin/env python3»
+«string:"""Module docstring»
+«string:over two lines."""»
+«keyword:import» os
+«keyword:from» typing «keyword:import» List
+
+«tag:@decorator»
+«keyword:class» «tag:Demo»«punctuation:(»Base«punctuation:):»
+    x «punctuation:=» «number:42»
+    «keyword:def» «tag:run»«punctuation:(»self«punctuation:,» name«punctuation::» str «punctuation:=» «string:'a'»«punctuation:)» -«punctuation:>» bool«punctuation::»
+        «string:'''doc'''»
+        text «punctuation:=» «string:f"value {name}"» + «string:r"\d+"» + «string:b'bytes'»
+        «keyword:if» name «keyword:is» «keyword:None» «keyword:or» self.x «punctuation:>=» «number:0x1F»«punctuation::»
+            «keyword:return» «keyword:True»  «comment:# trailing»
+        raw «punctuation:=» «string:r"""»
+«string:        raw \n block"""»
+        «keyword:return» «number:1.5e-3» «punctuation:>» «number:2»

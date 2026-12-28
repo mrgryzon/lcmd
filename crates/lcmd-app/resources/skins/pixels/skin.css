@@ -1,0 +1,38 @@
+columnview > header > button,
+columnview > header > button * {
+  opacity: 1;
+}
+/* Blocks: thick lines with square corners, a solid cursor. */
+.panel columnview > listview > row,
+.panel columnview > listview > row > cell {
+  border-color: transparent;
+}
+.panel columnview > listview > row:selected,
+.panel gridview > child:selected {
+  background-color: mix(@view_bg_color, #7765d8, 0.5);
+  box-shadow: inset 6px 0 @accent_bg_color;
+}
+columnview > header {
+  background-color: @view_bg_color;
+  box-shadow: inset 0 -2px mix(@view_bg_color, #6d5dc0, 0.5);
+}
+columnview > header > button,
+columnview > header > button * {
+  color: mix(@window_fg_color, #9488e1, 0.5);
+}
+entry,
+spinbutton,
+popover > contents,
+floating-sheet > sheet,
+dialog sheet,
+.boxed-list,
+.card,
+.lcmd-function-keys > button,
+.navigation-sidebar > row {
+  border-radius: 0;
+}
+popover > contents,
+floating-sheet > sheet,
+dialog sheet {
+  box-shadow: 0 0 0 2px #6b5fb8;
+}

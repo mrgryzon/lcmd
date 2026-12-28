@@ -1,0 +1,43 @@
+«removed:<34>»1 «comment:2024-03-05T10:15:30.003Z» host.example.com «tag:su» 4242 «keyword:ID47» «punctuation:[»«tag:meta@32473» «key:seq»«punctuation:=»«string:"1"» «key:note»«punctuation:=»«string:"a \"quote\""»«punctuation:]» «string:'su root'» failed for demo
+«added:<165>»1 «comment:2024-03-05T10:15:30Z» host.example.com «tag:app» - - - started
+«added:<13>»«comment:Mar  5 10:15:30» myhost «tag:logger»: hello
+«comment:Mar 05 10:15:30» myhost «tag:systemd[1]»: Started Daily Cleanup.
+«comment:Mar 05 10:15:30.123456» myhost «tag:kernel»: EXT4-fs «punctuation:(»sda1«punctuation:)»: mounted filesystem
+«comment:2024-03-05T10:15:30+0100» myhost «tag:NetworkManager[812]»: «punctuation:<»«added:info»«punctuation:>»  «punctuation:[»«comment:1709630130.1234»«punctuation:]» device «punctuation:(»eth0«punctuation:)»: state change
+«comment:2024-03-05T10:15:31.000123+01:00» myhost «tag:(sd-pam)[99]»: pam_unix: session opened
+«comment:Tue 2024-03-05 10:15:30» «comment:CET» myhost «tag:cron.service/crond[77]»: «punctuation:(»root«punctuation:)» CMD «punctuation:(»run-parts /etc/cron.hourly«punctuation:)»
+«comment:-- Boot 0123456789abcdef0123456789abcdef --»
+«punctuation:[»    «comment:0.000000»«punctuation:]» Linux version 6.1.0 «punctuation:(»builder@example.com«punctuation:)»
+«punctuation:[»   «comment:12.345678»«punctuation:]» usb 1-1: new high-speed USB device number 2 using xhci_hcd
+«punctuation:[»«comment:Tue Mar  5 10:15:30 2024»«punctuation:]» «removed:BUG»: kernel NULL pointer dereference, address: 0000000000000000
+«punctuation:[»  «comment:100.000001»«punctuation:]» «removed:Oops»: 0002 «punctuation:[»#1«punctuation:]» PREEMPT SMP NOPTI
+«punctuation:[»  «comment:100.000002»«punctuation:]» «changed:WARNING»: CPU: 0 PID: 1 at kernel/sched/core.c:123 «tag:__schedule»+0x4a/0x1b0
+«punctuation:[»  «comment:100.000003»«punctuation:]» «changed:Call Trace:»
+«punctuation:[»  «comment:100.000004»«punctuation:]»  «punctuation:<»TASK«punctuation:>»
+«punctuation:[»  «comment:100.000005»«punctuation:]»  ? «tag:dump_stack_lvl»+0x34/0x48
+«key:type»«punctuation:=»«tag:AVC» «key:msg»«punctuation:=»audit«punctuation:(»«comment:1709630130.123:456»«punctuation:)»: avc:  «removed:denied»  «punctuation:{» read «punctuation:}» for  «key:pid»«punctuation:=»1234 «key:comm»«punctuation:=»«string:"httpd"» «key:name»«punctuation:=»«string:"x"»
+«key:type»«punctuation:=»«tag:SYSCALL» «key:msg»«punctuation:=»audit«punctuation:(»«comment:1709630130.123:456»«punctuation:)»: «key:arch»«punctuation:=»c000003e «key:syscall»«punctuation:=»2 «key:success»«punctuation:=»no «key:exit»«punctuation:=»-13
+«key:type»«punctuation:=»«tag:USER_LOGIN» «key:msg»«punctuation:=»audit«punctuation:(»«comment:1709630131.000:457»«punctuation:)»: «key:pid»«punctuation:=»5 «key:uid»«punctuation:=»0 «key:msg»«punctuation:=»«string:'op=login acct="demo" res=failed'»
+«comment:Mar  5 10:15:30» myhost «tag:kernel»: «punctuation:[»«removed:UFW BLOCK»«punctuation:]» «key:IN»«punctuation:=»eth0 «key:OUT»«punctuation:=» «key:MAC»«punctuation:=»«number:00:11:22:33:44:55:66:77:88:99:aa:bb:08:00» «key:SRC»«punctuation:=»«number:192.0.2.1» «key:DST»«punctuation:=»«number:198.51.100.2» «key:LEN»«punctuation:=»60 «key:PROTO»«punctuation:=»TCP «key:SPT»«punctuation:=»51000 «key:DPT»«punctuation:=»22 SYN
+«comment:Mar  5 10:15:30» myhost «tag:kernel»: «punctuation:[»«added:UFW ALLOW»«punctuation:]» «key:IN»«punctuation:=»eth0 «key:SRC»«punctuation:=»«number:2001:db8::5» «key:DPT»«punctuation:=»443
+«comment:2024-03-05 10:15:30,123» fail2ban.actions        «punctuation:[»1234«punctuation:]»: «added:NOTICE»  «punctuation:[»sshd«punctuation:]» Ban «number:192.0.2.1»
+«comment:2024-03-05 10:15:31,000» fail2ban.filter         «punctuation:[»1234«punctuation:]»: «added:INFO»    «punctuation:[»sshd«punctuation:]» Found «number:192.0.2.1» - «comment:2024-03-05 10:15:30»
+«punctuation:[»«comment:2024/03/05 10:15:30.123456»,  0«punctuation:]» ../../source3/smbd/server.c:123«punctuation:(»main«punctuation:)»
+  smbd version 4.19 started.
+«removed:E» «punctuation:[»«comment:05/Mar/2024:10:15:30 +0100»«punctuation:]» «punctuation:[»Job 12«punctuation:]» Unable to open file
+«changed:W» «punctuation:[»«comment:05/Mar/2024:10:15:31 +0100»«punctuation:]» CreateProfile failed
+«added:I» «punctuation:[»«comment:05/Mar/2024:10:15:32 +0100»«punctuation:]» Listening to «number:127.0.0.1:631» on fd 5
+«comment:Mar  5 10:15:30» myhost «tag:kernel»: app«punctuation:[»1«punctuation:]»: «removed:segfault» at 0 ip 00007f0000000000 error 4 in app«punctuation:[»55d0+1000«punctuation:]»
+«comment:Mar  5 10:15:30» mail «tag:postfix/smtp[123]»: 4ABC123: «key:to»«punctuation:=<»demo@example.com«punctuation:>», «key:relay»«punctuation:=»mx.example.net«punctuation:[»«number:192.0.2.25»«punctuation:]»:25, «key:status»«punctuation:=»«added:sent» «punctuation:(»250 OK«punctuation:)»
+«comment:Mar  5 10:15:31» mail «tag:postfix/smtp[123]»: 4ABC124: «key:to»«punctuation:=<»demo@example.org«punctuation:>», «key:status»«punctuation:=»«changed:deferred» «punctuation:(»connection timed out«punctuation:)»
+«comment:Mar  5 10:15:32» mail «tag:postfix/smtp[123]»: 4ABC125: «key:status»«punctuation:=»«removed:bounced» «punctuation:(»user unknown«punctuation:)»
+«comment:Mar  5 10:15:33» mail «tag:dovecot»: imap-login: Login: «key:user»«punctuation:=<»demo@example.com«punctuation:>», «key:method»«punctuation:=»PLAIN, «key:rip»«punctuation:=»«number:192.0.2.9», TLS
+«key:Start-Date»«punctuation::» «comment:2024-03-05»  «comment:10:15:30»
+«key:Commandline»«punctuation::» apt-get install foo
+«comment:2024-03-05 10:15:30» status installed libfoo:amd64 1.0-1
+«comment:2024-03-05T10:15:30+0100» «added:INFO» --- logging initialized ---
+«comment:2024-03-05T10:15:30+0100» «tag:SUBDEBUG» Upgrade: foo-1.0.x86_64
+«comment:2024-03-05 10:15:30»«punctuation:|»«keyword:install»|vim|9.1.0-1.1|x86_64|root@host|repo-oss|
+«punctuation:[»«comment:2024-03-05T10:15:34+0100»«punctuation:]» «punctuation:[»«tag:ALPM»«punctuation:]» upgraded foo «punctuation:(»1.0-1 -«punctuation:>» 1.1-1«punctuation:)»
+«punctuation:[»«comment:2024-03-05T10:15:35+0100»«punctuation:]» «punctuation:[»«tag:PACMAN»«punctuation:]» Running «string:'pacman -Syu'»
+«removed:E»«punctuation::» Unable to locate package nothing

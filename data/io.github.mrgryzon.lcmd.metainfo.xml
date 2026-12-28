@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.mrgryzon.lcmd</id>
+  <name translate="no">lcmd</name>
+  <summary>Dual-pane file manager</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>
+      lcmd is a keyboard-driven, dual-pane file manager for Linux and
+      Windows. Copy, move and compare files side by side, open archives and
+      disk images like folders, search, rename many files at once,
+      synchronize folders and connect to servers.
+    </p>
+    <ul>
+      <li>Every command has a shortcut you can change, and a command palette finds them by name.</li>
+      <li>Copy and move jobs can be queued and undone.</li>
+      <li>A viewer and a terminal are built in.</li>
+    </ul>
+    <p>
+      In Flatpak, lcmd can access your home folder, removable drives and
+      network places. It reaches other folders only if you pick them in a
+      system file dialog.
+    </p>
+  </description>
+  <developer id="io.github.mrgryzon">
+    <name>lcmd contributors</name>
+  </developer>
+  <url type="homepage">https://github.com/mrgryzon/lcmd</url>
+  <url type="bugtracker">https://github.com/mrgryzon/lcmd/issues</url>
+  <launchable type="desktop-id">io.github.mrgryzon.lcmd.desktop</launchable>
+  <provides>
+    <binary>lcmd</binary>
+    <mediatype>inode/directory</mediatype>
+  </provides>
+  <keywords>
+    <keyword>file manager</keyword>
+    <keyword>dual-pane</keyword>
+    <keyword>commander</keyword>
+  </keywords>
+  <categories>
+    <category>System</category>
+    <category>FileTools</category>
+    <category>FileManager</category>
+  </categories>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Two panels with tabs, marked files and photo thumbnails</caption>
+      <image type="source" width="1270" height="790">https://raw.githubusercontent.com/mrgryzon/lcmd/master/docs/screenshots/main-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>An archive opens like a folder</caption>
+      <image type="source" width="1270" height="790">https://raw.githubusercontent.com/mrgryzon/lcmd/master/docs/screenshots/archive.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Quick View of the file under the cursor</caption>
+      <image type="source" width="1270" height="790">https://raw.githubusercontent.com/mrgryzon/lcmd/master/docs/screenshots/quick-view.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The differences between two folders</caption>
+      <image type="source" width="1270" height="790">https://raw.githubusercontent.com/mrgryzon/lcmd/master/docs/screenshots/synchronize.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Renaming many files with a preview</caption>
+      <image type="source" width="1270" height="790">https://raw.githubusercontent.com/mrgryzon/lcmd/master/docs/screenshots/multi-rename.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Built-in skins change the look of the window</caption>
+      <image type="source" width="1270" height="790">https://raw.githubusercontent.com/mrgryzon/lcmd/master/docs/screenshots/skins.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.0.0~beta.1" date="2026-12-28" type="development">
+      <description>
+        <p>The first public version of lcmd. It is a beta: keep backups of anything important.</p>
+        <p>Please report problems on the project page, under Issues.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-cartoon">none</content_attribute>
+    <content_attribute id="violence-fantasy">none</content_attribute>
+    <content_attribute id="violence-realistic">none</content_attribute>
+    <content_attribute id="violence-bloodshed">none</content_attribute>
+    <content_attribute id="violence-sexual">none</content_attribute>
+    <content_attribute id="violence-desecration">none</content_attribute>
+    <content_attribute id="violence-slavery">none</content_attribute>
+    <content_attribute id="drugs-alcohol">none</content_attribute>
+    <content_attribute id="drugs-narcotics">none</content_attribute>
+    <content_attribute id="drugs-tobacco">none</content_attribute>
+    <content_attribute id="sex-nudity">none</content_attribute>
+    <content_attribute id="sex-themes">none</content_attribute>
+    <content_attribute id="language-profanity">none</content_attribute>
+    <content_attribute id="language-humor">none</content_attribute>
+    <content_attribute id="language-discrimination">none</content_attribute>
+    <content_attribute id="money-gambling">none</content_attribute>
+    <content_attribute id="money-purchasing">none</content_attribute>
+    <content_attribute id="social-chat">none</content_attribute>
+    <content_attribute id="social-audio">none</content_attribute>
+    <content_attribute id="social-contacts">none</content_attribute>
+    <content_attribute id="social-info">none</content_attribute>
+    <content_attribute id="social-location">none</content_attribute>
+  </content_rating>
+</component>

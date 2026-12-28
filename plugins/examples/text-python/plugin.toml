@@ -1,0 +1,42 @@
+id = "org.example.text"
+name = "Text statistics"
+version = "1.0"
+author = "The lcmd authors"
+description = "Lines, words, characters and the encoding of text files."
+protocol = 1
+
+[program]
+interpreter = "python3"
+file = "text.py"
+
+[[provides]]
+kind = "metadata"
+id = "stats"
+name = "Text"
+suffixes = [".txt", ".md", ".log", ".csv"]
+mime_types = ["text/plain", "text/markdown"]
+
+[[provides.fields]]
+id = "lines"
+label = "Lines"
+type = "number"
+
+[[provides.fields]]
+id = "words"
+label = "Words"
+type = "number"
+
+[[provides.fields]]
+id = "characters"
+label = "Characters"
+type = "number"
+
+[[provides.fields]]
+id = "encoding"
+label = "Encoding"
+type = "text"
+
+[[provides.fields]]
+id = "crlf"
+label = "Windows line ends"
+type = "bool"

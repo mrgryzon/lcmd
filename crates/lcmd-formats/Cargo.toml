@@ -1,0 +1,73 @@
+[package]
+name = "lcmd-formats"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Archive, disc image, disk image, file system and encrypted volume readers and writers of the lcmd file manager (no GTK dependency)"
+repository.workspace = true
+publish = false
+
+[dependencies]
+lcmd-plugin-host = { path = "../lcmd-plugin-host" }
+lcmd-vfs = { path = "../lcmd-vfs" }
+sha1 = "0.11"
+sha2 = "0.11"
+blake2 = { version = "0.11", default-features = false }
+md-5 = "0.11"
+crc32fast = "1.5.6"
+encoding_rs = "0.8.44"
+flate2 = "1.1"
+bzip2 = "0.6"
+tar = "0.4"
+liblzma = { version = "0.4.9", default-features = false }
+zip = { version = "9.9", default-features = false, features = ["aes-crypto", "deflate-flate2"] }
+zstd = "0.14.5"
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+toml = "1.2.3"
+tempfile = "3.27"
+getrandom = "0.4"
+base64 = "0.23"
+zeroize = "1.9"
+# Encrypted volumes of disk images (LUKS; QCOW2, BitLocker and VDI encryption).
+aes = { version = "0.9", features = ["zeroize"] }
+cbc = { version = "0.2", features = ["zeroize"] }
+xts-mode = "0.6"
+pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
+hmac = { version = "0.13", features = ["zeroize"] }
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
+ccm = { version = "0.6", default-features = false, features = ["alloc"] }
+serde_json = "1.0.157"
+# NTFS EFS files: the RSA key of a PKCS#12 certificate decrypts the file key;
+# the data is AES-256, 3DES or DESX.
+rsa = { version = "0.10", default-features = false, features = ["std", "encoding", "getrandom", "pkcs1v15"] }
+des = { version = "0.9", features = ["zeroize"] }
+# Pictures (src/image/): WebP and JPEG XL in Rust; AVIF through libdav1d below.
+image-webp = "0.2.5"
+jxl = "0.8"
+# Finds the markers of a JPEG in its compressed data (src/image/jpeg.rs).
+memchr = "2.8"
+
+# The AV1 decoder of AVIF pictures needs the C library libdav1d at build time.
+# windows-gnu is only type-checked, without any C library; build.rs
+# sets the cfg `avif_decoder` for the same targets.
+[target.'cfg(not(all(windows, target_env = "gnu")))'.dependencies]
+dav1d = "0.12"
+
+[features]
+# The test image builders and fixtures of the unit tests, for the tests of lcmd-core.
+test-support = []
+
+[dev-dependencies]
+cap = "0.1.2"
+proptest = "1.12"
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1.1.6", features = ["fs"] }

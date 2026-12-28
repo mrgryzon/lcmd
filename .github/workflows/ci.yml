@@ -1,0 +1,150 @@
+name: CI
+
+# The quick checks. What takes long (Windows, the minimum platform, the GUI
+# tests) runs once a week in weekly.yml.
+on:
+  push:
+    branches: [master]
+    # A change to documents only needs no build. The later lines take back the
+    # documents that tests read.
+    paths: &paths
+      - "**"
+      - "!**.md"
+      - "!docs/screenshots/**"
+      - "crates/**"
+      - "plugins/**"
+      - "docs/DISK_IMAGES.md"
+      - "docs/MULTI_RENAME.md"
+      - "docs/PLUGIN_PROTOCOL.md"
+      - "docs/SCRIPTING.md"
+      - "docs/guide/**"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Smaller build folders: nothing is built twice or debugged here.
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  # Lint, build and test against current GTK, libadwaita and VTE (Arch Linux).
+  # Cargo runs as an unprivileged user: some tests check permission handling,
+  # which root would bypass.
+  test:
+    name: Lint and test (Arch Linux)
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: runuser -u builder -- env HOME=/home/builder bash -eo pipefail {0}
+    steps:
+      # The second part is what the tests need, as in
+      # tools/test-container/Dockerfile: tests skip what is not installed.
+      - name: Install packages
+        shell: bash
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git rustup \
+            blueprint-compiler gettext appstream desktop-file-utils \
+            gtk4 libadwaita vte4 dav1d python python-gobject \
+            gst-plugins-base gst-plugins-good glycin imagemagick \
+            xorg-server-xvfb xorg-xauth libxtst dbus \
+            adwaita-icon-theme ttf-dejavu shared-mime-info gvfs xdg-utils \
+            zip unzip unrar 7zip libarchive e2fsprogs openssh vsftpd dovecot
+          echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
+          locale-gen
+          useradd --create-home builder
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            /home/builder/.cargo/registry
+            /home/builder/.cargo/git
+            target
+          key: arch-${{ hashFiles('Cargo.lock', 'plugins/totalcmd/Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: arch-
+      - name: Hand the checkout and caches to the build user
+        shell: bash
+        run: chown -R builder:builder "$GITHUB_WORKSPACE" /home/builder
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Generated UI is up to date
+        run: cargo xtask ui-check
+      - name: Translation catalog is up to date
+        run: cargo xtask i18n check
+      - name: Third-party licences match Cargo.lock
+        run: cargo xtask licenses --check
+      - name: Flatpak cargo sources match Cargo.lock
+        run: |
+          cargo xtask dist-flatpak --update-sources
+          git diff --exit-code packaging/flatpak/cargo-sources.json
+      - name: Tests
+        env:
+          LCMD_TEST_VERBOSE: 1
+        run: tools/test-in-container.sh
+      # A cargo project of its own (its Cargo.toml says why).
+      - name: Adapter for Total Commander plugins
+        run: |
+          cd plugins/totalcmd
+          export CARGO_TARGET_DIR=../../target
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
+      - name: Validate desktop entry and AppStream metadata
+        run: |
+          desktop-file-validate data/*.desktop
+          appstreamcli validate --no-net data/*.metainfo.xml
+          # The files the packages install: translations merged in.
+          merged=$(mktemp -d)
+          cargo xtask i18n merge-data "$merged"
+          desktop-file-validate "$merged"/*.desktop
+          appstreamcli validate --no-net "$merged"/*.metainfo.xml
+
+  # Cheap and quick (no GTK): type-checks lcmd-vfs, lcmd-formats and lcmd-core
+  # for the windows-gnu target in a few minutes. The real Windows build is in
+  # weekly.yml.
+  windows-core:
+    name: Check lcmd-vfs, lcmd-formats and lcmd-core for Windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Add the Windows target
+        run: rustup target add x86_64-pc-windows-gnu i686-pc-windows-gnu
+      # The C code of some crates (zstd, liblzma, BLAKE3) is compiled even by
+      # `cargo check`; the runner image has no mingw compiler.
+      - name: Install the mingw C compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
+      - name: Check
+        run: cargo check --target x86_64-pc-windows-gnu -p lcmd-vfs -p lcmd-formats -p lcmd-core --locked
+      # 32-bit too: it loads the 32-bit plugins. No C code in it.
+      - name: Check the adapter for Total Commander plugins
+        run: |
+          cargo check --manifest-path plugins/totalcmd/Cargo.toml --locked \
+            --target x86_64-pc-windows-gnu --target i686-pc-windows-gnu
+
+  deny:
+    name: Licenses and advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: plugins/totalcmd/Cargo.toml

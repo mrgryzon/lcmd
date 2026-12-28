@@ -1,0 +1,35 @@
+# An invented KDE Plasma configuration.
+[General]
+ColorScheme=Invented Grey
+
+[Colors:Window]
+BackgroundNormal=40,40,40
+ForegroundNormal=225,225,225
+ForegroundNegative=190,40,60
+ForegroundNeutral=200,110,0
+ForegroundPositive=30,150,80
+
+[Colors:View]
+BackgroundNormal=28,28,28
+ForegroundNormal=225,225,225
+ForegroundNegative=190,40,60
+ForegroundNeutral=200,110,0
+ForegroundPositive=30,150,80
+
+[Colors:Button]
+BackgroundNormal=52,52,52
+ForegroundNormal=225,225,225
+ForegroundNegative=190,40,60
+ForegroundNeutral=200,110,0
+ForegroundPositive=30,150,80
+
+[Colors:Header]
+BackgroundNormal=52,52,52
+ForegroundNormal=225,225,225
+
+[Colors:Header][Inactive]
+BackgroundNormal=1,2,3
+
+[Colors:Selection]
+BackgroundNormal=150,150,150
+ForegroundNormal=20,20,20

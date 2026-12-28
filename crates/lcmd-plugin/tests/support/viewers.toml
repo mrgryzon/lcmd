@@ -1,0 +1,21 @@
+[[provides]]
+kind = "viewer"
+id = "raw"
+name = "Raw picture"
+names = { pl = "Surowy obraz" }
+suffixes = [".raw"]
+gives = ["picture"]
+thumbnails = true
+[[provides]]
+kind = "viewer"
+id = "view"
+name = "Words"
+suffixes = [".view", ".viewtable", ".viewrows", ".viewmarkdown", ".viewtext"]
+gives = ["text", "markdown", "rows", "table"]
+[[provides]]
+kind = "viewer"
+id = "narrow"
+name = "Text only"
+suffixes = [".narrow"]
+signatures = [{ bytes = "4e 41 52 52" }]
+gives = ["text"]

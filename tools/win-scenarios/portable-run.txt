@@ -1,0 +1,38 @@
+# Portable mode: lcmd.exe from an unpacked portable zip, with no
+# --config-dir. Set LCMD_WIN_EXE to the unpacked bin\lcmd.exe; the program
+# folder is the parent of bin (here C:\Users\lcmdtest\stick\lcmd). The run
+# bookmarks a folder inside the program folder (the bookmark is saved as
+# ${portable}\share), quits, and a second start shows thumbnails and opens an
+# archive member (a temporary file). The caller then checks that %APPDATA% and
+# %LOCALAPPDATA% have no lcmd folder and lcmd-data holds the files.
+mkdir %WORK%\right
+mkdir %WORK%\src
+write %WORK%\src\hello.txt "hello\n"
+zip %WORK%\right\sample.zip %WORK%\src
+ps "Add-Type -AssemblyName System.Drawing; $b = New-Object Drawing.Bitmap 64,64; $g = [Drawing.Graphics]::FromImage($b); $g.Clear([Drawing.Color]::Orange); $b.Save('%WORK%\right\pic.png'); $g.Dispose(); $b.Dispose()"
+start --portable --left C:\Users\lcmdtest\stick\lcmd\share --right %WORK%\right
+wait 1500
+keys Ctrl+Shift+d
+wait 1000
+shot portable-bookmark
+keys Escape
+quit
+start --portable --left %WORK%\right --right %WORK%\right
+wait 1500
+keys Ctrl+Shift+F2
+wait 4000
+shot portable-thumbnails
+keys Ctrl+F2
+keys Down
+keys Down
+keys Enter
+wait 1500
+keys Down
+keys Enter
+wait 3000
+shot portable-member-ask
+keys Enter
+wait 3000
+shot portable-member
+ps "$f = @(Get-ChildItem C:\Users\lcmdtest\stick\lcmd\lcmd-data\temp -Recurse -File -ErrorAction SilentlyContinue); if (-not $f) { throw 'no temp file of the archive member in lcmd-data\temp' }"
+quit

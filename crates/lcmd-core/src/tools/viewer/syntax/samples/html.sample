@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset=utf-8>
+  <title>Demo &copy; page</title>
+  <style>
+    body { color: red; }
+    /* two
+       lines */ a:hover { margin: -1px }
+  </style>
+  <script src="app.js">
+    if (a < b && c > d) { document.write("<p>") }
+    const re = /x+/g, s = `n ${a}` // done
+  </script>
+  <script type="application/json">{"a": [1, true]}</script>
+  <script type="text/template"><p>{{name}}</p></script>
+</head>
+<BODY class="main">
+  <!-- comment -->
+  <p>Hello <b>world</b><br/></p>
+  <input type="text" disabled value='x'>
+</BODY>
+</html>

@@ -1,0 +1,23 @@
+«keyword:<!DOCTYPE» «tag:html»«keyword:>»
+«punctuation:<»«tag:html» «key:lang»«punctuation:=»«string:"en"»«punctuation:>»
+«punctuation:<»«tag:head»«punctuation:>»
+  «punctuation:<»«tag:meta» «key:charset»«punctuation:=»«string:utf-8»«punctuation:>»
+  «punctuation:<»«tag:title»«punctuation:>»Demo «keyword:&copy;» page«punctuation:</»«tag:title»«punctuation:>»
+  «punctuation:<»«tag:style»«punctuation:>»
+    body «punctuation:{» «key:color»«punctuation::» red«punctuation:;» «punctuation:}»
+    «comment:/* two»
+«comment:       lines */» a«tag::hover» «punctuation:{» «key:margin»«punctuation::» «number:-1px» «punctuation:}»
+  «punctuation:</»«tag:style»«punctuation:>»
+  «punctuation:<»«tag:script» «key:src»«punctuation:=»«string:"app.js"»«punctuation:>»
+    «keyword:if» «punctuation:(»a «punctuation:<» b «punctuation:&&» c «punctuation:>» d«punctuation:)» «punctuation:{» document.write«punctuation:(»«string:"<p>"»«punctuation:)» «punctuation:}»
+    «keyword:const» re «punctuation:=» «string:/x+/g»«punctuation:,» s «punctuation:=» «string:`n »«punctuation:${»a«punctuation:}»«string:`» «comment:// done»
+  «punctuation:</»«tag:script»«punctuation:>»
+  «punctuation:<»«tag:script» «key:type»«punctuation:=»«string:"application/json"»«punctuation:>{»«key:"a"»«punctuation::» «punctuation:[»«number:1»«punctuation:,» «keyword:true»«punctuation:]}</»«tag:script»«punctuation:>»
+  «punctuation:<»«tag:script» «key:type»«punctuation:=»«string:"text/template"»«punctuation:>»<p>{{name}}</p>«punctuation:</»«tag:script»«punctuation:>»
+«punctuation:</»«tag:head»«punctuation:>»
+«punctuation:<»«tag:BODY» «key:class»«punctuation:=»«string:"main"»«punctuation:>»
+  «comment:<!-- comment -->»
+  «punctuation:<»«tag:p»«punctuation:>»Hello «punctuation:<»«tag:b»«punctuation:>»world«punctuation:</»«tag:b»«punctuation:><»«tag:br»«punctuation:/></»«tag:p»«punctuation:>»
+  «punctuation:<»«tag:input» «key:type»«punctuation:=»«string:"text"» «key:disabled» «key:value»«punctuation:=»«string:'x'»«punctuation:>»
+«punctuation:</»«tag:BODY»«punctuation:>»
+«punctuation:</»«tag:html»«punctuation:>»

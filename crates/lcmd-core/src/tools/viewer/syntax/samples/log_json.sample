@@ -1,0 +1,5 @@
+{"ts":1709630130.1,"level":"info","logger":"http.log.access","msg":"handled request","status":404}
+   {"Timestamp":"2024-03-05T10:15:30Z","LogLevel":"Critical","Message":"down"}
+{"level":30,"time":1709630130000,"pid":1,"msg":"ready"}
+2024-03-05T10:15:30Z {"level":"warn"} trailing
+{ not json at all: {"level":"error"}

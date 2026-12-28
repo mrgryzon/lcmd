@@ -1,0 +1,29 @@
+# A TOML document
+title = "Example"
+count = 42
+ratio = 3.14e2
+enabled = true
+when = 1979-05-27T07:32:00Z
+mask = 0xDEAD_BEEF
+inf_value = inf
+
+[package]
+name = "demo"
+authors = ["Ann", 'Bob']
+"quoted key" = 1
+a.b.c = 'literal'
+
+[[bin]]
+name = "tool" # comment
+point = { x = 1, y = -2 }
+
+multi = """
+first line
+second "quoted" line"""
+numbers = [
+  1,
+  2, # two
+  { k = "v" },
+]
+[servers."alpha beta"]
+ip = "10.0.0.1"

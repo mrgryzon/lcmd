@@ -1,0 +1,29 @@
+# Check only the platforms lcmd is built for (AppImage, Flatpak, the Linux
+# packages and the Windows MSI; windows-gnu is type-checked in CI). Crates that
+# other targets alone pull in (e.g. wasm32-only dependencies of TLS crates) are
+# never compiled into lcmd and are not checked.
+[graph]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "x86_64-pc-windows-gnu",
+]
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "GPL-3.0-or-later",
+    "CC0-1.0",
+    "MPL-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSL-1.0", # xxhash-rust (notify 9)
+    # libbz2-rs-sys, the Rust port of libbzip2 used by the bzip2 crate.
+    "bzip2-1.0.6",
+]

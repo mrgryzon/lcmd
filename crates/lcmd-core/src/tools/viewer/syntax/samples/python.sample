@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""Module docstring
+over two lines."""
+import os
+from typing import List
+
+@decorator
+class Demo(Base):
+    x = 42
+    def run(self, name: str = 'a') -> bool:
+        '''doc'''
+        text = f"value {name}" + r"\d+" + b'bytes'
+        if name is None or self.x >= 0x1F:
+            return True  # trailing
+        raw = r"""
+        raw \n block"""
+        return 1.5e-3 > 2

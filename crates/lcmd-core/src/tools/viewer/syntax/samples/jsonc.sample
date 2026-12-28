@@ -1,0 +1,11 @@
+// VS Code settings
+{
+  /* the editor */
+  "editor.fontSize": 14, // pixels
+  "files.exclude": {
+    "**/.git": true,
+  },
+  /* a comment
+     over lines */
+  "list": [1, 2,],
+}

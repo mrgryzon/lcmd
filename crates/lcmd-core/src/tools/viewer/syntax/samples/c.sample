@@ -1,0 +1,17 @@
+/* A C file
+   over two lines. */
+#include <stdio.h>
+#include "local.h"
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+
+static const char *names[] = { "one", "two\n", 'x' };
+
+int main(int argc, char **argv) // entry point
+{
+    unsigned long big = 0xFFUL + 1.5e-3f + 077;
+    char c = '\'';
+    if (argc > 1 && argv[1][0] == '-') {
+        printf("%s: %d\n", argv[1], MAX(1, 2));
+    }
+    return 0;
+}

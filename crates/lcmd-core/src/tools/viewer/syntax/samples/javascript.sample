@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+// JavaScript
+import { a } from './mod.js';
+
+/* block
+   comment */
+const re = /ab+c[/]\d/gi;
+const half = (a + b) / 2 / c;
+let x = a / b / c;
+x = /re/g.test(s);
+function demo(s) {
+  if (s) return /^\s*$/.test(s);
+  const t = `plain ${a + `inner ${b}`} and
+  ${ {k: 1}.k } more`;
+  return 'single \' quote' + "double" + 0x1F + 1_000n + 2.5e-3;
+}
+@decorator class A { #private = 1; }

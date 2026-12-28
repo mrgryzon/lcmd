@@ -1,0 +1,36 @@
+[package]
+name = "lcmd-plugin"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Helper for writing plugins of the lcmd file manager in Rust"
+repository.workspace = true
+publish = false
+
+[dependencies]
+base64 = "0.23"
+lcmd-plugin-protocol = { path = "../lcmd-plugin-protocol" }
+serde = "1.0.229"
+serde_json = "1.0.157"
+
+[dev-dependencies]
+lcmd-core = { path = "../lcmd-core" }
+lcmd-plugin-host = { path = "../lcmd-plugin-host" }
+lcmd-vfs = { path = "../lcmd-vfs" }
+proptest = "1.12"
+
+# The plugin the tests of the host start. No package installs it.
+[[bin]]
+name = "lcmd-test-plugin"
+path = "test_plugin/main.rs"
+test = false
+doc = false
+
+# The example of docs/PLUGINS.md.
+[[example]]
+name = "txtar"
+path = "examples/txtar/main.rs"
+
+[lints]
+workspace = true

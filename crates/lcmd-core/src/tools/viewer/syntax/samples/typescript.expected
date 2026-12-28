@@ -1,0 +1,21 @@
+«comment:// TypeScript»
+«keyword:interface» User «punctuation:{»
+  «keyword:readonly» id«punctuation::» «keyword:number»«punctuation:;»
+  name«punctuation:?:» «keyword:string»«punctuation:;»
+«punctuation:}»
+
+«keyword:type» Pair«punctuation:<»T«punctuation:>» «punctuation:=» «punctuation:[»T«punctuation:,» T«punctuation:]» «punctuation:|» «keyword:null»«punctuation:;»
+
+«keyword:enum» Color «punctuation:{» Red «punctuation:=» «number:1»«punctuation:,» Green «punctuation:}»
+
+«keyword:export» «keyword:abstract» «keyword:class» Repo«punctuation:<»T «keyword:extends» «punctuation:{» id«punctuation::» «keyword:number» «punctuation:}>» «punctuation:{»
+  «keyword:private» items«punctuation::» Map«punctuation:<»«keyword:number»«punctuation:,» T«punctuation:>» «punctuation:=» «keyword:new» Map«punctuation:();»
+
+  «tag:@Log»«punctuation:()»
+  «keyword:async» find«punctuation:(»id«punctuation::» «keyword:number»«punctuation:):» Promise«punctuation:<»T «punctuation:|» «keyword:undefined»«punctuation:>» «punctuation:{»
+    «keyword:const» label «punctuation:=» «string:`item-»«punctuation:${»id«punctuation:}»«string:`»«punctuation:;»
+    «keyword:return» «keyword:this».items.get«punctuation:(»id«punctuation:)» «punctuation:??» «punctuation:(»«keyword:undefined» «keyword:as» «keyword:unknown» «keyword:as» T«punctuation:);»
+  «punctuation:}»
+«punctuation:}»
+
+«keyword:const» ratio «punctuation:=» total «punctuation:/» count «punctuation:/» «number:2»«punctuation:;»

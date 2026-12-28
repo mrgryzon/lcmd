@@ -1,0 +1,51 @@
+[package]
+name = "lcmd-cloud"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Cloud object stores (Amazon S3 and compatible, Azure Blob Storage) for the lcmd file manager"
+repository.workspace = true
+publish = false
+
+[dependencies]
+lcmd-core = { path = "../lcmd-core" }
+# S3 and Azure Blob only, with ring for request signing. The `aws`/`azure`
+# features would pull in aws-lc-rs (a large C library); the `-base` features
+# plus `reqwest` and `ring` give the same stores on ring.
+object_store = { version = "0.14.2", default-features = false, features = ["aws-base", "azure-base", "reqwest", "ring"] }
+# HTTPS: rustls without a built-in provider (no aws-lc-rs); the backend
+# installs ring as the process's default provider (see `vfs::tls`).
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+# The runtime the object_store futures run on; owned by the backend, entered
+# with block_on from listing and job worker threads only.
+tokio = { version = "1.54", default-features = false, features = ["rt", "rt-multi-thread", "time"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+bytes = "1"
+# The REST layer (`rest/`): request signing (AWS Signature Version 4, Azure
+# Shared Key) on ring, the XML answers of the account level, secrets wiped
+# from memory. All of them are already dependencies of object_store.
+ring = { version = "0.17", default-features = false, features = ["std"] }
+base64 = { version = "0.23", default-features = false, features = ["std"] }
+quick-xml = { version = "0.43", default-features = false }
+zeroize = "1"
+# The JSON answers of Azure Data Lake Storage (already a dependency of
+# object_store).
+serde_json = "1"
+
+[features]
+# Compiles the integration test against local MinIO and Azurite containers
+# (`tools/cloud-emulators.sh` starts them and runs it); off everywhere else.
+emulator-tests = []
+
+[[test]]
+name = "emulators"
+required-features = ["emulator-tests"]
+
+[dev-dependencies]
+async-trait = "0.1"
+tokio = { version = "1.54", default-features = false, features = ["time"] }
+
+[lints]
+workspace = true

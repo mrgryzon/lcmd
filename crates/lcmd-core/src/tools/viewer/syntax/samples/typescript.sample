@@ -1,0 +1,21 @@
+// TypeScript
+interface User {
+  readonly id: number;
+  name?: string;
+}
+
+type Pair<T> = [T, T] | null;
+
+enum Color { Red = 1, Green }
+
+export abstract class Repo<T extends { id: number }> {
+  private items: Map<number, T> = new Map();
+
+  @Log()
+  async find(id: number): Promise<T | undefined> {
+    const label = `item-${id}`;
+    return this.items.get(id) ?? (undefined as unknown as T);
+  }
+}
+
+const ratio = total / count / 2;

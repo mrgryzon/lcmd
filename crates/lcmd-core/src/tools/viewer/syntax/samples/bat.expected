@@ -1,0 +1,17 @@
+«punctuation:@»«keyword:echo» off
+«keyword:REM» «comment:Build script»
+«comment::: another comment»
+«keyword:setlocal» EnableDelayedExpansion
+«keyword:set» «key:NAME»«punctuation:=»demo
+«keyword:set» «key:/a» «key:COUNT»«punctuation:=»«tag:%COUNT%»+«number:1»
+«keyword:if» «string:"»«tag:%1»«string:"»«punctuation:==»«string:""» «keyword:goto» «tag:usage»
+«keyword:if» «keyword:exist» «string:"»«tag:%~dp0build»«string:\»«tag:%NAME%»«string:.exe"» «punctuation:(»
+  «keyword:echo» Found «tag:!NAME!» «keyword:in» «tag:%CD%» «punctuation:&» «keyword:copy» «key:/y» «string:"a.txt"» b.txt
+«punctuation:)» «keyword:else» «punctuation:(»
+  «keyword:for» «tag:%%i» «keyword:in» «punctuation:(»*.txt«punctuation:)» «keyword:do» «keyword:echo» «tag:%%i»
+«punctuation:)»
+«keyword:call» «tag::helper» «number:42»
+«keyword:exit» «key:/b» «number:0»
+«tag::usage»
+«keyword:echo» Usage: «tag:%0» name
+«keyword:goto» «tag::eof»

@@ -1,0 +1,152 @@
+[workspace]
+resolver = "2"
+members = ["crates/lcmd-vfs", "crates/lcmd-plugin-protocol", "crates/lcmd-plugin-host", "crates/lcmd-plugin", "crates/lcmd-formats", "crates/lcmd-core", "crates/lcmd-gio", "crates/lcmd-helper", "crates/lcmd-cloud", "crates/lcmd-sftp", "crates/lcmd-ftp", "crates/lcmd-app", "crates/xtask"]
+
+[workspace.package]
+version = "1.0.0-beta.1"
+edition = "2024"
+license = "GPL-3.0-or-later"
+rust-version = "1.95"
+repository = "https://github.com/mrgryzon/lcmd"
+
+[workspace.dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+glib = "0.22"
+gio = "0.22"
+toml = "1.2.3"
+gtk = { package = "gtk4", version = "0.11.5", features = ["v4_18"] }
+libadwaita = { package = "libadwaita", version = "0.9.2", features = ["v1_7"] }
+notify = "9"
+notify-debouncer-mini = "0.8"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+# Debug information: file names and line numbers only. It is enough for panic
+# messages and backtraces and halves the size of the test binaries (18 to 7 GB
+# for the workspace) and the time to link them. For local variables in a
+# debugger set CARGO_PROFILE_DEV_DEBUG=full (.vscode/launch.json does).
+[profile.dev]
+debug = "line-tables-only"
+
+# Debug builds run the tests. The parsers, and the codecs, ciphers and matchers
+# they work with, are optimised: the normal suite spent most of its time in
+# them (the disk image corruption tests went from 190 s to 35 s). Overflow
+# checks and debug assertions stay on. The hash crates are older entries of
+# this list: the BitLocker key stretching is a million SHA-256 rounds, about
+# 4 s per password try unoptimised, which made the GUI tests of the password
+# dialog time out when the host was busy.
+[profile.dev.package.lcmd-formats]
+opt-level = 2
+[profile.dev.package.sha2]
+opt-level = 2
+[profile.dev.package.digest]
+opt-level = 2
+[profile.dev.package.block-buffer]
+opt-level = 2
+[profile.dev.package.crypto-common]
+opt-level = 2
+[profile.dev.package.hybrid-array]
+opt-level = 2
+[profile.dev.package.cpufeatures]
+opt-level = 2
+[profile.dev.package.zstd-sys]
+opt-level = 2
+[profile.dev.package.zstd-safe]
+opt-level = 2
+[profile.dev.package.zstd]
+opt-level = 2
+[profile.dev.package.libbz2-rs-sys]
+opt-level = 2
+[profile.dev.package.bzip2]
+opt-level = 2
+[profile.dev.package.liblzma-sys]
+opt-level = 2
+[profile.dev.package.liblzma]
+opt-level = 2
+[profile.dev.package.miniz_oxide]
+opt-level = 2
+[profile.dev.package.adler2]
+opt-level = 2
+[profile.dev.package.simd-adler32]
+opt-level = 2
+[profile.dev.package.flate2]
+opt-level = 2
+[profile.dev.package.zip]
+opt-level = 2
+[profile.dev.package.tar]
+opt-level = 2
+[profile.dev.package.crc32fast]
+opt-level = 2
+[profile.dev.package.aes]
+opt-level = 2
+[profile.dev.package.cbc]
+opt-level = 2
+[profile.dev.package.xts-mode]
+opt-level = 2
+[profile.dev.package.ccm]
+opt-level = 2
+[profile.dev.package.ctr]
+opt-level = 2
+[profile.dev.package.des]
+opt-level = 2
+[profile.dev.package.cipher]
+opt-level = 2
+[profile.dev.package.inout]
+opt-level = 2
+[profile.dev.package.pbkdf2]
+opt-level = 2
+[profile.dev.package.hmac]
+opt-level = 2
+[profile.dev.package.sha1]
+opt-level = 2
+[profile.dev.package.md-5]
+opt-level = 2
+[profile.dev.package.blake2]
+opt-level = 2
+[profile.dev.package.blake3]
+opt-level = 2
+[profile.dev.package.argon2]
+opt-level = 2
+[profile.dev.package.rsa]
+opt-level = 2
+[profile.dev.package.crypto-bigint]
+opt-level = 2
+[profile.dev.package.crypto-primes]
+opt-level = 2
+[profile.dev.package.ctutils]
+opt-level = 2
+[profile.dev.package.cmov]
+opt-level = 2
+[profile.dev.package.chacha20]
+opt-level = 2
+[profile.dev.package.chacha20poly1305]
+opt-level = 2
+[profile.dev.package.poly1305]
+opt-level = 2
+[profile.dev.package.rhai]
+opt-level = 2
+[profile.dev.package.regex]
+opt-level = 2
+[profile.dev.package.regex-automata]
+opt-level = 2
+[profile.dev.package.regex-syntax]
+opt-level = 2
+[profile.dev.package.aho-corasick]
+opt-level = 2
+[profile.dev.package.memchr]
+opt-level = 2
+[profile.dev.package.chardetng]
+opt-level = 2
+[profile.dev.package.image-webp]
+opt-level = 2
+[profile.dev.package.jxl]
+opt-level = 2
+[profile.dev.package.jxl_simd]
+opt-level = 2
+[profile.dev.package.jxl_transforms]
+opt-level = 2

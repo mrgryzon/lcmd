@@ -1,0 +1,21 @@
+«comment:#!/usr/bin/env lua»
+«comment:-- A Lua file»
+«comment:--[[ a block comment»
+«comment:over lines ]]»
+«comment:--[==[ another»
+«comment:]] still ]==]»
+«keyword:local» M «punctuation:=» «punctuation:{}»
+
+«keyword:local» text «punctuation:=» «string:[[long»
+«string:string]]»
+«keyword:local» other «punctuation:=» «string:[==[with ]] inside]==]»
+
+«keyword:function» M.greet«punctuation:(»name«punctuation:,» ...«punctuation:)»
+  «keyword:local» n «punctuation:=» «number:0xFF» «punctuation:+» «number:1.5e-3»
+  «keyword:if» name «punctuation:~=» «keyword:nil» «keyword:and» #name «punctuation:>» «number:0» «keyword:then»
+    print«punctuation:(»«string:"Hello, "» .. name .. «string:'!\n'»«punctuation:)»
+  «keyword:end»
+  «keyword:return» n
+«keyword:end»
+
+«keyword:return» M

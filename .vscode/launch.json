@@ -1,0 +1,26 @@
+{
+  // Opens a window: run it inside the dev container (or headless, e.g. under
+  // Xvfb), never on your desktop session. The config and session are isolated in
+  // target/dev-config; never point it at real network shares.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "lldb",
+      "request": "launch",
+      "name": "Debug lcmd (isolated config)",
+      "cargo": {
+        "args": ["build", "-p", "lcmd-app", "--bin", "lcmd"],
+        // The dev profile keeps line numbers only; variables need all of it.
+        "env": { "CARGO_PROFILE_DEV_DEBUG": "full" },
+        "filter": { "name": "lcmd", "kind": "bin" }
+      },
+      "args": [
+        "--config-dir", "${workspaceFolder}/target/dev-config",
+        "--left", "${workspaceFolder}/target/dev-fixtures/left",
+        "--right", "${workspaceFolder}/target/dev-fixtures/right"
+      ],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "fixtures"
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+//! The Recycle Bin of the user who runs the tests; only items made here are
+//! touched.
+
+use std::fs;
+
+use super::{SystemTrash, TrashBackend, TrashItem};
+
+/// Moves a new file named after `what` to the Recycle Bin and finds it there.
+fn recycled(dir: &std::path::Path, what: &str, modified: std::time::SystemTime) -> TrashItem {
+    let name = format!("lcmd-{what}-{}.txt", std::process::id());
+    let file = dir.join(&name);
+    fs::write(&file, "data").unwrap();
+    let handle = fs::File::options().write(true).open(&file).unwrap();
+    handle.set_modified(modified).unwrap();
+    drop(handle);
+    trash::delete(&file).unwrap();
+    SystemTrash
+        .list()
+        .unwrap()
+        .into_iter()
+        .find(|item| item.name.to_str() == Some(name.as_str()))
+        .expect("the file is in the Recycle Bin")
+}
+
+/// A junction is listed as a link, so that Enter says to take it out first.
+#[test]
+fn a_recycled_junction_is_listed_as_a_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("target");
+    fs::create_dir(&target).unwrap();
+    fs::write(target.join("inside.txt"), "data").unwrap();
+    let name = format!("lcmd-junction-{}", std::process::id());
+    let junction = dir.path().join(&name);
+    let made = std::process::Command::new("cmd")
+        .args(["/d", "/c", "mklink", "/J"])
+        .arg(&junction)
+        .arg(&target)
+        .output()
+        .unwrap();
+    assert!(made.status.success(), "{made:?}");
+    trash::delete(&junction).unwrap();
+    let item = SystemTrash
+        .list()
+        .unwrap()
+        .into_iter()
+        .find(|item| item.name.to_str() == Some(name.as_str()))
+        .expect("the junction is in the Recycle Bin");
+    SystemTrash.purge(&item).unwrap();
+
+    assert!(item.link.is_some(), "not listed as a link: {}", item.id);
+    assert!(!item.is_dir);
+    assert!(target.join("inside.txt").exists());
+}
+
+/// "Rename" of the question about a taken name, and "Overwrite if newer".
+#[test]
+fn a_recycled_item_has_its_own_time_and_comes_back_under_another_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let modified = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_500_000_001);
+    let item = recycled(dir.path(), "own-time", modified);
+    let own = SystemTrash.own_entry(&item);
+    let folder = dir.path().join("other");
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("taken.txt"), "mine").unwrap();
+    let taken = SystemTrash.restore(&item, &folder.join("taken.txt"));
+    let destination = folder.join("back.txt");
+    let restored = SystemTrash.restore(&item, &destination);
+    if restored.is_err() {
+        let _ = SystemTrash.purge(&item);
+    }
+
+    assert_eq!(own.and_then(|own| own.modified), Some(modified));
+    assert!(taken.is_err());
+    assert_eq!(
+        fs::read_to_string(folder.join("taken.txt")).unwrap(),
+        "mine"
+    );
+    restored.unwrap();
+    assert_eq!(fs::read_to_string(&destination).unwrap(), "data");
+    let metadata = fs::metadata(&destination).unwrap();
+    assert_eq!(metadata.modified().unwrap(), modified);
+}
+
+/// A lookup reads the item's own record: it has to say what the listing says.
+#[test]
+fn a_recycled_item_is_found_by_its_id_until_it_leaves() {
+    let dir = tempfile::tempdir().unwrap();
+    let item = recycled(dir.path(), "find", std::time::SystemTime::now());
+
+    let found = SystemTrash.find(&item.id);
+    SystemTrash.purge(&item).unwrap();
+
+    assert!(!SystemTrash.lists_to_find());
+    assert_eq!(found.unwrap().as_ref(), Some(&item));
+    assert_eq!(SystemTrash.find(&item.id).unwrap(), None);
+}
+
+/// What the records say has to be what the listing names, or the delete could
+/// not be undone.
+#[test]
+fn what_arrived_has_the_ids_of_the_listing() {
+    let dir = tempfile::tempdir().unwrap();
+    let name = format!("lcmd-watch-{}.txt", std::process::id());
+    let file = dir.path().join(&name);
+    // The same path recycled before.
+    fs::write(&file, "old").unwrap();
+    trash::delete(&file).unwrap();
+    let older = SystemTrash
+        .list()
+        .unwrap()
+        .into_iter()
+        .find(|item| item.name.to_str() == Some(name.as_str()))
+        .unwrap();
+    let folder = dir
+        .path()
+        .join(format!("lcmd-watch-dir-{}", std::process::id()));
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("inside"), "x").unwrap();
+    fs::write(&file, "new").unwrap();
+
+    let arrivals = SystemTrash.watch(&[file.clone(), folder.clone()]).unwrap();
+    trash::delete_all([&file, &folder]).unwrap();
+    let mut arrived = arrivals();
+    arrived.sort_by_key(|(original, _)| original.file_name().map(std::ffi::OsStr::to_owned));
+
+    let real = dir.path().canonicalize().unwrap();
+    let listed: Vec<TrashItem> = SystemTrash
+        .list()
+        .unwrap()
+        .into_iter()
+        .filter(|item| {
+            item.id != older.id
+                && item
+                    .original_path
+                    .file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with("lcmd-watch"))
+        })
+        .collect();
+    let ids: Vec<_> = arrived.iter().map(|(_, at)| at.clone()).collect();
+    for item in listed.iter().chain([&older]) {
+        SystemTrash.purge(item).unwrap();
+    }
+
+    assert_eq!(arrived.len(), 2, "{arrived:?}");
+    for item in &listed {
+        assert!(
+            ids.contains(&super::item_location(&item.id, &[])),
+            "{} not in {ids:?} ({real:?})",
+            item.id
+        );
+    }
+    assert!(!ids.contains(&super::item_location(&older.id, &[])));
+}

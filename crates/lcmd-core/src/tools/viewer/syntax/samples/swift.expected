@@ -1,0 +1,22 @@
+«keyword:import» Foundation
+
+«comment:/* outer /* nested */ still comment */»
+«tag:#if» DEBUG
+«keyword:let» debug «punctuation:=» «keyword:true»
+«tag:#endif»
+
+«tag:@available»«punctuation:(»macOS «number:12»«punctuation:,» «punctuation:*)»
+«keyword:struct» Point«punctuation::» Codable «punctuation:{»
+    «keyword:var» x«punctuation::» Double «punctuation:=» «number:0x1F» «punctuation:+» «number:1_000.5»
+    «keyword:let» name «punctuation:=» «string:"Point \(x)"»
+    «keyword:let» raw «punctuation:=» «string:#"a \n "raw" string"#»
+    «keyword:let» multi «punctuation:=» «string:"""»
+«string:        Two lines»
+«string:        "quoted"»
+«string:        """»
+
+    «keyword:mutating» «keyword:func» move«punctuation:(»by dx«punctuation::» Double«punctuation:)» «punctuation:{»
+        «keyword:guard» dx «punctuation:!=» «number:0» «keyword:else» «punctuation:{» «keyword:return» «punctuation:}» «comment:// nothing to do»
+        x «punctuation:+=» dx
+    «punctuation:}»
+«punctuation:}»

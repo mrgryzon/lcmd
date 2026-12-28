@@ -1,0 +1,24 @@
+//! Crate docs
+#![allow(dead_code)]
+use std::collections::HashMap;
+
+/* a block comment /* with a nested one */ still comment */
+#[derive(Debug, Clone)]
+pub struct Point<'a> {
+    name: &'a str,
+    x: f64,
+}
+
+impl<'a> Point<'a> {
+    pub fn new(name: &'a str) -> Self {
+        let raw = r#"a "quoted" word"#;
+        let bytes = b"bytes\n";
+        let c = 'x';
+        let n = 0xFF_u8 + 1_000i64 + 2.5e-3;
+        println!("{} {raw}", name);
+        'outer: for i in 0..10 {
+            if i == 3 { break 'outer; }
+        }
+        Self { name, x: 1.0 }
+    }
+}

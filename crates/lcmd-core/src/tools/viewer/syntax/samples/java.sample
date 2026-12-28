@@ -1,0 +1,23 @@
+package demo;
+
+import java.util.List;
+
+/**
+ * Javadoc comment.
+ */
+@SuppressWarnings("unchecked")
+public final class Demo<T extends Comparable<T>> implements Runnable {
+    private static final long BIG = 0xFFL + 1_000L;
+    private final String text = """
+        A text block "with" quotes
+        over lines\n""";
+
+    @Override
+    public void run() {
+        char c = '\u0041';
+        double d = 1.5e3f;
+        for (int i = 0; i < 10; i++) { // loop
+            System.out.println("i = " + i);
+        }
+    }
+}

@@ -1,0 +1,21 @@
+# A flake-like file
+{ pkgs ? import <nixpkgs> {}, lib, ... }:
+let
+  name = "demo";
+  version = "1.2.3";
+  /* a block
+     comment */
+in
+pkgs.stdenv.mkDerivation rec {
+  pname = name;
+  inherit version;
+  src = ./.;
+  buildInputs = [ pkgs.zlib ];
+  postInstall = ''
+    echo "installing ${pname}"
+    mkdir -p $out/bin
+  '';
+  meta.description = "A ${name} \"quoted\" package";
+  enable = true;
+  count = 42;
+}

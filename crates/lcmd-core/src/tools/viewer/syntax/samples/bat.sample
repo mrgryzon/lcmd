@@ -1,0 +1,17 @@
+@echo off
+REM Build script
+:: another comment
+setlocal EnableDelayedExpansion
+set NAME=demo
+set /a COUNT=%COUNT%+1
+if "%1"=="" goto usage
+if exist "%~dp0build\%NAME%.exe" (
+  echo Found !NAME! in %CD% & copy /y "a.txt" b.txt
+) else (
+  for %%i in (*.txt) do echo %%i
+)
+call :helper 42
+exit /b 0
+:usage
+echo Usage: %0 name
+goto :eof

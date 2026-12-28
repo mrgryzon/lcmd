@@ -1,0 +1,82 @@
+[package]
+name = "lcmd-app"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Dual-pane file manager for GTK4 and libadwaita"
+repository.workspace = true
+publish = false
+build = "build.rs"
+
+[features]
+default = ["terminal", "builtin-terminal"]
+# The VTE terminal panel (Linux only).
+terminal = ["dep:vte", "dep:rustix"]
+# The built-in terminal emulator (alacritty_terminal on a pty or ConPTY): the
+# terminal panel on Windows, and a developer/test option on Linux
+# (`LCMD_TERMINAL_BACKEND=builtin`).
+builtin-terminal = ["dep:alacritty_terminal"]
+# Developer tool, off by default: counts Rust heap allocations (dhat) so that
+# `--self-test --scenario scroll-perf` reports allocations per frame; see
+# docs/PERFORMANCE.md.
+alloc-profile = ["dep:dhat"]
+
+[[bin]]
+name = "lcmd"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+glib.workspace = true
+gio.workspace = true
+gtk.workspace = true
+libadwaita.workspace = true
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.2.3"
+lcmd-core = { path = "../lcmd-core" }
+lcmd-gio = { path = "../lcmd-gio" }
+lcmd-cloud = { path = "../lcmd-cloud" }
+lcmd-sftp = { path = "../lcmd-sftp" }
+lcmd-ftp = { path = "../lcmd-ftp" }
+notify.workspace = true
+notify-debouncer-mini.workspace = true
+# System libintl (glibc on Linux; intl.dll from gvsbuild on Windows, found through
+# GETTEXT_DIR, see packaging/windows/env.ps1), never a bundled build from source.
+gettext-rs = { version = "0.9", features = ["gettext-system"] }
+
+alacritty_terminal = { version = "0.26", optional = true, default-features = false }
+async-channel = "2"
+dhat = { version = "0.3", optional = true }
+
+[target.'cfg(unix)'.dependencies]
+# SIGTERM and SIGHUP save the session before lcmd ends (`window/signals.rs`).
+signal-hook = "0.4"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Folders above a shown one being moved (`window/ancestor_watch.rs`); the
+# version `notify` uses.
+inotify = { version = "0.11", default-features = false }
+vte = { package = "vte4", version = "0.10", optional = true }
+rustix = { version = "1.1.6", features = ["process", "termios"], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+# The HWND of the main window, for restoring its position (GTK has no API for it).
+gdk4-win32 = "0.11.5"
+# The clipboard formats Explorer uses (file lists, "Preferred DropEffect"),
+# which GTK neither writes nor reads; safe functions only.
+clipboard-win = "5.5"
+# The process AppUserModelID for taskbar grouping and the shell items of dragged
+# files, without `unsafe` here.
+winsafe = { version = "0.0.29", default-features = false, features = ["shell"] }
+
+[dev-dependencies]
+# The scripted FTP server of the `lcmd-ftp` tests (GUI tests).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+ring = { version = "0.17", default-features = false, features = ["std"] }
+
+[build-dependencies]
+glib-build-tools = "0.22"
+
+[lints]
+workspace = true

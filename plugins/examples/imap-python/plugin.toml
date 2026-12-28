@@ -1,0 +1,69 @@
+id = "org.example.imap"
+name = "IMAP mailboxes (sample)"
+version = "1.0"
+author = "The lcmd authors"
+description = "Shows a mailbox on an IMAP server as folders, copies messages into it, marks them as deleted, and opens e-mail messages (.eml) like folders."
+protocol = 1
+
+[program]
+interpreter = "python3"
+file = "imap.py"
+
+[[provides]]
+kind = "filesystem"
+scheme = "imap"
+label = "IMAP mailbox"
+# Without "rename" and "move" lcmd never changes a message. "atomic_write": a
+# message is stored as a whole or not at all, so lcmd writes it under its name at
+# once. "copy": within one mailbox the server copies by itself. "remove" only
+# sets the \Deleted flag of a message, as "remove_note" tells the user. Without
+# "remove_folder" lcmd never deletes a mail folder.
+can = ["write", "atomic_write", "create_folder", "copy", "remove"]
+remove_note = "Messages are only marked as deleted; a mail program removes them for good."
+requests = "one_per_connection"
+
+[[provides.fields]]
+key = "host"
+type = "text"
+label = "Server"
+required = true
+
+[[provides.fields]]
+key = "port"
+type = "number"
+label = "Port (empty: 993, or 143 with STARTTLS)"
+min = 1
+max = 65535
+
+[[provides.fields]]
+key = "security"
+type = "choice"
+label = "Security"
+default = "tls"
+choices = [
+  { value = "tls", label = "TLS" },
+  { value = "starttls", label = "STARTTLS" },
+]
+
+[[provides.fields]]
+key = "user"
+type = "text"
+label = "User name"
+required = true
+
+[[provides.fields]]
+key = "show_deleted"
+type = "bool"
+label = "Show messages marked as deleted"
+
+[[provides.fields]]
+key = "password"
+type = "secret"
+label = "Password"
+
+[[provides]]
+kind = "archive"
+type = "eml"
+label = "E-mail message"
+suffixes = [".eml"]
+mime_types = ["message/rfc822"]

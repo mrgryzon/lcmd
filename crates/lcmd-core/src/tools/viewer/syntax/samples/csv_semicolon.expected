@@ -1,0 +1,4 @@
+«key:id»«punctuation:;»«string:name»«punctuation:;»«number:price»«punctuation:;»«tag:note»
+«key:1»«punctuation:;»«string:"Smith, John"»«punctuation:;»«number:9,99»«punctuation:;»«tag:"a;b"»
+«key:2»«punctuation:;»«string:"multi»
+«string:line, with comma"»«punctuation:;»«number:3»«punctuation:;»«tag:plain»

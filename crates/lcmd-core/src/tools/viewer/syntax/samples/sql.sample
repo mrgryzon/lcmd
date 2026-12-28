@@ -1,0 +1,22 @@
+-- Create the tables
+/* a block
+   comment */
+CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL DEFAULT 'it''s',
+    "quoted col" INT,
+    `mysql col` TEXT
+);
+
+select u.id, count(*) as total, 1.5e3
+from users u
+left join orders o on o.user_id = u.id
+where u.name like 'a%' and u.age >= 18
+group by u.id;
+
+insert into notes (body) values ('multi
+line string');
+
+CREATE FUNCTION add(a int, b int) RETURNS int AS $$
+BEGIN RETURN a + b; END;
+$$ LANGUAGE plpgsql;

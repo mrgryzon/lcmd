@@ -1,0 +1,28 @@
+«keyword:%YAML 1.2»
+«keyword:---»
+«comment:# comment»
+«key:name»«punctuation::» demo
+«key:version»«punctuation::» «number:1.2»
+«key:count»«punctuation::» «number:42»
+«key:enabled»«punctuation::» «keyword:true»
+«key:nothing»«punctuation::» «keyword:~»
+«key:quoted»«punctuation::» «string:"a string"»
+«key:single»«punctuation::» «string:'it''s'»
+«key:"quoted key"»«punctuation::» value
+«key:anchor»«punctuation::» «tag:&base»
+  «key:a»«punctuation::» «number:1»
+«key:copy»«punctuation::» «tag:*base»
+«key:tagged»«punctuation::» «tag:!!str» «number:123»
+«key:list»«punctuation::»
+  «punctuation:-» one
+  «punctuation:-» «key:two»«punctuation::» «number:2»
+    «key:three»«punctuation::» «punctuation:[»«number:1»«punctuation:,» «number:2»«punctuation:,» «punctuation:{»«key:x»«punctuation::» y«punctuation:}]»
+  «punctuation:-» «punctuation:|»
+    «string:block text»
+    «string:more # not a comment»
+
+  «punctuation:-» «punctuation:>-»
+    «string:folded»
+«key:after»«punctuation::» done
+«key:url»«punctuation::» http://example.com/a:b
+«keyword:...»

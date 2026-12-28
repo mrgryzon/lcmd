@@ -1,0 +1,111 @@
+{
+  // Tests run only through tools/test-in-container.sh (see CONTRIBUTING.md); there
+  // is deliberately no task that runs `cargo test` directly.
+  "version": "2.0.0",
+  "inputs": [
+    {
+      "id": "testFilter",
+      "type": "promptString",
+      "description": "Only tests whose name contains (empty: all)",
+      "default": ""
+    },
+    {
+      "id": "guiFilter",
+      "type": "promptString",
+      "description": "Ignored GUI tests whose name contains",
+      "default": ""
+    }
+  ],
+  "tasks": [
+    {
+      "label": "build",
+      "type": "shell",
+      "command": "cargo build --workspace",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "clippy",
+      "type": "shell",
+      "command": "cargo clippy --workspace --all-targets --locked -- -D warnings",
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "actionlint",
+      "type": "shell",
+      "command": "actionlint",
+      "problemMatcher": []
+    },
+    {
+      "label": "fixtures",
+      "type": "shell",
+      "command": "rm -rf target/dev-fixtures && mkdir -p target/dev-fixtures/right && cargo xtask fixtures target/dev-fixtures/left",
+      "problemMatcher": []
+    },
+    {
+      "label": "fmt check",
+      "type": "shell",
+      "command": "cargo fmt --all --check",
+      "problemMatcher": []
+    },
+    {
+      "label": "ui (regenerate .ui)",
+      "type": "shell",
+      "command": "touch crates/lcmd-app/ui/*.blp && cargo xtask ui",
+      "problemMatcher": []
+    },
+    {
+      "label": "i18n check",
+      "type": "shell",
+      "command": "cargo xtask i18n check",
+      "problemMatcher": []
+    },
+    {
+      "label": "i18n extract",
+      "type": "shell",
+      "command": "cargo xtask i18n extract",
+      "problemMatcher": []
+    },
+    {
+      "label": "ui-check",
+      "type": "shell",
+      "command": "cargo xtask ui-check",
+      "problemMatcher": []
+    },
+    {
+      "label": "test",
+      "type": "shell",
+      "command": "tools/test-in-container.sh",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "test (filter)",
+      "type": "shell",
+      "command": "tools/test-in-container.sh --filter '${input:testFilter}'",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "test (ignored GUI, filter)",
+      "type": "shell",
+      "command": "tools/test-in-container.sh --ignored --filter '${input:guiFilter}'",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "test (minimum platform)",
+      "type": "shell",
+      "command": "tools/test-in-container.sh --minimum",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "verify (definition of done)",
+      "dependsOn": ["fmt check", "clippy", "ui-check", "test"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+#!/usr/bin/perl -w
+use strict;
+use warnings;
+# A comment
+my $name = "World";
+my @list = (1, 2, 3);
+my %map = (a => 1);
+
+=pod
+
+Documentation block.
+
+=cut
+
+sub greet {
+    my ($who) = @_;
+    print "Hello, $who and @list\n";
+    print <<"END";
+Dear $who,
+END
+    return 'done';
+}
+greet($name) if $#list > 1;

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE note SYSTEM "note.dtd">
+<!-- A comment
+     over two lines -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <name id='a' flag>Fish &amp; Chips &#169; &#x1F600;</name>
+  <data><![CDATA[ if (a < b) { }
+  second line ]]></data>
+  <empty attr = "x" />
+  <long
+    first="1"
+    second="two
+    lines">text</long>
+</project>

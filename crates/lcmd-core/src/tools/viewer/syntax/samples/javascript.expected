@@ -1,0 +1,17 @@
+«comment:#!/usr/bin/env node»
+«comment:// JavaScript»
+«keyword:import» «punctuation:{» a «punctuation:}» «keyword:from» «string:'./mod.js'»«punctuation:;»
+
+«comment:/* block»
+«comment:   comment */»
+«keyword:const» re «punctuation:=» «string:/ab+c[/]\d/gi»«punctuation:;»
+«keyword:const» half «punctuation:=» «punctuation:(»a «punctuation:+» b«punctuation:)» «punctuation:/» «number:2» «punctuation:/» c«punctuation:;»
+«keyword:let» x «punctuation:=» a «punctuation:/» b «punctuation:/» c«punctuation:;»
+x «punctuation:=» «string:/re/g».test«punctuation:(»s«punctuation:);»
+«keyword:function» demo«punctuation:(»s«punctuation:)» «punctuation:{»
+  «keyword:if» «punctuation:(»s«punctuation:)» «keyword:return» «string:/^\s*$/».test«punctuation:(»s«punctuation:);»
+  «keyword:const» t «punctuation:=» «string:`plain »«punctuation:${»a «punctuation:+» «string:`inner »«punctuation:${»b«punctuation:}»«string:`»«punctuation:}»«string: and»
+«string:  »«punctuation:${» «punctuation:{»k«punctuation::» «number:1»«punctuation:}».k «punctuation:}»«string: more`»«punctuation:;»
+  «keyword:return» «string:'single \' quote'» «punctuation:+» «string:"double"» «punctuation:+» «number:0x1F» «punctuation:+» «number:1_000n» «punctuation:+» «number:2.5e-3»«punctuation:;»
+«punctuation:}»
+«tag:@decorator» «keyword:class» A «punctuation:{» #private «punctuation:=» «number:1»«punctuation:;» «punctuation:}»

@@ -1,0 +1,12 @@
+«comment:#!/usr/bin/env Rscript»
+«comment:# Summary statistics»
+«keyword:library»«punctuation:(»dplyr«punctuation:)»
+«key:x» «punctuation:<-» c«punctuation:(»«number:1»«punctuation:,» «number:2.5»«punctuation:,» «number:3L»«punctuation:,» «keyword:NA»«punctuation:)»
+«key:name» «punctuation:=» «string:"demo"»
+«key:mean_x» «punctuation:<-» «keyword:function»«punctuation:(»v«punctuation:,» «key:na.rm» «punctuation:=» «keyword:TRUE»«punctuation:)» «punctuation:{»
+  «keyword:if» «punctuation:(»is.null«punctuation:(»v«punctuation:))» «keyword:return»«punctuation:(»«keyword:NULL»«punctuation:)»
+  sum«punctuation:(»v«punctuation:,» «key:na.rm» «punctuation:=» na.rm«punctuation:)» / length«punctuation:(»v«punctuation:)»
+«punctuation:}»
+«key:result» «punctuation:<<-» mean_x«punctuation:(»x«punctuation:)»
+cat«punctuation:(»«string:'Mean:'»«punctuation:,» result«punctuation:,» «string:"\n"»«punctuation:)»
+«keyword:for» «punctuation:(»i «keyword:in» «number:1»:«number:10»«punctuation:)» print«punctuation:(»i«punctuation:)»

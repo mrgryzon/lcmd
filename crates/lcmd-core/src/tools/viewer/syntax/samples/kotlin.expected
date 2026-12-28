@@ -1,0 +1,21 @@
+«keyword:package» demo
+
+«keyword:import» kotlin.math.max
+
+«comment:/* outer /* nested */ still comment */»
+«tag:@Suppress»«punctuation:(»«string:"unused"»«punctuation:)»
+«keyword:data» «keyword:class» User«punctuation:(»«keyword:val» id«punctuation::» Long«punctuation:,» «keyword:var» name«punctuation::» String«punctuation:?)»
+
+«keyword:fun» main«punctuation:(»args«punctuation::» Array«punctuation:<»String«punctuation:>)» «punctuation:{»
+    «keyword:val» text «punctuation:=» «string:"""»
+«string:        Raw "string" with $name»
+«string:    """».trimIndent«punctuation:()»
+    «keyword:val» c «punctuation:=» «string:'x'»
+    «keyword:val» n «punctuation:=» «number:0xFFL» «punctuation:+» «number:1_000» «punctuation:+» «number:2.5f»
+    «comment:// line comment»
+    «keyword:when» «punctuation:(»n«punctuation:)» «punctuation:{»
+        «number:1L» «punctuation:->» println«punctuation:(»«string:"one ${args.size}"»«punctuation:)»
+        «keyword:else» «punctuation:->» println«punctuation:(»«string:"many"»«punctuation:)»
+    «punctuation:}»
+    «keyword:val» «key:`odd name`» «punctuation:=» «keyword:null»
+«punctuation:}»

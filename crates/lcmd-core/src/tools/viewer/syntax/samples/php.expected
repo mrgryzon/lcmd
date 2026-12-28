@@ -1,0 +1,25 @@
+«tag:<?php»
+«keyword:declare»«punctuation:(»strict_types«punctuation:=»«number:1»«punctuation:);»
+«keyword:namespace» App«punctuation:;»
+
+«comment:# a hash comment»
+«comment:// a line comment»
+«comment:/* a block comment */»
+«tag:#[Attribute]»
+«keyword:final» «keyword:class» Demo «keyword:extends» Base
+«punctuation:{»
+    «keyword:private» «keyword:int» «tag:$count» «punctuation:=» «number:0x1F»«punctuation:;»
+    «keyword:public» «keyword:function» greet«punctuation:(»«keyword:string» «tag:$name»«punctuation:):» «keyword:string»
+    «punctuation:{»
+        «tag:$text» «punctuation:=» «punctuation:<<<»«tag:EOT»
+«string:        Hello $name»
+«string:        and more»
+        «tag:EOT»«punctuation:;»
+        «tag:$raw» «punctuation:=» «punctuation:<<<»«tag:'RAW'»
+«string:        no $interpolation»
+        «tag:RAW»«punctuation:;»
+        «keyword:return» «string:"Hi {$name}\n"» . «string:'single'» . «tag:$text»«punctuation:;»
+    «punctuation:}»
+«punctuation:}»
+«tag:?>»
+«punctuation:<»p«punctuation:>»html«punctuation:</»p«punctuation:>»

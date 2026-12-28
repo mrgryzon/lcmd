@@ -1,0 +1,17 @@
+// SCSS
+@use "sass:math";
+$primary: #336699;
+$gap: 8px;
+
+/* block comment */
+@mixin card($pad: $gap) {
+  padding: $pad * 2;
+}
+
+.card {
+  @include card(4px);
+  color: darken($primary, 10%);
+  &:hover { color: $primary; }
+  &-title { font-size: math.div(16px, 2); }
+  .#{$name}-icon { width: 1.5em; }
+}

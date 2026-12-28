@@ -1,0 +1,26 @@
+// Package demo does things.
+package demo
+
+import (
+	"fmt"
+	"strings"
+)
+
+/* block
+   comment */
+type Server struct {
+	Name string `json:"name"`
+}
+
+const query = `select *
+from users
+where id = ?`
+
+func (s *Server) Run(n int) error {
+	r := 'x'
+	hex := 0x1F + 1_000 + 2.5e3
+	for i := range n {
+		fmt.Printf("%d: %s\n", i, strings.Repeat("ab", i))
+	}
+	return nil
+}

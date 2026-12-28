@@ -1,0 +1,41 @@
+2024-03-05 10:15:30.123  INFO 1234 --- [           main] c.e.demo.Application : Started Application in 2.1 seconds
+2024-03-05 10:15:30.456 ERROR 1234 --- [nio-8080-exec-1] o.a.c.c.C.[dispatcherServlet] : Servlet.service() threw exception
+10:15:30.123 [main] WARN  com.example.Store - pool almost empty, size=2
+2024-03-05 10:15:30,123 DEBUG [pool-1] com.example.Store: 0 errors, 0 warnings
+Mar 05, 2024 10:15:30 AM com.example.Store open
+SEVERE: connection lost
+FINE: retrying
+2024-03-05 10:15:30,123 - app.db - ERROR - query failed
+ERROR:root:something went wrong
+WARNING:urllib3.connectionpool:Retrying
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://localhost:5000
+fail: Example.Api.Controller[0]
+[10:15:30 INF] HTTP GET /health responded 200 in 1.2 ms
+[10:15:31 FTL] Host terminated unexpectedly
+2024-03-05 10:15:30.123 +01:00 [ERR] Failed to start
+[2024-03-05T10:15:30Z ERROR app::server] bind failed: address in use
+[2024-03-05T10:15:31Z TRACE hyper::proto] flushed 120 bytes
+2024-03-05T10:15:30.123456Z  INFO app::store: opened path=/var/db items=3
+2024/03/05 10:15:30 listening on :8080
+E0305 10:15:30.123456       1 reflector.go:147] Failed to watch *v1.Pod: connection refused
+I0305 10:15:31.000000      12 server.go:12] Serving on [::]:443
+03-05 10:15:30.123  1234  5678 E AndroidRuntime: FATAL EXCEPTION: main
+03-05 10:15:30.124  1234  5678 D ActivityManager: Start proc
+W/System.err( 1234): java.io.IOException: broken
+web-1  | 192.0.2.7 - - [05/Mar/2024:10:15:30 +0000] "GET / HTTP/1.1" 200 12
+db_1   | 2024-03-05 10:15:30.123 UTC [1] LOG:  database system is ready to accept connections
+api-2  | {"level":"error","msg":"no route"}
+2024-03-05T10:15:30.123456789Z stdout F server ready
+2024-03-05T10:15:30.123456789Z stderr F ERROR: cannot connect
+2024-03-05 10:15:30.123 UTC [42] demo@shop ERROR:  relation "x" does not exist at character 15
+2024-03-05 10:15:30.124 UTC [42] demo@shop STATEMENT:  SELECT * FROM x;
+2024-03-05T10:15:30.123456Z 0 [Warning] [MY-010068] [Server] CA certificate is self signed.
+2024-03-05 10:15:30 0 [Note] mariadbd: ready for connections.
+1234:M 05 Mar 2024 10:15:30.123 * Ready to accept connections
+1234:M 05 Mar 2024 10:15:31.000 # WARNING Memory overcommit must be enabled
+[2024-03-05T10:15:30,123][INFO ][o.e.n.Node               ] [node-1] started
+time=2024-03-05T10:15:30Z level=info msg="request done" status=200 path=/api/v1/items
+ts=2024-03-05T10:15:31Z lvl=warn msg="slow" duration=1.5s
+[32m2024-03-05 10:15:30[0m [31mERROR[0m colours kept in the file
+The last error: none was found in http://example.com/error: page

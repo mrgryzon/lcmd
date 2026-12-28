@@ -1,0 +1,25 @@
+«comment:#!/usr/bin/env ruby»
+«comment:# frozen_string_literal: true»
+«keyword:require» «string:'json'»
+
+«comment:=begin»
+«comment:A block comment»
+«comment:=end»
+«keyword:module» «tag:Demo»
+  «keyword:class» «tag:Greeter» «punctuation:<» Base
+    «keyword:attr_reader» «tag::name»
+    «keyword:def» «tag:initialize»«punctuation:(»name«punctuation:)»
+      «tag:@name» «punctuation:=» name
+      «tag:$count» «punctuation:=» «number:0»
+    «keyword:end»
+
+    «keyword:def» «tag:greet»«punctuation:(»loud «punctuation:=» «keyword:false»«punctuation:)»
+      text «punctuation:=» «string:"Hello, #{»«tag:@name»«string:}"»
+      puts «punctuation:<<~»«tag:TEXT»
+«string:        Dear #{»«tag:@name»«string:},»
+«string:        it is #{Time.now}»
+      «tag:TEXT»
+      loud ? text.upcase : text
+    «keyword:end»
+  «keyword:end»
+«keyword:end»

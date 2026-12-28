@@ -1,0 +1,14 @@
+# syntax=docker/dockerfile:1
+FROM rust:1.92 AS build
+ARG VERSION=1.0
+ENV APP_HOME=/app LANG="C.UTF-8"
+WORKDIR $APP_HOME
+COPY --chown=1000:1000 . .
+RUN cargo build --release && \
+    echo "built ${VERSION}" # note
+RUN <<EOF
+set -e
+echo 'inside heredoc' $HOME
+EOF
+EXPOSE 8080
+CMD ["./demo", "--port", "8080"]

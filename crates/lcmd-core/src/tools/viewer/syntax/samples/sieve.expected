@@ -1,0 +1,23 @@
+«comment:# Mail filter of one mailbox.»
+«keyword:require» «punctuation:[»«string:"fileinto"»«punctuation:,» «string:"variables"»«punctuation:,» «string:"vacation"»«punctuation:,» «string:"vnd.dovecot.pipe"»«punctuation:];»
+
+«comment:/* Spam first;»
+«comment:   if, stop and keep are not coloured here. */»
+«keyword:if» «keyword:anyof» «punctuation:(»«keyword:header» «key::contains» «string:"X-Spam-Flag"» «string:"YES"»«punctuation:,» «keyword:size» «key::over» «number:10M»«punctuation:)» «punctuation:{»
+    «keyword:fileinto» «key::create» «string:"Junk"»«punctuation:;»
+    «keyword:stop»«punctuation:;»
+«punctuation:}»
+
+«keyword:if» «keyword:address» «key::domain» «key::is» «string:"from"» «string:"example.org"» «punctuation:{»
+    «keyword:set» «string:"name"» «string:"»«tag:${1}»«string:"»«punctuation:;»
+    «keyword:fileinto» «string:"Work.»«tag:${name}»«string:"»«punctuation:;»
+«punctuation:}» «keyword:elsif» «keyword:not» «keyword:exists» «string:"date"» «punctuation:{»
+    «keyword:discard»«punctuation:;»
+«punctuation:}»
+
+«keyword:vacation» «key::days» «number:7» «key::subject» «string:"Away"» «keyword:text:» «comment:# until Monday»
+«string:I am away, »«tag:${name}»«string:.»
+«string:..A line that starts with a dot.»
+«string:.»
+«punctuation:;»
+«keyword:pipe» «key::copy» «string:"learn-ham"» «punctuation:[»«string:"--user"»«punctuation:,» «string:"a \"b\" \\ c"»«punctuation:];»

@@ -1,0 +1,44 @@
+[package]
+name = "lcmd-sftp"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Built-in SFTP client (pure-Rust SSH) for the lcmd file manager"
+repository.workspace = true
+publish = false
+
+[dependencies]
+lcmd-core = { path = "../lcmd-core" }
+# SSH in pure Rust on ring and RustCrypto: no OpenSSL, libssh2 or aws-lc-rs
+# (the default `aws-lc-rs` backend is a large C library). The features are
+# the key exchanges, ciphers and key types OpenSSH servers use, plus
+# encrypted private keys.
+russh = { version = "0.67.1", default-features = false, features = [
+    "ring",
+    "cipher-aes-ctr",
+    "cipher-aes-gcm",
+    "kex-dh",
+    "kex-ecdh",
+    "kex-mlkem",
+    "key-ecdsa",
+    "key-rsa",
+    "key-encryption",
+    "hash-sha1",
+] }
+# `raw-string`: file names are bytes (a name that is not UTF-8 is kept).
+russh-sftp = { version = "4.0.0", features = ["raw-string"] }
+# The runtime the SSH sessions run on; owned by the backend, entered with
+# block_on from listing and job worker threads only.
+tokio = { version = "1.54", default-features = false, features = ["rt", "rt-multi-thread", "time", "net", "io-util", "sync", "macros"] }
+thiserror = "2.0.21"
+base64 = "0.23"
+getrandom = "0.4"
+
+[dev-dependencies]
+# The test SSH server runs OpenSSH's sftp-server as a child process.
+tokio = { version = "1.54", default-features = false, features = ["process"] }
+proptest = "1.12"
+
+[lints]
+workspace = true

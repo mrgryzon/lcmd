@@ -1,0 +1,12 @@
+«comment:; Last modified 2024»
+«punctuation:[»«tag:General»«punctuation:]»
+«key:Name» «punctuation:=» Example app
+«key:Version»«punctuation:=»«number:1.2.3»
+«key:Debug» «punctuation:=» «keyword:true»
+«key:Timeout»«punctuation::» «number:30s»
+«key:Path» «punctuation:=» «string:"C:\Program Files\App"»  «comment:; where it lives»
+«comment:# another comment»
+«key:Flag»
+
+«punctuation:[»«tag:Window »«string:"Main"»«punctuation:]» «comment:# trailing»
+«key:Width» «punctuation:=» «number:800»

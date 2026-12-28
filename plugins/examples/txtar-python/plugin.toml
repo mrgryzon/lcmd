@@ -1,0 +1,17 @@
+id = "org.example.txtar"
+name = "Text archives"
+version = "1.0"
+author = "The lcmd authors"
+description = "Opens txtar files (several files in one text file) like folders."
+protocol = 1
+
+[program]
+interpreter = "python3"
+file = "txtar.py"
+
+[[provides]]
+kind = "archive"
+type = "txtar"
+label = "Text archive"
+suffixes = [".txtar"]
+can = ["create", "add", "delete", "rename"]

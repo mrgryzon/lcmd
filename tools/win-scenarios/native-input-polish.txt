@@ -1,0 +1,21 @@
+# Typing with a Polish (Programmers) layout and native input off or on.
+# The test user's default input method must be Polish:
+#   Set-WinDefaultInputMethodOverride -InputTip "0415:00000415"
+# The driver's LCMD_WIN_EXE decides which lcmd runs; add `--setting
+# general.native_input=false` to the start step to turn the IME off.
+# AltGr letters (Ctrl+Alt+letter) in the New folder dialog make the folder
+# a-ogonek s-acute l-stroke z-dot (U+0105 U+015B U+0142 U+017C).
+mkdir %WORK%\left
+mkdir %WORK%\right
+ps "Add-Type -AssemblyName System.Windows.Forms; 'layout: ' + [System.Windows.Forms.InputLanguage]::CurrentInputLanguage.Culture.Name"
+start --left %WORK%\left --right %WORK%\right --setting general.native_input=false --setting general.diagnostic_log=true
+wait 3500
+keys F7
+wait 1500
+keys Ctrl+Alt+a Ctrl+Alt+s Ctrl+Alt+l Ctrl+Alt+z k
+wait 500
+shot polish
+keys Enter
+wait 1500
+ps "$n = (Get-ChildItem '%WORK%\left' -Directory | Select-Object -First 1).Name; ($n.ToCharArray() | % { '{0:X4}' -f [int]$_ }) -join ' '; if ($n -ne ([string][char]0x105 + [char]0x15B + [char]0x142 + [char]0x17C + 'k')) { throw ('typed ' + $n) }"
+quit

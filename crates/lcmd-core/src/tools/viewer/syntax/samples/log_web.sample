@@ -1,0 +1,16 @@
+192.0.2.7 - - [05/Mar/2024:10:15:30 +0000] "GET /index.html?q=error HTTP/1.1" 200 5120 "https://example.com/error" "Mozilla/5.0 (X11; Linux x86_64)"
+198.51.100.4 - demo [05/Mar/2024:10:15:31 +0000] "POST /api/login HTTP/2.0" 302 - "-" "curl/8.5.0"
+2001:db8::1 - - [05/Mar/2024:10:15:32 +0000] "DELETE /items/404 HTTP/1.1" 404 153
+example.com:443 192.0.2.7 - - [05/Mar/2024:10:15:33 +0000] "PUT /x HTTP/1.1" 500 0 "-" "test agent"
+client.example.com - - [05/Mar/2024:10:15:34 +0000] "HEAD / HTTP/1.0" 101 0
+192.0.2.7 - - [05/Mar/2024:10:15:35 +0000] "\x16\x03\x01" 400 166 "-" "-"
+2024/03/05 10:15:30 [error] 1234#0: *5 open() "/srv/www/x" failed (2: No such file or directory), client: 192.0.2.1, server: example.com, request: "GET /x HTTP/1.1", host: "example.com"
+2024/03/05 10:15:31 [notice] 1234#0: signal process started
+[Tue Mar 05 10:15:30.123456 2024] [core:error] [pid 1:tid 2] [client 192.0.2.1:5000] AH00037: Symbolic link not allowed: /var/www/x
+[Tue Mar 05 10:15:31.000001 2024] [mpm_event:notice] [pid 1:tid 2] AH00489: Apache/2.4.58 configured
+[Tue Mar 05 10:15:32 2024] [warn] [client 192.0.2.1] File does not exist: /var/www/favicon.ico
+#Software: Microsoft Internet Information Services 10.0
+#Version: 1.0
+#Fields: date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs(User-Agent) sc-status sc-substatus sc-win32-status time-taken
+2024-03-05 10:15:30 192.0.2.10 GET /index.html - 443 - 198.51.100.2 Mozilla/5.0+(Windows+NT+10.0) 200 0 0 15
+2024-03-05 10:15:31 192.0.2.10 POST /api/items id=5 443 EXAMPLE\demo 198.51.100.2 - 503 0 0 3012

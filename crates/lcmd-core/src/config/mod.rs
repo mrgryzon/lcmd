@@ -1,0 +1,32 @@
+mod files;
+mod migrate;
+mod plugins;
+pub mod portable;
+pub mod removal;
+mod schema;
+mod settings;
+mod store;
+mod user_commands;
+mod view_memory;
+
+pub use files::{ConfigFile, SECTIONS, Section, file_for};
+pub use migrate::{CURRENT_CONFIG_VERSION, MigrationError, migrate};
+pub use plugins::{PluginsConfig, TrustedPlugin};
+pub use schema::{
+    ACCENT_COLORS, AdminCopyOwner, AppearanceConfig, ArchivesConfig, AssociationConfig,
+    BookmarkConfig, ColorRuleConfig, ColumnAlign, ColumnConfig, CommandLineOutput, CommentStorage,
+    CommentsConfig, Config, CustomColumnConfig, DEFAULT_THUMBNAIL_SIZE, ExtensionDisplay,
+    FROM_SKIN, FileOpsConfig, FontsConfig, GeneralConfig, InterfaceConfig, KeymapConfig,
+    LayoutConfig, LegacyEncoding, NetworkConfig, NotificationMode, PanelsConfig, PlacesConfig,
+    SearchConfig, SpaceAction, THUMBNAIL_SIZES, TerminalColorScheme, TerminalConfig,
+    ToolWindowsConfig, ViewModeConfig, ViewerConfig, ViewerImageScale, ViewerOpenIn,
+    ZipNameEncoding, is_custom_view, next_custom_view, snap_thumbnail_size, step_thumbnail_size,
+};
+pub use settings::{CapabilityRequirement, Setting, SettingKind, SettingsPage, SettingsSchema};
+pub(crate) use store::atomic_write;
+pub use store::{ConfigError, ConfigStore, resolve_config_dir, resolve_state_dir};
+pub use user_commands::{
+    RunMode, UserCommandConfig, UserCommandKind, UserCommandProblem, WorkingFolder,
+    check_user_commands, suggest_user_command_id,
+};
+pub use view_memory::{RememberedView, VIEW_MEMORY_LIMIT, ViewMemoryConfig, ViewPlace, view_key};

@@ -1,0 +1,24 @@
+# An old handheld console: pixel art and square corners.
+[dark]
+window_bg = "#2a2453"
+view_bg = "#1d1940"
+headerbar_bg = "#2a2453"
+sidebar_bg = "#241f4a"
+card_bg = "#362f68"
+popover_bg = "#322b62"
+dialog_bg = "#2f295c"
+window_fg = "#f4f0ff"
+accent = "#ff8577"
+accent_fg = "#2b0a06"
+mark = "#86f5c9"
+
+[shape]
+radius = 0
+
+[images.dark]
+file_list = { file = "night.svg", place = "bottom-right" }
+file_list_veil = 0.4
+button = "button.svg"
+button_hover = "button-hover.svg"
+button_pressed = "button-pressed.svg"
+button_edges = 6

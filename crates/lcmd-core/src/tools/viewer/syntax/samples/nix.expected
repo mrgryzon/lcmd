@@ -1,0 +1,21 @@
+«comment:# A flake-like file»
+«punctuation:{» pkgs ? «keyword:import» <nixpkgs> «punctuation:{},» lib«punctuation:,» ... «punctuation:}:»
+«keyword:let»
+  «key:name» «punctuation:=» «string:"demo"»«punctuation:;»
+  «key:version» «punctuation:=» «string:"1.2.3"»«punctuation:;»
+  «comment:/* a block»
+«comment:     comment */»
+«keyword:in»
+pkgs.stdenv.mkDerivation «keyword:rec» «punctuation:{»
+  «key:pname» «punctuation:=» name«punctuation:;»
+  «keyword:inherit» version«punctuation:;»
+  «key:src» «punctuation:=» ./.«punctuation:;»
+  «key:buildInputs» «punctuation:=» «punctuation:[» pkgs.zlib «punctuation:];»
+  «key:postInstall» «punctuation:=» «string:''»
+«string:    echo "installing »«tag:${pname}»«string:"»
+«string:    mkdir -p $out/bin»
+«string:  ''»«punctuation:;»
+  «key:meta.description» «punctuation:=» «string:"A »«tag:${name}»«string: \"quoted\" package"»«punctuation:;»
+  «key:enable» «punctuation:=» «keyword:true»«punctuation:;»
+  «key:count» «punctuation:=» «number:42»«punctuation:;»
+«punctuation:}»

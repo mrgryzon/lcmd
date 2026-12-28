@@ -1,0 +1,21 @@
+# Justified lintian overrides for the lcmd package (installed to
+# /usr/share/lintian/overrides/lcmd).
+
+# Upstream binary package with no Debian bug tracker entry (no ITP): there is
+# no bug number to close.
+lcmd: initial-upload-closes-no-bugs [usr/share/doc/lcmd/changelog.Debian.gz:*]
+
+# The program is written in Rust, which does not use glibc's fortified
+# (_chk) functions; bounds are checked by the language.
+lcmd: hardening-no-fortify-functions [usr/bin/lcmd]
+lcmd: hardening-no-fortify-functions [usr/libexec/lcmd-helper]
+
+# The binary statically links Rust crates; lintian finds typos in the
+# embedded documentation strings and licence texts of those crates, which
+# are not ours to change.
+lcmd: spelling-error-in-binary *
+
+# The symbol table stays on purpose (debug information does not): the backtrace
+# in lcmd's crash report names the functions with it.
+lcmd: unstripped-binary-or-object [usr/bin/lcmd]
+lcmd: unstripped-binary-or-object [usr/libexec/lcmd-helper]

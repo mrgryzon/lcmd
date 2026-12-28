@@ -1,0 +1,13 @@
+/* A lighter purple than libadwaita's, for entries coloured so: its own is
+ * hard to read on warm charcoal under text this soft. */
+@define-color purple_3 #9d55b8;
+/* Quiet: soft rules instead of hard lines, a warm cursor. */
+.panel columnview > listview > row:selected {
+  background-color: alpha(@accent_bg_color, 0.2);
+}
+.lcmd-function-keys > button {
+  background-color: alpha(@accent_bg_color, 0.13);
+}
+.lcmd-function-keys > button:hover {
+  background-color: alpha(@accent_bg_color, 0.22);
+}

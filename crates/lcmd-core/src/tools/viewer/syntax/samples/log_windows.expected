@@ -1,0 +1,25 @@
+«comment:2024-03-05 10:15:31», «added:Info»                  «tag:CBS»    Loaded Servicing Stack v10.0.19041.1
+«comment:2024-03-05 10:15:32», «removed:Error»                 «tag:CSI»    00000001 «punctuation:(»F«punctuation:)» STATUS_OBJECT_NAME_NOT_FOUND
+«comment:2024-03-05 10:15:30», «changed:Warning»               «tag:DISM»   DISM Provider Store: «key:PID»«punctuation:=»1234 «key:TID»«punctuation:=»5678 Failed to get the property
+«comment:2024-03-05 10:15:30», «added:Info»                         «punctuation:[»«comment:0x090009»«punctuation:]» «tag:PANTHR»  Exception handler installed
+«comment:2024-03-05 10:15:30», «removed:Error»      «punctuation:[»«comment:0x0606cc»«punctuation:]» «tag:IBS»    The required profile hive does not exist
+«comment:2024/03/05 10:15:30.1234567» 1234  5678  Agent           * START * Finding updates
+«comment:2024-03-05	10:15:30:123»	1234	abc	Agent	«changed:WARNING»: exit code 0x80240000
+«punctuation:===» Verbose logging started: «comment:03/05/2024  10:15:30»  Build type: SHIP UNICODE «punctuation:===»
+MSI «punctuation:(»s«punctuation:)» «punctuation:(»A0:B0«punctuation:)» «punctuation:[»«comment:10:15:30:123»«punctuation:]»: Doing action: InstallFiles
+MSI «punctuation:(»c«punctuation:)» «punctuation:(»1C:40«punctuation:)» «punctuation:[»«comment:10:15:31:000»«punctuation:]»: Note: 1: 1708
+Action start «comment:10:15:30»: InstallFiles.
+Action ended «comment:10:15:31»: InstallFiles. «added:Return value 1».
+Action ended «comment:10:15:32»: InstallFinalize. «removed:Return value 3».
+Property«punctuation:(»S«punctuation:)»: ProductName «punctuation:=» Example App
+«comment:**********************»
+Windows PowerShell transcript start
+Start time: 20240305101530
+«tag:PS C:\Users\demo>» Get-Item C:\missing
+«changed:WARNING»: the module was not found
+At «key:line:1 char:1»
+«comment:-------------------------------------------------------------------------------»
+«comment:2024/03/05 10:15:30» «removed:ERROR» 5 «punctuation:(»0x00000005«punctuation:)» Copying File C:\Data\a.txt
+	    New File  		    1024	report.txt
+«comment:03/05/2024 10:15:30 AM» «added:Information»: task completed
+«comment:05.03.2024 10:15:30» «removed:Error» The device is not ready

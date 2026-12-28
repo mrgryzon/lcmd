@@ -1,0 +1,39 @@
+# An invented KDE Plasma configuration.
+[General]
+ColorScheme=Invented Night
+fixed=DejaVu Sans Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+
+[Icons]
+Theme=NotInstalled
+
+[Colors:Window]
+BackgroundNormal=24,30,46
+ForegroundNormal=220,228,245
+ForegroundNegative=190,40,60
+ForegroundNeutral=200,110,0
+ForegroundPositive=30,150,80
+
+[Colors:View]
+BackgroundNormal=16,21,34
+ForegroundNormal=220,228,245
+ForegroundNegative=190,40,60
+ForegroundNeutral=200,110,0
+ForegroundPositive=30,150,80
+
+[Colors:Button]
+BackgroundNormal=34,42,62
+ForegroundNormal=220,228,245
+ForegroundNegative=190,40,60
+ForegroundNeutral=200,110,0
+ForegroundPositive=30,150,80
+
+[Colors:Header]
+BackgroundNormal=34,42,62
+ForegroundNormal=220,228,245
+
+[Colors:Header][Inactive]
+BackgroundNormal=1,2,3
+
+[Colors:Selection]
+BackgroundNormal=90,120,230
+ForegroundNormal=255,255,255

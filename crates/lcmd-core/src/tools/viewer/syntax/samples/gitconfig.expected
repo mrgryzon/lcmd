@@ -1,0 +1,11 @@
+«comment:# User settings»
+«punctuation:[»«tag:user»«punctuation:]»
+	«key:name» «punctuation:=» Jane Doe
+	«key:email» «punctuation:=» jane@example.com
+«punctuation:[»«tag:remote »«string:"origin"»«punctuation:]»
+	«key:url» «punctuation:=» git@example.com:jane/repo.git
+	«key:fetch» «punctuation:=» +refs/heads/*:refs/remotes/origin/*
+«punctuation:[»«tag:alias»«punctuation:]»
+	«key:lg» «punctuation:=» log --graph \
+		--oneline
+«comment:; end»

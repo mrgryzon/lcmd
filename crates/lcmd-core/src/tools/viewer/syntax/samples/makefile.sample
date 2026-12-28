@@ -1,0 +1,22 @@
+# Build the demo
+CC := gcc
+CFLAGS ?= -O2 -Wall
+OBJS = main.o util.o
+
+.PHONY: all clean
+
+all: demo
+
+demo: $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $^ # link
+	@echo "built $@ with '$(CC)'"
+
+%.o: %.c
+	$(CC) -c $< -o $@
+
+ifeq ($(DEBUG),1)
+CFLAGS += -g
+endif
+
+clean:
+	rm -f $(OBJS) demo

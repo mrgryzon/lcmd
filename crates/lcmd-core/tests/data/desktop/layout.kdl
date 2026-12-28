@@ -1,0 +1,10 @@
+// A layout.kdl as the shell writes it for niri, with an invented radius.
+layout {
+    gaps 8
+}
+
+window-rule {
+    // geometry-corner-radius 99
+    geometry-corner-radius 14
+    clip-to-geometry true
+}

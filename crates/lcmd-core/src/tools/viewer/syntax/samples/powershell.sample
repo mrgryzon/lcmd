@@ -1,0 +1,19 @@
+# Deploy the site
+<# A block comment
+over two lines #>
+param([string]$Name = 'demo', [int]$Count = 3)
+$ErrorActionPreference = "Stop"
+function Get-Greeting {
+    param($Who)
+    return "Hello, $Who from $env:COMPUTERNAME and $($Count + 1)"
+}
+$text = @"
+Dear $Name,
+total: $Count
+"@
+$raw = @'
+no $expansion here
+'@
+if ($Count -gt 2 -and $Name -eq 'it''s') {
+    Get-ChildItem -Path . -Recurse | Where-Object { $_.Length -gt 1KB }
+}

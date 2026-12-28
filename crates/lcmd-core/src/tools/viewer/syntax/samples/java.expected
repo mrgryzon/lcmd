@@ -1,0 +1,23 @@
+«keyword:package» demo«punctuation:;»
+
+«keyword:import» java.util.List«punctuation:;»
+
+«comment:/**»
+«comment: * Javadoc comment.»
+«comment: */»
+«tag:@SuppressWarnings»«punctuation:(»«string:"unchecked"»«punctuation:)»
+«keyword:public» «keyword:final» «keyword:class» Demo«punctuation:<»T «keyword:extends» Comparable«punctuation:<»T«punctuation:>>» «keyword:implements» Runnable «punctuation:{»
+    «keyword:private» «keyword:static» «keyword:final» «keyword:long» BIG «punctuation:=» «number:0xFFL» «punctuation:+» «number:1_000L»«punctuation:;»
+    «keyword:private» «keyword:final» String text «punctuation:=» «string:"""»
+«string:        A text block "with" quotes»
+«string:        over lines\n"""»«punctuation:;»
+
+    «tag:@Override»
+    «keyword:public» «keyword:void» run«punctuation:()» «punctuation:{»
+        «keyword:char» c «punctuation:=» «string:'\u0041'»«punctuation:;»
+        «keyword:double» d «punctuation:=» «number:1.5e3f»«punctuation:;»
+        «keyword:for» «punctuation:(»«keyword:int» i «punctuation:=» «number:0»«punctuation:;» i «punctuation:<» «number:10»«punctuation:;» i«punctuation:++)» «punctuation:{» «comment:// loop»
+            System.out.println«punctuation:(»«string:"i = "» «punctuation:+» i«punctuation:);»
+        «punctuation:}»
+    «punctuation:}»
+«punctuation:}»

@@ -1,0 +1,8 @@
+
+# Imperative summary, at most 72 characters (no full stop), e.g.
+# "Keep a restored inline rename editor open".
+#
+# Blank line, then a body wrapped at about 72 columns that explains why the
+# change is needed and what behaviour changes, not what the diff already shows.
+# Everything is in English. Name failing tests, and say whether they also fail
+# without the change. See CONTRIBUTING.md for the checks to run first.

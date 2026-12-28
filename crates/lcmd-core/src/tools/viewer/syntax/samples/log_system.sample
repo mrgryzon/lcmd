@@ -1,0 +1,43 @@
+<34>1 2024-03-05T10:15:30.003Z host.example.com su 4242 ID47 [meta@32473 seq="1" note="a \"quote\""] 'su root' failed for demo
+<165>1 2024-03-05T10:15:30Z host.example.com app - - - started
+<13>Mar  5 10:15:30 myhost logger: hello
+Mar 05 10:15:30 myhost systemd[1]: Started Daily Cleanup.
+Mar 05 10:15:30.123456 myhost kernel: EXT4-fs (sda1): mounted filesystem
+2024-03-05T10:15:30+0100 myhost NetworkManager[812]: <info>  [1709630130.1234] device (eth0): state change
+2024-03-05T10:15:31.000123+01:00 myhost (sd-pam)[99]: pam_unix: session opened
+Tue 2024-03-05 10:15:30 CET myhost cron.service/crond[77]: (root) CMD (run-parts /etc/cron.hourly)
+-- Boot 0123456789abcdef0123456789abcdef --
+[    0.000000] Linux version 6.1.0 (builder@example.com)
+[   12.345678] usb 1-1: new high-speed USB device number 2 using xhci_hcd
+[Tue Mar  5 10:15:30 2024] BUG: kernel NULL pointer dereference, address: 0000000000000000
+[  100.000001] Oops: 0002 [#1] PREEMPT SMP NOPTI
+[  100.000002] WARNING: CPU: 0 PID: 1 at kernel/sched/core.c:123 __schedule+0x4a/0x1b0
+[  100.000003] Call Trace:
+[  100.000004]  <TASK>
+[  100.000005]  ? dump_stack_lvl+0x34/0x48
+type=AVC msg=audit(1709630130.123:456): avc:  denied  { read } for  pid=1234 comm="httpd" name="x"
+type=SYSCALL msg=audit(1709630130.123:456): arch=c000003e syscall=2 success=no exit=-13
+type=USER_LOGIN msg=audit(1709630131.000:457): pid=5 uid=0 msg='op=login acct="demo" res=failed'
+Mar  5 10:15:30 myhost kernel: [UFW BLOCK] IN=eth0 OUT= MAC=00:11:22:33:44:55:66:77:88:99:aa:bb:08:00 SRC=192.0.2.1 DST=198.51.100.2 LEN=60 PROTO=TCP SPT=51000 DPT=22 SYN
+Mar  5 10:15:30 myhost kernel: [UFW ALLOW] IN=eth0 SRC=2001:db8::5 DPT=443
+2024-03-05 10:15:30,123 fail2ban.actions        [1234]: NOTICE  [sshd] Ban 192.0.2.1
+2024-03-05 10:15:31,000 fail2ban.filter         [1234]: INFO    [sshd] Found 192.0.2.1 - 2024-03-05 10:15:30
+[2024/03/05 10:15:30.123456,  0] ../../source3/smbd/server.c:123(main)
+  smbd version 4.19 started.
+E [05/Mar/2024:10:15:30 +0100] [Job 12] Unable to open file
+W [05/Mar/2024:10:15:31 +0100] CreateProfile failed
+I [05/Mar/2024:10:15:32 +0100] Listening to 127.0.0.1:631 on fd 5
+Mar  5 10:15:30 myhost kernel: app[1]: segfault at 0 ip 00007f0000000000 error 4 in app[55d0+1000]
+Mar  5 10:15:30 mail postfix/smtp[123]: 4ABC123: to=<demo@example.com>, relay=mx.example.net[192.0.2.25]:25, status=sent (250 OK)
+Mar  5 10:15:31 mail postfix/smtp[123]: 4ABC124: to=<demo@example.org>, status=deferred (connection timed out)
+Mar  5 10:15:32 mail postfix/smtp[123]: 4ABC125: status=bounced (user unknown)
+Mar  5 10:15:33 mail dovecot: imap-login: Login: user=<demo@example.com>, method=PLAIN, rip=192.0.2.9, TLS
+Start-Date: 2024-03-05  10:15:30
+Commandline: apt-get install foo
+2024-03-05 10:15:30 status installed libfoo:amd64 1.0-1
+2024-03-05T10:15:30+0100 INFO --- logging initialized ---
+2024-03-05T10:15:30+0100 SUBDEBUG Upgrade: foo-1.0.x86_64
+2024-03-05 10:15:30|install|vim|9.1.0-1.1|x86_64|root@host|repo-oss|
+[2024-03-05T10:15:34+0100] [ALPM] upgraded foo (1.0-1 -> 1.1-1)
+[2024-03-05T10:15:35+0100] [PACMAN] Running 'pacman -Syu'
+E: Unable to locate package nothing

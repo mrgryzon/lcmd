@@ -1,0 +1,16 @@
+# Enter on a ZIP file opens it as a folder (needs no fixture files: the
+# archive is made here, flat; zip-backslash.txt covers subfolders, which
+# Compress-Archive of Windows PowerShell 5.1 stores with backslashes).
+mkdir %WORK%\src
+write %WORK%\src\hello.txt "hello\n"
+mkdir %WORK%\left
+zip %WORK%\left\sample.zip %WORK%\src
+mkdir %WORK%\right
+start --left %WORK%\left --right %WORK%\right
+shot zip-before
+# the cursor is on the only entry of the left panel after the parent row
+keys Down
+keys Enter
+wait 1500
+shot zip-opened
+quit

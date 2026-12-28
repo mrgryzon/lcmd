@@ -1,0 +1,15 @@
+# Delete on a file shows the confirmation dialog (an in-window libadwaita
+# dialog, not a separate window: use wait + shot); Escape cancels, the file stays.
+mkdir %WORK%\left
+mkdir %WORK%\right
+write %WORK%\left\victim.txt "keep me\n"
+start --left %WORK%\left --right %WORK%\right --setting general.use_trash=false
+keys Down
+keys Delete
+wait 800
+shot delete-confirm
+keys Escape
+wait 500
+assert-file %WORK%\left\victim.txt
+dump-titles
+quit

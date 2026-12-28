@@ -1,0 +1,7 @@
+«number:1»
+«number:00:00:01,000» «punctuation:-->» «number:00:00:03,500»
+Hello, «tag:<i>»world«tag:</i>»!
+
+«number:2»
+«number:00:00:04,000» «punctuation:-->» «number:00:00:06,250»
+«tag:{\an8}»It costs 5 dollars.

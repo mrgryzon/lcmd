@@ -1,0 +1,71 @@
+id = "test.commands"
+name = "Test commands"
+version = "1.0"
+protocol = 1
+[program]
+interpreter = "python3"
+file = "test_commands.py"
+[[provides]]
+kind = "command"
+id = "echo"
+title = "Echo"
+for = "any"
+[[provides]]
+kind = "command"
+id = "message"
+title = "Say done"
+for = "files"
+[[provides]]
+kind = "command"
+id = "make"
+title = "Make a folder"
+for = "none"
+local = true
+[[provides]]
+kind = "command"
+id = "fail"
+title = "Fail"
+for = "any"
+[[provides]]
+kind = "command"
+id = "crash"
+title = "Crash"
+for = "any"
+[[provides]]
+kind = "command"
+id = "wait"
+title = "Wait"
+for = "none"
+[[provides]]
+kind = "command"
+id = "password"
+title = "Ask a password"
+for = "none"
+[[provides]]
+kind = "command"
+id = "ask"
+title = "Ask a colour"
+for = "none"
+[[provides]]
+kind = "command"
+id = "lie"
+title = "Lie"
+for = "none"
+[[provides]]
+kind = "command"
+id = "long"
+title = "Say too much"
+for = "none"
+[[provides]]
+kind = "command"
+id = "folders"
+title = "Folders only"
+for = "folders"
+[[provides]]
+kind = "command"
+id = "texts"
+title = "Text files"
+for = "files"
+suffixes = [".txt"]
+shortcut = "<Control><Alt>t"
+description = "Works on text files."

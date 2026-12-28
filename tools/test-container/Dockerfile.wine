@@ -1,0 +1,18 @@
+# Wine, and what builds programs for Windows, for the tests of plugins/totalcmd that run
+# packer plugins for Windows on Linux (tools/test-in-container.sh --totalcmd-wine).
+# Arch Linux as in Dockerfile, because the test binaries are built on the host. Its Wine
+# runs 32-bit programs without 32-bit libraries of the system (WoW64 mode).
+FROM archlinux:latest
+
+ENV LANG=C.UTF-8 \
+    RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo RUSTUP_TOOLCHAIN=1.95.0
+
+RUN pacman -Syu --noconfirm --needed \
+        wine mingw-w64-gcc gcc rustup git python \
+        xorg-server-xvfb xorg-xauth libxtst dbus \
+    && pacman -Scc --noconfirm
+
+RUN rustup toolchain install 1.95.0 --profile minimal \
+        --target x86_64-pc-windows-gnu --target i686-pc-windows-gnu \
+    && chmod -R a+rX /opt/rustup \
+    && install -d -m 1777 /cargo-home /cargo-target

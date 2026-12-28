@@ -1,0 +1,12 @@
+REM GENRE Rock
+REM COMMENT "Ripped"
+PERFORMER "The Band"
+TITLE "The Album"
+FILE "album.flac" WAVE
+  TRACK 01 AUDIO
+    TITLE "First Song"
+    INDEX 00 00:00:00
+    INDEX 01 00:02:33
+  TRACK 02 AUDIO
+    PERFORMER "Guest"
+    INDEX 01 04:15:50

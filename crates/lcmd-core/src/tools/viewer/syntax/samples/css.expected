@@ -1,0 +1,19 @@
+«keyword:@charset» «string:"utf-8"»«punctuation:;»
+«keyword:@import» url«punctuation:(»«string:reset.css»«punctuation:);»
+«comment:/* A style sheet»
+«comment:   over two lines */»
+«tag::root» «punctuation:{»
+  «key:--main-color»«punctuation::» «number:#1a2b3c»«punctuation:;»
+«punctuation:}»
+
+a«tag::hover»«punctuation:,»
+«tag:.nav» «punctuation:>» li«tag:.active::after» «punctuation:{»
+  «key:color»«punctuation::» var«punctuation:(»«tag:--main-color»«punctuation:);»
+  «key:margin»«punctuation::» «number:-0.5em» «keyword:auto» «number:0» «number:10px»«punctuation:;»
+  «key:font»«punctuation::» «number:12px»«punctuation:/»«number:1.5» «string:"Helvetica Neue"»«punctuation:,» sans-serif «keyword:!important»«punctuation:;»
+  «key:background»«punctuation::» url«punctuation:(»«string:img/bg.png»«punctuation:)» no-repeat «number:#fff»«punctuation:;»
+«punctuation:}»
+
+«keyword:@media» «punctuation:(»«key:min-width»«punctuation::» «number:600px»«punctuation:)» «punctuation:{»
+  «tag:#main» «punctuation:{» «key:width»«punctuation::» calc«punctuation:(»«number:100%» «punctuation:-» «number:20px»«punctuation:);» «punctuation:}»
+«punctuation:}»

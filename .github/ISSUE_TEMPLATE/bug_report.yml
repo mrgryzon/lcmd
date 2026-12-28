@@ -1,0 +1,86 @@
+name: Bug report
+description: Something in lcmd does not work as expected
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Please search the existing issues
+        first. For security vulnerabilities, do not use this form; see the
+        [security policy](https://github.com/mrgryzon/lcmd/security/policy).
+  - type: input
+    id: version
+    attributes:
+      label: lcmd version
+      description: The output of `lcmd --version`, or the version shown in the About dialog.
+      placeholder: lcmd 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package type
+      description: How you installed lcmd.
+      options:
+        - Flatpak
+        - AppImage
+        - Binary tarball
+        - deb
+        - Arch package
+        - MSI (Windows)
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and desktop
+      description: Distribution, version and desktop environment or compositor.
+      placeholder: Fedora 42, GNOME 48 (Wayland)
+    validations:
+      required: true
+  - type: input
+    id: toolkit
+    attributes:
+      label: GTK and libadwaita versions
+      description: If known (for example from the About dialog or your package manager).
+      placeholder: GTK 4.18, libadwaita 1.7
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a folder with ...
+        2. Press ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Terminal output or relevant log lines. Start lcmd from a terminal to see them.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag images here if they help to explain the problem.
+    validations:
+      required: false

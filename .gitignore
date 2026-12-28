@@ -1,0 +1,50 @@
+# Rust
+/target/
+/crates/*/target/
+**/*.rs.bk
+*.profraw
+*.profdata
+perf.data*
+flamegraph.svg
+/vendor/
+
+# Packaging outputs (cargo xtask dist-*, AppImage, Flatpak)
+/dist/
+/.flatpak-builder/
+/flatpak-build/
+/flatpak-repo/
+
+# Generated images are ignored, except the documentation screenshots
+*.png
+!docs/screenshots/*.png
+
+# Translations (compiled catalogues, editor backups)
+*.mo
+po/*.po~
+
+# Temporary directories that tests create in their crate directory
+/crates/*/.tmp*
+
+# Editors and operating systems
+*.swp
+*~
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/tasks.json
+!.vscode/launch.json
+*.code-workspace
+.DS_Store
+Thumbs.db
+/.Trash-*
+
+# Merge leftovers
+*.orig
+*.rej
+
+# Local notes
+TODO.md
+
+# Compiled Python files.
+__pycache__/

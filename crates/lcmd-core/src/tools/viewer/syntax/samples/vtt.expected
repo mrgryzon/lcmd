@@ -1,0 +1,10 @@
+«keyword:WEBVTT»
+
+«keyword:NOTE» «comment:This is a comment»
+
+intro
+«number:00:01.000» «punctuation:-->» «number:00:04.000» align:start position:10%
+«tag:<v Ann>»Hello «tag:<c.loud>»there«tag:</c></v>»
+
+«number:00:05.000» «punctuation:-->» «number:00:08.000»
+Second cue

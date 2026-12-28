@@ -1,0 +1,7 @@
+# GVfs frees memory in use when threads share a server: see
+# crates/lcmd-gio/src/remote_file.rs.
+[[disallowed-methods]]
+path = "gio::File::for_uri"
+reason = "not safe from several threads with GVfs"
+replacement = "lcmd_gio::file_for_uri"
+allow-invalid = true

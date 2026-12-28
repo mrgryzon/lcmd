@@ -1,0 +1,14 @@
+«keyword:<?xml» «key:version»«punctuation:=»«string:"1.0"» «key:encoding»«punctuation:=»«string:"UTF-8"»«keyword:?>»
+«keyword:<!DOCTYPE» «tag:note» «tag:SYSTEM» «string:"note.dtd"»«keyword:>»
+«comment:<!-- A comment»
+«comment:     over two lines -->»
+«punctuation:<»«tag:project» «key:xmlns»«punctuation:=»«string:"http://maven.apache.org/POM/4.0.0"» «key:xmlns:xsi»«punctuation:=»«string:"http://www.w3.org/2001/XMLSchema-instance"»«punctuation:>»
+  «punctuation:<»«tag:name» «key:id»«punctuation:=»«string:'a'» «key:flag»«punctuation:>»Fish «keyword:&amp;» Chips «keyword:&#169;» «keyword:&#x1F600;»«punctuation:</»«tag:name»«punctuation:>»
+  «punctuation:<»«tag:data»«punctuation:>»«keyword:<![CDATA[»«string: if (a < b) { }»
+«string:  second line »«keyword:]]>»«punctuation:</»«tag:data»«punctuation:>»
+  «punctuation:<»«tag:empty» «key:attr» «punctuation:=» «string:"x"» «punctuation:/>»
+  «punctuation:<»«tag:long»
+    «key:first»«punctuation:=»«string:"1"»
+    «key:second»«punctuation:=»«string:"two»
+«string:    lines"»«punctuation:>»text«punctuation:</»«tag:long»«punctuation:>»
+«punctuation:</»«tag:project»«punctuation:>»

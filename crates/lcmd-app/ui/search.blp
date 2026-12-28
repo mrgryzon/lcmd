@@ -1,0 +1,372 @@
+using Gtk 4.0;
+using Adw 1;
+
+Gtk.Window search_window {
+  title: _("Search files");
+  default-width: 960;
+  default-height: 680;
+  styles ["search-window"]
+  child: Adw.BreakpointBin {
+    width-request: 360;
+    height-request: 240;
+
+    // In a narrow window each entry has a line of its own.
+    Adw.Breakpoint {
+      condition ("max-width: 600px")
+
+      setters {
+        what_row.orientation: vertical;
+        where_row.orientation: vertical;
+        search_actions.halign: end;
+      }
+    }
+
+    child: Gtk.Box {
+      orientation: vertical;
+      // In a very low window what is above the bottom row scrolls, so that
+      // row stays in sight.
+      Gtk.ScrolledWindow {
+        vexpand: true;
+        hscrollbar-policy: never;
+        // The fields inside take the focus, never the area that scrolls.
+        focusable: false;
+        child: Gtk.Box {
+          orientation: vertical;
+          // The search bar: what to look for, where, and the filters.
+          Gtk.Box search_bar {
+            orientation: vertical;
+            spacing: 6;
+            margin-start: 12;
+            margin-end: 12;
+            margin-top: 12;
+            margin-bottom: 8;
+            Gtk.Box what_row {
+              spacing: 6;
+              Gtk.Box {
+                hexpand: true;
+                styles ["linked"]
+                Gtk.Entry mask {
+                  hexpand: true;
+                  placeholder-text: _("File name, for example *.txt");
+                  primary-icon-name: "edit-find-symbolic";
+                  tooltip-text: _("File name (* ? [abc], several separated by ;)");
+                  accessibility {
+                    label: _("File name");
+                  }
+                }
+                Gtk.DropDown name_mode {
+                  tooltip-text: _("How the file name is matched");
+                  accessibility {
+                    label: _("How the file name is matched");
+                  }
+                  model: Gtk.StringList {
+                    strings [_("Glob"), _("Regular expression")]
+                  };
+                }
+                Gtk.MenuButton recents {
+                  icon-name: "document-open-recent-symbolic";
+                  tooltip-text: _("Recent name patterns");
+                  accessibility {
+                    label: _("Recent name patterns");
+                  }
+                  popover: Gtk.Popover recents_popover {
+                    child: Gtk.ScrolledWindow {
+                      hscrollbar-policy: never;
+                      propagate-natural-height: true;
+                      propagate-natural-width: true;
+                      max-content-height: 260;
+                      child: Gtk.ListBox recents_list {
+                        selection-mode: none;
+                        styles ["navigation-sidebar"]
+                      };
+                    };
+                  };
+                }
+              }
+              Gtk.Box {
+                hexpand: true;
+                styles ["linked"]
+                Gtk.Entry content {
+                  hexpand: true;
+                  placeholder-text: _("Containing text");
+                  primary-icon-name: "text-x-generic-symbolic";
+                  accessibility {
+                    label: _("Containing text");
+                  }
+                }
+                Gtk.DropDown content_mode {
+                  tooltip-text: _("How the text is matched");
+                  accessibility {
+                    label: _("How the text is matched");
+                  }
+                  model: Gtk.StringList {
+                    strings [_("Text"), _("Regular expression"), _("Hex bytes")]
+                  };
+                }
+              }
+            }
+            Gtk.Box where_row {
+              spacing: 6;
+              Gtk.Box {
+                hexpand: true;
+                styles ["linked"]
+                Gtk.Entry root {
+                  hexpand: true;
+                  placeholder-text: _("Folder to search in");
+                  primary-icon-name: "folder-symbolic";
+                  accessibility {
+                    label: _("Search in folder");
+                  }
+                }
+                Gtk.Button root_browse {
+                  icon-name: "folder-open-symbolic";
+                  tooltip-text: _("Choose folder…");
+                  accessibility {
+                    label: _("Choose folder…");
+                  }
+                }
+              }
+              Gtk.Box search_actions {
+                spacing: 6;
+                Gtk.MenuButton filters_button {
+                  label: _("_Filters");
+                  use-underline: true;
+                  tooltip-text: _("Size, date, attributes and more places");
+                  popover: Gtk.Popover filters_popover {
+                    halign: end;
+                    child: Gtk.ScrolledWindow {
+                      hscrollbar-policy: never;
+                      propagate-natural-height: true;
+                      max-content-height: 480;
+                      child: Gtk.Box {
+                        orientation: vertical;
+                        spacing: 18;
+                        width-request: 320;
+                        margin-start: 6;
+                        margin-end: 6;
+                        margin-top: 6;
+                        margin-bottom: 6;
+                        Adw.PreferencesGroup {
+                          title: _("Match");
+                          Adw.ComboRow kind {
+                            title: _("Find");
+                            model: Gtk.StringList {
+                              strings [_("Files and folders"), _("Files only"), _("Folders only")]
+                            };
+                          }
+                          Adw.SwitchRow case_sensitive {
+                            title: _("Match case");
+                            subtitle: _("Applies to the file name, excluded names and the text");
+                          }
+                          Adw.SwitchRow whole_word {
+                            title: _("Whole words only (text search)");
+                          }
+                          Adw.ComboRow encoding {
+                            title: _("Text encoding");
+                            model: Gtk.StringList {
+                              strings [_("Automatic"), "UTF-8", "UTF-16 LE", "UTF-16 BE"]
+                            };
+                          }
+                          Adw.EntryRow exclude {
+                            title: _("Exclude names (e.g. *.o;*.tmp)");
+                          }
+                          Adw.EntryRow comment {
+                            title: _("Comment contains");
+                          }
+                        }
+                        Adw.PreferencesGroup {
+                          title: _("Size and date");
+                          Adw.EntryRow min_size {
+                            title: _("Minimum size (bytes)");
+                          }
+                          Adw.EntryRow max_size {
+                            title: _("Maximum size (bytes)");
+                          }
+                          Adw.EntryRow min_date {
+                            title: _("Modified on or after (YYYY-MM-DD)");
+                          }
+                          Adw.EntryRow max_date {
+                            title: _("Modified on or before (YYYY-MM-DD)");
+                          }
+                        }
+                        Adw.PreferencesGroup {
+                          title: _("Attributes");
+                          Adw.ComboRow hidden {
+                            title: _("Hidden");
+                            model: Gtk.StringList { strings [_("Any"), _("Yes"), _("No")] };
+                          }
+                          Adw.ComboRow readonly {
+                            title: _("Read-only");
+                            model: Gtk.StringList { strings [_("Any"), _("Yes"), _("No")] };
+                          }
+                        }
+                        Adw.PreferencesGroup {
+                          title: _("More places and options");
+                          Adw.EntryRow extra_roots {
+                            title: _("Additional folders (separated by ;)");
+                          }
+                          Adw.EntryRow depth {
+                            title: _("Maximum depth (empty: unlimited)");
+                          }
+                          Adw.SwitchRow follow {
+                            title: _("Follow symbolic links");
+                          }
+                          Adw.SwitchRow one_file_system {
+                            title: _("Stay on this file system");
+                            subtitle: _("Do not enter folders on other drives or mounted locations");
+                          }
+                          Adw.SwitchRow archives {
+                            title: _("Search inside archives");
+                            subtitle: _("Archives that cannot be read are reported");
+                          }
+                        }
+                      };
+                    };
+                  };
+                }
+                Gtk.Stack start_stack {
+                  Gtk.StackPage {
+                    name: "search";
+                    child: Gtk.Button start {
+                      label: _("_Search");
+                      use-underline: true;
+                      styles ["suggested-action"]
+                    };
+                  }
+                  Gtk.StackPage {
+                    name: "stop";
+                    child: Gtk.Button stop {
+                      label: _("_Stop");
+                      use-underline: true;
+                      sensitive: false;
+                      tooltip-text: _("Stop the search (Esc)");
+                      styles ["destructive-action"]
+                    };
+                  }
+                }
+              }
+            }
+            Gtk.Label name_error {
+              visible: false;
+              xalign: 0;
+              wrap: true;
+              styles ["error"]
+            }
+            Gtk.Label content_error {
+              visible: false;
+              xalign: 0;
+              wrap: true;
+              styles ["error"]
+            }
+            // The filters that are set, each removable.
+            Adw.WrapBox chips {
+              visible: false;
+              child-spacing: 6;
+              line-spacing: 6;
+              accessibility {
+                label: _("Active filters");
+              }
+            }
+          }
+          Gtk.Separator {}
+          // What the search is doing now.
+          Gtk.Revealer progress_revealer {
+            transition-type: slide_down;
+            child: Gtk.Box {
+              spacing: 8;
+              margin-start: 12;
+              margin-end: 12;
+              margin-top: 6;
+              margin-bottom: 6;
+              Adw.Spinner progress_spinner {
+                width-request: 16;
+                height-request: 16;
+                accessibility {
+                  label: _("Searching");
+                }
+              }
+              Gtk.Label progress_label {
+                xalign: 0;
+                hexpand: true;
+                ellipsize: middle;
+                styles ["dim-label"]
+              }
+            };
+          }
+          Gtk.Stack results_stack {
+            vexpand: true;
+            transition-type: crossfade;
+            Gtk.StackPage {
+              name: "results";
+              child: Gtk.Box {
+                orientation: vertical;
+                Gtk.SearchEntry results_filter {
+                  placeholder-text: _("Filter the results");
+                  margin-start: 12;
+                  margin-end: 12;
+                  margin-top: 8;
+                  margin-bottom: 8;
+                  accessibility {
+                    label: _("Filter the results");
+                  }
+                }
+                Gtk.ScrolledWindow {
+                  vexpand: true;
+                  min-content-height: 160;
+                  child: Gtk.ColumnView results {
+                    show-column-separators: false;
+                    show-row-separators: false;
+                    enable-rubberband: true;
+                  };
+                }
+              };
+            }
+            Gtk.StackPage {
+              name: "empty";
+              child: Adw.StatusPage empty {
+                icon-name: "system-search-symbolic";
+                title: _("Search for files");
+                description: _("Enter a name or some text and press Enter.");
+                vexpand: true;
+              };
+            }
+          }
+        };
+      }
+      Gtk.Separator {}
+      Gtk.Box {
+        margin-start: 12;
+        margin-end: 12;
+        margin-top: 8;
+        margin-bottom: 8;
+        spacing: 6;
+        Gtk.Label status {
+          label: _("Ready");
+          xalign: 0;
+          hexpand: true;
+          wrap: true;
+          styles ["dim-label"]
+        }
+        // The buttons go below each other where they do not fit side by side
+        // (longer translations in a narrow window).
+        Adw.WrapBox {
+          align: 1;
+          halign: end;
+          valign: center;
+          child-spacing: 6;
+          line-spacing: 6;
+          Gtk.Button feed {
+            label: _("Show in _panel");
+            use-underline: true;
+            tooltip-text: _("List the results in the active panel");
+          }
+          Gtk.Button go {
+            label: _("_Go to file");
+            use-underline: true;
+            tooltip-text: _("Show the selected result in its folder (Enter)");
+          }
+        }
+      }
+    };
+  };
+}

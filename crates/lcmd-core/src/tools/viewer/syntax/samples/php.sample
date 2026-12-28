@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+namespace App;
+
+# a hash comment
+// a line comment
+/* a block comment */
+#[Attribute]
+final class Demo extends Base
+{
+    private int $count = 0x1F;
+    public function greet(string $name): string
+    {
+        $text = <<<EOT
+        Hello $name
+        and more
+        EOT;
+        $raw = <<<'RAW'
+        no $interpolation
+        RAW;
+        return "Hi {$name}\n" . 'single' . $text;
+    }
+}
+?>
+<p>html</p>

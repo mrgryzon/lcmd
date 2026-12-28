@@ -1,0 +1,12 @@
+; Last modified 2024
+[General]
+Name = Example app
+Version=1.2.3
+Debug = true
+Timeout: 30s
+Path = "C:\Program Files\App"  ; where it lives
+# another comment
+Flag
+
+[Window "Main"] # trailing
+Width = 800

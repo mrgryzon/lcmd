@@ -1,0 +1,237 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $PanelView: Gtk.Box {
+  orientation: vertical;
+  hexpand: true;
+  vexpand: true;
+
+  // Margins and spacing live in style.css so the compact layout can reduce them.
+  Gtk.Box navigation {
+    styles ["panel-navigation"]
+  }
+  Adw.TabBar tab_bar {
+    view: tab_view;
+    autohide: true;
+  }
+  Adw.TabView tab_view {
+    vexpand: true;
+    hexpand: true;
+  }
+  Gtk.Stack content_stack {
+    vexpand: true;
+    hexpand: true;
+    Gtk.StackPage {
+      name: "list";
+      // Draws a skin's picture behind the lists.
+      child: $LcmdCoverArea {
+        child: Gtk.Overlay {
+          child: Gtk.Stack list_slot {};
+
+          // Below the ".." row; clicks go through to the list.
+          [overlay]
+          Gtk.Label empty_note {
+            name: "empty-folder-note";
+            label: _("This folder is empty");
+            visible: false;
+            can-target: false;
+            halign: center;
+            valign: center;
+            margin-top: 48;
+            margin-start: 12;
+            margin-end: 12;
+            wrap: true;
+            justify: center;
+            styles ["dim-label"]
+          }
+        };
+      };
+    }
+    Gtk.StackPage {
+      name: "loading";
+      child: Adw.StatusPage loading_page {
+        title: _("Reading…");
+        // Small, so that Cancel is in view in a low panel.
+        styles ["compact", "panel-loading"]
+        child: Gtk.Box {
+          orientation: vertical;
+          spacing: 6;
+          halign: center;
+          Gtk.Label loading_progress {
+            visible: false;
+            styles ["dim-label", "numeric"]
+          }
+          Gtk.Label loading_waiting {
+            visible: false;
+            wrap: true;
+            wrap-mode: word_char;
+            justify: center;
+          }
+          // Side by side, so that Cancel is in view in a low panel.
+          Gtk.Box {
+            halign: center;
+            spacing: 12;
+            Adw.Spinner loading_spinner {
+              width-request: 24;
+              height-request: 24;
+              valign: center;
+            }
+            Gtk.Button loading_cancel_button {
+              label: _("Cancel");
+              tooltip-text: _("Stop reading and go back (Esc)");
+              styles ["pill"]
+            }
+          }
+        };
+      };
+    }
+    Gtk.StackPage {
+      name: "error";
+      child: Adw.StatusPage error_page {
+        icon-name: "dialog-error-symbolic";
+        child: Gtk.Box {
+          halign: center;
+          orientation: vertical;
+          spacing: 12;
+          // The labels (with underlined mnemonics) are set in panel/mod.rs.
+          Gtk.Button elevate_button {
+            tooltip-text: _("Open this location with administrator rights; the system asks for your password");
+            visible: false;
+          }
+          Gtk.Button retry_button {}
+        };
+      };
+    }
+    Gtk.StackPage {
+      name: "diagnosis";
+      child: Adw.StatusPage diagnosis_page {
+        icon-name: "dialog-error-symbolic";
+        styles ["compact"]
+        child: Adw.Clamp {
+          maximum-size: 640;
+          tightening-threshold: 480;
+          Gtk.Box {
+            orientation: vertical;
+            spacing: 24;
+            Gtk.Box diagnosis_groups {
+              orientation: vertical;
+              spacing: 18;
+            }
+            // The two buttons go below each other in a narrow panel: in one
+            // row the longer translations would widen the whole window, even
+            // while this page is hidden.
+            Adw.WrapBox {
+              halign: center;
+              child-spacing: 12;
+              line-spacing: 12;
+              Gtk.Button diagnosis_copy_button {
+                label: _("Copy details");
+                tooltip-text: _("Copy a plain-text report of these details, for a bug report");
+                styles ["pill"]
+              }
+              Gtk.Button diagnosis_retry_button {
+                label: _("Retry");
+                tooltip-text: _("Read the partition again");
+                styles ["pill"]
+              }
+            }
+          }
+        };
+      };
+    }
+  }
+  Gtk.Box filter_chip_bar {
+    visible: false;
+    spacing: 6;
+    styles ["panel-filter-bar"]
+    Gtk.Box search_chip {
+      name: "search-chip";
+      halign: start;
+      visible: false;
+      styles ["panel-filter-chip"]
+      Gtk.Button search_chip_edit {
+        name: "search-chip-edit";
+        has-frame: false;
+        Gtk.Label search_chip_label {
+          ellipsize: end;
+          xalign: 0;
+        }
+      }
+      Gtk.Button search_chip_refresh {
+        name: "search-chip-refresh";
+        has-frame: false;
+        visible: false;
+        icon-name: "view-refresh-symbolic";
+        tooltip-text: _("Refresh the results");
+      }
+      Gtk.Button search_chip_clear {
+        name: "search-chip-clear";
+        has-frame: false;
+        icon-name: "window-close-symbolic";
+        tooltip-text: _("Leave results view (Esc)");
+      }
+    }
+    Gtk.Box filter_chip {
+      name: "filter-chip";
+      halign: start;
+      visible: false;
+      styles ["panel-filter-chip"]
+      Gtk.Button filter_chip_edit {
+        name: "filter-chip-edit";
+        has-frame: false;
+        Gtk.Label filter_chip_label {
+          ellipsize: end;
+          xalign: 0;
+        }
+      }
+      Gtk.Button filter_chip_clear {
+        name: "filter-chip-clear";
+        has-frame: false;
+        icon-name: "window-close-symbolic";
+        tooltip-text: _("Clear filter");
+      }
+    }
+  }
+  Gtk.Box quick_filter_bar {
+    orientation: vertical;
+    visible: false;
+    styles ["panel-quick-filter"]
+    Gtk.Entry quick_filter_entry {
+      placeholder-text: _("Quick filter");
+      hexpand: true;
+    }
+    Gtk.Label quick_filter_error {
+      xalign: 0;
+      wrap: true;
+      visible: false;
+      styles ["error"]
+    }
+  }
+  // Why the name typed in the inline rename editor is refused.
+  Gtk.Label name_error {
+    name: "rename-error";
+    accessible-role: alert;
+    visible: false;
+    xalign: 0;
+    wrap: true;
+    wrap-mode: word_char;
+    styles ["error", "panel-status"]
+  }
+  Gtk.Box status_bar {
+    styles ["panel-status"]
+    Gtk.Label status_label {
+      hexpand: true;
+      ellipsize: end;
+      xalign: 0;
+    }
+    Gtk.Label space_label {
+      ellipsize: end;
+      xalign: 1;
+    }
+    Adw.Spinner spinner {
+      visible: false;
+      width-request: 16;
+      height-request: 16;
+    }
+  }
+}

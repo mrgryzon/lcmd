@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=lcmd
+GenericName=File manager
+Comment=Dual-pane file manager
+Exec=lcmd %U
+Icon=io.github.mrgryzon.lcmd
+Terminal=false
+StartupNotify=true
+StartupWMClass=io.github.mrgryzon.lcmd
+Categories=System;FileTools;FileManager;Core;GTK;
+MimeType=inode/directory;
+Keywords=file;files;folder;directory;manager;commander;dual-pane;explorer;

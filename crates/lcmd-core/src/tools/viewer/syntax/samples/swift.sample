@@ -1,0 +1,22 @@
+import Foundation
+
+/* outer /* nested */ still comment */
+#if DEBUG
+let debug = true
+#endif
+
+@available(macOS 12, *)
+struct Point: Codable {
+    var x: Double = 0x1F + 1_000.5
+    let name = "Point \(x)"
+    let raw = #"a \n "raw" string"#
+    let multi = """
+        Two lines
+        "quoted"
+        """
+
+    mutating func move(by dx: Double) {
+        guard dx != 0 else { return } // nothing to do
+        x += dx
+    }
+}

@@ -1,0 +1,276 @@
+name: Release
+
+# Push a tag such as v1.0.0 to build a release. The tag must match the Cargo
+# version, the AppStream <release> entry and a "## 1.0.0" section in
+# CHANGELOG.md (checked by `cargo xtask release-check`); that section becomes
+# the release notes. The result is a draft: look at it, try the packages, then
+# publish it on GitHub.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  prepare:
+    name: Check release metadata
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Release check
+        run: cargo xtask release-check "$GITHUB_REF_NAME"
+      - name: Release notes
+        run: cargo xtask release-notes > release-notes.md
+      - id: version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          retention-days: 5
+          name: release-notes
+          path: release-notes.md
+
+  source:
+    name: Source and vendored crates
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Source and vendored crates archives
+        run: cargo xtask dist-source
+      - uses: actions/upload-artifact@v7
+        with:
+          retention-days: 5
+          name: source
+          path: target/dist/*
+
+  # The source code of the libraries the Windows packages bundle, published
+  # beside them as their LGPL and MPL licences want.
+  windows-sources:
+    name: Sources of the Windows libraries
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download and archive the sources
+        run: cargo xtask dist-windows-sources
+      - uses: actions/upload-artifact@v7
+        with:
+          retention-days: 5
+          name: windows-sources
+          # The archives inside are compressed already.
+          compression-level: 0
+          if-no-files-found: error
+          path: target/dist/*-windows-sources.tar
+
+  binary:
+    name: Linux x86_64 binary
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      # Built in the Debian 13 builder container (the minimum supported
+      # glibc/GTK), like the AppImage; see packaging/linux/stage-tarball.sh.
+      - name: Build
+        env:
+          LCMD_CONTAINER_RUNTIME: docker
+        run: cargo xtask dist-tarball
+      - uses: actions/upload-artifact@v7
+        with:
+          retention-days: 5
+          name: binary
+          path: target/dist/*
+
+  deb:
+    name: Debian package
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      # Built in the Debian 13 builder container, so the package installs
+      # on Debian 13 and later and Ubuntu 25.04 and later; the container also
+      # computes the dependencies and runs lintian.
+      - name: Build
+        env:
+          LCMD_CONTAINER_RUNTIME: docker
+        run: cargo xtask dist-deb
+      - uses: actions/upload-artifact@v7
+        with:
+          retention-days: 5
+          name: deb
+          path: target/dist/*
+
+  appimage:
+    name: AppImage
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        env:
+          LCMD_CONTAINER_RUNTIME: docker
+        # --sources also downloads the Debian source packages of the bundled
+        # libraries, published with the AppImage as the LGPL and GPL require.
+        run: cargo xtask dist-appimage --sources
+      - uses: actions/upload-artifact@v7
+        with:
+          retention-days: 5
+          name: appimage
+          path: target/dist/*
+
+  # The archives of the plugins: IMAP, the examples, and the Total Commander
+  # plugin for Linux, built in the Debian 13 builder container. The one for
+  # Windows comes from the msi job.
+  plugins:
+    name: Plugin archives
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        env:
+          LCMD_CONTAINER_RUNTIME: docker
+        run: cargo xtask dist-plugins
+      - uses: actions/upload-artifact@v7
+        with:
+          retention-days: 5
+          name: plugins
+          path: target/dist/*
+
+  flatpak:
+    name: Flatpak bundle
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      # Two packages that Ubuntu only recommends: elfutils strips the programs, and
+      # librsvg2-common reads the SVG icon for the AppStream data.
+      - name: Install flatpak-builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            flatpak flatpak-builder elfutils librsvg2-common dbus xvfb xauth
+      # Ubuntu lets only some programs create user namespaces, which the
+      # sandbox of Flatpak and its builder needs.
+      - name: Allow the Flatpak sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: actions/cache@v6
+        with:
+          path: .flatpak-builder
+          key: flatpak-${{ hashFiles('packaging/flatpak/*') }}
+          restore-keys: flatpak-
+      # Builds the manifest, exports the bundle and archives the sources of
+      # the bundled modules (VTE is LGPL).
+      - name: Build
+        run: cargo xtask dist-flatpak --bundle
+      - name: Start it
+        run: packaging/linux/start-test.sh target/dist/lcmd-*.flatpak
+      - uses: actions/upload-artifact@v7
+        with:
+          retention-days: 5
+          name: flatpak
+          path: target/dist/*
+
+  msi:
+    name: Windows installer
+    needs: prepare
+    runs-on: windows-2022
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/windows-setup
+      # Code signing is not set up: the MSI is unsigned (SmartScreen warns).
+      # To sign, add a step here that runs signtool on target/dist/*.msi with
+      # a certificate from a repository secret.
+      - name: Build
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          . packaging\windows\env.ps1
+          cargo xtask dist-msi --version $env:VERSION
+      # The Total Commander plugin for Windows (64-bit, and 32-bit for plugins
+      # that exist for 32 bits only). The other plugin archives it writes are the
+      # ones of the plugins job, which are the ones published.
+      - name: Build the Total Commander plugin
+        run: |
+          . packaging\windows\env.ps1
+          rustup target add i686-pc-windows-msvc
+          cargo xtask dist-plugins
+      - uses: actions/upload-artifact@v7
+        with:
+          retention-days: 5
+          name: msi
+          # The PDBs (symbols) of the build go with it, to read crash dumps of
+          # this release; they are not part of the installer.
+          path: |
+            target/dist/*.msi
+            target/dist/*-windows-portable.zip
+            target/dist/*-windows-symbols.zip
+            target/dist/lcmd-plugin-totalcmd-*-windows-x86_64.zip
+
+  # The AppImage was started when it was built (smoke-test.sh), the Flatpak in
+  # its job.
+  check:
+    name: Check the packages
+    needs: [source, windows-sources, binary, deb, appimage, flatpak, msi, plugins]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Install the unpackers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends 7zip flatpak ostree
+      - name: Search for paths of a developer's computer
+        run: packaging/search-packages.sh artifacts
+      - name: Start the Debian package and the binary
+        run: packaging/linux/start-test.sh artifacts/deb/*.deb artifacts/binary/*.tar.gz
+
+  publish:
+    name: Draft the GitHub release
+    needs: [prepare, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Checksums
+        run: |
+          mkdir dist
+          find artifacts -type f ! -name release-notes.md -exec mv {} dist/ \;
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          prerelease=()
+          case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "lcmd $VERSION" \
+            --notes-file artifacts/release-notes/release-notes.md \
+            --draft --verify-tag "${prerelease[@]}"

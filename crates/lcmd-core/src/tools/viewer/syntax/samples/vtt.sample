@@ -1,0 +1,10 @@
+WEBVTT
+
+NOTE This is a comment
+
+intro
+00:01.000 --> 00:04.000 align:start position:10%
+<v Ann>Hello <c.loud>there</c></v>
+
+00:05.000 --> 00:08.000
+Second cue

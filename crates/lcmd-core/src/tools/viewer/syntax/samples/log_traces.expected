@@ -1,0 +1,30 @@
+Exception in thread «string:"main"» «removed:java.lang.IllegalStateException»: already closed
+	«keyword:at» com.example.demo.Store.open(«key:Store.java:42»)
+	«keyword:at» java.base/java.lang.Thread.run(Unknown Source)
+Caused by: «removed:java.io.IOException»: Permission denied
+	«comment:... 5 more»
+«changed:Traceback (most recent call last):»
+  «keyword:File» «key:"/srv/app/main.py"»«punctuation:,» «keyword:line» «key:42»«punctuation:,» «keyword:in» «tag:handle»
+    value «punctuation:=» data«punctuation:[»«string:"key"»«punctuation:]»
+«removed:KeyError»: «string:'key'»
+«keyword:During handling of the above exception, another exception occurred:»
+«removed:ValueError»: invalid literal for int«punctuation:()»
+Unhandled exception. «removed:System.InvalidOperationException»: Sequence contains no elements
+   «keyword:at» Example.Store.Open(String path) in «key:C:\src\Store.cs:line 42»
+   «keyword:at» Example.Program.Main(String[] args)
+ ---«punctuation:>» «removed:System.IO.IOException»: broken pipe
+«comment:--- End of stack trace from previous location ---»
+«removed:TypeError»: Cannot read properties of undefined «punctuation:(»reading «string:'x'»«punctuation:)»
+    «keyword:at» Object.<anonymous> («key:/srv/app/index.js:10:5»)
+    «keyword:at» async «key:/srv/app/server.js:22:3»
+thread «string:'main'» «removed:panicked» «keyword:at» «key:src/main.rs:5:10»:
+«changed:stack backtrace:»
+   0: std::panicking::begin_panic
+             «keyword:at» «key:./src/store.rs:12:9»
+«removed:error»«punctuation:[»E0308«punctuation:]»: mismatched types
+  «punctuation:-->» «key:src/main.rs:4:5»
+«removed:panic»: runtime error: index out of range «punctuation:[»5«punctuation:]» with length 3
+goroutine 1 «punctuation:[»running«punctuation:]»:
+main.«punctuation:(»*Store«punctuation:)».Open«punctuation:(»0xc000010000«punctuation:)»
+	«key:/home/demo/store.go:12» «comment:+0x1d»
+at the end of the day nothing happened

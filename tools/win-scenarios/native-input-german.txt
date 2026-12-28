@@ -1,0 +1,19 @@
+# Typing with a German layout and native input off or on.
+# The test user's default input method must be German:
+#   Set-WinDefaultInputMethodOverride -InputTip "0407:00000407"
+# AltGr+Q is @, AltGr+E is the euro sign; the dead key ^ (vk:0xDC) then a gives
+# a-circumflex (U+00E2). They go in the New folder dialog.
+mkdir %WORK%\left
+mkdir %WORK%\right
+ps "Add-Type -AssemblyName System.Windows.Forms; 'layout: ' + [System.Windows.Forms.InputLanguage]::CurrentInputLanguage.Culture.Name"
+start --left %WORK%\left --right %WORK%\right --setting general.native_input=false --setting general.diagnostic_log=true
+wait 3500
+keys F7
+wait 1500
+keys Ctrl+Alt+q Ctrl+Alt+e vk:0xDC a
+wait 500
+shot german
+keys Enter
+wait 1500
+ps "$n = (Get-ChildItem '%WORK%\left' -Directory | Select-Object -First 1).Name; ($n.ToCharArray() | % { '{0:X4}' -f [int]$_ }) -join ' '; if ($n -ne ('@' + [char]0x20AC + [char]0xE2)) { throw ('typed ' + $n) }"
+quit

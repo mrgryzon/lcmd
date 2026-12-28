@@ -1,0 +1,19 @@
+#pragma once
+#include <string>
+// C++ with raw strings
+namespace demo {
+template <typename T>
+class Box : public Base {
+public:
+    explicit Box(T value) noexcept : value_(value) {}
+    auto json() const -> std::string {
+        return R"json({"key": "value", "n": 1})json";
+    }
+    std::string multi = R"(first line
+second "quoted" line
+)";
+    int big = 1'000'000;
+    wchar_t w = L'x';
+    const char8_t *u = u8"text";
+};
+}  // namespace demo

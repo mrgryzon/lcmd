@@ -1,0 +1,33 @@
+[package]
+name = "lcmd-ftp"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Built-in FTP and FTPS client for the lcmd file manager"
+repository.workspace = true
+publish = false
+
+[dependencies]
+lcmd-core = { path = "../lcmd-core" }
+# FTPS: rustls on ring, as in lcmd-cloud (no OpenSSL, no aws-lc-rs), with the
+# platform's certificate verification. All of these crates are in lcmd already
+# (see "Why no FTP library" in src/lib.rs).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-platform-verifier = { version = "0.7", default-features = false }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+# The runtime the connections run on; owned by the backend, entered with
+# block_on from listing and job worker threads only.
+tokio = { version = "1.54", default-features = false, features = ["rt", "rt-multi-thread", "time", "net", "io-util", "sync", "macros"] }
+# TCP keepalive on control connections (silent while a transfer runs).
+socket2 = "0.6"
+# What a certificate says, for the question about an unknown one; its SHA-256.
+x509-cert = { version = "0.3.2", default-features = false, features = ["std", "hazmat"] }
+ring = { version = "0.17", default-features = false, features = ["std"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+proptest = "1.12"
+
+[lints]
+workspace = true

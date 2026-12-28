@@ -1,0 +1,143 @@
+name: Weekly checks
+
+# What takes too long for every push: Windows, the minimum platform and the GUI
+# tests. Runs once a week if there is a commit that was not checked yet, or by
+# hand (always). The advisories are looked up every week, as new ones appear
+# without a change here.
+on:
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-${{ github.ref }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  changed:
+    name: Look for a new commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.runs.outputs.run }}
+    steps:
+      # A run that ended, well or badly, has checked its commit; a cancelled one
+      # has not.
+      - id: runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          finished=0
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            finished=$(gh api \
+              "repos/$GITHUB_REPOSITORY/actions/workflows/weekly.yml/runs?head_sha=$GITHUB_SHA&status=completed" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")] | length')
+          fi
+          echo "Finished runs for this commit: $finished"
+          if [ "$finished" = 0 ]; then echo "run=true"; else echo "run=false"; fi >> "$GITHUB_OUTPUT"
+
+  # The release binaries (AppImage, binary tarball, .deb) are built on Debian 13
+  # (GTK 4.18, libadwaita 1.7, VTE 0.80); also hold the minimum Rust version.
+  minimum:
+    name: Build on Debian 13 with Rust 1.95
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    container: debian:13
+    timeout-minutes: 90
+    steps:
+      - name: Install packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl git pkg-config \
+            libgtk-4-dev libadwaita-1-dev libvte-2.91-gtk4-dev libdav1d-dev
+      - uses: actions/checkout@v7
+      - name: Install Rust 1.95
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs \
+            | sh -s -- -y --no-modify-path --default-toolchain 1.95.0 --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: debian-msrv-${{ hashFiles('Cargo.lock') }}
+          restore-keys: debian-msrv-
+      - name: Build
+        run: cargo +1.95 build --workspace --all-targets --locked
+
+  # GTK can be initialised only once in a process, so each GUI test is a process
+  # of its own; most of their time is waiting, hence more jobs than processors
+  # would suggest. The script builds the image and the tests itself.
+  gui:
+    name: GUI tests on Debian 13
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: GUI tests
+        env:
+          LCMD_TEST_VERBOSE: 1
+        run: tools/test-in-container.sh --minimum --ignored --jobs 4
+
+  # Builds and tests the real Windows target: MSVC, GTK 4 and libadwaita from
+  # gvsbuild. The first run (or a change of packaging/windows/gtk-stack.psd1)
+  # builds GTK, about an hour; later runs restore it from the cache. Every
+  # step is a script a developer runs the same way (packaging/windows/README.md).
+  # windows-2022, not windows-latest: gvsbuild is told to use Visual Studio 2022.
+  windows:
+    name: Lint and test (Windows)
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/windows-setup
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-${{ hashFiles('packaging/windows/gtk-stack.psd1') }}
+      - name: Clippy
+        run: |
+          . packaging\windows\env.ps1
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        run: |
+          . packaging\windows\env.ps1
+          tools\test-windows.ps1
+      # The hosted runner's user session is interactive, so GTK windows should
+      # work; not verified on a hosted runner yet. Not blocking until the
+      # first runs show the GUI tests are stable there (then drop this line).
+      - name: GUI tests
+        continue-on-error: true
+        run: |
+          . packaging\windows\env.ps1
+          tools\test-windows.ps1 -Ignored -NoBuild
+
+  deny:
+    name: Licenses and advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: plugins/totalcmd/Cargo.toml

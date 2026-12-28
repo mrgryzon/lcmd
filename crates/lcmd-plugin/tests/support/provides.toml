@@ -1,0 +1,117 @@
+[[provides]]
+kind = "metadata"
+id = "facts"
+name = "Facts"
+names = { pl = "Fakty" }
+suffixes = [".facts"]
+folders = true
+[[provides.fields]]
+id = "text"
+label = "Text"
+type = "text"
+labels = { pl = "Tekst" }
+[[provides.fields]]
+id = "number"
+label = "Number"
+type = "number"
+unit = "pages"
+[[provides.fields]]
+id = "size"
+label = "Weight"
+type = "size"
+[[provides.fields]]
+id = "date"
+label = "Made"
+type = "date"
+[[provides.fields]]
+id = "duration"
+label = "Length"
+type = "duration"
+[[provides.fields]]
+id = "flag"
+label = "Flag"
+type = "bool"
+[[provides.fields]]
+id = "wrong"
+label = "Wrong"
+type = "text"
+[[provides.fields]]
+id = "negative"
+label = "Negative"
+type = "size"
+[[provides.fields]]
+id = "far"
+label = "Far"
+type = "date"
+[[provides.fields]]
+id = "long"
+label = "Long"
+type = "text"
+[[provides.fields]]
+id = "none"
+label = "None"
+type = "text"
+[[provides]]
+kind = "metadata"
+id = "single"
+name = "One at a time"
+requests = "one"
+suffixes = [".one"]
+[[provides.fields]]
+id = "running"
+label = "Running"
+type = "number"
+[[provides]]
+kind = "metadata"
+id = "many"
+name = "Several"
+suffixes = [".many"]
+[[provides.fields]]
+id = "running"
+label = "Running"
+type = "number"
+[[provides]]
+kind = "archive"
+type = "box"
+label = "Box"
+labels = { pl = "Pudełko" }
+suffixes = [".box"]
+signatures = [{ offset = 0, bytes = "7b 22 30 62 6f 78 22" }]
+mime_types = ["application/x-box"]
+[[provides]]
+kind = "archive"
+type = "path"
+label = "Box with a path"
+suffixes = [".pathbox"]
+local_path = true
+[[provides]]
+kind = "archive"
+type = "ordered"
+label = "Ordered box"
+suffixes = [".orderedbox"]
+ordered = true
+[[provides]]
+kind = "archive"
+type = "checked"
+label = "Checked box"
+suffixes = [".checkedbox", ".zip"]
+check = true
+[[provides]]
+kind = "archive"
+type = "second"
+label = "Second choice"
+suffixes = [".checkedbox"]
+[[provides]]
+kind = "archive"
+type = "write"
+label = "Writable box"
+suffixes = [".wbox"]
+can = ["create", "add", "delete", "rename", "links", "fold"]
+encrypts = true
+levels = [0, 9, 5]
+[[provides]]
+kind = "archive"
+type = "grow"
+label = "Growing box"
+suffixes = [".growbox"]
+can = ["add"]

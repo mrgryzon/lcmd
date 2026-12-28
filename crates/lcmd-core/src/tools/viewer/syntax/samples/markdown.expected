@@ -1,0 +1,34 @@
+«punctuation:#» «tag:Title with `code`» «punctuation:#»
+Some «punctuation:*»«number:emphasis»«punctuation:*», «punctuation:**»«keyword:strong»«punctuation:**» text and «punctuation:_»«number:under»«punctuation:_» with «string:`inline code`».
+A «punctuation:[»«key:link»«punctuation:](»«string:https://example.com/a_b "title"»«punctuation:)» and «punctuation:![»«key:image»«punctuation:](»«string:pic.png»«punctuation:)», see «punctuation:[»«key:ref»«punctuation:][»«string:1»«punctuation:]».
+«punctuation:>» A quote with a list:
+«punctuation:>» «punctuation:-» item one
+«punctuation:1.» First
+«punctuation:2)» Second
+«punctuation:-» «keyword:[ ]» open task
+«punctuation:-» «keyword:[x]» done task
+«punctuation:* * *»
+«punctuation:|» Name «punctuation:|» Value «punctuation:|»
+«punctuation:|------|:-----:|»
+«punctuation:|» a    «punctuation:|» «string:`b`»   «punctuation:|»
+«comment:<!-- a comment»
+«comment:over lines -->»
+«tag:<span class="x">»inline html«tag:</span>» and «string:<https://example.com>».
+
+«punctuation:```»«tag:python»
+«keyword:def» «tag:f»«punctuation:(»x«punctuation:):»
+    «string:"""doc»
+«string:    string"""»
+    «keyword:return» x  «comment:# done»
+«punctuation:```»
+«punctuation:~~~»«tag:sh»
+cat «punctuation:<<»«tag:EOF»
+«string:heredoc »«tag:$HOME»
+«tag:EOF»
+«punctuation:~~~»
+«punctuation:```»«tag:unknownlang»
+«string:plain code»
+«punctuation:```»
+«key:[1]»«punctuation::» «string:https://example.com/ref»
+Setext heading
+«punctuation:==============»

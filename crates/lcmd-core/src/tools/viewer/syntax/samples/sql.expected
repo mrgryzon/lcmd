@@ -1,0 +1,22 @@
+«comment:-- Create the tables»
+«comment:/* a block»
+«comment:   comment */»
+«keyword:CREATE» «keyword:TABLE» «keyword:IF» «keyword:NOT» «keyword:EXISTS» users «punctuation:(»
+    id «keyword:SERIAL» «keyword:PRIMARY» «keyword:KEY»«punctuation:,»
+    name «keyword:VARCHAR»«punctuation:(»«number:100»«punctuation:)» «keyword:NOT» «keyword:NULL» «keyword:DEFAULT» «string:'it''s'»«punctuation:,»
+    «string:"quoted col"» «keyword:INT»«punctuation:,»
+    «key:`mysql col`» «keyword:TEXT»
+«punctuation:);»
+
+«keyword:select» u.id«punctuation:,» count«punctuation:(*)» «keyword:as» total«punctuation:,» «number:1.5e3»
+«keyword:from» users u
+«keyword:left» «keyword:join» orders o «keyword:on» o.user_id «punctuation:=» u.id
+«keyword:where» u.name «keyword:like» «string:'a%'» «keyword:and» u.age «punctuation:>=» «number:18»
+«keyword:group» «keyword:by» u.id«punctuation:;»
+
+«keyword:insert» «keyword:into» notes «punctuation:(»body«punctuation:)» «keyword:values» «punctuation:(»«string:'multi»
+«string:line string'»«punctuation:);»
+
+«keyword:CREATE» «keyword:FUNCTION» «keyword:add»«punctuation:(»a «keyword:int»«punctuation:,» b «keyword:int»«punctuation:)» «keyword:RETURNS» «keyword:int» «keyword:AS» «string:$$»
+«string:BEGIN RETURN a + b; END;»
+«string:$$» «keyword:LANGUAGE» plpgsql«punctuation:;»

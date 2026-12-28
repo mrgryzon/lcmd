@@ -1,0 +1,97 @@
+[package]
+name = "lcmd-core"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Core logic of the lcmd file manager (no GTK dependency)"
+repository.workspace = true
+publish = false
+
+[dependencies]
+lcmd-vfs = { path = "../lcmd-vfs" }
+lcmd-formats = { path = "../lcmd-formats" }
+lcmd-plugin-host = { path = "../lcmd-plugin-host" }
+blake3 = "1.8.9"
+sha1 = "0.11"
+sha2 = "0.11"
+x509-cert = { version = "0.3.2", default-features = false, features = ["std", "hazmat"] }
+md-5 = "0.11"
+chardetng = "1.0"
+crc32fast = "1.5.6"
+directories = "6.0.0"
+encoding_rs = "0.8.44"
+flate2 = "1.1"
+bzip2 = "0.6"
+tar = "0.4"
+liblzma = { version = "0.4.9", default-features = false }
+zip = { version = "9.9", default-features = false, features = ["aes-crypto", "deflate-flate2"] }
+zstd = "0.14"
+memchr = "2.8"
+open = "5.4.5"
+regex = "1.13"
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+toml = "1.2.3"
+tempfile = "3.27"
+filetime = "0.2.30"
+trash = "5.4.0"
+walkdir = "3"
+# The names in the stack trace of a crash report.
+rustc-demangle = "0.1.28"
+rhai = { version = "1.27", default-features = false, features = ["std", "sync", "only_i64", "no_custom_syntax", "no_module", "no_time"] }
+lofty = { version = "0.26.0", default-features = false }
+kamadak-exif = { version = "0.6.2", default-features = false }
+# Name order by the rules of a language, and its decimal separator.
+icu_collator = "2.4"
+icu_decimal = "2.4"
+icu_locale_core = "2.4"
+imagesize = { version = "0.15.0", default-features = false, features = ["bmp", "gif", "heif", "ico", "jpeg", "jxl", "png", "tiff", "webp"] }
+getrandom = "0.4"
+base64 = "0.23"
+zeroize = "1.9"
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
+serde_json = "1.0.157"
+unicode-width = "0.2"
+pulldown-cmark = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+lcmd-formats = { path = "../lcmd-formats", features = ["test-support"] }
+proptest = "1.12"
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1.1.6", features = ["fs", "net"] }
+# The local time of a trash record.
+jiff = { version = "1.0", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.32", default-features = false, features = ["signal", "user"] }
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_WNet",
+    "Win32_Storage_FileSystem",
+    "Win32_Security",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Com",
+    "Win32_System_JobObjects",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_System_RestartManager",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Controls",
+    "Win32_UI_Shell",
+] }
+# The registry without `unsafe` here, for "Follow desktop".
+windows-registry = "0.101"
+# Opening files with packaged applications, without `unsafe` here.
+winsafe = { version = "0.0.29", default-features = false, features = ["advapi", "kernel", "shell"] }
+winapi-util = "0.1.11"

@@ -1,0 +1,42 @@
+# Shared git defaults for lcmd. Git does not read this file by itself: run
+# tools/setup-git.sh once per clone (the dev container does it) to include it
+# from .git/config. No user identity here; set that in your own config.
+# core.filemode and core.ignorecase are deliberately absent: they depend on the
+# host file system and are detected by git when a clone is created.
+
+[core]
+	# Line endings come from .gitattributes.
+	autocrlf = false
+
+[commit]
+	template = .gitmessage
+
+[pull]
+	rebase = true
+
+[rebase]
+	autoStash = true
+	updateRefs = true
+
+[fetch]
+	prune = true
+
+[push]
+	autoSetupRemote = true
+
+[merge]
+	conflictStyle = zdiff3
+
+[diff]
+	algorithm = histogram
+	colorMoved = default
+
+[rerere]
+	enabled = true
+
+# GitHub over HTTPS: let the GitHub CLI answer credential requests. Only used
+# once `gh auth login` has been done (otherwise git just asks as usual); no
+# token is stored in any git file. Unlike `gh auth setup-git` this does not
+# write the user's global ~/.gitconfig.
+[credential "https://github.com"]
+	helper = !gh auth git-credential

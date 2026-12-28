@@ -1,0 +1,28 @@
+%YAML 1.2
+---
+# comment
+name: demo
+version: 1.2
+count: 42
+enabled: true
+nothing: ~
+quoted: "a string"
+single: 'it''s'
+"quoted key": value
+anchor: &base
+  a: 1
+copy: *base
+tagged: !!str 123
+list:
+  - one
+  - two: 2
+    three: [1, 2, {x: y}]
+  - |
+    block text
+    more # not a comment
+
+  - >-
+    folded
+after: done
+url: http://example.com/a:b
+...

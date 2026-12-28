@@ -1,0 +1,37 @@
+# ZIPs of one tree with subfolders: one made here by Windows PowerShell 5.1
+# Compress-Archive (it stores `sub\a.txt`, made by MS-DOS) and, with -f, the
+# ZIPs in the fixture folder (for example from Explorer's compressed folders,
+# 7-Zip or .NET Framework's ZipFile). Each must open as folders: the shots show
+# `sub` as a folder, then its contents.
+mkdir %WORK%\src\sub\deep
+write %WORK%\src\top.txt "top\n"
+write %WORK%\src\sub\a.txt "a\n"
+write %WORK%\src\sub\deep\b.txt "b\n"
+mkdir %WORK%\left
+zip %WORK%\left\0-powershell.zip %WORK%\src
+ps "Get-ChildItem '%FIX%' -Filter *.zip -ErrorAction SilentlyContinue | Copy-Item -Destination '%WORK%\left'"
+mkdir %WORK%\right
+start --left %WORK%\left --right %WORK%\right
+shot zips
+keys Down Enter
+wait 1500
+shot powershell-root
+keys Down Enter
+wait 800
+shot powershell-sub
+keys Backspace Backspace
+wait 800
+keys Down Enter
+wait 1500
+shot fixture1-root
+keys Backspace
+wait 800
+keys Down Enter
+wait 1500
+shot fixture2-root
+keys Backspace
+wait 800
+keys Down Enter
+wait 1500
+shot fixture3-root
+quit

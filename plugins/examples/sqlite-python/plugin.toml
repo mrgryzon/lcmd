@@ -1,0 +1,18 @@
+id = "org.example.sqlite"
+name = "SQLite tables"
+version = "1.0"
+author = "The lcmd authors"
+description = "Lists the tables of SQLite databases with their rows and columns."
+protocol = 1
+
+[program]
+interpreter = "python3"
+file = "tables.py"
+
+[[provides]]
+kind = "viewer"
+id = "tables"
+name = "Tables"
+suffixes = [".sqlite", ".sqlite3"]
+signatures = [{ bytes = "53 51 4c 69 74 65 20 66 6f 72 6d 61 74 20 33 00" }]
+gives = ["table"]

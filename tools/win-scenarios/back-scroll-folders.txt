@@ -1,0 +1,20 @@
+# A folder with many subfolders, the cursor in the middle (arrow keys only): Right
+# into a folder with many files and Left at once, and again after a wait, must show
+# the same rows with the cursor on the same row.
+mkdir %WORK%\left
+mkdir %WORK%\right
+ps "1..1500 | % { $d = '%WORK%\left\d{0:0000}' -f $_; New-Item -ItemType Directory -Path $d | Out-Null }; foreach ($n in 'd0066','d0100','d0067') { 1..3000 | % { Set-Content -Path ('%WORK%\left\' + $n + '\g' + $_ + '.txt') -Value 'x' } }"
+start --left %WORK%\left --right %WORK%\right
+wait 4000
+keys Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Up Up Up Up
+wait 800
+shot before
+keys Right Left
+wait 3000
+shot big-quick
+keys Right
+wait 4000
+keys Left
+wait 3000
+shot big-wait
+quit

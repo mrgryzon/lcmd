@@ -1,0 +1,17 @@
+«comment:// SCSS»
+«keyword:@use» «string:"sass:math"»«punctuation:;»
+«key:$primary»«punctuation::» «number:#336699»«punctuation:;»
+«key:$gap»«punctuation::» «number:8px»«punctuation:;»
+
+«comment:/* block comment */»
+«keyword:@mixin» card«punctuation:(»«key:$pad»«punctuation::» «tag:$gap»«punctuation:)» «punctuation:{»
+  «key:padding»«punctuation::» «tag:$pad» «punctuation:*» «number:2»«punctuation:;»
+«punctuation:}»
+
+«tag:.card» «punctuation:{»
+  «keyword:@include» card«punctuation:(»«number:4px»«punctuation:);»
+  «key:color»«punctuation::» darken«punctuation:(»«tag:$primary»«punctuation:,» «number:10%»«punctuation:);»
+  «punctuation:&»«tag::hover» «punctuation:{» «key:color»«punctuation::» «tag:$primary»«punctuation:;» «punctuation:}»
+  «punctuation:&»-title «punctuation:{» «key:font-size»«punctuation::» math.div«punctuation:(»«number:16px»«punctuation:,» «number:2»«punctuation:);» «punctuation:}»
+  «tag:.#{$name}-icon» «punctuation:{» «key:width»«punctuation::» «number:1.5em»«punctuation:;» «punctuation:}»
+«punctuation:}»

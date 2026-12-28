@@ -1,0 +1,14 @@
+«comment:# syntax=docker/dockerfile:1»
+«keyword:FROM» rust:1.92 «keyword:AS» build
+«keyword:ARG» «key:VERSION»«punctuation:=»«number:1.0»
+«keyword:ENV» «key:APP_HOME»«punctuation:=»/app «key:LANG»«punctuation:=»«string:"C.UTF-8"»
+«keyword:WORKDIR» «tag:$APP_HOME»
+«keyword:COPY» «key:--chown»«punctuation:=»«number:1000»:«number:1000» . .
+«keyword:RUN» cargo build «key:--release» «punctuation:&&» \
+    echo «string:"built »«tag:${VERSION}»«string:"» «comment:# note»
+«keyword:RUN» «punctuation:<<»«tag:EOF»
+«string:set -e»
+«string:echo 'inside heredoc' »«tag:$HOME»
+«tag:EOF»
+«keyword:EXPOSE» «number:8080»
+«keyword:CMD» «punctuation:[»«string:"./demo"», «string:"--port"», «string:"8080"»«punctuation:]»

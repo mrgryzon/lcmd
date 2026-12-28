@@ -1,0 +1,7 @@
+id,name,price,note,tag,extra
+1,"Smith, John",9.99,"said ""hi""",a,
+2,"multi
+line field",3,plain,b,x
+3,,7,"unterminated
+still inside
+",c,y

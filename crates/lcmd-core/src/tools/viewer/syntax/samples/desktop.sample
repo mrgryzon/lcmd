@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Example
+Name[pl]=Przykład
+Exec=example %U
+Terminal=false
+Categories=Utility;Network;
+# a comment

@@ -1,0 +1,24 @@
+«comment://! Crate docs»
+«tag:#![allow(dead_code)]»
+«keyword:use» std«punctuation:::»collections«punctuation:::»HashMap«punctuation:;»
+
+«comment:/* a block comment /* with a nested one */ still comment */»
+«tag:#[derive(Debug, Clone)]»
+«keyword:pub» «keyword:struct» Point«punctuation:<»«tag:'a»«punctuation:>» «punctuation:{»
+    name«punctuation::» «punctuation:&»«tag:'a» «keyword:str»«punctuation:,»
+    x«punctuation::» «keyword:f64»«punctuation:,»
+«punctuation:}»
+
+«keyword:impl»«punctuation:<»«tag:'a»«punctuation:>» Point«punctuation:<»«tag:'a»«punctuation:>» «punctuation:{»
+    «keyword:pub» «keyword:fn» new«punctuation:(»name«punctuation::» «punctuation:&»«tag:'a» «keyword:str»«punctuation:)» «punctuation:->» «keyword:Self» «punctuation:{»
+        «keyword:let» raw «punctuation:=» «string:r#"a "quoted" word"#»«punctuation:;»
+        «keyword:let» bytes «punctuation:=» «string:b"bytes\n"»«punctuation:;»
+        «keyword:let» c «punctuation:=» «string:'x'»«punctuation:;»
+        «keyword:let» n «punctuation:=» «number:0xFF_u8» «punctuation:+» «number:1_000i64» «punctuation:+» «number:2.5e-3»«punctuation:;»
+        «tag:println!»«punctuation:(»«string:"{} {raw}"»«punctuation:,» name«punctuation:);»
+        «tag:'outer»«punctuation::» «keyword:for» i «keyword:in» «number:0»..«number:10» «punctuation:{»
+            «keyword:if» i «punctuation:==» «number:3» «punctuation:{» «keyword:break» «tag:'outer»«punctuation:;» «punctuation:}»
+        «punctuation:}»
+        «keyword:Self» «punctuation:{» name«punctuation:,» x«punctuation::» «number:1.0» «punctuation:}»
+    «punctuation:}»
+«punctuation:}»

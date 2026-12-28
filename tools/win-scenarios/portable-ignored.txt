@@ -1,0 +1,8 @@
+# Portable mode: the marker is ignored in a system installation. The
+# zip tree was copied to C:\Program Files\lcmd-t456 (with its lcmd-data); the
+# diagnostic log (written to %LOCALAPPDATA%\lcmd\logs because the marker does
+# not apply) must say so. Set LCMD_WIN_EXE to "C:\Program Files\lcmd-t456\bin\lcmd.exe".
+start --portable --left %WORK% --right %WORK% -- --diagnostics
+wait 1500
+ps "$l = Get-ChildItem $env:LOCALAPPDATA\lcmd\logs\*.log | Sort-Object LastWriteTime | Select-Object -Last 1; $t = Get-Content $l.FullName -Raw; if ($t -notmatch 'marker ignored \(system installation\)') { throw ('header: ' + $t.Substring(0, 600)) }; 'ok: ' + (($t -split \"`n\") | ? { $_ -match 'portable' })"
+quit

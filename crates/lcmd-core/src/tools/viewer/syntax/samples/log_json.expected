@@ -1,0 +1,5 @@
+«punctuation:{»«key:"ts"»«punctuation::»«number:1709630130.1»«punctuation:,»«key:"level"»«punctuation::»«added:"info"»«punctuation:,»«key:"logger"»«punctuation::»«string:"http.log.access"»«punctuation:,»«key:"msg"»«punctuation::»«string:"handled request"»«punctuation:,»«key:"status"»«punctuation::»«number:404»«punctuation:}»
+   «punctuation:{»«key:"Timestamp"»«punctuation::»«string:"2024-03-05T10:15:30Z"»«punctuation:,»«key:"LogLevel"»«punctuation::»«removed:"Critical"»«punctuation:,»«key:"Message"»«punctuation::»«string:"down"»«punctuation:}»
+«punctuation:{»«key:"level"»«punctuation::»«added:30»«punctuation:,»«key:"time"»«punctuation::»«number:1709630130000»«punctuation:,»«key:"pid"»«punctuation::»«number:1»«punctuation:,»«key:"msg"»«punctuation::»«string:"ready"»«punctuation:}»
+«comment:2024-03-05T10:15:30Z» «punctuation:{»«string:"level"»:«string:"warn"»«punctuation:}» trailing
+«punctuation:{» not json at all: «punctuation:{»«string:"level"»:«string:"error"»«punctuation:}»

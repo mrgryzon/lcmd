@@ -1,0 +1,42 @@
+# Hanami as a woodblock print: blossom white under an overcast sky, sumi ink,
+# a little sakura, a deep plum crimson and indigo marks; by night (yozakura),
+# indigo, a moon and matcha marks. No yellow or cream in the light surfaces.
+[light]
+window_bg = "#f3e8ec"
+view_bg = "#fffbfd"
+headerbar_bg = "#eddfe5"
+sidebar_bg = "#f0e4e9"
+card_bg = "#fffcfe"
+popover_bg = "#fffbfd"
+dialog_bg = "#f8eef2"
+window_fg = "#241c22"
+accent = "#8e2c48"
+mark = "#23427a"
+
+[dark]
+window_bg = "#1c1a2f"
+view_bg = "#141426"
+headerbar_bg = "#27203a"
+sidebar_bg = "#201d33"
+card_bg = "#2b2541"
+popover_bg = "#29233d"
+dialog_bg = "#242038"
+window_fg = "#f1ebf2"
+accent = "#eaa9bc"
+accent_fg = "#3b1224"
+mark = "#b9cb80"
+
+[shape]
+radius = 8
+
+[images.light]
+window = { file = "petals-light.svg", place = "tile" }
+window_veil = 0.2
+file_list = { file = "flowers-light.svg", place = "bottom-right" }
+file_list_veil = 0.24
+
+[images.dark]
+window = { file = "petals-dark.svg", place = "tile" }
+window_veil = 0.2
+file_list = { file = "flowers-dark.svg", place = "bottom-right" }
+file_list_veil = 0.24

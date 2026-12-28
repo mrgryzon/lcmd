@@ -1,0 +1,29 @@
+«comment:# A TOML document»
+«key:title» «punctuation:=» «string:"Example"»
+«key:count» «punctuation:=» «number:42»
+«key:ratio» «punctuation:=» «number:3.14e2»
+«key:enabled» «punctuation:=» «keyword:true»
+«key:when» «punctuation:=» «number:1979-05-27T07:32:00Z»
+«key:mask» «punctuation:=» «number:0xDEAD_BEEF»
+«key:inf_value» «punctuation:=» «number:inf»
+
+«punctuation:[»«tag:package»«punctuation:]»
+«key:name» «punctuation:=» «string:"demo"»
+«key:authors» «punctuation:=» «punctuation:[»«string:"Ann"»«punctuation:,» «string:'Bob'»«punctuation:]»
+«key:"quoted key"» «punctuation:=» «number:1»
+«key:a»«punctuation:.»«key:b»«punctuation:.»«key:c» «punctuation:=» «string:'literal'»
+
+«punctuation:[[»«tag:bin»«punctuation:]]»
+«key:name» «punctuation:=» «string:"tool"» «comment:# comment»
+«key:point» «punctuation:=» «punctuation:{» «key:x» «punctuation:=» «number:1»«punctuation:,» «key:y» «punctuation:=» «number:-2» «punctuation:}»
+
+«key:multi» «punctuation:=» «string:"""»
+«string:first line»
+«string:second "quoted" line"""»
+«key:numbers» «punctuation:=» «punctuation:[»
+  «number:1»«punctuation:,»
+  «number:2»«punctuation:,» «comment:# two»
+  «punctuation:{» «key:k» «punctuation:=» «string:"v"» «punctuation:},»
+«punctuation:]»
+«punctuation:[»«tag:servers."alpha beta"»«punctuation:]»
+«key:ip» «punctuation:=» «string:"10.0.0.1"»

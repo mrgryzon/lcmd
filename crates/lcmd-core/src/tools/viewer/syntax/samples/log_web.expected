@@ -1,0 +1,16 @@
+«key:192.0.2.7» - - «punctuation:[»«comment:05/Mar/2024:10:15:30 +0000»«punctuation:]» «punctuation:"»«keyword:GET» /index.html?q=error «comment:HTTP/1.1»«punctuation:"» «added:200» 5120 «comment:"https://example.com/error"» «comment:"Mozilla/5.0 (X11; Linux x86_64)"»
+«key:198.51.100.4» - demo «punctuation:[»«comment:05/Mar/2024:10:15:31 +0000»«punctuation:]» «punctuation:"»«keyword:POST» /api/login «comment:HTTP/2.0»«punctuation:"» «key:302» - «comment:"-"» «comment:"curl/8.5.0"»
+«key:2001:db8::1» - - «punctuation:[»«comment:05/Mar/2024:10:15:32 +0000»«punctuation:]» «punctuation:"»«keyword:DELETE» /items/404 «comment:HTTP/1.1»«punctuation:"» «changed:404» 153
+«tag:example.com:443» «key:192.0.2.7» - - «punctuation:[»«comment:05/Mar/2024:10:15:33 +0000»«punctuation:]» «punctuation:"»«keyword:PUT» /x «comment:HTTP/1.1»«punctuation:"» «removed:500» 0 «comment:"-"» «comment:"test agent"»
+«key:client.example.com» - - «punctuation:[»«comment:05/Mar/2024:10:15:34 +0000»«punctuation:]» «punctuation:"»«keyword:HEAD» / «comment:HTTP/1.0»«punctuation:"» «key:101» 0
+«key:192.0.2.7» - - «punctuation:[»«comment:05/Mar/2024:10:15:35 +0000»«punctuation:]» «string:"\x16\x03\x01"» «changed:400» 166 «comment:"-"» «comment:"-"»
+«comment:2024/03/05 10:15:30» «punctuation:[»«removed:error»«punctuation:]» 1234#0: *5 open«punctuation:()» «string:"/srv/www/x"» failed «punctuation:(»2: No such file or directory«punctuation:)», «key:client»: «number:192.0.2.1», «key:server»: example.com, «key:request»: «punctuation:"»«keyword:GET» /x «comment:HTTP/1.1»«punctuation:"», «key:host»: «string:"example.com"»
+«comment:2024/03/05 10:15:31» «punctuation:[»«added:notice»«punctuation:]» 1234#0: signal process started
+«punctuation:[»«comment:Tue Mar 05 10:15:30.123456 2024»«punctuation:]» «punctuation:[»«tag:core»«punctuation::»«removed:error»«punctuation:]» «punctuation:[»pid 1:tid 2«punctuation:]» «punctuation:[»client «number:192.0.2.1:5000»«punctuation:]» «keyword:AH00037»: Symbolic link not allowed: /var/www/x
+«punctuation:[»«comment:Tue Mar 05 10:15:31.000001 2024»«punctuation:]» «punctuation:[»«tag:mpm_event»«punctuation::»«added:notice»«punctuation:]» «punctuation:[»pid 1:tid 2«punctuation:]» «keyword:AH00489»: Apache/2.4.58 configured
+«punctuation:[»«comment:Tue Mar 05 10:15:32 2024»«punctuation:]» «punctuation:[»«changed:warn»«punctuation:]» «punctuation:[»client «number:192.0.2.1»«punctuation:]» File does not exist: /var/www/favicon.ico
+«key:#Software»«punctuation::» «comment:Microsoft Internet Information Services 10.0»
+«key:#Version»«punctuation::» «comment:1.0»
+«key:#Fields»«punctuation::» «tag:date» «tag:time» «tag:s-ip» «tag:cs-method» «tag:cs-uri-stem» «tag:cs-uri-query» «tag:s-port» «tag:cs-username» «tag:c-ip» «tag:cs(User-Agent)» «tag:sc-status» «tag:sc-substatus» «tag:sc-win32-status» «tag:time-taken»
+«comment:2024-03-05» «comment:10:15:30» «number:192.0.2.10» «keyword:GET» /index.html «punctuation:-» 443 «punctuation:-» «number:198.51.100.2» «comment:Mozilla/5.0+(Windows+NT+10.0)» «added:200» 0 0 15
+«comment:2024-03-05» «comment:10:15:31» «number:192.0.2.10» «keyword:POST» /api/items id=5 443 EXAMPLE\demo «number:198.51.100.2» «punctuation:-» «removed:503» 0 0 3012

@@ -1,0 +1,19 @@
+«comment:# Deploy the site»
+«comment:<# A block comment»
+«comment:over two lines #>»
+«keyword:param»«punctuation:([»string«punctuation:]»«tag:$Name» «punctuation:=» «string:'demo'»«punctuation:,» «punctuation:[»int«punctuation:]»«tag:$Count» «punctuation:=» «number:3»«punctuation:)»
+«tag:$ErrorActionPreference» «punctuation:=» «string:"Stop"»
+«keyword:function» «tag:Get-Greeting» «punctuation:{»
+    «keyword:param»«punctuation:(»«tag:$Who»«punctuation:)»
+    «keyword:return» «string:"Hello, »«tag:$Who»«string: from »«tag:$env:COMPUTERNAME»«string: and $(»«tag:$Count»«string: + 1)"»
+«punctuation:}»
+«tag:$text» «punctuation:=» «punctuation:@"»
+«string:Dear »«tag:$Name»«string:,»
+«string:total: »«tag:$Count»
+«tag:"@»
+«tag:$raw» «punctuation:=» «punctuation:@'»
+«string:no $expansion here»
+«tag:'@»
+«keyword:if» «punctuation:(»«tag:$Count» «keyword:-gt» «number:2» «keyword:-and» «tag:$Name» «keyword:-eq» «string:'it''s'»«punctuation:)» «punctuation:{»
+    Get-ChildItem «key:-Path» . «key:-Recurse» «punctuation:|» Where-Object «punctuation:{» «tag:$_».Length «keyword:-gt» «number:1KB» «punctuation:}»
+«punctuation:}»

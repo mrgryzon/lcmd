@@ -1,0 +1,17 @@
+# Polish translation.
+msgid ""
+msgstr ""
+"Project-Id-Version: lcmd\n"
+"Language: pl\n"
+
+#. Translators: a button
+#: src/window.rs:42 src/panel.rs:7
+#, fuzzy, c-format
+msgctxt "menu"
+msgid "Copy %d file"
+msgid_plural "Copy %d files"
+msgstr[0] "Kopiuj %d plik"
+msgstr[1] "Kopiuj %d pliki"
+
+#~ msgid "Old"
+#~ msgstr "Stare"

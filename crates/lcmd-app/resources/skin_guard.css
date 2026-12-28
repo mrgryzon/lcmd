@@ -1,0 +1,30 @@
+/* Loaded with a skin that has a `skin.css` or pictures, above them: what
+ * libadwaita shows that a free style sheet or a button picture can hide. */
+button:focus-visible,
+checkbutton:focus-visible,
+switch:focus-visible,
+row:focus-visible,
+columnview > listview > row:focus-visible,
+gridview > child:focus-visible,
+tab:focus-visible,
+modelbutton:focus-visible,
+entry:focus-within,
+spinbutton:focus-within {
+  outline: 2px solid alpha(@accent_color, 0.6);
+  outline-offset: -2px;
+}
+/* The accent is the background of this button: its outline takes the color of
+ * the label instead. */
+button.suggested-action:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -4px;
+}
+entry.error,
+spinbutton.error,
+row.error {
+  color: @error_color;
+}
+entry.error:focus-within,
+spinbutton.error:focus-within {
+  outline-color: @error_color;
+}

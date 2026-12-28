@@ -1,0 +1,12 @@
+#!/usr/bin/env Rscript
+# Summary statistics
+library(dplyr)
+x <- c(1, 2.5, 3L, NA)
+name = "demo"
+mean_x <- function(v, na.rm = TRUE) {
+  if (is.null(v)) return(NULL)
+  sum(v, na.rm = na.rm) / length(v)
+}
+result <<- mean_x(x)
+cat('Mean:', result, "\n")
+for (i in 1:10) print(i)

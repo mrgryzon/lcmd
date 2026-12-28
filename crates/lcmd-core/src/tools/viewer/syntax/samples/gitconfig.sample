@@ -1,0 +1,11 @@
+# User settings
+[user]
+	name = Jane Doe
+	email = jane@example.com
+[remote "origin"]
+	url = git@example.com:jane/repo.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
+[alias]
+	lg = log --graph \
+		--oneline
+; end

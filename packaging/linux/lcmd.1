@@ -1,0 +1,55 @@
+.TH LCMD 1 "" "lcmd" "User Commands"
+.SH NAME
+lcmd \- dual-pane file manager
+.SH SYNOPSIS
+.B lcmd
+[\fIOPTION\fR]... [\fILOCATION\fR [\fILOCATION\fR]...]
+.SH DESCRIPTION
+lcmd is a dual-pane, keyboard-driven file manager for GTK 4 and libadwaita
+with tabs, a job queue, archives as folders, a viewer, file search,
+multi-rename, directory synchronization, an embedded terminal and network
+places through GVfs.
+.PP
+Each \fILOCATION\fR is a directory, a file (its folder opens with the cursor
+on it), a file:// URI, or an sftp://, smb://, ftp://, dav://, davs:// or
+network:// URI.
+The first one opens in the left panel, the second in the right panel, further
+ones as extra tabs of the right panel.
+A running instance opens every \fILOCATION\fR as a new tab of its active
+panel instead.
+Without locations the last session is restored.
+.SH OPTIONS
+.TP
+.BI \-\-left " LOCATION"
+Location for the left panel.
+.TP
+.BI \-\-right " LOCATION"
+Location for the right panel.
+.TP
+.BI \-\-config\-dir " DIR"
+Keep configuration and session state in \fIDIR\fR (isolated from the normal
+ones, and the application does not take part in single-instance handling).
+.TP
+.B \-\-version
+Print the version and exit.
+.TP
+.B \-\-self\-test
+Run the built-in self test and exit.
+.TP
+.BI \-\-screenshot " FILE"
+Render the window to a PNG file and exit (developer option).
+.TP
+.BI \-\-scenario " NAME"
+Scenario for \fB\-\-self\-test\fR and \fB\-\-screenshot\fR.
+.SH FILES
+.TP
+.I $XDG_CONFIG_HOME/lcmd/
+Configuration (config.toml, shortcuts).
+.TP
+.I $XDG_STATE_HOME/lcmd/
+Session state (tabs, histories).
+.SH OPTIONAL PROGRAMS
+\fB7zz\fR, \fB7z\fR or \fB7za\fR (7-Zip) and \fBunrar\fR are used, when found
+in PATH, to browse and unpack RAR and 7z archives.
+.SH SEE ALSO
+/usr/share/doc/lcmd/README.md, https://github.com/mrgryzon/lcmd

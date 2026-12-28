@@ -1,0 +1,29 @@
+[package]
+name = "lcmd-vfs"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Base types of the lcmd file manager: locations, entries, errors, the VFS interface, translations (no GTK dependency)"
+repository.workspace = true
+publish = false
+
+[dependencies]
+bitflags = "2.13"
+serde = { version = "1.0.229", features = ["derive"] }
+tempfile = "3.27"
+thiserror = "2.0.21"
+
+[dev-dependencies]
+toml = "1.2.3"
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Storage_FileSystem", "Win32_Security"] }
+winapi-util = "0.1.11"
+winsafe = { version = "0.0.29", default-features = false, features = ["kernel"] }

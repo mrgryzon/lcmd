@@ -1,0 +1,83 @@
+# The built-in SFTP client against a throwaway sshd.exe run as the
+# test user on port 47447 (tools/win-scenarios/sftp/sshd.ps1; needs Windows'
+# "OpenSSH Server" optional feature, the service itself is not used). Run with
+#   LCMD_WIN_BASE='C:\Users\lcmdtest\win-drive-t447' \
+#   tools/win-drive.sh -f tools/win-scenarios/sftp tools/win-scenarios/sftp-builtin.txt
+# (the Folder typed below names that base). It adds a location with a key
+# file in Manage network locations, accepts the host key, browses, copies a
+# file both ways and views a remote file. The test user's known_hosts is
+# restored at the end.
+ps "& %FIX%\sshd.ps1 -Dir %WORK%\sshd"
+write %WORK%\sshd\root\remote.txt "from the server\n"
+mkdir %WORK%\local
+mkdir %WORK%\local2
+write %WORK%\local2\local.txt "from the client\n"
+start --left %WORK%\local --right %WORK%\local2
+keys Ctrl+Shift+p
+wait 800
+text "network locations"
+wait 500
+keys Enter
+wait 1200
+keys Tab
+keys Enter
+wait 1000
+text "Test server"
+keys Tab
+keys Tab
+text "127.0.0.1"
+keys Tab
+text "47447"
+keys Tab
+text "C:/Users/lcmdtest/win-drive-t447/work/sshd/root"
+keys Tab
+text "lcmdtest"
+keys Tab
+text "%WORK%\sshd\id_test"
+wait 300
+shot form-filled
+keys Enter
+wait 1000
+shot saved
+# Connect (the window is 1330 px wide, the shots 1280: x 902 y 618 there)
+click 937 642
+wait 3000
+shot host-key
+# The default answer is Cancel: Tab to "Trust and connect".
+keys Tab
+keys Enter
+wait 3000
+shot browsing
+assert-file C:\Users\lcmdtest\.ssh\known_hosts
+cat C:\Users\lcmdtest\.ssh\known_hosts
+# Download: remote.txt (after the parent row) to the right panel.
+keys Down
+keys F5
+wait 1000
+shot copy-down-dialog
+keys Enter
+wait-file %WORK%\local2\remote.txt
+assert-file %WORK%\local2\remote.txt
+# Upload: local.txt from the right panel.
+keys Tab
+wait 500
+keys Down
+keys F5
+wait 1000
+keys Enter
+wait-file %WORK%\sshd\root\local.txt
+shot uploaded
+# View the uploaded file on the server: back to the left panel.
+keys Tab
+wait 1000
+keys Home
+keys Down
+keys F3
+wait-window "*local.txt*" 8000
+wait 1000
+shot viewer
+keys Escape
+wait 800
+ps "Get-ChildItem -Recurse %WORK%\config -Filter *.log | ForEach-Object { Copy-Item $_.FullName %OUT%\diag-$($_.Name) }"
+ps "& %FIX%\sshd.ps1 -Dir %WORK%\sshd -Stop"
+quit

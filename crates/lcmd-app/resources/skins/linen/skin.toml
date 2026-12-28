@@ -1,0 +1,29 @@
+# Warm paper in light, warm charcoal in dark, with less contrast than Adwaita.
+[light]
+window_bg = "#e9e0ce"
+view_bg = "#f0e9da"
+headerbar_bg = "#e0d5be"
+sidebar_bg = "#e3d9c4"
+card_bg = "#f5efe2"
+popover_bg = "#f4eedf"
+dialog_bg = "#efe6d4"
+window_fg = "#342b1f"
+accent = "#865530"
+accent_fg = "#fbf4e6"
+mark = "#3d5219"
+
+[dark]
+window_bg = "#2b2721"
+view_bg = "#25211c"
+headerbar_bg = "#39322a"
+sidebar_bg = "#342e27"
+card_bg = "#3a342c"
+popover_bg = "#39332c"
+dialog_bg = "#373129"
+window_fg = "#dbceb8"
+accent = "#c39769"
+accent_fg = "#261b10"
+mark = "#a9be85"
+
+[shape]
+radius = 8

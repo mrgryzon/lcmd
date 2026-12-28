@@ -1,0 +1,36 @@
+{
+  "name": "Lcmd Dev Container",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/node:1": {},
+    "ghcr.io/devcontainers/features/rust:1": {
+      "targets": "x86_64-pc-windows-gnu"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer",
+        "vadimcn.vscode-lldb",
+        "tamasfe.even-better-toml"
+      ]
+    }
+  },
+  "initializeCommand": "mkdir -p \"${localWorkspaceFolder}/../worktrees\"",
+  "mounts": [
+    "source=gh-config,target=/home/vscode/.config/gh,type=volume",
+    "source=cargo-cache,target=/usr/local/cargo/registry,type=volume",
+    "source=${localWorkspaceFolder}/../worktrees,target=/workspaces/worktrees,type=bind"
+  ],
+  "remoteEnv": {
+    "GIT_EDITOR": "codium --wait"
+  },
+  "remoteUser": "vscode",
+  "runArgs": [
+    "--hostname=lcmd-dev"
+  ],
+  "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.config && sudo chown -R vscode:vscode /home/vscode/.config/gh /usr/local/cargo/registry && sudo install -m 755 .devcontainer/code-wrapper.sh /usr/local/bin/code && git config --global core.editor \"codium --wait\" && tools/setup-git.sh"
+}

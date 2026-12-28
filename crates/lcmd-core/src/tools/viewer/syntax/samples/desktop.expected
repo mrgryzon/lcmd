@@ -1,0 +1,9 @@
+«punctuation:[»«tag:Desktop Entry»«punctuation:]»
+«key:Version»«punctuation:=»«number:1.0»
+«key:Type»«punctuation:=»Application
+«key:Name»«punctuation:=»Example
+«key:Name[pl]»«punctuation:=»Przykład
+«key:Exec»«punctuation:=»example %U
+«key:Terminal»«punctuation:=»«keyword:false»
+«key:Categories»«punctuation:=»Utility;Network;
+«comment:# a comment»

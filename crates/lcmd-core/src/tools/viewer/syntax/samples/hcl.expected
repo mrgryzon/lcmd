@@ -1,0 +1,22 @@
+«comment:# Terraform configuration»
+«keyword:terraform» «punctuation:{»
+  «key:required_version» «punctuation:=» «string:">= 1.5"»
+«punctuation:}»
+
+«keyword:variable» «string:"region"» «punctuation:{»
+  «key:type»    «punctuation:=» string
+  «key:default» «punctuation:=» «string:"eu-west-1"» «comment:// default region»
+«punctuation:}»
+
+«comment:/* a block»
+«comment:   comment */»
+«keyword:resource» «string:"aws_instance"» «string:"web"» «punctuation:{»
+  «key:count»         «punctuation:=» «number:3»
+  «key:ami»           «punctuation:=» data.aws_ami.ubuntu.id
+  «key:instance_type» «punctuation:=» «string:"t3.micro"»
+  «key:tags» «punctuation:=» «punctuation:{» «key:Name» «punctuation:=» «string:"web-»«tag:${count.index}»«string:"»«punctuation:,» «key:Env» «punctuation:=» var.env «punctuation:}»
+  «key:user_data» «punctuation:=» «punctuation:<<-»«tag:EOT»
+«string:    #!/bin/bash»
+«string:    echo "hello »«tag:${var.region}»«string:"»
+  «tag:EOT»
+«punctuation:}»

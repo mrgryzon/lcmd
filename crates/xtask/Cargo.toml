@@ -1,0 +1,30 @@
+[package]
+name = "xtask"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Development and release tasks for lcmd"
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+lcmd-plugin-protocol = { path = "../lcmd-plugin-protocol" }
+toml.workspace = true
+# The sources of the libraries of the Windows packages: their sums, the list of
+# crates inside librsvg's archive and the archive itself.
+sha2 = "0.11"
+tar = "0.4"
+liblzma = { version = "0.4.9", default-features = false }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1"
+proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
+# The plugin archives: deflate without a C library.
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[dev-dependencies]
+lcmd-plugin-host = { path = "../lcmd-plugin-host" }
+
+[lints]
+workspace = true

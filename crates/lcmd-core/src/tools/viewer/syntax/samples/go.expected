@@ -1,0 +1,26 @@
+«comment:// Package demo does things.»
+«keyword:package» demo
+
+«keyword:import» «punctuation:(»
+	«string:"fmt"»
+	«string:"strings"»
+«punctuation:)»
+
+«comment:/* block»
+«comment:   comment */»
+«keyword:type» Server «keyword:struct» «punctuation:{»
+	Name «keyword:string» «string:`json:"name"`»
+«punctuation:}»
+
+«keyword:const» query «punctuation:=» «string:`select *»
+«string:from users»
+«string:where id = ?`»
+
+«keyword:func» «punctuation:(»s «punctuation:*»Server«punctuation:)» Run«punctuation:(»n «keyword:int»«punctuation:)» «keyword:error» «punctuation:{»
+	r «punctuation::=» «string:'x'»
+	hex «punctuation::=» «number:0x1F» «punctuation:+» «number:1_000» «punctuation:+» «number:2.5e3»
+	«keyword:for» i «punctuation::=» «keyword:range» n «punctuation:{»
+		fmt.Printf«punctuation:(»«string:"%d: %s\n"»«punctuation:,» i«punctuation:,» strings.Repeat«punctuation:(»«string:"ab"»«punctuation:,» i«punctuation:))»
+	«punctuation:}»
+	«keyword:return» «keyword:nil»
+«punctuation:}»

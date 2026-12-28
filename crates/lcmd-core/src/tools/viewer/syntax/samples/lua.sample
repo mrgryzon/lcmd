@@ -1,0 +1,21 @@
+#!/usr/bin/env lua
+-- A Lua file
+--[[ a block comment
+over lines ]]
+--[==[ another
+]] still ]==]
+local M = {}
+
+local text = [[long
+string]]
+local other = [==[with ]] inside]==]
+
+function M.greet(name, ...)
+  local n = 0xFF + 1.5e-3
+  if name ~= nil and #name > 0 then
+    print("Hello, " .. name .. '!\n')
+  end
+  return n
+end
+
+return M

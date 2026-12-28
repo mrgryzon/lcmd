@@ -1,0 +1,7 @@
+«comment:# EditorConfig is awesome»
+«key:root» «punctuation:=» «keyword:true»
+
+«punctuation:[»«tag:*.{js,py}»«punctuation:]»
+«key:charset» «punctuation:=» utf-8
+«key:indent_size» «punctuation:=» «number:4»
+«key:indent_style» «punctuation:=» space

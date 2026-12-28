@@ -1,0 +1,22 @@
+using System;
+#region Demo
+namespace Demo;
+
+/// <summary>Summary.</summary>
+public sealed class Program
+{
+    private const string Path = @"C:\temp\file ""quoted""";
+    private readonly string Multi = @"first
+second";
+    public static async Task Main(string[] args)
+    {
+        var name = $"Hello, {args[0]}!";
+        char c = '\n';
+        decimal money = 12.50m + 0x1F;
+        string raw = """
+            a "raw" string
+            """;
+        await Console.Out.WriteLineAsync(name); /* done */
+    }
+}
+#endregion

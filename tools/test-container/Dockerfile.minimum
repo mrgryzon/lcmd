@@ -1,0 +1,40 @@
+# The minimum supported platform for lcmd's tests: Debian 13 (GTK 4.18,
+# libadwaita 1.7, VTE 0.80, the platform of the AppImage, binary tarball and .deb) with Rust
+# 1.95, Xvfb and a D-Bus session. Unlike the default image it contains the
+# toolchain, because test binaries must be built against these libraries.
+# ProFTPD and vsftpd are for the tests of the FTP client; Debian does not let
+# both be installed, so vsftpd is only unpacked.
+# Dovecot is for the tests of the IMAP sample plugin, at-spi2-core for those
+# that read the accessibility bus.
+# Used by `tools/test-in-container.sh --minimum`.
+FROM debian:13
+
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 \
+    RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo RUSTUP_TOOLCHAIN=1.95.0 \
+    PATH=/opt/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl git pkg-config \
+        libgtk-4-dev libadwaita-1-dev libvte-2.91-gtk4-dev libbz2-dev liblzma-dev \
+        libdav1d-dev \
+        libgdk-pixbuf-2.0-dev librsvg2-dev libgirepository1.0-dev \
+        python3 xvfb xauth libx11-6 libxtst6 dbus dbus-x11 at-spi2-core \
+        adwaita-icon-theme fonts-dejavu-core shared-mime-info gvfs gvfs-backends xdg-utils \
+        gstreamer1.0-plugins-base gstreamer1.0-plugins-good imagemagick \
+        zip unzip 7zip libarchive-tools zstd locales e2fsprogs openssh-client openssh-server \
+        openssl proftpd-core proftpd-mod-crypto libwrap0 libcap2 libpam0g dovecot-imapd \
+    && (cd /tmp && apt-get download vsftpd && dpkg -x vsftpd_*.deb /opt/vsftpd && rm vsftpd_*.deb) \
+    && ln -s /opt/vsftpd/usr/sbin/vsftpd /usr/sbin/vsftpd \
+    && echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen && locale-gen \
+    && rm -rf /var/lib/apt/lists/* \
+    && test "$(pkg-config --modversion gtk4 | cut -d. -f1-2)" = "4.18" \
+    && test "$(pkg-config --modversion libadwaita-1 | cut -d. -f1-2)" = "1.7"
+
+RUN curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs \
+        | sh -s -- -y --no-modify-path --default-toolchain 1.95.0 --profile minimal \
+    && rustup component add rustfmt clippy \
+    && chmod -R a+rX /opt/rustup /opt/cargo \
+    && install -d -m 1777 /cargo-home /cargo-target
+
+ENV GDK_BACKEND=x11 GTK_A11Y=none GSK_RENDERER=cairo NO_AT_BRIDGE=1

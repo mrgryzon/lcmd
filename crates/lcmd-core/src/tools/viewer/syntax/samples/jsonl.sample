@@ -1,0 +1,6 @@
+{"time":"2024-03-05T10:15:30.123Z","level":"info","msg":"server started","port":8080}
+{"level":"warning","msg":"slow request","ms":1532,"retry":false}
+{"level":50,"msg":"request failed","err":null}
+{"severity":"ERROR","message":"disk full","labels":["a","b"]}
+{"t":{"$date":"2024-03-05T10:15:30.123+00:00"},"s":"E","c":"STORAGE","msg":"failed"}
+{"@l":"Debug","@m":"cache miss","note":"error is only a word here"}

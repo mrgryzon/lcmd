@@ -1,0 +1,23 @@
+import 'dart:async';
+
+// Dart
+/* block comment */
+@immutable
+class Counter {
+  final int start;
+  const Counter(this.start);
+
+  String describe(String name) {
+    var raw = r'no \n escape';
+    var multi = '''
+      first
+      second "line"
+    ''';
+    var n = 0xFF + 1.5e3;
+    return 'Hello $name, ${start + 1}' + "double";
+  }
+
+  Future<void> run() async {
+    await Future.delayed(const Duration(seconds: 1));
+  }
+}

@@ -1,0 +1,21 @@
+package demo
+
+import kotlin.math.max
+
+/* outer /* nested */ still comment */
+@Suppress("unused")
+data class User(val id: Long, var name: String?)
+
+fun main(args: Array<String>) {
+    val text = """
+        Raw "string" with $name
+    """.trimIndent()
+    val c = 'x'
+    val n = 0xFFL + 1_000 + 2.5f
+    // line comment
+    when (n) {
+        1L -> println("one ${args.size}")
+        else -> println("many")
+    }
+    val `odd name` = null
+}

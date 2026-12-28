@@ -1,0 +1,19 @@
+id = "org.example.qoi"
+name = "QOI pictures"
+version = "1.0"
+author = "The lcmd authors"
+description = "Shows pictures in the QOI format."
+protocol = 1
+
+[program]
+interpreter = "python3"
+file = "qoi.py"
+
+[[provides]]
+kind = "viewer"
+id = "qoi"
+name = "QOI picture"
+suffixes = [".qoi"]
+signatures = [{ bytes = "71 6f 69 66" }]
+gives = ["picture"]
+thumbnails = true

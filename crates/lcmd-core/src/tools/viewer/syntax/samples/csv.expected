@@ -1,0 +1,7 @@
+«key:id»«punctuation:,»«string:name»«punctuation:,»«number:price»«punctuation:,»«tag:note»«punctuation:,»«keyword:tag»«punctuation:,»«key:extra»
+«key:1»«punctuation:,»«string:"Smith, John"»«punctuation:,»«number:9.99»«punctuation:,»«tag:"said ""hi"""»«punctuation:,»«keyword:a»«punctuation:,»
+«key:2»«punctuation:,»«string:"multi»
+«string:line field"»«punctuation:,»«number:3»«punctuation:,»«tag:plain»«punctuation:,»«keyword:b»«punctuation:,»«key:x»
+«key:3»«punctuation:,,»«number:7»«punctuation:,»«tag:"unterminated»
+«tag:still inside»
+«tag:"»«punctuation:,»«keyword:c»«punctuation:,»«key:y»

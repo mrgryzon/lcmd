@@ -1,0 +1,42 @@
+{
+  "dank16": {
+    "color0": {
+      "default": "#000000"
+    }
+  },
+  "mode": "light",
+  "colors": {
+    "light": {
+      "surface": "#fcf8ff",
+      "surface_container_low": "#f6f0fc",
+      "surface_container": "#efe9f7",
+      "surface_container_high": "#e9e2f2",
+      "surface_variant": "#e4dff0",
+      "on_surface": "#1c1a22",
+      "on_surface_variant": "#48454f",
+      "primary": "#6b3fa8",
+      "on_primary": "#ffffff",
+      "secondary": "#625a70",
+      "tertiary": "#7e5260",
+      "error": "#ba1a1a",
+      "on_error": "#ffffff",
+      "outline": "#79757f"
+    },
+    "dark": {
+      "surface": "#141218",
+      "surface_container_low": "#1c1a21",
+      "surface_container": "#201e26",
+      "surface_container_high": "#2b2831",
+      "surface_variant": "#48454f",
+      "on_surface": "#e6e0ea",
+      "on_surface_variant": "#cac4d0",
+      "primary": "#d3bcff",
+      "on_primary": "#3b1d71",
+      "secondary": "#ccc2dc",
+      "tertiary": "#efb8c8",
+      "error": "#ffb4ab",
+      "on_error": "#690005",
+      "outline": "#938f99"
+    }
+  }
+}

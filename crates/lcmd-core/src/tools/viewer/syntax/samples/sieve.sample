@@ -1,0 +1,23 @@
+# Mail filter of one mailbox.
+require ["fileinto", "variables", "vacation", "vnd.dovecot.pipe"];
+
+/* Spam first;
+   if, stop and keep are not coloured here. */
+if anyof (header :contains "X-Spam-Flag" "YES", size :over 10M) {
+    fileinto :create "Junk";
+    stop;
+}
+
+if address :domain :is "from" "example.org" {
+    set "name" "${1}";
+    fileinto "Work.${name}";
+} elsif not exists "date" {
+    discard;
+}
+
+vacation :days 7 :subject "Away" text: # until Monday
+I am away, ${name}.
+..A line that starts with a dot.
+.
+;
+pipe :copy "learn-ham" ["--user", "a \"b\" \\ c"];

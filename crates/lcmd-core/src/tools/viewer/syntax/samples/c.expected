@@ -1,0 +1,17 @@
+«comment:/* A C file»
+«comment:   over two lines. */»
+«tag:#include» «string:<stdio.h>»
+«tag:#include» «string:"local.h"»
+«tag:#define» MAX«punctuation:(»a«punctuation:,» b«punctuation:)» «punctuation:((»a«punctuation:)» «punctuation:>» «punctuation:(»b«punctuation:)» «punctuation:?» «punctuation:(»a«punctuation:)» «punctuation::» «punctuation:(»b«punctuation:))»
+
+«keyword:static» «keyword:const» «keyword:char» «punctuation:*»names«punctuation:[]» «punctuation:=» «punctuation:{» «string:"one"»«punctuation:,» «string:"two\n"»«punctuation:,» «string:'x'» «punctuation:};»
+
+«keyword:int» main«punctuation:(»«keyword:int» argc«punctuation:,» «keyword:char» «punctuation:**»argv«punctuation:)» «comment:// entry point»
+«punctuation:{»
+    «keyword:unsigned» «keyword:long» big «punctuation:=» «number:0xFFUL» «punctuation:+» «number:1.5e-3f» «punctuation:+» «number:077»«punctuation:;»
+    «keyword:char» c «punctuation:=» «string:'\''»«punctuation:;»
+    «keyword:if» «punctuation:(»argc «punctuation:>» «number:1» «punctuation:&&» argv«punctuation:[»«number:1»«punctuation:][»«number:0»«punctuation:]» «punctuation:==» «string:'-'»«punctuation:)» «punctuation:{»
+        printf«punctuation:(»«string:"%s: %d\n"»«punctuation:,» argv«punctuation:[»«number:1»«punctuation:],» MAX«punctuation:(»«number:1»«punctuation:,» «number:2»«punctuation:));»
+    «punctuation:}»
+    «keyword:return» «number:0»«punctuation:;»
+«punctuation:}»

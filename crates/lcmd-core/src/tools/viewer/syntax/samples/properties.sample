@@ -1,0 +1,8 @@
+# Database settings
+! also a comment
+db.url=jdbc:mysql://localhost:3306/app
+db.user admin
+db.timeout : 30
+long.value = first part \
+    second part
+empty.key=

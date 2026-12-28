@@ -1,0 +1,19 @@
+id = "org.example.txtar-rust"
+name = "Text archives (Rust)"
+version = "1.0"
+author = "The lcmd authors"
+description = "Opens txtar files (several files in one text file) like folders."
+protocol = 1
+
+[program]
+file = "txtar"
+
+[program.windows]
+file = "txtar.exe"
+
+[[provides]]
+kind = "archive"
+type = "txtar"
+label = "Text archive"
+suffixes = [".txtar"]
+can = ["create", "add", "delete", "rename"]

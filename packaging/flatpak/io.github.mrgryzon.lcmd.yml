@@ -1,0 +1,112 @@
+app-id: io.github.mrgryzon.lcmd
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: lcmd
+# Keep lcmd's catalogs in the app. By default flatpak-builder moves
+# share/locale into the separate .Locale extension, which a single-file bundle
+# does not contain, so an installed bundle would be English only.
+separate-locales: false
+finish-args:
+  - --share=ipc
+  # Network access: cloud storage (S3, Azure Blob) talks to its servers from
+  # lcmd itself, and ssh-keyscan fetches an SFTP server's host keys.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # A file manager needs normal read/write access throughout the user's home.
+  # Files outside home remain available only when granted through a portal.
+  - --filesystem=home
+  # Mounted removable drives (udisks mounts under /run/media/$USER; some
+  # systems use /media).
+  - --filesystem=/run/media
+  - --filesystem=/media
+  # GVfs mount discovery and runtime sockets, for mounted/network locations.
+  - --talk-name=org.gtk.vfs.*
+  - --filesystem=xdg-run/gvfs
+  - --filesystem=xdg-run/gvfsd
+  # The host's SSH agent: SFTP logins check it and offer to add a typed key
+  # to it (ssh-add); ssh itself runs in the host's gvfsd-sftp.
+  - --socket=ssh-auth
+  # Lets a running lcmd answer org.freedesktop.FileManager1 ("Show in folder")
+  # calls from other applications. Flatpak cannot export a D-Bus activation
+  # file for this foreign name, so it only works while lcmd is running.
+  - --own-name=org.freedesktop.FileManager1
+modules:
+  - name: vte
+    buildsystem: meson
+    config-opts:
+      # flatpak-builder before 1.4.4 (Ubuntu 24.04 has 1.4.2) leaves the folder to
+      # Meson, which takes lib64; the build of lcmd looks in lib.
+      - --libdir=lib
+      - -Dgtk3=false
+      - -Dgtk4=true
+      - -Dapp=false
+      - -Dgir=false
+      - -Dvapi=false
+      - -Dglade=false
+      - -Ddocs=false
+    # VTE is built into the bundle: ship its licences and those of the
+    # libraries it compiles in (fast_float, fmt, simdutf).
+    post-install:
+      - |
+        src=.; [ -f COPYING.LGPL3 ] || src=..
+        dest="${FLATPAK_DEST}/share/licenses/io.github.mrgryzon.lcmd/vte"
+        install -Dm0644 -t "$dest" "$src"/COPYING.*
+        for file in "$src"/subprojects/*/LICENSE*; do
+          [ -f "$file" ] || continue
+          name=$(basename "$(dirname "$file")")
+          install -Dm0644 "$file" "$dest/$name/$(basename "$file")"
+        done
+    sources:
+      - type: archive
+        url: https://download.gnome.org/sources/vte/0.84/vte-0.84.3.tar.xz
+        sha256: eb3cfccf16d394956ab3f339115aa20b0c736ffbd279daf980a660deb70f985d
+  - name: lcmd
+    buildsystem: simple
+    build-options:
+      # Keep the symbol table in the program, so that the backtrace in a crash
+      # report names the functions (Cargo leaves no debug information).
+      strip: false
+      no-debuginfo: true
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CARGO_HOME: /run/build/lcmd/cargo
+        CARGO_NET_OFFLINE: "true"
+    build-commands:
+      - rm -rf .git target vendor
+      - rm -f .cargo/config.toml
+      - cargo --offline fetch --locked --manifest-path Cargo.toml
+      - cargo --offline build --locked --release --package lcmd-app --bin lcmd
+      - install -Dm0755 target/release/lcmd "${FLATPAK_DEST}/bin/lcmd"
+      - bash packaging/linux/install-appdata.sh "${FLATPAK_DEST}/share"
+      - install -Dm0644 data/icons/hicolor/scalable/apps/io.github.mrgryzon.lcmd.svg "${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/io.github.mrgryzon.lcmd.svg"
+      - install -Dm0644 data/icons/hicolor/symbolic/apps/io.github.mrgryzon.lcmd-symbolic.svg "${FLATPAK_DEST}/share/icons/hicolor/symbolic/apps/io.github.mrgryzon.lcmd-symbolic.svg"
+      - bash packaging/linux/install-locale.sh "${FLATPAK_DEST}/share/locale"
+      - install -Dm0644 LICENSE "${FLATPAK_DEST}/share/licenses/io.github.mrgryzon.lcmd/LICENSE"
+      - install -Dm0644 THIRD_PARTY_LICENSES.txt "${FLATPAK_DEST}/share/licenses/io.github.mrgryzon.lcmd/THIRD_PARTY_LICENSES.txt"
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - .flatpak-builder
+          - dist
+          - docs
+          - flatpak-build
+          - flatpak-repo
+          - packaging
+          - target
+          - vendor
+      # packaging/ is skipped above; the catalog and data scripts are the files
+      # of it the build needs.
+      - type: file
+        path: ../linux/install-locale.sh
+        dest: packaging/linux
+      - type: file
+        path: ../linux/install-appdata.sh
+        dest: packaging/linux
+      - cargo-sources.json

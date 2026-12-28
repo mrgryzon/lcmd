@@ -1,0 +1,23 @@
+«comment:#!/usr/bin/perl -w»
+«keyword:use» strict«punctuation:;»
+«keyword:use» warnings«punctuation:;»
+«comment:# A comment»
+«keyword:my» «tag:$name» «punctuation:=» «string:"World"»«punctuation:;»
+«keyword:my» «tag:@list» «punctuation:=» «punctuation:(»«number:1»«punctuation:,» «number:2»«punctuation:,» «number:3»«punctuation:);»
+«keyword:my» «tag:%map» «punctuation:=» «punctuation:(»a «punctuation:=>» «number:1»«punctuation:);»
+
+«comment:=pod»
+
+«comment:Documentation block.»
+
+«comment:=cut»
+
+«keyword:sub» «tag:greet» «punctuation:{»
+    «keyword:my» «punctuation:(»«tag:$who»«punctuation:)» «punctuation:=» «tag:@_»«punctuation:;»
+    «keyword:print» «string:"Hello, »«tag:$who»«string: and »«tag:@list»«string:\n"»«punctuation:;»
+    «keyword:print» «punctuation:<<"»«tag:END»«punctuation:";»
+«string:Dear »«tag:$who»«string:,»
+«tag:END»
+    «keyword:return» «string:'done'»«punctuation:;»
+«punctuation:}»
+greet«punctuation:(»«tag:$name»«punctuation:)» «keyword:if» «tag:$#»list «punctuation:>» «number:1»«punctuation:;»

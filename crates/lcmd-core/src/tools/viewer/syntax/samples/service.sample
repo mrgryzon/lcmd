@@ -1,0 +1,14 @@
+# Example unit
+[Unit]
+Description=My service
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/foo --port 8080 $OPTIONS
+Restart=on-failure
+TimeoutStopSec=30s
+Environment="A=1" "B=two"
+
+[Install]
+WantedBy=multi-user.target

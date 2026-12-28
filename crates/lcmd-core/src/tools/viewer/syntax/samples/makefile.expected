@@ -1,0 +1,22 @@
+«comment:# Build the demo»
+«key:CC» «punctuation::=» gcc
+«key:CFLAGS» «punctuation:?=» «key:-O2» «key:-Wall»
+«key:OBJS» «punctuation:=» main.o util.o
+
+«tag:.PHONY»«punctuation::» all clean
+
+«tag:all»«punctuation::» demo
+
+«tag:demo»«punctuation::» «tag:$(OBJS)»
+	«tag:$(CC)» «tag:$(CFLAGS)» «key:-o» «tag:$@» «tag:$^» «comment:# link»
+	@echo «string:"built »«tag:$@»«string: with '»«tag:$(CC)»«string:'"»
+
+«tag:%.o»«punctuation::» %.c
+	«tag:$(CC)» «key:-c» «tag:$<» «key:-o» «tag:$@»
+
+«keyword:ifeq» «punctuation:(»«tag:$(DEBUG)»,«number:1»«punctuation:)»
+«key:CFLAGS» «punctuation:+=» «key:-g»
+«keyword:endif»
+
+«tag:clean»«punctuation::»
+	rm «key:-f» «tag:$(OBJS)» demo

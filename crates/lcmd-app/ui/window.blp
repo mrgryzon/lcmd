@@ -1,0 +1,98 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $LcmdWindow: Adw.ApplicationWindow {
+  title: "lcmd";
+  default-width: 1280;
+  default-height: 800;
+  // libadwaita 1.5 warns about a window without a minimum size; the content's
+  // own minimum is larger, so this changes nothing visible.
+  width-request: 360;
+  height-request: 294;
+
+  content: Gtk.Overlay palette_overlay {
+    child: Adw.ToolbarView {
+      [top]
+      Adw.HeaderBar header_bar {
+        centering-policy: loose;
+        // The title area stays empty: the toolbar sits in the start box right
+        // after the menu button. As the title widget it was centred between
+        // the start and the end box, which left a gap next to the menu button
+        // as wide as the window controls.
+        title-widget: Gtk.Box title_placeholder {};
+        [start]
+        Gtk.MenuButton main_menu_button {
+          icon-name: "open-menu-symbolic";
+          tooltip-text: _("Main menu");
+        }
+        [start]
+        Gtk.ScrolledWindow toolbar_slot {
+          propagate-natural-width: true;
+          hscrollbar-policy: automatic;
+          vscrollbar-policy: never;
+        }
+        [end]
+        Gtk.MenuButton jobs_button {
+          tooltip-text: _("Background jobs");
+          visible: false;
+          child: Gtk.Box {
+            spacing: 6;
+            Adw.Spinner jobs_spinner { width-request: 16; height-request: 16; }
+            Gtk.Label jobs_count { label: "0"; }
+          };
+          popover: Gtk.Popover {
+            child: Gtk.Box jobs_list {
+              orientation: vertical;
+              width-request: 300;
+              styles ["jobs-list"]
+            };
+          };
+        }
+      }
+      [top]
+      Adw.Banner elevation_banner {
+        // Revealed while the window works with administrator rights; the
+        // title and the button are set in code (they depend on the mode).
+        revealed: false;
+        title: _("This window works with administrator rights");
+        button-label: _("Leave administrator mode");
+      }
+      content: Gtk.Stack content_stack {
+        transition-type: none;
+        Gtk.StackPage {
+          name: "panels";
+          child: Gtk.Box {
+            orientation: vertical;
+            Gtk.Paned terminal_pane {
+              orientation: vertical;
+              vexpand: true;
+              resize-end-child: false;
+              shrink-end-child: false;
+              // Toasts cover only the panels: above the terminal, the command
+              // line and the function-key bar, never over them.
+              start-child: Adw.ToastOverlay toast_overlay {
+                child: Gtk.Paned panels {
+                  orientation: horizontal;
+                  position: 640;
+                  wide-handle: true;
+                  start-child: $PanelView left_panel {};
+                  end-child: $PanelView right_panel {};
+                };
+              };
+              end-child: Gtk.Box terminal_slot {
+                orientation: vertical;
+                visible: false;
+                styles ["terminal-area"]
+              };
+            }
+            Gtk.Box command_slot {
+              orientation: vertical;
+              styles ["command-line-area"]
+            }
+            Adw.Bin button_slot {}
+          };
+        }
+      };
+    };
+  };
+}

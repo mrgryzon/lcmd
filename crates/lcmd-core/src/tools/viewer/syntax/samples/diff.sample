@@ -1,0 +1,18 @@
+diff --git a/src/main.rs b/src/main.rs
+index 83db48f..bf2a3c1 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,4 +1,5 @@ fn main() {
+ fn main() {
+-    println!("old");
+--- a removed line that looks like a header
++    println!("new");
++    println!("more");
+ }
+\ No newline at end of file
+diff --git a/x b/x
+new file mode 100644
+--- /dev/null
++++ b/x
+@@ -0,0 +1 @@
++x

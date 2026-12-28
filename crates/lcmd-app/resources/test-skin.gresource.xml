@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A built-in skin for the tests only (appearance/tests/skin_pictures_tests.rs);
+     it is not part of the program. -->
+<gresources>
+  <gresource prefix="/io/github/mrgryzon/lcmd/test-skin">
+    <file alias="veil.svg">appearance/tests/skin_data/builtin/veil.svg</file>
+    <file alias="icons/folder.svg">appearance/tests/skin_data/builtin/icons/folder.svg</file>
+  </gresource>
+</gresources>

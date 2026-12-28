@@ -1,0 +1,51 @@
+# Two and three levels down with arrow keys, then Left level after level:
+# each folder must show the rows it showed when it was left, the cursor on the
+# folder just left; then the same through a ZIP (folder, ZIP, folder in the ZIP).
+# Shots to look at: a-before = a-back, b-before = b-back, z-root = z-root-back.
+mkdir %WORK%\left
+mkdir %WORK%\right
+ps "1..300 | % { New-Item -ItemType Directory -Path ('%WORK%\left\a{0:0000}' -f $_) | Out-Null }; $p = '%WORK%\left\a0150'; foreach ($lvl in 1..2) { 1..150 | % { New-Item -ItemType Directory -Path ($p + ('\n{0:000}' -f $_)) | Out-Null }; $p = $p + '\n071' }; New-Item -ItemType Directory -Path '%WORK%\zsrc' | Out-Null; 1..150 | % { $d = '%WORK%\zsrc\n{0:000}' -f $_; New-Item -ItemType Directory -Path $d | Out-Null; Set-Content -Path ($d + '\x.txt') -Value 'x' }; 1..150 | % { Set-Content -Path ('%WORK%\zsrc\n071\p{0:000}.txt' -f $_) -Value 'x' }; Compress-Archive -Path '%WORK%\zsrc\*' -DestinationPath '%WORK%\left\z.zip'"
+start --left %WORK%\left --right %WORK%\right
+wait 4000
+keys Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down
+wait 800
+shot a-before
+keys Right
+wait 1500
+keys Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down
+wait 800
+shot b-before
+keys Right
+wait 1500
+keys Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down
+wait 800
+shot c-before
+keys Right
+wait 1500
+shot d-inside
+keys Left
+wait 1500
+shot c-back
+keys Left
+wait 1500
+shot b-back
+keys Left
+wait 2000
+shot a-back
+keys End
+wait 800
+shot zip-before
+keys Right
+wait 2000
+keys Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down
+wait 800
+shot z-root
+keys Right
+wait 1500
+keys Left
+wait 1500
+shot z-root-back
+keys Left
+wait 2000
+shot zip-back
+quit

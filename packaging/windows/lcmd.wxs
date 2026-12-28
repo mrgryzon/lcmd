@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  lcmd installer (WiX 6, v4 syntax). Built by `cargo xtask dist-msi`, which
+  stages the install tree and passes:
+    StageDir        the staged tree (bin, lib, share, etc, licenses, LICENSE)
+    ProductVersion  X.Y.Z (numeric)
+    IconFile        lcmd.ico
+    AppId           the GApplication ID, used as the AppUserModelID
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="lcmd"
+           Manufacturer="lcmd contributors"
+           Version="$(ProductVersion)"
+           UpgradeCode="E4A98C99-2B29-491B-9822-F9F1893252EB"
+           Scope="perMachine"
+           Language="1033">
+    <SummaryInformation Description="lcmd file manager" />
+
+    <!-- Every build gets a new ProductCode. AllowSameVersionUpgrades makes an
+         MSI of the same version (a rebuild, a development build) replace the
+         installed one instead of installing a second copy next to it. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of lcmd is already installed. Uninstall it first to install this older version." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="lcmd.ico" SourceFile="$(IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="lcmd.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/mrgryzon/lcmd/issues" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/mrgryzon/lcmd" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/mrgryzon/lcmd/releases" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="lcmd" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="lcmd" Level="1">
+      <ComponentGroupRef Id="StagedFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="ArpIcon" />
+      <ComponentRef Id="CrashDumps" />
+      <ComponentRef Id="ExplorerMenu" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <!-- Every staged file; the component rules (one file per component, stable
+         GUIDs from the path) are WiX's. -->
+    <ComponentGroup Id="StagedFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(StageDir)\**" />
+    </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <!-- Windows Installer caches the ARPPRODUCTICON but, on some systems, does not
+         write DisplayIcon itself; the Apps list shows the icon of lcmd.exe. -->
+    <Component Id="ArpIcon" Directory="INSTALLFOLDER" Guid="B0A4D6E2-5C1F-4E7A-8F36-9D2C71E5A3B8">
+      <RegistryValue Root="HKLM"
+                     Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\[ProductCode]"
+                     Name="DisplayIcon" Type="string"
+                     Value="[INSTALLFOLDER]bin\lcmd.exe,0" KeyPath="yes" />
+    </Component>
+  </Fragment>
+
+  <Fragment>
+    <!-- Windows Error Reporting writes a minidump when lcmd.exe crashes
+         (per-application LocalDumps; WER reads HKLM only, hence the
+         per-machine install). The folder is expanded in the crashing user's
+         context; lcmd creates it at start. The key goes away on uninstall.
+         DumpType 1 is a minidump; the five newest dumps are kept. -->
+    <Component Id="CrashDumps" Directory="INSTALLFOLDER" Guid="2D7A91C4-6E3B-4F58-A1D0-8C5E4B7F3A96">
+      <RegistryKey Root="HKLM"
+                   Key="SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\lcmd.exe">
+        <RegistryValue Name="DumpFolder" Type="expandable"
+                       Value="%LOCALAPPDATA%\lcmd\crashdumps" KeyPath="yes" />
+        <RegistryValue Name="DumpType" Type="integer" Value="1" />
+        <RegistryValue Name="DumpCount" Type="integer" Value="5" />
+      </RegistryKey>
+    </Component>
+  </Fragment>
+
+  <Fragment>
+    <!-- "Open in lcmd" in Explorer's context menu of folders, of a folder's
+         background and of drives (on Windows 11 under "Show more options").
+         lcmd gets the folder as its one argument, as on its command line. The
+         "\." after %V keeps a drive root (C:\) from escaping the closing
+         quote; lcmd drops the "." again. NoWorkingDirectory: an lcmd started
+         in the folder would keep a removable drive busy. -->
+    <Component Id="ExplorerMenu" Directory="INSTALLFOLDER" Guid="8C3E5A17-4B92-4D6E-9F01-27A6D9C4E8B5">
+      <RegistryKey Root="HKLM" Key="Software\Classes\Directory\shell\lcmd">
+        <RegistryValue Type="string" Value="Open in lcmd" KeyPath="yes" />
+        <RegistryValue Name="Icon" Type="string" Value="&quot;[INSTALLFOLDER]bin\lcmd.exe&quot;,0" />
+        <RegistryValue Name="NoWorkingDirectory" Type="string" Value="" />
+        <RegistryValue Key="command" Type="string"
+                       Value="&quot;[INSTALLFOLDER]bin\lcmd.exe&quot; &quot;%V\.&quot;" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Classes\Directory\Background\shell\lcmd">
+        <RegistryValue Type="string" Value="Open in lcmd" />
+        <RegistryValue Name="Icon" Type="string" Value="&quot;[INSTALLFOLDER]bin\lcmd.exe&quot;,0" />
+        <RegistryValue Name="NoWorkingDirectory" Type="string" Value="" />
+        <RegistryValue Key="command" Type="string"
+                       Value="&quot;[INSTALLFOLDER]bin\lcmd.exe&quot; &quot;%V\.&quot;" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Classes\Drive\shell\lcmd">
+        <RegistryValue Type="string" Value="Open in lcmd" />
+        <RegistryValue Name="Icon" Type="string" Value="&quot;[INSTALLFOLDER]bin\lcmd.exe&quot;,0" />
+        <RegistryValue Name="NoWorkingDirectory" Type="string" Value="" />
+        <RegistryValue Key="command" Type="string"
+                       Value="&quot;[INSTALLFOLDER]bin\lcmd.exe&quot; &quot;%V\.&quot;" />
+      </RegistryKey>
+    </Component>
+  </Fragment>
+
+  <Fragment>
+    <!-- Start menu shortcut for all users. Its AppUserModelID is the
+         application ID, so that the taskbar groups lcmd's windows under it. -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="6B5F3C1E-7D0A-4D8B-9C52-3A1E0F4B8D27">
+        <Shortcut Id="LcmdShortcut"
+                  Name="lcmd"
+                  Description="Dual-pane file manager"
+                  Target="[INSTALLFOLDER]bin\lcmd.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="lcmd.ico">
+          <ShortcutProperty Key="System.AppUserModel.ID" Value="$(AppId)" />
+        </Shortcut>
+        <RegistryValue Root="HKLM" Key="Software\lcmd" Name="InstallDir" Type="string"
+                       Value="[INSTALLFOLDER]" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+  </Fragment>
+</Wix>

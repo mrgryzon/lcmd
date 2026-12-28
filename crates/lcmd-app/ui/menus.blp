@@ -1,0 +1,413 @@
+using Gtk 4.0;
+
+menu main_menu {
+  submenu {
+    label: _("Files");
+
+    section {
+      item (_("Open"), "win.open")
+      item (_("Open with other application…"), "win.open-with-other")
+      item (_("Open as document"), "win.open-as-document")
+      item (_("Browse inside"), "win.enter-archive")
+      item (_("View"), "win.view")
+      item (_("Edit"), "win.external-editor")
+      item (_("Properties"), "win.context-properties")
+      item (_("Edit comment…"), "win.edit-comment")
+    }
+
+    section {
+      item (_("Copy"), "win.copy")
+      item (_("Copy with options…"), "win.copy-options")
+      item (_("Copy here"), "win.copy-here")
+      item (_("Move"), "win.move")
+      item (_("Move with options…"), "win.move-options")
+      item (_("Rename"), "win.rename")
+      item (_("Multi-rename"), "win.multi-rename")
+      item (_("Undo last multi-rename"), "win.multi-rename-undo")
+      item (_("New folder"), "win.mkdir")
+      item (_("New file…"), "win.new-file")
+      item (_("New disk image…"), "win.new-disk-image")
+      item (_("Create link…"), "win.link")
+      item (_("Delete"), "win.delete")
+      item (_("Delete permanently"), "win.delete-permanent")
+    }
+
+    section {
+      item (_("Restore"), "win.restore")
+      item (_("Empty trash"), "win.empty-trash")
+    }
+
+    section {
+      item (_("Unmount drive"), "win.unmount-drive")
+      item (_("Eject drive"), "win.eject-drive")
+    }
+
+    section {
+      item (_("Undo"), "win.undo")
+      item (_("Show last problems"), "win.show-problems")
+    }
+
+    section {
+      item (_("Copy to clipboard"), "win.clipboard-copy")
+      item (_("Cut to clipboard"), "win.clipboard-cut")
+      item (_("Paste"), "win.clipboard-paste")
+    }
+
+    section {
+      item (_("Pack archive"), "win.pack")
+      item (_("Unpack archive"), "win.unpack")
+      item (_("Test archive"), "win.test-archive")
+      item (_("Forget archive passwords"), "win.forget-archive-passwords")
+    }
+
+    section {
+      item (_("Split file…"), "win.split")
+      item (_("Combine files…"), "win.combine")
+      item (_("Encode file…"), "win.encode")
+      item (_("Decode file…"), "win.decode")
+    }
+
+    section {
+      item (_("Create checksum file…"), "win.checksum-create")
+      item (_("Verify checksum file…"), "win.checksum-verify")
+    }
+  }
+
+  submenu {
+    label: _("Mark");
+
+    section {
+      item (_("Select all"), "win.mark-all")
+      item (_("Clear selection"), "win.clear-marks")
+      item (_("Invert selection"), "win.invert-marks")
+      item (_("Select by mask"), "win.mark-mask")
+      item (_("Unselect by mask"), "win.unmark-mask")
+    }
+
+    section {
+      item (_("Mark all but the first in each group"), "win.mark-duplicates-but-first")
+      item (_("Mark all but the newest in each group"), "win.mark-duplicates-but-newest")
+    }
+
+    section {
+      item (_("Copy names"), "win.copy-names")
+      item (_("Copy full paths"), "win.copy-paths")
+      item (_("Copy file list…"), "win.copy-file-list")
+      item (_("Save file list…"), "win.save-file-list")
+    }
+  }
+
+  submenu {
+    label: _("Commands");
+
+    section {
+      item (_("Back"), "win.history-back")
+      item (_("Forward"), "win.history-forward")
+      item (_("Parent folder"), "win.parent")
+      item (_("Home folder"), "win.home-directory")
+      item (_("Root folder"), "win.root")
+      item (_("Open as administrator"), "win.open-as-administrator")
+      item (_("Open without administrator rights"), "win.leave-administrator")
+      item (_("Trash"), "win.show-trash")
+      item (_("Refresh"), "win.refresh")
+      item (_("Edit path"), "win.edit-path")
+    }
+
+    section {
+      item (_("New window"), "win.new-window")
+      item (_("New tab"), "win.new-tab")
+      item (_("Close tab"), "win.close-tab")
+      item (_("Reopen tab"), "win.reopen-tab")
+    }
+
+    section {
+      item (_("Lock tab"), "win.lock-tab")
+      item (_("Lock tab, allow folder changes"), "win.lock-tab-roaming")
+      item (_("Move tab to new window"), "win.move-tab-new-window")
+      item (_("Move tab to other window"), "win.move-tab-other-window")
+    }
+
+    section {
+      item (_("Swap panels"), "win.swap-panels")
+      item (_("Target equals source"), "win.target-source")
+      item (_("Filter"), "win.filter")
+      item (_("Quick filter"), "win.search")
+      item (_("Branch view"), "win.branch-view")
+      item (_("Leave results view"), "win.leave-results")
+    }
+
+    section {
+      item (_("Search files"), "win.file-search")
+      item (_("Find duplicates…"), "win.find-duplicates")
+      item (_("Synchronize folders"), "win.synchronize")
+      item (_("Disk usage"), "win.disk-usage")
+      item (_("Compare by content"), "win.compare")
+      item (_("Compare folders"), "win.compare-dirs")
+    }
+
+    section {
+      item (_("Command palette"), "win.command-palette")
+    }
+
+    // Filled at run time with a "User commands" submenu (see
+    // `command_surfaces::refresh_user_menu`); empty while there are none.
+    section user_commands_section {
+    }
+  }
+
+  submenu {
+    label: _("Show");
+
+    section {
+      item (_("Toolbar"), "win.show-toolbar")
+      item (_("Function-key bar"), "win.show-button-bar")
+      item (_("Status bars"), "win.show-status-bars")
+      item (_("Tab bars"), "win.show-tab-bars")
+      item (_("Show only left"), "win.show-only-left")
+      item (_("Show only right"), "win.show-only-right")
+    }
+
+    section {
+      item (_("Larger thumbnails"), "win.thumbnails-larger")
+      item (_("Smaller thumbnails"), "win.thumbnails-smaller")
+      item (_("Default thumbnail size"), "win.thumbnails-reset")
+    }
+
+    section {
+      item (_("Command line"), "win.show-command-line")
+      item (_("Focus command line"), "win.focus-command-line")
+      item (_("Terminal"), "win.toggle-terminal")
+      item (_("Shell (full size)"), "win.toggle-shell")
+    }
+  }
+
+  submenu left_menu {
+    label: _("Left");
+
+    section {
+      // Translators: heading of the view modes in the Left and Right menus (a noun, not the command that opens the viewer).
+      label: C_("menu section", "View");
+
+      item {
+        label: _("Brief view");
+        action: "win.left-view";
+        target: "brief";
+      }
+
+      item {
+        label: _("Full view");
+        action: "win.left-view";
+        target: "full";
+      }
+
+      item {
+        label: _("Thumbnails");
+        action: "win.left-view";
+        target: "thumbnails";
+      }
+
+      item {
+        label: _("Miller columns");
+        action: "win.left-view";
+        target: "miller";
+      }
+
+      item {
+        label: _("Custom view");
+        action: "win.left-view";
+        target: "custom";
+      }
+
+      item (_("Quick view"), "win.left-quick-view")
+    }
+
+    section {
+      item (_("Hidden files"), "win.left-hidden")
+    }
+
+    section {
+      label: _("Sort by");
+
+      item {
+        label: _("Name");
+        action: "win.left-sort";
+        target: "name";
+      }
+
+      item {
+        label: _("Extension");
+        action: "win.left-sort";
+        target: "ext";
+      }
+
+      item {
+        label: _("Size");
+        action: "win.left-sort";
+        target: "size";
+      }
+
+      item {
+        label: _("Date");
+        action: "win.left-sort";
+        target: "date";
+      }
+    }
+
+    section {
+      label: _("Order");
+
+      item {
+        label: _("Ascending");
+        action: "win.left-sort-order";
+        target: "ascending";
+      }
+
+      item {
+        label: _("Descending");
+        action: "win.left-sort-order";
+        target: "descending";
+      }
+    }
+  }
+
+  submenu right_menu {
+    label: _("Right");
+
+    section {
+      // Translators: heading of the view modes in the Left and Right menus (a noun, not the command that opens the viewer).
+      label: C_("menu section", "View");
+
+      item {
+        label: _("Brief view");
+        action: "win.right-view";
+        target: "brief";
+      }
+
+      item {
+        label: _("Full view");
+        action: "win.right-view";
+        target: "full";
+      }
+
+      item {
+        label: _("Thumbnails");
+        action: "win.right-view";
+        target: "thumbnails";
+      }
+
+      item {
+        label: _("Miller columns");
+        action: "win.right-view";
+        target: "miller";
+      }
+
+      item {
+        label: _("Custom view");
+        action: "win.right-view";
+        target: "custom";
+      }
+
+      item (_("Quick view"), "win.right-quick-view")
+    }
+
+    section {
+      item (_("Hidden files"), "win.right-hidden")
+    }
+
+    section {
+      label: _("Sort by");
+
+      item {
+        label: _("Name");
+        action: "win.right-sort";
+        target: "name";
+      }
+
+      item {
+        label: _("Extension");
+        action: "win.right-sort";
+        target: "ext";
+      }
+
+      item {
+        label: _("Size");
+        action: "win.right-sort";
+        target: "size";
+      }
+
+      item {
+        label: _("Date");
+        action: "win.right-sort";
+        target: "date";
+      }
+    }
+
+    section {
+      label: _("Order");
+
+      item {
+        label: _("Ascending");
+        action: "win.right-sort-order";
+        target: "ascending";
+      }
+
+      item {
+        label: _("Descending");
+        action: "win.right-sort-order";
+        target: "descending";
+      }
+    }
+  }
+
+  submenu {
+    label: _("Network");
+
+    section {
+      item (_("Connect to server…"), "win.connect-server")
+      item (_("Manage network locations…"), "win.network-locations")
+    }
+  }
+
+  submenu {
+    label: _("Configuration");
+
+    section {
+      item (_("Preferences"), "win.preferences")
+    }
+
+    section {
+      label: _("Panel layout");
+
+      item {
+        label: _("Automatic layout");
+        action: "win.layout-orientation";
+        target: "auto";
+      }
+
+      item {
+        label: _("Horizontal layout");
+        action: "win.layout-orientation";
+        target: "horizontal";
+      }
+
+      item {
+        label: _("Vertical layout");
+        action: "win.layout-orientation";
+        target: "vertical";
+      }
+    }
+  }
+
+  submenu {
+    label: _("Help");
+    item (_("Help (opens in browser)"), "win.help")
+    item (_("Keyboard shortcuts"), "win.shortcuts")
+    item (_("Quick tour"), "win.tour")
+    item (_("Open log folder"), "win.open-diagnostics-folder")
+    item (_("About lcmd"), "win.about")
+  }
+
+  section {
+    item (_("Quit"), "win.quit")
+  }
+}

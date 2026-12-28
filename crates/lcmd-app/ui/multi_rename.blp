@@ -1,0 +1,678 @@
+using Gtk 4.0;
+using Adw 1;
+
+Gtk.Window multi_rename_window {
+  title: _("Multi-rename");
+  default-width: 1060;
+  default-height: 780;
+  modal: true;
+
+  child: Adw.BreakpointBin breakpoints {
+    width-request: 360;
+    height-request: 240;
+
+    Adw.Breakpoint narrow {
+      condition ("max-width: 700px")
+
+      setters {
+        mask_row.orientation: vertical;
+        search_row.orientation: vertical;
+        tool_row.orientation: vertical;
+        switcher.halign: start;
+        bottom_bar.orientation: vertical;
+        // Every line counts for the height once the toolbars have wrapped.
+        editor.spacing: 4;
+        editor.margin-top: 6;
+        editor.margin-bottom: 4;
+        list_bar.margin-top: 3;
+        list_bar.margin-bottom: 3;
+        list_bar.line-spacing: 3;
+        bottom_bar.spacing: 2;
+        bottom_bar.margin-top: 4;
+        bottom_bar.margin-bottom: 4;
+      }
+    }
+
+    child: Gtk.Box controls {
+      orientation: vertical;
+
+      // In a very low window what is above the buttons scrolls, so they stay
+      // in sight.
+      Gtk.ScrolledWindow {
+        vexpand: true;
+        hscrollbar-policy: never;
+        // The fields inside take the focus, never the area that scrolls.
+        focusable: false;
+
+        child: Gtk.Paned paned {
+          orientation: vertical;
+          vexpand: true;
+          resize-start-child: false;
+          shrink-start-child: false;
+          shrink-end-child: false;
+
+          start-child: Gtk.Box editor {
+            orientation: vertical;
+            spacing: 6;
+            margin-start: 12;
+            margin-end: 12;
+            margin-top: 12;
+            margin-bottom: 8;
+
+            Adw.ViewStack stack {
+              vhomogeneous: false;
+              vexpand: true;
+
+              Adw.ViewStackPage {
+                name: "steps";
+                title: _("Steps");
+                icon-name: "view-list-symbolic";
+
+                child: Gtk.Box {
+                  orientation: vertical;
+                  spacing: 6;
+
+                  // The masks, then search and replace.
+                  Gtk.Box mask_row {
+                    spacing: 12;
+                    homogeneous: true;
+
+                    Gtk.Box {
+                      spacing: 6;
+
+                      Gtk.Label name_label {
+                        label: _("Name");
+                        xalign: 1;
+                        mnemonic-widget: name_mask;
+                      }
+
+                      Gtk.Box {
+                        hexpand: true;
+                        styles ["linked"]
+
+                        Gtk.Entry name_mask {
+                          hexpand: true;
+                          width-chars: 8;
+                          text: "[N]";
+                          placeholder-text: _("Name mask");
+                          tooltip-text: _("Name mask");
+
+                          accessibility {
+                            label: _("Name mask");
+                          }
+                        }
+
+                        Gtk.MenuButton name_insert {
+                          icon-name: "list-add-symbolic";
+                          tooltip-text: _("Insert a placeholder into the name mask");
+                        }
+                      }
+                    }
+
+                    Gtk.Box {
+                      spacing: 6;
+
+                      Gtk.Label extension_label {
+                        label: _("Extension");
+                        xalign: 1;
+                        mnemonic-widget: ext_mask;
+                      }
+
+                      Gtk.Box {
+                        hexpand: true;
+                        styles ["linked"]
+
+                        Gtk.Entry ext_mask {
+                          hexpand: true;
+                          width-chars: 8;
+                          placeholder-text: _("Keep the extension");
+                          tooltip-text: _("Extension mask");
+
+                          accessibility {
+                            label: _("Extension mask");
+                          }
+                        }
+
+                        Gtk.MenuButton ext_insert {
+                          icon-name: "list-add-symbolic";
+                          tooltip-text: _("Insert a placeholder into the extension mask");
+                        }
+                      }
+                    }
+                  }
+
+                  Gtk.Box search_row {
+                    spacing: 12;
+                    homogeneous: true;
+
+                    Gtk.Box {
+                      spacing: 6;
+
+                      Gtk.Label search_label {
+                        label: _("Search");
+                        xalign: 1;
+                        mnemonic-widget: search;
+                      }
+
+                      Gtk.Box {
+                        hexpand: true;
+                        styles ["linked"]
+
+                        Gtk.Entry search {
+                          hexpand: true;
+                          width-chars: 8;
+                          placeholder-text: _("Search for");
+
+                          accessibility {
+                            label: _("Search for");
+                          }
+                        }
+
+                        Gtk.ToggleButton regex {
+                          label: ".*";
+                          tooltip-text: _("Regular expression. Off: ? and * are wildcards, | separates pairs");
+
+                          accessibility {
+                            label: _("Regular expression");
+                          }
+                        }
+
+                        Gtk.ToggleButton case_sensitive {
+                          label: "Aa";
+                          tooltip-text: _("Case sensitive");
+
+                          accessibility {
+                            label: _("Case sensitive");
+                          }
+                        }
+                      }
+                    }
+
+                    Gtk.Box {
+                      spacing: 6;
+
+                      Gtk.Label replace_label {
+                        label: _("Replace");
+                        xalign: 1;
+                        mnemonic-widget: replace;
+                      }
+
+                      Gtk.Entry replace {
+                        hexpand: true;
+                        width-chars: 8;
+                        placeholder-text: _("Replace with");
+
+                        accessibility {
+                          label: _("Replace with");
+                        }
+                      }
+                    }
+                  }
+
+                  Gtk.Label mask_error {
+                    visible: false;
+                    xalign: 0;
+                    wrap: true;
+                    wrap-mode: word_char;
+                    selectable: true;
+                    styles ["error"]
+                  }
+
+                  Gtk.Label search_error {
+                    visible: false;
+                    xalign: 0;
+                    wrap: true;
+                    wrap-mode: word_char;
+                    selectable: true;
+                    styles ["error"]
+                  }
+
+                  Gtk.Label search_warning {
+                    visible: false;
+                    xalign: 0;
+                    wrap: true;
+                    wrap-mode: word_char;
+                    selectable: true;
+                    styles ["warning"]
+                  }
+
+                  // Only with two steps or more.
+                  Gtk.Box steps_strip {
+                    spacing: 6;
+                    visible: false;
+
+                    Gtk.ScrolledWindow {
+                      hexpand: true;
+                      hscrollbar-policy: never;
+                      propagate-natural-height: true;
+                      min-content-height: 76;
+                      max-content-height: 116;
+                      has-frame: true;
+
+                      child: Gtk.ListBox steps_list {
+                        selection-mode: browse;
+                        tooltip-text: _("The steps run in this order; each one works on the names the previous one produced");
+                      };
+                    }
+
+                    Gtk.Box {
+                      valign: start;
+                      styles ["linked"]
+
+                      Gtk.Button duplicate_step {
+                        icon-name: "edit-copy-symbolic";
+                        tooltip-text: _("Duplicate the step");
+                      }
+
+                      Gtk.Button step_up {
+                        icon-name: "go-up-symbolic";
+                        tooltip-text: _("Move the step up");
+                      }
+
+                      Gtk.Button step_down {
+                        icon-name: "go-down-symbolic";
+                        tooltip-text: _("Move the step down");
+                      }
+
+                      Gtk.Button remove_step {
+                        icon-name: "list-remove-symbolic";
+                        tooltip-text: _("Remove the step");
+                      }
+                    }
+                  }
+                };
+              }
+
+              Adw.ViewStackPage script_page {
+                name: "script";
+                title: _("Script");
+                icon-name: "text-x-script-symbolic";
+
+                child: Gtk.Box {
+                  orientation: vertical;
+                  spacing: 6;
+
+                  Gtk.Label script_help {
+                    label: _("An optional Rhai script runs for every item after the steps. It sees original (the original file name), name (the new name so far), index (the position from 0), count (the number of items) and the item's properties such as ext, size and modified. Return the new name as text; return nothing (()) to keep it.");
+                    xalign: 0;
+                    wrap: true;
+                    wrap-mode: word_char;
+                    styles ["dim-label", "caption"]
+                  }
+
+                  // The list and its two buttons go below the label when the
+                  // window is narrow.
+                  Adw.WrapBox {
+                    child-spacing: 6;
+                    line-spacing: 6;
+
+                    Gtk.Label {
+                      label: _("Saved script");
+                      mnemonic-widget: saved_scripts;
+                    }
+
+                    Gtk.Box {
+                      spacing: 6;
+
+                      Gtk.DropDown saved_scripts {
+                        tooltip-text: _("Load a saved script into the editor");
+                      }
+
+                      Gtk.Button save_script {
+                        icon-name: "document-save-symbolic";
+                        tooltip-text: _("Save the script under a name");
+                      }
+
+                      Gtk.Button delete_script {
+                        icon-name: "user-trash-symbolic";
+                        tooltip-text: _("Delete the selected saved script");
+                        sensitive: false;
+                      }
+                    }
+                  }
+
+                  Gtk.ScrolledWindow {
+                    vexpand: true;
+                    min-content-height: 110;
+                    has-frame: true;
+
+                    child: Gtk.TextView script_text {
+                      monospace: true;
+                      accepts-tab: false;
+                      top-margin: 6;
+                      bottom-margin: 6;
+                      left-margin: 8;
+                      right-margin: 8;
+                      tooltip-text: _("Rhai script; leave it empty for none");
+                    };
+                  }
+
+                  Gtk.Label script_error {
+                    visible: false;
+                    xalign: 0;
+                    wrap: true;
+                    wrap-mode: word_char;
+                    selectable: true;
+                    styles ["error"]
+                  }
+                };
+              }
+            }
+
+            // Presets, steps and options, the chips of the options that are not
+            // at their default, and the page switcher.
+            Gtk.Box tool_row {
+              spacing: 6;
+
+              Adw.WrapBox tools {
+                hexpand: true;
+                valign: center;
+                child-spacing: 6;
+                line-spacing: 6;
+
+                Gtk.MenuButton presets {
+                  use-underline: true;
+                  tooltip-text: _("Load, save and delete presets");
+                }
+
+                Gtk.MenuButton counter_button {
+                  tooltip-text: _("Counter start, step and digits");
+                  popover: Gtk.Popover counter_popover {
+                    halign: start;
+                    child: Adw.PreferencesGroup {
+                      width-request: 280;
+                      margin-start: 6;
+                      margin-end: 6;
+                      margin-top: 6;
+                      margin-bottom: 6;
+
+                      Adw.SpinRow counter_start {
+                        title: _("Counter start");
+                        tooltip-text: _("The first value of [C]");
+                        adjustment: Gtk.Adjustment {
+                          lower: -999999999;
+                          upper: 999999999;
+                          step-increment: 1;
+                          page-increment: 10;
+                          value: 1;
+                        };
+                      }
+
+                      Adw.SpinRow counter_step {
+                        title: _("Counter step");
+                        tooltip-text: _("Added for every item; may be negative");
+                        adjustment: Gtk.Adjustment {
+                          lower: -999999;
+                          upper: 999999;
+                          step-increment: 1;
+                          page-increment: 10;
+                          value: 1;
+                        };
+                      }
+
+                      Adw.SpinRow counter_digits {
+                        title: _("Counter digits");
+                        tooltip-text: _("Shorter numbers are padded with zeros");
+                        adjustment: Gtk.Adjustment {
+                          lower: 1;
+                          upper: 20;
+                          step-increment: 1;
+                          page-increment: 5;
+                          value: 3;
+                        };
+                      }
+                    };
+                  };
+                }
+
+                Gtk.MenuButton options_button {
+                  label: _("_Options");
+                  use-underline: true;
+                  tooltip-text: _("Search and replace, letter case and extension");
+                  popover: Gtk.Popover options_popover {
+                    halign: start;
+                    child: Gtk.ScrolledWindow {
+                      hscrollbar-policy: never;
+                      propagate-natural-height: true;
+                      max-content-height: 500;
+                      child: Gtk.Box {
+                        orientation: vertical;
+                        spacing: 12;
+                        width-request: 320;
+                        margin-start: 6;
+                        margin-end: 6;
+                        margin-top: 6;
+                        margin-bottom: 6;
+
+                        Gtk.Label step_heading {
+                          label: _("Step 1");
+                          xalign: 0;
+                          styles ["heading"]
+                        }
+
+                        Adw.PreferencesGroup {
+                          title: _("Search and replace");
+
+                          Adw.SwitchRow first_only {
+                            title: _("Only first");
+                            subtitle: _("Replace only the first match");
+                          }
+
+                          Adw.SwitchRow substitute {
+                            title: _("Replace the whole name");
+                            subtitle: _("When the search matches, the replacement is the name");
+                          }
+
+                          Adw.SwitchRow search_extension {
+                            title: _("Include the extension");
+                          }
+                        }
+
+                        Adw.PreferencesGroup {
+                          title: _("Name and extension");
+
+                          Adw.ComboRow case_mode {
+                            title: _("Case of the name");
+                            subtitle: _("Applied after the search and replace");
+                            model: Gtk.StringList {
+                              strings [
+                                _("Unchanged"),
+                                _("Lower case"),
+                                _("Upper case"),
+                                _("First letter of each word in upper case")
+                              ]
+                            };
+                          }
+
+                          Adw.SwitchRow ext_replace {
+                            title: _("Drop the original extension");
+                            subtitle: _("The extension then comes only from the masks");
+                          }
+                        }
+                      };
+                    };
+                  };
+                }
+
+                Adw.SplitButton add_step {
+                  label: _("Add step");
+                  tooltip-text: _("Add a step that works on the result of the one before");
+                  dropdown-tooltip: _("More ways to add a step");
+                }
+              }
+
+              Adw.ViewSwitcher switcher {
+                stack: stack;
+                policy: wide;
+                valign: start;
+              }
+            }
+          };
+
+          end-child: Gtk.Box {
+            orientation: vertical;
+
+            Gtk.Separator {}
+
+            Adw.Banner banner {
+              button-label: _("Undo");
+            }
+
+            // Which items are listed and in which order: the order goes to the
+            // right, or below in a narrow window.
+            Adw.WrapBox list_bar {
+              child-spacing: 6;
+              line-spacing: 6;
+              justify: spread;
+              justify-last-line: true;
+              margin-start: 12;
+              margin-end: 12;
+              margin-top: 6;
+              margin-bottom: 6;
+
+              Gtk.DropDown filter {
+                tooltip-text: _("Show");
+
+                accessibility {
+                  label: _("Show");
+                }
+
+                model: Gtk.StringList {
+                  strings [
+                    _("All items"),
+                    _("Changes"),
+                    _("Problems")
+                  ]
+                };
+              }
+
+              Gtk.Label pipeline_error {
+                visible: false;
+                hexpand: true;
+                xalign: 0;
+                ellipsize: end;
+                styles ["error"]
+              }
+
+              // In a narrow window the arrows may go below the drop-down.
+              Adw.WrapBox {
+                child-spacing: 6;
+                line-spacing: 6;
+
+                Gtk.DropDown sort_key {
+                  tooltip-text: _("Sort the items; the counter follows this order");
+
+                  accessibility {
+                    label: _("Order");
+                  }
+
+                  model: Gtk.StringList {
+                    strings [
+                      _("As in the panel"),
+                      _("Name"),
+                      _("Extension"),
+                      _("Date modified"),
+                      _("Size")
+                    ]
+                  };
+                }
+
+                Gtk.ToggleButton sort_descending {
+                  icon-name: "view-sort-descending-symbolic";
+                  tooltip-text: _("Descending order");
+                }
+
+                Gtk.Box {
+                  styles ["linked"]
+
+                  Gtk.Button item_up {
+                    icon-name: "go-up-symbolic";
+                    tooltip-text: _("Move the item up (Alt+Up)");
+                  }
+
+                  Gtk.Button item_down {
+                    icon-name: "go-down-symbolic";
+                    tooltip-text: _("Move the item down (Alt+Down)");
+                  }
+                }
+              }
+            }
+
+            Gtk.Stack list_stack {
+              vexpand: true;
+              vhomogeneous: false;
+
+              Gtk.StackPage {
+                name: "list";
+                child: Gtk.ScrolledWindow {
+                  min-content-height: 80;
+
+                  child: Gtk.ColumnView preview {
+                    reorderable: false;
+                    tab-behavior: item;
+                  };
+                };
+              }
+
+              Gtk.StackPage {
+                name: "empty";
+                child: Adw.StatusPage empty {
+                  icon-name: "object-select-symbolic";
+                  styles ["compact"]
+                };
+              }
+            }
+          };
+        };
+      }
+
+      Gtk.Separator {}
+
+      Gtk.Box bottom_bar {
+        spacing: 6;
+        margin-start: 12;
+        margin-end: 12;
+        margin-top: 8;
+        margin-bottom: 8;
+
+        Gtk.Label status {
+          label: "";
+          xalign: 0;
+          hexpand: true;
+          wrap: true;
+          wrap-mode: word_char;
+          styles ["dim-label"]
+        }
+
+        Adw.WrapBox {
+          align: 1;
+          halign: end;
+          valign: center;
+          child-spacing: 6;
+          line-spacing: 6;
+
+          Gtk.Button results {
+            label: _("Results…");
+            tooltip-text: _("Show the list of what was renamed");
+            sensitive: false;
+          }
+
+          Gtk.Button undo {
+            label: _("Undo last");
+            tooltip-text: _("Undo the last multi-rename");
+            sensitive: false;
+          }
+
+          Gtk.Button cancel {
+            label: _("Close");
+          }
+
+          Gtk.Button rename {
+            label: _("Rename");
+            styles ["suggested-action"]
+          }
+        }
+      }
+    };
+  };
+}

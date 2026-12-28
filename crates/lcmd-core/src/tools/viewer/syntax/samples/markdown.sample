@@ -1,0 +1,34 @@
+# Title with `code` #
+Some *emphasis*, **strong** text and _under_ with `inline code`.
+A [link](https://example.com/a_b "title") and ![image](pic.png), see [ref][1].
+> A quote with a list:
+> - item one
+1. First
+2) Second
+- [ ] open task
+- [x] done task
+* * *
+| Name | Value |
+|------|:-----:|
+| a    | `b`   |
+<!-- a comment
+over lines -->
+<span class="x">inline html</span> and <https://example.com>.
+
+```python
+def f(x):
+    """doc
+    string"""
+    return x  # done
+```
+~~~sh
+cat <<EOF
+heredoc $HOME
+EOF
+~~~
+```unknownlang
+plain code
+```
+[1]: https://example.com/ref
+Setext heading
+==============

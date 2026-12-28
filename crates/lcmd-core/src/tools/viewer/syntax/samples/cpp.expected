@@ -1,0 +1,19 @@
+«tag:#pragma» once
+«tag:#include» «string:<string>»
+«comment:// C++ with raw strings»
+«keyword:namespace» demo «punctuation:{»
+«keyword:template» «punctuation:<»«keyword:typename» T«punctuation:>»
+«keyword:class» Box «punctuation::» «keyword:public» Base «punctuation:{»
+«keyword:public»«punctuation::»
+    «keyword:explicit» Box«punctuation:(»T value«punctuation:)» «keyword:noexcept» «punctuation::» value_«punctuation:(»value«punctuation:)» «punctuation:{}»
+    «keyword:auto» json«punctuation:()» «keyword:const» «punctuation:->» std«punctuation:::»string «punctuation:{»
+        «keyword:return» «string:R"json({"key": "value", "n": 1})json"»«punctuation:;»
+    «punctuation:}»
+    std«punctuation:::»string multi «punctuation:=» «string:R"(first line»
+«string:second "quoted" line»
+«string:)"»«punctuation:;»
+    «keyword:int» big «punctuation:=» «number:1'000'000»«punctuation:;»
+    «keyword:wchar_t» w «punctuation:=» «string:L'x'»«punctuation:;»
+    «keyword:const» «keyword:char8_t» «punctuation:*»u «punctuation:=» «string:u8"text"»«punctuation:;»
+«punctuation:};»
+«punctuation:}»  «comment:// namespace demo»

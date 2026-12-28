@@ -1,0 +1,6 @@
+# m h dom mon dow command
+SHELL=/bin/bash
+MAILTO="admin@example.com"
+*/5 * * * * /usr/bin/backup --quiet >/dev/null 2>&1
+0 3 * * 1-5 root run-parts /etc/cron.daily
+@reboot /usr/local/bin/startup.sh

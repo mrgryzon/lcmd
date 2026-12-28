@@ -1,0 +1,573 @@
+/* The look of the widgets; what shows a state is in state.css. */
+.caption {
+  font-size: 0.9em;
+}
+/* The Git column: Adwaita named colours only. */
+/* Layout spacing. These replace fixed widget margins so that the compact
+ * layout density below can reduce them; the values here are the regular look. */
+.panel-navigation {
+  margin: 8px;
+  border-spacing: 4px;
+}
+/* Narrower than other text buttons, so that the whole function-key bar fits a
+ * narrower window: with KDE's Noto Sans the last key was cut off on a screen of
+ * 1920x1200 at 200 %. */
+.lcmd-function-keys > button {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+/* Where the bar wraps onto several lines, they take little of the panels'
+ * height. */
+.narrow-window .lcmd-function-keys {
+  padding: 2px 4px;
+}
+.narrow-window .lcmd-function-keys > button {
+  min-height: 22px;
+  padding: 1px 3px;
+}
+/* The "opened as administrator" badge after the path entry. */
+.panel-navigation > .elevated-badge {
+  margin: 0 4px;
+  min-height: 0;
+  min-width: 0;
+  padding: 2px;
+}
+.panel-quick-filter {
+  margin: 4px 8px 0 8px;
+  border-spacing: 2px;
+}
+.panel-filter-bar {
+  margin: 4px 8px 0 8px;
+}
+.panel-filter-chip {
+  border-radius: 999px;
+  padding: 0 2px 0 4px;
+  background-color: alpha(@accent_bg_color, 0.18);
+  color: mix(@accent_color, @window_fg_color, 0.3);
+  border: 1px solid alpha(@accent_bg_color, 0.5);
+}
+.panel-filter-chip button {
+  min-height: 0;
+  min-width: 0;
+  padding: 0 4px;
+  margin: 0;
+  color: inherit;
+  box-shadow: none;
+}
+.panel-filter-chip button label {
+  font-size: 0.9em;
+  font-weight: bold;
+}
+.compact .panel-filter-bar {
+  margin: 2px 4px 0 4px;
+}
+/* The share of a folder in the disk usage view; a skin whose accent is a
+ * light grey makes it fainter. */
+@define-color lcmd_usage_bar alpha(@accent_bg_color, 0.35);
+.usage-bar {
+  margin: 4px 8px 0 8px;
+}
+.compact .usage-bar {
+  margin: 2px 4px 0 4px;
+}
+.usage-summary {
+  font-size: 0.9em;
+}
+.panel-status {
+  margin: 4px 8px;
+  border-spacing: 8px;
+}
+/* The header of the Quick View: one slim line, so that little of a low window
+ * is lost to it. */
+.quick-view-header {
+  margin: 2px 4px 2px 8px;
+  border-spacing: 8px;
+}
+.quick-view-header > button {
+  min-height: 24px;
+  min-width: 24px;
+  padding: 0;
+}
+.compact .quick-view-header {
+  margin: 0 2px 0 4px;
+}
+.dialog-content {
+  margin: 24px;
+  border-spacing: 12px;
+}
+/* A dialog whose options scroll above a row of buttons that stays in view. */
+.dialog-content-scrolled {
+  margin-bottom: 0;
+}
+.dialog-content-footer {
+  margin: 12px 24px 24px 24px;
+}
+.jobs-list {
+  margin: 12px;
+  border-spacing: 8px;
+}
+.entry-row.thumbnail-tile {
+  border-spacing: 4px;
+}
+
+/* Compact layout density: toggled with the `compact` class on the main
+ * window (Preferences > Appearance > Layout density). Only spacing shrinks;
+ * font sizes, icon sizes and the overall design stay the same. Rules are
+ * scoped to the app's own widgets because application-priority rules
+ * override every theme rule regardless of selector specificity. */
+
+/* Header bar and its toolbar buttons */
+.compact headerbar {
+  min-height: 0;
+}
+.compact headerbar > windowhandle > box {
+  padding: 2px 5px;
+}
+.compact .toolbar {
+  padding: 2px 4px;
+  border-spacing: 2px;
+}
+.compact .toolbar > button,
+.compact .toolbar > menubutton > button,
+.compact headerbar menubutton > button,
+.compact .panel-navigation > menubutton > button {
+  min-height: 22px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.compact .toolbar > button.text-button {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+/* Panel toolbar (history, places, path entry), quick filter and status */
+.compact .panel-navigation {
+  margin: 3px 4px;
+  border-spacing: 3px;
+}
+.compact .panel-navigation entry,
+.compact .panel-quick-filter entry,
+.compact .command-line-area entry,
+.compact .dialog-content entry {
+  min-height: 28px;
+}
+.compact .panel-quick-filter {
+  margin: 2px 4px 0 4px;
+}
+.compact .panel-status {
+  margin: 1px 6px;
+  border-spacing: 6px;
+}
+
+/* Places popup rows: one line each (icon, name, dim location at the end);
+   `row` padding in the regular look */
+.places-list row {
+  padding: 3px 6px;
+}
+.compact .places-list row {
+  padding: 1px 6px;
+}
+.places-list row.places-add .place-detail {
+  opacity: 0.8;
+}
+/* Section headings: small and dim, with room above all but the first */
+.places-list .place-heading {
+  margin: 8px 6px 2px 6px;
+}
+.places-list row:first-child .place-heading {
+  margin-top: 2px;
+}
+/* Eject and unmount buttons at the end of a drive row */
+.places-list .place-button {
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+}
+
+/* Tabs */
+.compact tabbar tabbox {
+  min-height: 0;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.compact tabbar .start-action,
+.compact tabbar .end-action {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.compact tabbar tab {
+  min-height: 24px;
+  padding: 1px 4px;
+}
+
+/* File lists: column headers, Full rows, Brief and Thumbnails cells.
+ * The row minimum height itself is set together with the row density. */
+.compact columnview > header > button {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+.compact columnview > listview > row > cell {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.compact gridview > child {
+  padding: 1px 3px;
+}
+.compact .entry-row.thumbnail-tile {
+  border-spacing: 2px;
+}
+
+/* Popovers: main menu, view mode, history, places, path completion, jobs */
+.compact popover > contents {
+  padding: 4px;
+}
+.compact popover.menu > contents {
+  padding: 0;
+}
+.compact popover.menu > contents > stack > box,
+.compact popover.menu > contents > scrolledwindow > viewport > stack > box {
+  padding: 3px;
+}
+.compact popover.menu modelbutton {
+  min-height: 26px;
+}
+.compact popover.menu separator {
+  margin: 3px 0;
+}
+.compact .panel-navigation popover button {
+  min-height: 0;
+  padding: 2px 8px;
+}
+.compact .panel-navigation popover .navigation-sidebar > row {
+  min-height: 0;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.compact .jobs-list {
+  margin: 6px;
+  border-spacing: 4px;
+}
+
+/* Preferences: one scrolled list of sections beside a section sidebar */
+.preferences-content {
+  margin: 24px 12px;
+  border-spacing: 24px;
+}
+.preferences-section {
+  border-spacing: 12px;
+}
+.preferences-sidebar-entry {
+  margin: 4px 0;
+}
+.preferences-search {
+  margin: 6px 12px;
+}
+
+/* Dialogs and preferences shown inside the main window */
+.compact .dialog-content {
+  margin: 12px;
+  border-spacing: 8px;
+}
+.compact .dialog-content-scrolled {
+  margin-bottom: 0;
+}
+.compact .dialog-content-footer {
+  margin: 8px 12px 12px 12px;
+}
+.compact .preferences-content {
+  margin: 12px;
+  border-spacing: 12px;
+}
+.compact .preferences-section {
+  border-spacing: 8px;
+}
+.compact .preferences-sidebar-entry {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.compact .preferences-search {
+  margin: 4px 12px;
+}
+.compact preferencesgroup row > box.header {
+  min-height: 40px;
+}
+.compact preferencesgroup row > box.header > box.title {
+  margin-top: 3px;
+  margin-bottom: 3px;
+}
+
+.command-palette {
+  border-radius: 12px;
+  box-shadow: 0 8px 28px alpha(black, 0.4), 0 0 0 1px alpha(black, 0.15);
+}
+
+/* The quick tour: its card and the frame around what a step speaks of. */
+.quick-tour {
+  padding: 12px;
+  border-radius: 12px;
+  background-color: @popover_bg_color;
+  color: @popover_fg_color;
+  box-shadow: 0 8px 28px alpha(black, 0.4), 0 0 0 1px alpha(black, 0.15);
+}
+/* Dashed and thicker, not to be taken for the frame of the active panel. */
+.quick-tour-ring {
+  border: 4px dashed @accent_color;
+  border-radius: 10px;
+}
+
+/* Rhai editors: the colours of the syntax highlighting. The labels of
+ * `dialogs/script_editor.rs` only exist to read the computed colours; they are never
+ * shown. Adwaita named colours only; the palette steps differ in the dark style
+ * (the probe gets the `dark` class). */
+.rhai-colors .rhai-keyword,
+.rhai-colors .rhai-identifier {
+  color: @window_fg_color;
+}
+.rhai-colors .rhai-string {
+  color: @success_color;
+}
+.rhai-colors .rhai-number {
+  color: @warning_color;
+}
+.rhai-colors .rhai-comment {
+  color: alpha(@window_fg_color, 0.7);
+}
+.rhai-colors .rhai-operator {
+  color: alpha(@window_fg_color, 0.75);
+}
+.rhai-colors .rhai-function {
+  color: @accent_color;
+}
+.rhai-colors .rhai-object,
+.rhai-colors .rhai-property {
+  color: @purple_4;
+}
+.rhai-colors.dark .rhai-object,
+.rhai-colors.dark .rhai-property {
+  color: @purple_1;
+}
+.rhai-colors .rhai-error {
+  color: @error_color;
+}
+
+/* Syntax colours of the viewer and the quick view (`viewer_widget/syntax.rs`):
+ * one colour per token kind, read from probe labels, on the view background.
+ * The choices follow the Rhai editors above (green strings, orange numbers,
+ * blue keys, purple special words, dimmed comments). Adwaita named colours only;
+ * the palette steps differ in the dark style (the probe gets the `dark` class). */
+.syntax-colors .syntax-keyword {
+  color: @purple_4;
+}
+.syntax-colors.dark .syntax-keyword {
+  color: @purple_1;
+}
+.syntax-colors .syntax-string,
+.syntax-colors .syntax-added {
+  color: @success_color;
+}
+.syntax-colors .syntax-number,
+.syntax-colors .syntax-changed {
+  color: @warning_color;
+}
+.syntax-colors .syntax-comment {
+  color: alpha(@window_fg_color, 0.7);
+}
+.syntax-colors .syntax-key {
+  color: @accent_color;
+}
+.syntax-colors .syntax-tag {
+  color: @brown_4;
+}
+.syntax-colors.dark .syntax-tag {
+  color: @brown_1;
+}
+.syntax-colors .syntax-punctuation {
+  color: alpha(@window_fg_color, 0.75);
+}
+.syntax-colors .syntax-removed {
+  color: @error_color;
+}
+
+/* Inner padding of the VTE terminal (docked panel and Ctrl+O); VTE paints its
+   background colour under the padding. The built-in view pads itself. */
+vte-terminal {
+  padding: 8px;
+}
+
+/* The Name column keeps room for about fourteen characters: other columns
+   give way first (panel/column_fit.rs), and where widths set by hand leave no
+   room the list scrolls sideways. */
+columnview .name-cell-label {
+  min-width: 7em;
+}
+
+/* The metadata view: the status of a certificate (an icon and coloured
+   text; the words say the same) and hexadecimal values such as
+   fingerprints. */
+row.property.value-good .subtitle,
+row.property.value-good .status-icon {
+  color: mix(@success_color, @window_fg_color, 0.2);
+}
+row.property.value-warning .subtitle,
+row.property.value-warning .status-icon {
+  color: mix(@warning_color, @window_fg_color, 0.25);
+}
+row.property.value-error .subtitle,
+row.property.value-error .status-icon {
+  color: @error_color;
+}
+row.property.monospace-value .subtitle {
+  font-family: monospace;
+}
+
+/* A filter of the search window, or an option of the Synchronize window that
+   is not at its default; the button inside removes it. */
+.search-chip {
+  background-color: alpha(@window_fg_color, 0.08);
+  border-radius: 99px;
+  padding: 0 2px 0 10px;
+}
+
+.search-chip button {
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  margin: 2px 0;
+}
+
+/* The planned action of a row, a button in its cell. */
+button.sync-action {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* The colour of the viewer's selection, which is drawn over the text
+ * (`viewer_widget/selection.rs`). */
+#viewer-selection {
+  color: @accent_bg_color;
+}
+
+/* The rendered view of a document (`viewer/document_view.rs`). The list has
+ * the view's background and its rows no padding or hover of their own. */
+.document-view > row,
+.document-view > row:hover {
+  padding: 0;
+  background: none;
+}
+/* Text a little larger than that of the interface, and airy */
+.document-view > row {
+  font-size: 1.07em;
+}
+.document-view > row label {
+  line-height: 1.5;
+}
+.document-view > row .document-code-text {
+  line-height: 1.35;
+}
+/* Headings of a preview, sized against the text around them */
+.document-view .document-heading-1 {
+  font-size: 1.8em;
+  font-weight: 700;
+}
+.document-view .document-heading-2 {
+  font-size: 1.45em;
+  font-weight: 700;
+}
+.document-view .document-heading-3 {
+  font-size: 1.2em;
+  font-weight: 700;
+}
+.document-view .document-heading-4 {
+  font-size: 1.05em;
+  font-weight: 700;
+}
+.document-view > row .document-heading-1,
+.document-view > row .document-heading-2 {
+  line-height: 1.3;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--border-color);
+}
+.document-view label link,
+.document-view label link:visited {
+  color: var(--accent-color);
+  text-decoration: none;
+}
+.document-view label link:hover,
+.document-view.document-underline label link {
+  text-decoration: underline;
+}
+/* A code block: the pieces of a long one make one box */
+.document-view .document-code {
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: alpha(@window_fg_color, 0.04);
+}
+.document-view .document-code.joined-before {
+  padding-top: 0;
+  border-top-width: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.document-view .document-code.joined-after {
+  padding-bottom: 0;
+  border-bottom-width: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.document-view .document-copy {
+  opacity: 0;
+  margin: 5px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 4px;
+  background-color: @view_bg_color;
+  border: 1px solid var(--border-color);
+}
+.document-view .document-code-block:hover .document-copy,
+.document-view .document-code-block:focus-within .document-copy,
+.document-view .document-copy.shown {
+  opacity: 1;
+}
+.document-view .document-quote {
+  min-width: 4px;
+  margin-right: 12px;
+  background-color: alpha(@window_fg_color, 0.22);
+}
+.document-view .document-quoted {
+  color: alpha(@view_fg_color, 0.75);
+}
+.document-view .document-rule {
+  min-height: 2px;
+  margin: 6px 0;
+}
+.document-view .document-row {
+  border-bottom: 1px solid var(--border-color);
+}
+.document-view .document-row.header {
+  border-top: 1px solid var(--border-color);
+  background-color: alpha(@window_fg_color, 0.06);
+}
+.document-view .document-cell {
+  padding: 5px 10px;
+}
+
+/* The loading page of a panel, and its error and diagnosis pages while the
+   panel is low (panel/pages.rs): low, so that their buttons are in view in a
+   short panel (stacked panels of a narrow window). */
+statuspage.panel-loading > scrolledwindow > viewport > box,
+statuspage.panel-low > scrolledwindow > viewport > box {
+  margin-top: 6px;
+  margin-bottom: 6px;
+  border-spacing: 6px;
+}
+statuspage.panel-loading > scrolledwindow > viewport > box > clamp > box > label.title,
+statuspage.panel-low > scrolledwindow > viewport > box > clamp > box > label.title {
+  margin-bottom: 0;
+}
+
+/* A message in several lines, in a narrow window. */
+toast.wrapped {
+  border-radius: 18px;
+}

@@ -1,0 +1,21 @@
+id = "org.example.folder"
+name = "Folder places"
+version = "1.0"
+author = "The lcmd authors"
+description = "Shows a folder of this computer, read-only, as a place of its own."
+protocol = 1
+
+[program]
+interpreter = "python3"
+file = "folder.py"
+
+[[provides]]
+kind = "filesystem"
+scheme = "folder"
+label = "Folder"
+
+[[provides.fields]]
+key = "folder"
+type = "text"
+label = "Folder"
+required = true

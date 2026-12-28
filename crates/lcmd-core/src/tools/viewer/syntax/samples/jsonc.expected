@@ -1,0 +1,11 @@
+«comment:// VS Code settings»
+«punctuation:{»
+  «comment:/* the editor */»
+  «key:"editor.fontSize"»«punctuation::» «number:14»«punctuation:,» «comment:// pixels»
+  «key:"files.exclude"»«punctuation::» «punctuation:{»
+    «key:"**/.git"»«punctuation::» «keyword:true»«punctuation:,»
+  «punctuation:},»
+  «comment:/* a comment»
+«comment:     over lines */»
+  «key:"list"»«punctuation::» «punctuation:[»«number:1»«punctuation:,» «number:2»«punctuation:,],»
+«punctuation:}»

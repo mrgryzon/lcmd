@@ -1,0 +1,41 @@
+«comment:2024-03-05 10:15:30.123»  «added:INFO» 1234 --- «punctuation:[»           main«punctuation:]» «tag:c.e.demo.Application» : Started Application in 2.1 seconds
+«comment:2024-03-05 10:15:30.456» «removed:ERROR» 1234 --- «punctuation:[»nio-8080-exec-1«punctuation:]» o.a.c.c.C.«punctuation:[»dispatcherServlet«punctuation:]» : Servlet.service«punctuation:()» threw exception
+«comment:10:15:30.123» «punctuation:[»main«punctuation:]» «changed:WARN»  «tag:com.example.Store» - pool almost empty, «key:size»«punctuation:=»2
+«comment:2024-03-05 10:15:30,123» «tag:DEBUG» «punctuation:[»pool-1«punctuation:]» «tag:com.example.Store»: 0 errors, 0 warnings
+«comment:Mar 05, 2024 10:15:30 AM» com.example.Store open
+«removed:SEVERE»: connection lost
+«tag:FINE»: retrying
+«comment:2024-03-05 10:15:30,123» - «tag:app.db» - «removed:ERROR» - query failed
+«removed:ERROR»:root:something went wrong
+«changed:WARNING»:urllib3.connectionpool:Retrying
+«added:info»: Microsoft.Hosting.Lifetime«punctuation:[»14«punctuation:]»
+      Now listening on: http://localhost:5000
+«removed:fail»: Example.Api.Controller«punctuation:[»0«punctuation:]»
+«punctuation:[»«comment:10:15:30» «added:INF»«punctuation:]» HTTP GET /health responded 200 in 1.2 ms
+«punctuation:[»«comment:10:15:31» «removed:FTL»«punctuation:]» Host terminated unexpectedly
+«comment:2024-03-05 10:15:30.123 +01:00» «punctuation:[»«removed:ERR»«punctuation:]» Failed to start
+«punctuation:[»«comment:2024-03-05T10:15:30Z» «removed:ERROR» «tag:app::server»«punctuation:]» bind failed: address in use
+«punctuation:[»«comment:2024-03-05T10:15:31Z» «tag:TRACE» «tag:hyper::proto»«punctuation:]» flushed 120 bytes
+«comment:2024-03-05T10:15:30.123456Z»  «added:INFO» «tag:app::store»: opened «key:path»«punctuation:=»/var/db «key:items»«punctuation:=»3
+«comment:2024/03/05 10:15:30» listening on :8080
+«removed:E»«comment:0305 10:15:30.123456»       1 «tag:reflector.go:147»«punctuation:]» Failed to watch *v1.Pod: connection refused
+«added:I»«comment:0305 10:15:31.000000»      12 «tag:server.go:12»«punctuation:]» Serving on «punctuation:[»::«punctuation:]»:443
+«comment:03-05 10:15:30.123»  1234  5678 «removed:E» «tag:AndroidRuntime»: «removed:FATAL» EXCEPTION: main
+«comment:03-05 10:15:30.124»  1234  5678 «tag:D» «tag:ActivityManager»: Start proc
+«changed:W»«punctuation:/»«tag:System.err»( 1234): «removed:java.io.IOException»: broken
+«tag:web-1»  «punctuation:|» «key:192.0.2.7» - - «punctuation:[»«comment:05/Mar/2024:10:15:30 +0000»«punctuation:]» «punctuation:"»«keyword:GET» / «comment:HTTP/1.1»«punctuation:"» «added:200» 12
+«tag:db_1»   «punctuation:|» «comment:2024-03-05 10:15:30.123» «comment:UTC» «punctuation:[»1«punctuation:]» «added:LOG»:  database system is ready to accept connections
+«tag:api-2»  «punctuation:|» «punctuation:{»«key:"level"»«punctuation::»«removed:"error"»«punctuation:,»«key:"msg"»«punctuation::»«string:"no route"»«punctuation:}»
+«comment:2024-03-05T10:15:30.123456789Z» «keyword:stdout» «punctuation:F» server ready
+«comment:2024-03-05T10:15:30.123456789Z» «keyword:stderr» «punctuation:F» «removed:ERROR»: cannot connect
+«comment:2024-03-05 10:15:30.123» «comment:UTC» «punctuation:[»42«punctuation:]» demo@shop «removed:ERROR»:  relation «string:"x"» does not exist at character 15
+«comment:2024-03-05 10:15:30.124» «comment:UTC» «punctuation:[»42«punctuation:]» demo@shop «tag:STATEMENT»:  SELECT * FROM x;
+«comment:2024-03-05T10:15:30.123456Z» 0 «punctuation:[»«changed:Warning»«punctuation:]» «punctuation:[»«tag:MY-010068»«punctuation:]» «punctuation:[»Server«punctuation:]» CA certificate is self signed.
+«comment:2024-03-05 10:15:30» 0 «punctuation:[»«added:Note»«punctuation:]» mariadbd: ready for connections.
+«tag:1234:M» «comment:05 Mar 2024 10:15:30.123» «added:*» Ready to accept connections
+«tag:1234:M» «comment:05 Mar 2024 10:15:31.000» «changed:#» «changed:WARNING» Memory overcommit must be enabled
+«punctuation:[»«comment:2024-03-05T10:15:30,123»«punctuation:][»«added:INFO» «punctuation:][»o.e.n.Node               «punctuation:]» «punctuation:[»node-1«punctuation:]» started
+«key:time»«punctuation:=»«comment:2024-03-05T10:15:30Z» «key:level»«punctuation:=»«added:info» «key:msg»«punctuation:=»«string:"request done"» «key:status»«punctuation:=»200 «key:path»«punctuation:=»/api/v1/items
+«key:ts»«punctuation:=»«comment:2024-03-05T10:15:31Z» «key:lvl»«punctuation:=»«changed:warn» «key:msg»«punctuation:=»«string:"slow"» «key:duration»«punctuation:=»1.5s
+«comment:[32m»2024-03-05 «comment:10:15:30[0m» «comment:[31m»«removed:ERROR»«comment:[0m» colours kept in the file
+The last error: none was found in http://example.com/error: page

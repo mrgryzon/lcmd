@@ -1,0 +1,11 @@
+«punctuation:{»
+  «key:"name"»«punctuation::» «string:"demo"»«punctuation:,»
+  «key:"version"»«punctuation::» «string:"1.0.0"»«punctuation:,»
+  «key:"count"»«punctuation::» «number:-12»«punctuation:,»
+  «key:"ratio"»«punctuation::» «number:0.5e-3»«punctuation:,»
+  «key:"ok"»«punctuation::» «keyword:true»«punctuation:,»
+  «key:"nothing"»«punctuation::» «keyword:null»«punctuation:,»
+  «key:"list"»«punctuation::» «punctuation:[»«number:1»«punctuation:,» «number:2.5»«punctuation:,» «string:"three"»«punctuation:,» «keyword:false»«punctuation:],»
+  «key:"nested"»«punctuation::» «punctuation:{»«key:"a"»«punctuation::» «punctuation:{»«key:"b"»«punctuation::» «punctuation:[]}},»
+  «key:"escaped"»«punctuation::» «string:"say \"hi\"\n"»
+«punctuation:}»

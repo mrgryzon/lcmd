@@ -1,0 +1,341 @@
+using Gtk 4.0;
+using Adw 1;
+
+Gtk.Window sync_window {
+  title: _("Synchronize folders");
+  default-width: 1000;
+  default-height: 700;
+  modal: true;
+  child: Gtk.Stack stack {
+    transition-type: none;
+    Gtk.StackPage {
+      name: "list";
+      child: Adw.BreakpointBin breakpoints {
+        width-request: 360;
+        height-request: 240;
+        child: Gtk.Box {
+          orientation: vertical;
+          // In a very low window what is above the bottom row scrolls, so that
+          // row stays in sight.
+          Gtk.ScrolledWindow {
+            vexpand: true;
+            hscrollbar-policy: never;
+            // The fields inside take the focus, never the area that scrolls.
+            focusable: false;
+            child: Gtk.Box {
+              orientation: vertical;
+              // The top bar: the two folders, the options and Compare.
+              Gtk.Box {
+                orientation: vertical;
+                spacing: 6;
+                margin-start: 12;
+                margin-end: 12;
+                margin-top: 12;
+                margin-bottom: 8;
+                Gtk.Box folders {
+                  spacing: 6;
+                  Gtk.Box {
+                    hexpand: true;
+                    styles ["linked"]
+                    Gtk.Entry left {
+                      hexpand: true;
+                      width-chars: 8;
+                      placeholder-text: _("Left folder");
+                      primary-icon-name: "folder-symbolic";
+                      accessibility {
+                        label: _("Left folder");
+                      }
+                    }
+                    Gtk.Button browse_left {
+                      icon-name: "folder-open-symbolic";
+                      tooltip-text: _("Choose the left folder…");
+                      accessibility {
+                        label: _("Choose the left folder…");
+                      }
+                    }
+                  }
+                  Gtk.Button swap {
+                    icon-name: "object-flip-horizontal-symbolic";
+                    halign: center;
+                    valign: center;
+                    tooltip-text: _("Swap left and right");
+                    accessibility {
+                      label: _("Swap left and right");
+                    }
+                  }
+                  Gtk.Box {
+                    hexpand: true;
+                    styles ["linked"]
+                    Gtk.Entry right {
+                      hexpand: true;
+                      width-chars: 8;
+                      placeholder-text: _("Right folder");
+                      primary-icon-name: "folder-symbolic";
+                      accessibility {
+                        label: _("Right folder");
+                      }
+                    }
+                    Gtk.Button browse_right {
+                      icon-name: "folder-open-symbolic";
+                      tooltip-text: _("Choose the right folder…");
+                      accessibility {
+                        label: _("Choose the right folder…");
+                      }
+                    }
+                  }
+                }
+                Gtk.Box {
+                  spacing: 6;
+                  Gtk.MenuButton options_button {
+                    label: _("_Options");
+                    use-underline: true;
+                    valign: start;
+                    tooltip-text: _("What is compared and how");
+                    popover: Gtk.Popover options_popover {
+                      halign: start;
+                      child: Gtk.ScrolledWindow {
+                        hscrollbar-policy: never;
+                        propagate-natural-height: true;
+                        max-content-height: 480;
+                        child: Gtk.Box {
+                          orientation: vertical;
+                          spacing: 18;
+                          width-request: 320;
+                          margin-start: 6;
+                          margin-end: 6;
+                          margin-top: 6;
+                          margin-bottom: 6;
+                          Adw.PreferencesGroup {
+                            Adw.ComboRow compare_by {
+                              title: _("Compare by");
+                              model: Gtk.StringList {
+                                strings [
+                                  C_("compare by", "Name"),
+                                  C_("compare by", "Size"),
+                                  C_("compare by", "Date and size"),
+                                  C_("compare by", "Content")
+                                ]
+                              };
+                              selected: 2;
+                            }
+                            Adw.EntryRow tolerance {
+                              title: _("Date tolerance (seconds)");
+                              text: "2";
+                            }
+                            Adw.EntryRow mask {
+                              title: _("Mask (e.g. *.txt)");
+                            }
+                          }
+                          Adw.PreferencesGroup {
+                            Adw.SwitchRow recursive {
+                              title: _("Recursive");
+                              subtitle: _("Compare subfolders too");
+                              active: true;
+                            }
+                            Adw.SwitchRow hidden {
+                              title: _("Ignore hidden");
+                            }
+                            Adw.SwitchRow follow_links {
+                              title: _("Follow symbolic links");
+                              subtitle: _("Off: links are compared and copied as links. On: links are treated as the files and folders they point to.");
+                            }
+                          }
+                        };
+                      };
+                    };
+                  }
+                  // The options that differ from the default, each removable.
+                  Adw.WrapBox chips {
+                    hexpand: true;
+                    valign: center;
+                    child-spacing: 6;
+                    line-spacing: 6;
+                    accessibility {
+                      label: _("Changed options");
+                    }
+                  }
+                  Gtk.Stack start_stack {
+                    valign: start;
+                    Gtk.StackPage {
+                      name: "compare";
+                      child: Gtk.Button compare {
+                        label: _("_Compare");
+                        use-underline: true;
+                        styles ["suggested-action"]
+                      };
+                    }
+                    Gtk.StackPage {
+                      name: "stop";
+                      child: Gtk.Button stop {
+                        label: _("_Stop");
+                        use-underline: true;
+                        sensitive: false;
+                        tooltip-text: _("Stop the comparison (Esc)");
+                        styles ["destructive-action"]
+                      };
+                    }
+                  }
+                }
+              }
+              Gtk.Separator {}
+              Gtk.Revealer progress_revealer {
+                transition-type: slide_down;
+                child: Gtk.Box {
+                  spacing: 8;
+                  margin-start: 12;
+                  margin-end: 12;
+                  margin-top: 6;
+                  margin-bottom: 6;
+                  Adw.Spinner progress_spinner {
+                    width-request: 16;
+                    height-request: 16;
+                    accessibility {
+                      label: _("Comparing…");
+                    }
+                  }
+                  Gtk.Label progress_label {
+                    xalign: 0;
+                    hexpand: true;
+                    ellipsize: end;
+                    styles ["dim-label"]
+                  }
+                };
+              }
+              // Which results are listed: by status and by name.
+              Gtk.Box results_bar {
+                spacing: 6;
+                visible: false;
+                margin-start: 12;
+                margin-end: 12;
+                margin-top: 8;
+                margin-bottom: 8;
+                Gtk.DropDown filter {
+                  tooltip-text: _("Show");
+                  accessibility {
+                    label: _("Show");
+                  }
+                }
+                Gtk.SearchEntry name_filter {
+                  hexpand: true;
+                  placeholder-text: _("Filter by name");
+                  accessibility {
+                    label: _("Filter by name");
+                  }
+                }
+              }
+              Gtk.Stack results_stack {
+                vexpand: true;
+                vhomogeneous: false;
+                Gtk.StackPage {
+                  name: "results";
+                  child: Gtk.Box {
+                    orientation: vertical;
+                    Gtk.ScrolledWindow {
+                      vexpand: true;
+                      min-content-height: 120;
+                      child: Gtk.ColumnView rows {
+                        enable-rubberband: true;
+                        // Tab goes into the focused row and then leaves the list.
+                        tab-behavior: item;
+                      };
+                    }
+                    // Commands for the selected rows.
+                    // Wraps in a narrow window, where one row of the longer
+                    // translations does not fit.
+                    Adw.WrapBox selection_bar {
+                      child-spacing: 6;
+                      line-spacing: 6;
+                      margin-start: 12;
+                      margin-end: 12;
+                      margin-top: 6;
+                      margin-bottom: 6;
+                      accessibility {
+                        label: _("Actions for the selected rows");
+                      }
+                      Gtk.Button {
+                        label: _("Copy →");
+                        action-name: "sync.copy-right";
+                        tooltip-text: _("Copy left to right");
+                      }
+                      Gtk.Button {
+                        label: _("← Copy");
+                        action-name: "sync.copy-left";
+                        tooltip-text: _("Copy right to left");
+                      }
+                      Gtk.Button {
+                        label: _("Skip");
+                        action-name: "sync.skip";
+                      }
+                      Gtk.MenuButton more_actions {
+                        icon-name: "view-more-symbolic";
+                        tooltip-text: _("More actions for the selected rows");
+                        direction: up;
+                        accessibility {
+                          label: _("More actions for the selected rows");
+                        }
+                      }
+                    }
+                  };
+                }
+                Gtk.StackPage {
+                  name: "empty";
+                  child: Adw.StatusPage empty {
+                    icon-name: "folder-symbolic";
+                    title: _("Compare two folders");
+                    description: _("Choose the folders and press Compare.");
+                    vexpand: true;
+                    styles ["compact"]
+                  };
+                }
+              }
+            };
+          }
+          Gtk.Separator {}
+          // What Synchronize will do.
+          Gtk.Box {
+            margin-start: 12;
+            margin-end: 12;
+            margin-top: 8;
+            margin-bottom: 8;
+            spacing: 8;
+            Gtk.Box {
+              orientation: vertical;
+              hexpand: true;
+              valign: center;
+              spacing: 2;
+              Gtk.Label status {
+                label: _("Choose folders and compare.");
+                xalign: 0;
+                wrap: true;
+                wrap-mode: word_char;
+                styles ["dim-label"]
+              }
+              Gtk.Box {
+                spacing: 6;
+                Gtk.Image deletion_icon {
+                  icon-name: "user-trash-symbolic";
+                  visible: false;
+                  valign: start;
+                  styles ["error"]
+                }
+                Gtk.Label summary {
+                  label: _("No actions");
+                  xalign: 0;
+                  wrap: true;
+                  wrap-mode: word_char;
+                }
+              }
+            }
+            Gtk.Button synchronize {
+              label: _("S_ynchronize");
+              use-underline: true;
+              valign: center;
+              sensitive: false;
+              styles ["suggested-action"]
+            }
+          }
+        };
+      };
+    }
+  };
+}

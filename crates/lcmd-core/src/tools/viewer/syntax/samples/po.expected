@@ -1,0 +1,17 @@
+«comment:# Polish translation.»
+«keyword:msgid» «string:""»
+«keyword:msgstr» «string:""»
+«string:"Project-Id-Version: lcmd\n"»
+«string:"Language: pl\n"»
+
+«comment:#. Translators: a button»
+«comment:#: src/window.rs:42 src/panel.rs:7»
+«punctuation:#,» «keyword:fuzzy, c-format»
+«keyword:msgctxt» «string:"menu"»
+«keyword:msgid» «string:"Copy %d file"»
+«keyword:msgid_plural» «string:"Copy %d files"»
+«keyword:msgstr»«punctuation:[»«number:0»«punctuation:]» «string:"Kopiuj %d plik"»
+«keyword:msgstr»«punctuation:[»«number:1»«punctuation:]» «string:"Kopiuj %d pliki"»
+
+«comment:#~ msgid "Old"»
+«comment:#~ msgstr "Stare"»

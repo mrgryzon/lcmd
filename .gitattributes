@@ -1,0 +1,45 @@
+# Line endings come from here, not from core.autocrlf (see .gitconfig).
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.ico binary
+*.svgz binary
+*.webp binary
+*.avif binary
+*.jxl binary
+*.heic binary
+*.jpg binary
+*.gz binary
+*.zip binary
+*.7z binary
+*.rar binary
+*.zst binary
+*.mo binary
+*.der binary
+*.p12 binary
+*.pfx binary
+crates/lcmd-core/src/tools/metadata/certificate/fixtures/chain.p7b binary
+
+# Better hunk headers in diffs
+*.rs diff=rust
+*.md diff=markdown
+
+# Derived files: collapsed in GitHub diffs (CONTRIBUTING.md
+# says how to regenerate them)
+crates/lcmd-app/ui/generated/*.ui linguist-generated
+packaging/flatpak/cargo-sources.json linguist-generated
+THIRD_PARTY_LICENSES.txt linguist-generated
+Cargo.lock linguist-generated
+
+# Left out of `git archive` (cargo xtask dist-source); tools/ and .cargo/ are
+# needed to build from the source tarball
+/.devcontainer export-ignore
+/.github export-ignore
+
+# Verbatim third-party licence text with CRLF line endings: keep as is
+crates/xtask/licenses/crates/rhai_codegen.txt -text
+
+# The exFAT up-case table (data, not text)
+crates/lcmd-formats/src/archive/exfat/upcase.bin binary
+crates/lcmd-formats/tests/fixtures/rar/*.r[0-9][0-9] binary

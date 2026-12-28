@@ -1,0 +1,3 @@
+«key:root»«punctuation::»«comment:x»«punctuation::»«number:0»«punctuation::»«number:0»«punctuation::»«string:root»«punctuation::»«tag:/root»«punctuation::»«keyword:/bin/bash»
+«key:daemon»«punctuation::»«comment:x»«punctuation::»«number:1»«punctuation::»«number:1»«punctuation:::»«tag:/usr/sbin»«punctuation::»«keyword:/usr/sbin/nologin»
+«key:ann»«punctuation::»«comment:x»«punctuation::»«number:1000»«punctuation::»«number:1000»«punctuation::»«string:Ann Example,,,»«punctuation::»«tag:/home/ann»«punctuation::»«keyword:/bin/zsh»

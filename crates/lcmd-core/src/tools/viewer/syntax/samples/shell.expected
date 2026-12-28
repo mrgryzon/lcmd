@@ -1,0 +1,23 @@
+«comment:#!/bin/bash»
+«comment:# Build and deploy»
+«keyword:set» «key:-euo» pipefail
+«key:NAME»«punctuation:=»«string:"demo"»
+«keyword:export» «key:PATH»«punctuation:=»«string:"»«tag:$HOME»«string:/bin:»«tag:$PATH»«string:"»
+«key:count»«punctuation:=$((»«number:1» + «number:2»«punctuation:))»
+
+«tag:greet»«punctuation:()» «punctuation:{»
+  «keyword:local» «key:who»«punctuation:=»«tag:${1:-world}»
+  «keyword:echo» «string:"Hello, »«tag:$who»«string:! It's $(date +%Y)"»
+«punctuation:}»
+
+«keyword:if» «punctuation:[» «key:-f» «string:"»«tag:$NAME»«string:.txt"» «punctuation:]» «punctuation:&&» «punctuation:[[» «tag:$count» «key:-gt» «number:2» «punctuation:]];» «keyword:then»
+  cat «punctuation:<<»«tag:EOF» «punctuation:>» out.txt
+«string:Name: »«tag:$NAME»
+«tag:EOF»
+  cat «punctuation:<<-'»«tag:RAW»«punctuation:'»
+«string:	literal $NAME»
+	«tag:RAW»
+«keyword:fi»
+«keyword:for» f «keyword:in» *.sh«punctuation:;» «keyword:do» «keyword:echo» «string:"»«tag:$f»«string:"» «punctuation:>&»«number:2»«punctuation:;» «keyword:done»
+«keyword:echo» «string:'single $quoted'» «string:"multi»
+«string:line"» «comment:# done»

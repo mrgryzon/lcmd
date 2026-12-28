@@ -1,0 +1,26 @@
+id = "org.example.lines"
+name = "Lines and lists"
+version = "1.0"
+author = "The lcmd authors"
+description = "Counts the lines of files and lists what is marked."
+protocol = 1
+
+[program]
+interpreter = "python3"
+file = "lines.py"
+
+[[provides]]
+kind = "command"
+id = "count"
+title = "Count lines"
+description = "Counts the lines of the marked files."
+for = "files"
+
+[[provides]]
+kind = "command"
+id = "markdown"
+title = "List as Markdown"
+description = "Shows the marked items as a Markdown list to copy."
+icon = "view-list-bullet-symbolic"
+for = "any"
+shortcut = "<Control><Alt>m"

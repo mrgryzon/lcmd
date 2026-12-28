@@ -1,0 +1,20 @@
+# Dark only, for OLED screens: everything is black, borders tell it apart.
+[dark]
+window_bg = "#000000"
+view_bg = "#000000"
+headerbar_bg = "#000000"
+sidebar_bg = "#000000"
+secondary_sidebar_bg = "#000000"
+card_bg = "#000000"
+popover_bg = "#000000"
+dialog_bg = "#000000"
+overview_bg = "#000000"
+thumbnail_bg = "#000000"
+window_fg = "#d6d9dc"
+accent = "#35c9b4"
+accent_fg = "#00140f"
+mark = "#ffc24a"
+
+[shape]
+radius = 6
+border = 1
