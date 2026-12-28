@@ -98,6 +98,8 @@ function Add-MachinePath([string]$Dir) {
     if ($parts -notcontains $Dir) {
         [Environment]::SetEnvironmentVariable('Path', (($parts + $Dir) -join ';'), 'Machine')
         Write-Step "Added $Dir to the machine PATH"
+        # The next steps of a GitHub job do not read the machine's PATH again.
+        if ($env:GITHUB_PATH) { Add-Content -Path $env:GITHUB_PATH -Value $Dir -Encoding ascii }
     }
     Update-SessionPath
 }

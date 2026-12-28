@@ -239,7 +239,7 @@ jobs:
       - name: Install the unpackers
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends 7zip flatpak ostree
+          sudo apt-get install -y --no-install-recommends 7zip flatpak ostree xz-utils
       - name: Search for paths of a developer's computer
         run: packaging/search-packages.sh artifacts
       - name: Start the Debian package and the binary
