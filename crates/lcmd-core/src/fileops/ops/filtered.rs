@@ -1084,7 +1084,7 @@ pub(super) fn filtered_run(
                 | Answer::OverwriteLarger
                 | Answer::Resume
                 | Answer::Retry => guard.is_at(ctx, &file.src, &dst),
-                Answer::RenameExisting(_) => Sources::is_entry(&file.src, &existing),
+                Answer::RenameExisting(_) => Sources::is_entry(ctx, &file.src, &existing),
                 _ => false,
             };
             if itself {

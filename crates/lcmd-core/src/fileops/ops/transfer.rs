@@ -752,7 +752,7 @@ fn copy_entry(
             } => kind = followed,
         }
     }
-    if to_fs.leaves_alone(ctx, src, dst) {
+    if to_fs.leaves_alone(ctx, src, dst, &kind) {
         return Ok(());
     }
     // Put back under its name unless the entry is written.
@@ -821,7 +821,7 @@ fn copy_entry(
             let _inside = to_fs
                 .names
                 .enter(shared || ruled || to_fs.unfinished.borrow().contains(dst));
-            to_fs.entered(dst);
+            to_fs.entered(ctx, dst);
             let cancel = &ctx.cancel;
             let mut child_error = None;
             let listed = src_vfs.read_dir(src, cancel, &mut |entries| {

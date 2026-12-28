@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: in administrator mode, a folder that only the administrator may open
+  could not be copied or moved to another folder or disk: each file was reported
+  with "source and destination are the same". A file that would really be written
+  over itself, through a link or a mounted folder, is now also found there.
 - Fixed: saving replaced a settings file that was a symbolic link, as dotfile
   managers make them, by a plain file. The file it leads to is now written.
 - Fixed: restoring from the trash reported that an item could not be restored

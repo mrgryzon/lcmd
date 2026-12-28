@@ -11,10 +11,9 @@ use super::conflict::{self, Ruling};
 use super::durable::Taken;
 use super::filtered::{auto_rename, source_name};
 use super::move_op::path_of;
-use super::same::Sources;
+use super::same::{self, Sources};
 use super::transfer::{CopyDest, Unblocked, metadata_summary_with_vfs};
 use crate::comments::CommentBatch;
-use crate::file_id::FileId;
 use crate::fileops::fault::{self, Point};
 use crate::i18n::gettext;
 use crate::jobs::FailureText;
@@ -217,18 +216,25 @@ impl CopyDest<'_> {
 
     /// Whether what `src` would be written to at `dst` is the source itself
     /// or another part of what the job copies (noted and reported then).
-    pub(super) fn leaves_alone(&self, ctx: &JobCtx, src: &Location, dst: &Location) -> bool {
+    pub(super) fn leaves_alone(
+        &self,
+        ctx: &JobCtx,
+        src: &Location,
+        dst: &Location,
+        kind: &EntryKind,
+    ) -> bool {
         let Some(sources) = self.sources else {
             return false;
         };
         let depth = self.open_folders().len();
         let found = sources.is_at(ctx, src, dst)
-            || (depth == 0 && sources.holds_folder_of(dst))
+            || (depth == 0 && sources.holds_folder_of(ctx, dst))
             // The folder being written comes up in the source: it lies
             // inside, through a bind mount or a followed link.
             || (depth > 0
+                && *kind != EntryKind::File
                 && matches!(src, Location::Local(path)
-                    if self.top.get().is_some() && FileId::of_path(path).ok() == self.top.get()));
+                    if self.top.get().is_some() && same::followed(ctx, path) == self.top.get()));
         if found {
             self.same.borrow_mut().push(Sources::report(src));
             if let Some(merge) = self.merge.borrow_mut().as_mut() {
@@ -239,11 +245,11 @@ impl CopyDest<'_> {
     }
 
     /// Notes the folder made or merged into for the source itself.
-    pub(super) fn entered(&self, dst: &Location) {
+    pub(super) fn entered(&self, ctx: &JobCtx, dst: &Location) {
         if self.open_folders().len() == 1
             && let Location::Local(path) = dst
         {
-            self.top.set(FileId::of_path(path).ok());
+            self.top.set(same::followed(ctx, path));
         }
     }
 

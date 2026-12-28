@@ -81,7 +81,10 @@ impl Clash<'_> {
         let Some(why) = self.why(ctx, sources, options.follow_symlinks) else {
             return given;
         };
-        if given.as_ref().is_some_and(|answer| self.works(answer, why)) {
+        if given
+            .as_ref()
+            .is_some_and(|answer| self.works(ctx, answer, why))
+        {
             return given;
         }
         Some(ctx.ask_blocked(
@@ -96,7 +99,7 @@ impl Clash<'_> {
     /// Whether `answer` can be carried out although of `why`. The rules of
     /// "if newer", "if smaller" and "if larger" keep a folder or a file that
     /// the other cannot replace.
-    fn works(&self, answer: &Answer, why: Blocked) -> bool {
+    fn works(&self, ctx: &JobCtx, answer: &Answer, why: Blocked) -> bool {
         match answer {
             Answer::Overwrite | Answer::Retry | Answer::Resume => false,
             Answer::OverwriteOlder
@@ -104,7 +107,7 @@ impl Clash<'_> {
             | Answer::OverwriteLarger
             | Answer::SkipSame => why != Blocked::Itself,
             Answer::RenameExisting(_) => {
-                why != Blocked::Itself || !Sources::is_entry(self.src, self.existing)
+                why != Blocked::Itself || !Sources::is_entry(ctx, self.src, self.existing)
             }
             _ => true,
         }

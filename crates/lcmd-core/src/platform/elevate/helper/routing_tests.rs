@@ -19,7 +19,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::protocol::{
-    self, Given, Owner, Request, RequestFrame, Response, ResponseFrame, WireEntry, WireName,
+    self, Given, Owner, Request, RequestFrame, Response, ResponseFrame, WireEntry, WireError,
+    WireName,
 };
 use super::server::{self, Tuning};
 use super::{HelperConnection, HelperVfs};
@@ -38,6 +39,10 @@ fn map_name(name: &WireName, from: &Path, to: &Path) -> WireName {
     match name.to_os().map(PathBuf::from) {
         Some(path) => match path.strip_prefix(from) {
             Ok(rest) if rest.as_os_str().is_empty() => WireName::from(to),
+            // "folder/." is what a link there leads to; `rest` has lost the dot.
+            Ok(rest) if path.as_os_str().as_encoded_bytes().ends_with(b"/.") => {
+                WireName::from(to.join(rest).join(".").as_path())
+            }
             Ok(rest) => WireName::from(to.join(rest).as_path()),
             Err(_) => name.clone(),
         },
@@ -167,13 +172,15 @@ fn map_response(response: Response, from: &Path, to: &Path) -> Response {
 /// The owners lcmd is told, and what it does about them: a test runs as one
 /// user, who cannot give a file away.
 #[derive(Default)]
-pub(super) struct Accounts {
+pub(crate) struct Accounts {
     /// Owners by the paths of lcmd; anything else has the real one.
-    pub(super) of: BTreeMap<PathBuf, Owner>,
+    pub(crate) of: BTreeMap<PathBuf, Owner>,
     /// What was given away, in order.
-    pub(super) given: Vec<(PathBuf, Given, Option<u32>)>,
+    pub(crate) given: Vec<(PathBuf, Given, Option<u32>)>,
     /// Pass the requests on as they are: the system refuses them.
-    pub(super) refuse: bool,
+    pub(crate) refuse: bool,
+    /// Entries that the helper itself may not look at.
+    pub(crate) unseen: Vec<PathBuf>,
     /// The entries asked for, by the ids of the requests.
     asked: BTreeMap<u64, PathBuf>,
 }
@@ -216,6 +223,11 @@ impl Accounts {
                 (entry.uid, entry.gid) = (Some(owner.uid), Some(owner.gid));
             }
         };
+        if self.unseen.contains(asked) {
+            let path = asked.display().to_string();
+            frame.response = Response::Error(WireError::PermissionDenied(path));
+            return;
+        }
         match &mut frame.response {
             Response::Entry(entry) => tell(entry, asked),
             Response::Entries(entries) => {
@@ -238,7 +250,7 @@ struct Elevated {
 }
 
 impl Elevated {
-    fn start(real: &Path, tuning: Tuning) -> Self {
+    fn start(virtual_root: &Path, real: &Path, tuning: Tuning) -> Self {
         let (server_in, proxy_to_server) = io::pipe().unwrap();
         let (proxy_from_server, server_out) = io::pipe().unwrap();
         let (proxy_from_client, client_out) = io::pipe().unwrap();
@@ -246,7 +258,7 @@ impl Elevated {
         std::thread::spawn(move || server::serve_with(server_in, server_out, tuning));
         let kill = Arc::new(AtomicBool::new(false));
         let accounts = Arc::new(Mutex::new(Accounts::default()));
-        let virtual_root = PathBuf::from(VIRTUAL_ROOT);
+        let virtual_root = virtual_root.to_path_buf();
         let real = real.to_path_buf();
         {
             let (from, to) = (virtual_root.clone(), real.clone());
@@ -335,8 +347,8 @@ fn forward_responses(
 
 /// Where a scenario runs: lcmd's own access to the real folder, or the elevated
 /// session that sees it as [`VIRTUAL_ROOT`].
-pub(super) struct Session {
-    pub(super) registry: Arc<VfsRegistry>,
+pub(crate) struct Session {
+    pub(crate) registry: Arc<VfsRegistry>,
     manager: JobManager,
     events: std::sync::mpsc::Receiver<JobEvent>,
     /// The folder the jobs are given paths in.
@@ -347,21 +359,30 @@ pub(super) struct Session {
 }
 
 impl Session {
-    fn native(real: &Path) -> Self {
+    pub(crate) fn native(real: &Path) -> Self {
         Self::new(real.to_path_buf(), real, None)
     }
 
     /// What lcmd is told about owners, and what it did.
-    pub(super) fn accounts(&self) -> std::sync::MutexGuard<'_, Accounts> {
+    pub(crate) fn accounts(&self) -> std::sync::MutexGuard<'_, Accounts> {
         self.elevated.as_ref().unwrap().accounts.lock().unwrap()
     }
 
-    pub(super) fn elevated(real: &Path) -> Self {
+    pub(crate) fn elevated(real: &Path) -> Self {
         Self::elevated_with(real, Tuning::default())
     }
 
+    /// An elevated session in `closed`, a folder which this process may not look
+    /// into, whatever is there for the helper.
+    pub(crate) fn closed(closed: &Path, real: &Path) -> Self {
+        let denied = std::fs::symlink_metadata(closed.join("any")).unwrap_err();
+        assert_eq!(denied.kind(), io::ErrorKind::PermissionDenied);
+        let elevated = Elevated::start(closed, real, Tuning::default());
+        Self::new(closed.to_path_buf(), real, Some(elevated))
+    }
+
     fn elevated_with(real: &Path, tuning: Tuning) -> Self {
-        let elevated = Elevated::start(real, tuning);
+        let elevated = Elevated::start(Path::new(VIRTUAL_ROOT), real, tuning);
         Self::new(PathBuf::from(VIRTUAL_ROOT), real, Some(elevated))
     }
 
@@ -388,19 +409,19 @@ impl Session {
     }
 
     /// The real path of `relative`, for the test's own setup and checks.
-    pub(super) fn real_path(&self, relative: &str) -> PathBuf {
+    pub(crate) fn real_path(&self, relative: &str) -> PathBuf {
         self.real.join(relative)
     }
 
-    pub(super) fn at(&self, relative: &str) -> Location {
+    pub(crate) fn at(&self, relative: &str) -> Location {
         Location::local(self.root.join(relative))
     }
 
-    pub(super) fn path(&self, relative: &str) -> PathBuf {
+    pub(crate) fn path(&self, relative: &str) -> PathBuf {
         self.root.join(relative)
     }
 
-    fn run(&self, operation: impl Operation + 'static) -> Outcome {
+    pub(crate) fn run(&self, operation: impl Operation + 'static) -> Outcome {
         let id = self.manager.submit(operation);
         self.finished(id)
     }
@@ -453,7 +474,7 @@ fn pattern(len: usize) -> Vec<u8> {
 
 /// What is below `root`: relative path → kind and content (link text, file data,
 /// mode bits for files).
-fn snapshot(root: &Path) -> BTreeMap<PathBuf, String> {
+pub(crate) fn snapshot(root: &Path) -> BTreeMap<PathBuf, String> {
     let mut found = BTreeMap::new();
     let mut pending = vec![root.to_path_buf()];
     while let Some(directory) = pending.pop() {
@@ -1125,7 +1146,7 @@ fn unpack_elevated(
 }
 
 /// Runs `operation`, answering every question with `answer`.
-pub(super) fn run_answering(
+pub(crate) fn run_answering(
     session: &Session,
     operation: impl Operation + 'static,
     answer: &crate::jobs::Answer,

@@ -14,7 +14,7 @@ use super::move_op::Move;
 use crate::jobs::{Answer, ConflictPolicy, JobEvent, JobManager, JobState, Operation, Outcome};
 use crate::{Location, Mask};
 
-const POLICIES: [ConflictPolicy; 5] = [
+pub(super) const POLICIES: [ConflictPolicy; 5] = [
     ConflictPolicy::Overwrite,
     ConflictPolicy::OverwriteOlder,
     ConflictPolicy::OverwriteSmaller,
@@ -43,7 +43,7 @@ fn run(operation: impl Operation + 'static) -> Outcome {
     }
 }
 
-fn file(path: &Path, content: &str) {
+pub(super) fn file(path: &Path, content: &str) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, content).unwrap();
 }
@@ -57,7 +57,7 @@ fn older(path: &Path) {
 
 /// `src/m` with two files in the folders `d` and `other`, and an empty
 /// `dst/m`.
-fn fixture() -> TempDir {
+pub(super) fn fixture() -> TempDir {
     let root = tempdir().unwrap();
     file(&root.path().join("src/m/d/f"), "content of d");
     file(&root.path().join("src/m/other/f"), "content of other");
@@ -67,7 +67,7 @@ fn fixture() -> TempDir {
 }
 
 /// Every content of the fixture's source is still in some real file.
-fn assert_nothing_lost(root: &Path, contents: &[&str], case: &str) {
+pub(super) fn assert_nothing_lost(root: &Path, contents: &[&str], case: &str) {
     fn walk(folder: &Path, found: &mut Vec<String>) {
         for entry in fs::read_dir(folder).unwrap() {
             let path = entry.unwrap().path();
@@ -89,10 +89,10 @@ fn assert_nothing_lost(root: &Path, contents: &[&str], case: &str) {
     }
 }
 
-const CONTENTS: [&str; 3] = ["content of d", "content of other", "content of top"];
+pub(super) const CONTENTS: [&str; 3] = ["content of d", "content of other", "content of top"];
 
 #[derive(Clone, Copy, Debug)]
-enum Layout {
+pub(super) enum Layout {
     /// `dst/m/d` -> `src/m/d`.
     FolderLinkToItself,
     /// `dst/m/d` -> `src/m/other`.
@@ -113,7 +113,7 @@ enum Layout {
     TopLinkInside,
 }
 
-const LAYOUTS: [Layout; 9] = [
+pub(super) const LAYOUTS: [Layout; 9] = [
     Layout::FolderLinkToItself,
     Layout::FolderLinkToAnotherFolder,
     Layout::FolderLinkToTheSource,
@@ -125,7 +125,7 @@ const LAYOUTS: [Layout; 9] = [
     Layout::TopLinkInside,
 ];
 
-fn lay(root: &Path, layout: Layout) {
+pub(super) fn lay(root: &Path, layout: Layout) {
     let (src, dst) = (root.join("src/m"), root.join("dst/m"));
     let in_folder = || fs::create_dir_all(dst.join("d")).unwrap();
     match layout {

@@ -14,6 +14,9 @@ use std::{
     path::Path,
 };
 
+use crate::entry::Entry;
+use crate::property::{PropertyValue, keys};
+
 /// What identifies a file while it exists (hard links to it share it).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct FileId {
@@ -34,6 +37,20 @@ impl FileId {
     /// file system while the file exists.
     pub fn index(self) -> u64 {
         self.index
+    }
+
+    /// The identity a backend for local files told with `entry` (`unix.dev` and
+    /// `unix.inode`): of the entry itself, not of what a link leads to.
+    #[must_use]
+    pub fn of_entry(entry: &Entry) -> Option<Self> {
+        let number = |key| match entry.property(key)? {
+            PropertyValue::UInt(number) => Some(number),
+            _ => None,
+        };
+        Some(Self {
+            device: number(keys::UNIX_DEV)?,
+            index: number(keys::UNIX_INODE)?,
+        })
     }
 
     /// The identity of the open file `file`: the one actually read or written.

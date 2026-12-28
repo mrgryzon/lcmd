@@ -158,7 +158,7 @@ impl Operation for Move {
             if metadata.is_dir()
                 && destination != *src
                 && location_is_within(&destination, src, ctx)
-                && !renames_itself(src, &destination, &ctx.registry.info(&self.target))
+                && !renames_itself(ctx, src, &destination, &ctx.registry.info(&self.target))
             {
                 return Err(VfsError::Io {
                     location: destination.to_string(),
@@ -453,7 +453,7 @@ impl Move {
                     | Answer::SkipSame
                     | Answer::Resume
                     | Answer::Retry => sources.is_at(ctx, src, &dst),
-                    Answer::RenameExisting(_) => Sources::is_entry(src, &existing),
+                    Answer::RenameExisting(_) => Sources::is_entry(ctx, src, &existing),
                     _ => false,
                 };
                 if itself {
@@ -1231,8 +1231,8 @@ pub(super) fn remove_moved_source(
 
 /// Whether `dst` is the entry `src` itself, for which [`is_case_only_rename`] finds
 /// another case of its name. A link to it is not.
-fn renames_itself(src: &Location, dst: &Location, info: &FsInfo) -> bool {
-    is_case_only_rename(src, dst, info) && Sources::is_entry(src, dst)
+fn renames_itself(ctx: &JobCtx, src: &Location, dst: &Location, info: &FsInfo) -> bool {
+    is_case_only_rename(src, dst, info) && Sources::is_entry(ctx, src, dst)
 }
 
 /// Whether moving `src` to `dst` only changes the case of its name in the same

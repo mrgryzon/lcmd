@@ -27,6 +27,7 @@ pub(crate) mod durable;
 mod filtered;
 mod folder_attributes;
 mod follow;
+mod helper_look;
 pub(crate) mod in_place;
 #[cfg(test)]
 mod in_place_tests;
@@ -219,6 +220,9 @@ mod merge_tests;
 
 #[cfg(all(test, unix))]
 mod same_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+mod same_elevated_tests;
 
 #[cfg(test)]
 mod rename_mask_tests;

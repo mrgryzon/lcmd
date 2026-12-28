@@ -147,7 +147,7 @@ impl Rename {
         match (local_path(ctx, &self.from), local_path(ctx, &self.to)) {
             (Some(from), Some(to))
                 if !is_case_only_rename(&self.from, &self.to, info)
-                    && !Sources::is_entry(&self.from, &self.to) =>
+                    && !Sources::is_entry(ctx, &self.from, &self.to) =>
             {
                 crate::LocalVfs::rename_new(from, to)
             }

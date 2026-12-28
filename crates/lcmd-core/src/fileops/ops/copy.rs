@@ -531,7 +531,7 @@ impl Copy {
                     | Answer::SkipSame
                     | Answer::Resume
                     | Answer::Retry => sources.is_at(ctx, &src, &destination),
-                    Answer::RenameExisting(_) => Sources::is_entry(&src, &existing),
+                    Answer::RenameExisting(_) => Sources::is_entry(ctx, &src, &existing),
                     _ => false,
                 };
                 if itself {

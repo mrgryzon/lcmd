@@ -66,7 +66,7 @@ mod owner_tests;
 #[cfg(all(test, target_os = "linux"))]
 mod place_tests;
 #[cfg(all(test, target_os = "linux"))]
-mod routing_tests;
+pub(crate) mod routing_tests;
 #[cfg(test)]
 mod tests;
 
