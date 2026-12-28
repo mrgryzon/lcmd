@@ -128,6 +128,8 @@ jobs:
       - name: GUI tests
         continue-on-error: true
         run: |
+          # The runner's screen is 1024x768, too small for the windows of some tests.
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
           . packaging\windows\env.ps1
           tools\test-windows.ps1 -Ignored -NoBuild
 

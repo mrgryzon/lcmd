@@ -622,6 +622,8 @@ fn low_window_scenario(tool: &str) {
         // on Windows there is none.
         let frame = if cfg!(windows) { 0 } else { 10 };
         let h = Harness::sized(&id, &[], (width + frame, height + frame));
+        // Shown for good when the tests run as administrator, and it takes a row.
+        h.window.elevation_banner().set_revealed(false);
         let provider = gtk::CssProvider::new();
         provider.load_from_resource("/io/github/mrgryzon/lcmd/style.css");
         gtk::style_context_add_provider_for_display(

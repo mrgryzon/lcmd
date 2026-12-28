@@ -59,6 +59,9 @@ impl Harness {
             },
         );
         window.set_default_size(1100, 700);
+        // Shown for good when the tests run as administrator, and it takes a row
+        // of the list.
+        window.elevation_banner().set_revealed(false);
         window.present();
         let harness = Self {
             window,
