@@ -365,12 +365,14 @@ this takes a while. New files that replace nothing are not held back: wait for
 the drive to be ejected before you pull it.
 
 A move to another file system removes a source only when the copy is on the
-disk (on Linux), so that a power cut cannot lose both. On a slow drive the job
-shows that it is finishing while the data is written. A source that changes or
+disk, so that a power cut cannot lose both. On Windows this covers what is in the
+files; their names and folders are written by the system soon after. On a slow
+drive the job shows that it is finishing while the data is written. A source that changes or
 gets new files while it is moved is kept and reported, and so is one whose copy
 another program has removed or moved away meanwhile. Sources on servers and in
 the cloud are looked at again in the same way; a change shows by the size and
-the time, as far as the server tells them.
+the time, as far as the server tells them. All this holds in administrator mode
+too.
 
 **Cancel** also works while a job is finishing on a slow drive. A move then
 keeps the sources it has not removed yet, and removes the copies that are not
@@ -632,7 +634,7 @@ with an error and the rest are restored.
 **Deleting for good never enters a mount** (Linux). A folder is not deleted while
 a disk, a share or another folder is mounted at it or somewhere inside it: lcmd
 names the mount point and removes nothing. The same holds for the source of a move
-to another disk, which is then copied and stays.
+to another disk: it stays, and nothing of it is copied.
 
 **Deleting from the trash** makes read-only folders inside a trashed folder
 writable for you first. Symbolic links are removed, their targets are never

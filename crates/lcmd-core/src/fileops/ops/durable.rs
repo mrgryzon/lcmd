@@ -6,13 +6,16 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
 use super::replacing;
 use crate::fileops::fault::{self, Point};
 use crate::i18n::{Fill, gettext};
 use crate::jobs::FailureText;
-use crate::jobs::JobError;
+use crate::jobs::{JobCtx, JobError};
+use crate::platform::elevate::helper::HelperVfs;
 use crate::{CancelToken, Entry, EntryKind, Location, Vfs, VfsError};
 
 /// Making copies durable costs about the same for one source as for many, so
@@ -33,13 +36,24 @@ pub(super) fn due(count: usize, bytes: u64, first: Option<Instant>) -> bool {
 /// sources of one name. The source of that copy is removed first: later its copy
 /// would not be there as it was written.
 pub(super) fn replaces_waiting<'a>(
+    ctx: &JobCtx,
     dst: &Location,
     mut copies: impl Iterator<Item = &'a Location>,
 ) -> bool {
-    // Few targets exist: only those are looked for.
-    matches!(dst, Location::Local(path) if fs::symlink_metadata(path).is_ok())
+    // Few targets exist: only those are looked for. What the helper wrote may be
+    // where this process cannot look.
+    matches!(dst, Location::Local(path)
+        if ctx.registry.is_elevated() || fs::symlink_metadata(path).is_ok())
         && copies.any(|copy| copy == dst)
 }
+
+/// Whether each copied file is flushed on its own: where no call syncs a whole
+/// file system (Windows has one for administrators only). The tests do both.
+const FLUSHES_FILES: bool = cfg!(any(test, not(target_os = "linux")));
+
+/// How many files are flushed at the same time. A flush mostly waits for the disk,
+/// which serves several of them together.
+const FLUSHING: usize = 16;
 
 /// What a file looked like when its copy began.
 type Stamp = (u64, Option<SystemTime>);
@@ -58,7 +72,8 @@ struct Noted {
     copy: Option<PathBuf>,
 }
 
-/// What was noted of one entry of a server a copy took.
+/// What was noted of one entry that is asked about a copy took: of a server, or
+/// a local one in administrator mode.
 #[derive(Debug)]
 struct Remote {
     /// A folder itself, not a link to one.
@@ -75,9 +90,38 @@ struct Remote {
 pub(super) struct Taken {
     local: HashMap<PathBuf, Noted>,
     remote: HashMap<Location, Remote>,
+    /// Local entries go through the elevation helper: this process may not see
+    /// them, so they are asked about as those of a server are.
+    elevated: bool,
+    /// The local copies, where each file is flushed ([`FLUSHES_FILES`]).
+    copies: Vec<PathBuf>,
 }
 
 impl Taken {
+    pub(super) fn new(elevated: bool) -> Self {
+        Self {
+            elevated,
+            ..Self::default()
+        }
+    }
+
+    /// Whether `location` is asked about through its file system.
+    pub(super) fn asks(&self, location: &Location) -> bool {
+        match location {
+            Location::Local(_) => self.elevated,
+            Location::Remote { .. } => true,
+            _ => false,
+        }
+    }
+
+    /// The path of `copy` where this process can look at it.
+    pub(super) fn seen<'a>(&self, copy: &'a Location) -> Option<&'a Path> {
+        match copy {
+            Location::Local(path) if !self.elevated => Some(path),
+            _ => None,
+        }
+    }
+
     /// The state of `path` now, to be noted once it is copied.
     pub(super) fn look(path: &Path) -> Option<Stamp> {
         fs::symlink_metadata(path).ok().as_ref().and_then(stamp)
@@ -89,7 +133,14 @@ impl Taken {
             .insert(path.to_path_buf(), Noted { before, copy });
     }
 
-    /// Notes `entry` of a server as it is before its copy to `copy`.
+    /// Notes that `copy` was made, of whatever.
+    pub(super) fn note_copy(&mut self, copy: &Location) {
+        if FLUSHES_FILES && let Some(path) = self.seen(copy) {
+            self.copies.push(path.to_path_buf());
+        }
+    }
+
+    /// Notes `entry`, which is asked about, as it is before its copy to `copy`.
     pub(super) fn note_remote(&mut self, src: &Location, entry: &Entry, copy: Option<&Path>) {
         let noted = Remote {
             folder: entry.kind == EntryKind::Dir,
@@ -129,8 +180,8 @@ impl Taken {
         cancel: &CancelToken,
     ) -> Option<JobError> {
         match source {
+            asked if self.asks(asked) => self.why_remote_kept(asked, vfs, cancel),
             Location::Local(path) => self.why_local_kept(path),
-            Location::Remote { .. } => self.why_remote_kept(source, vfs, cancel),
             _ => None,
         }
     }
@@ -145,8 +196,8 @@ impl Taken {
         cancel: &CancelToken,
     ) -> Vec<JobError> {
         let mut kept = match source {
+            asked if self.asks(asked) => self.remote_kept_in(asked, vfs, cancel),
             Location::Local(path) => self.local_kept_in(path),
-            Location::Remote { .. } => self.remote_kept_in(source, vfs, cancel),
             _ => Vec::new(),
         };
         kept.sort_by_cached_key(|report| report.location.to_string());
@@ -389,11 +440,7 @@ pub(super) fn make_durable<'a>(copies: impl Iterator<Item = &'a Path>) -> io::Re
     let mut done = HashSet::new();
     let mut folders = HashSet::new();
     for copy in copies {
-        let parent = copy.parent();
-        let inside = fs::symlink_metadata(copy)
-            .is_ok_and(|metadata| metadata.is_dir())
-            .then_some(copy);
-        for folder in inside.into_iter().chain(parent) {
+        for folder in folders_of(copy) {
             if folders.insert(folder.to_path_buf()) {
                 fault::hit(Point::Sync, folder)?;
                 sync_file_system(folder, &mut done)?;
@@ -403,25 +450,114 @@ pub(super) fn make_durable<'a>(copies: impl Iterator<Item = &'a Path>) -> io::Re
     Ok(())
 }
 
+/// What tells the file systems `copy` is on: itself, if a folder, and the folder
+/// it is in.
+fn folders_of(copy: &Path) -> impl Iterator<Item = &Path> {
+    fs::symlink_metadata(copy)
+        .is_ok_and(|metadata| metadata.is_dir())
+        .then_some(copy)
+        .into_iter()
+        .chain(copy.parent())
+}
+
+/// [`make_durable`] of one copy in the elevation helper, which reaches it as `path`
+/// and lcmd knows as `shown`; `done` are the file systems written so far.
+pub(crate) fn make_durable_in_helper(
+    path: &Path,
+    shown: &Path,
+    done: &mut HashSet<u64>,
+) -> io::Result<()> {
+    fault::hit(Point::Sync, shown)?;
+    for folder in folders_of(path) {
+        sync_file_system(folder, done)?;
+    }
+    Ok(())
+}
+
+/// Flushes the files among `copies`, each with the number of the source it belongs
+/// to, until `stop` is set. The first error of each source that has one. A copy that
+/// is gone is none: its source is looked at before it is removed.
+fn flush_files(copies: &[(usize, PathBuf)], stop: &AtomicBool) -> Unwritten {
+    let failed = Mutex::new(Unwritten::new());
+    let next = AtomicUsize::new(0);
+    let work = || {
+        while !stop.load(Ordering::Relaxed)
+            && let Some((source, copy)) = copies.get(next.fetch_add(1, Ordering::Relaxed))
+        {
+            if !fs::symlink_metadata(copy).is_ok_and(|metadata| metadata.is_file()) {
+                continue;
+            }
+            match replacing::flush(copy) {
+                Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                    let mut failed = failed.lock().unwrap_or_else(PoisonError::into_inner);
+                    failed.entry(*source).or_insert(error);
+                }
+                _ => {}
+            }
+        }
+    };
+    std::thread::scope(|scope| {
+        for _ in 1..FLUSHING.min(copies.len()) {
+            // Without another thread this one does it all.
+            let _ = std::thread::Builder::new().spawn_scoped(scope, work);
+        }
+        work();
+    });
+    failed.into_inner().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The sources, by their number in the batch, with a copy that could not be written.
+pub(super) type Unwritten = HashMap<usize, io::Error>;
+
+/// Why the copy of the source with this `number` is not on the disk.
+pub(super) fn why_unwritten(written: &io::Result<Unwritten>, number: usize) -> Option<&io::Error> {
+    match written {
+        Ok(unwritten) => unwritten.get(&number),
+        Err(error) => Some(error),
+    }
+}
+
 /// How long a job that was cancelled before the flush began still waits for it:
 /// on a fast disk the sources copied before the Cancel are then moved.
 const GRACE: Duration = Duration::from_millis(700);
 
-/// [`make_durable`] that a Cancel ends: `None` then, and the copies may not be
+/// [`make_durable`] of the copy of each source and what was noted of it, and the
+/// flush of its files where that is needed, that a Cancel ends: `None` then, and the copies may not be
 /// on their disks. So also when the Cancel came while it ran, although it
-/// finished: no source is removed after it.
-pub(super) fn make_durable_unless_cancelled(
-    cancel: &CancelToken,
-    copies: Vec<PathBuf>,
-) -> Option<io::Result<()>> {
+/// finished: no source is removed after it. In administrator mode the helper does
+/// it: only that may open every folder.
+pub(super) fn make_durable_unless_cancelled<'a>(
+    ctx: &JobCtx,
+    sources: impl Iterator<Item = (&'a Location, Option<&'a Taken>)>,
+) -> Option<io::Result<Unwritten>> {
+    let cancel = &ctx.cancel;
+    let mut copies = Vec::new();
+    let mut files = Vec::new();
+    for (number, (copy, taken)) in sources.enumerate() {
+        if let Location::Local(path) = copy {
+            copies.push(path.clone());
+            let noted = taken.into_iter().flat_map(|taken| &taken.copies);
+            files.extend(noted.map(|copy| (number, copy.clone())));
+        }
+    }
+    let helper: Option<Arc<HelperVfs>> = ctx.registry.elevation();
     if copies.is_empty() {
-        return Some(Ok(()));
+        return Some(Ok(Unwritten::new()));
     }
     let before = cancel.is_cancelled();
     let grace = if before { GRACE } else { Duration::ZERO };
+    let stop = Arc::new(AtomicBool::new(false));
+    let stopped = Arc::clone(&stop);
     let done = replacing::unless_cancelled(cancel, grace, move || {
-        make_durable(copies.iter().map(PathBuf::as_path))
-    })?;
+        match helper {
+            Some(helper) => helper.make_durable(&copies)?,
+            None => make_durable(copies.iter().map(PathBuf::as_path))?,
+        }
+        Ok(flush_files(&files, &stopped))
+    });
+    // Nobody waits for the rest of the files.
+    stop.store(true, Ordering::Relaxed);
+    let done = done?;
     (before || !cancel.is_cancelled()).then_some(done)
 }
 
@@ -435,17 +571,61 @@ pub(super) fn sync_file_system(folder: &Path, done: &mut HashSet<u64>) -> io::Re
     }
     match fs::File::open(folder) {
         Ok(folder) => rustix::fs::syncfs(folder)?,
-        // A folder that may be written but not read: everything is synced.
-        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => rustix::fs::sync(),
+        // A folder that may be written but not read: one above it on the same file
+        // system does as well. Without any, everything is synced, which tells no
+        // errors.
+        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+            let above = folder
+                .ancestors()
+                .skip(1)
+                .take_while(|above| fs::metadata(above).is_ok_and(|above| above.dev() == device))
+                .find_map(|above| fs::File::open(above).ok());
+            match above {
+                Some(above) => rustix::fs::syncfs(above)?,
+                None => rustix::fs::sync(),
+            }
+        }
         Err(error) => return Err(error),
     }
     done.insert(device);
     Ok(())
 }
 
-/// Elsewhere there is no one call for it.
+/// Elsewhere there is no one call for it: see [`FLUSHES_FILES`].
 #[cfg(not(target_os = "linux"))]
 #[allow(clippy::unnecessary_wraps)]
 pub(super) fn sync_file_system(_folder: &Path, _done: &mut HashSet<u64>) -> io::Result<()> {
     Ok(())
+}
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::*;
+    use std::os::windows::fs::OpenOptionsExt as _;
+
+    #[test]
+    fn a_file_that_cannot_be_flushed_is_told_by_its_source_and_read_only_ones_stay_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let copies: Vec<_> = ["free", "locked", "read-only", "gone"]
+            .iter()
+            .map(|name| dir.path().join(name))
+            .enumerate()
+            .collect();
+        for (_, copy) in &copies[..3] {
+            fs::write(copy, "copy").unwrap();
+        }
+        let mut permissions = fs::metadata(&copies[2].1).unwrap().permissions();
+        permissions.set_readonly(true);
+        fs::set_permissions(&copies[2].1, permissions).unwrap();
+        // Another program that lets nobody write.
+        let _open = fs::File::options()
+            .read(true)
+            .share_mode(1)
+            .open(&copies[1].1)
+            .unwrap();
+        let unwritten = flush_files(&copies, &AtomicBool::new(false));
+        assert_eq!(unwritten.keys().collect::<Vec<_>>(), [&1], "{unwritten:?}");
+        let read_only = fs::metadata(&copies[2].1).unwrap().permissions();
+        assert!(read_only.readonly());
+    }
 }

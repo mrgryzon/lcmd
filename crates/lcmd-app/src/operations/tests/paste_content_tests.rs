@@ -128,7 +128,15 @@ impl Harness {
 
     fn dialog(&self) -> crate::dialogs::question_dialog::QuestionDialog {
         self.wait("paste dialog", &|| self.try_dialog().is_some());
-        self.try_dialog().unwrap()
+        let dialog = self.try_dialog().unwrap();
+        // Before that a key goes to the panel, or finds the button off.
+        let entry = Self::entry_of(&dialog);
+        self.wait("name entry focused", &|| {
+            gtk::prelude::GtkWindowExt::focus(&self.window)
+                .is_some_and(|focus| focus.is_ancestor(&entry))
+                && dialog.is_response_enabled("create")
+        });
+        dialog
     }
 
     fn try_dialog(&self) -> Option<crate::dialogs::question_dialog::QuestionDialog> {

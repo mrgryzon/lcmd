@@ -148,7 +148,7 @@ fn has_data(new: &Path) -> bool {
 }
 
 /// Puts the data of the file `new` on its disk.
-fn flush(new: &Path) -> io::Result<()> {
+pub(super) fn flush(new: &Path) -> io::Result<()> {
     fault::hit(Point::Flush, new)?;
     flush_file(new)
 }
@@ -188,21 +188,34 @@ fn flush_file(path: &Path) -> io::Result<()> {
     let flushed = fs::OpenOptions::new()
         .write(true)
         .open(path)
-        .and_then(|file| file.sync_all());
+        .and_then(|file| unless_unknown(file.sync_all()));
     if read_only {
         fs::set_permissions(path, permissions)?;
     }
     flushed
 }
 
+/// The result of a flush on Windows. Some network drives and drivers know none:
+/// there is nothing to wait for then. Every other error says that the data may not
+/// be on the disk.
+#[cfg(any(windows, all(test, target_os = "linux")))]
+fn unless_unknown(flushed: io::Result<()>) -> io::Result<()> {
+    const ERROR_INVALID_FUNCTION: i32 = 1;
+    const ERROR_NOT_SUPPORTED: i32 = 50;
+    flushed.or_else(|error| match error.raw_os_error() {
+        Some(ERROR_INVALID_FUNCTION | ERROR_NOT_SUPPORTED) => Ok(()),
+        _ => Err(error),
+    })
+}
+
 /// Runs `work`, which may block for minutes and cannot be interrupted, so that
 /// Cancel still ends the wait: `None` then, and the work goes on by itself. A
 /// cancelled job still waits for `grace` from now, for what is soon done.
-pub(super) fn unless_cancelled(
+pub(super) fn unless_cancelled<T: Send + 'static>(
     cancel: &CancelToken,
     grace: Duration,
-    work: impl FnOnce() -> io::Result<()> + Send + 'static,
-) -> Option<io::Result<()>> {
+    work: impl FnOnce() -> io::Result<T> + Send + 'static,
+) -> Option<io::Result<T>> {
     let started = Instant::now();
     let (done, waiting) = channel();
     let spawned = std::thread::Builder::new()
@@ -368,10 +381,25 @@ pub(crate) fn settle(ctx: &JobCtx) -> Option<JobError> {
 
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
-    use super::{Guarantee, classify};
+    use super::{Guarantee, classify, io, unless_unknown};
 
     fn ext(options: &str) -> Guarantee {
         classify(0xEF53, || Some(options.to_owned()))
+    }
+
+    /// By the number alone: the kind of error is the same for others.
+    #[test]
+    fn a_flush_that_the_drive_does_not_know_is_no_error() {
+        for code in [1, 50] {
+            assert!(unless_unknown(Err(io::Error::from_raw_os_error(code))).is_ok());
+        }
+        // Access denied, not ready, write fault, device error, disk full.
+        for code in [5, 21, 29, 1117, 112] {
+            let error = unless_unknown(Err(io::Error::from_raw_os_error(code))).unwrap_err();
+            assert_eq!(error.raw_os_error(), Some(code));
+        }
+        assert!(unless_unknown(Err(io::ErrorKind::Unsupported.into())).is_err());
+        assert!(unless_unknown(Ok(())).is_ok());
     }
 
     #[test]

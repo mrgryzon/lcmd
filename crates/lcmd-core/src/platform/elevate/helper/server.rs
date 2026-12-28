@@ -11,7 +11,7 @@
 //! [`Response::Copied`] progress), attributes are changed as
 //! [`crate::perms::apply_native`] does. See [`super`] for the security model.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
@@ -26,6 +26,7 @@ use super::protocol::{
     PROTOCOL_VERSION, Request, RequestFrame, Response, ResponseFrame, WireEntry, WireError,
     WireFailure, WireFsInfo, WireIoError, WireName,
 };
+use crate::fileops::ops::durable;
 use crate::ops::native_copy;
 use crate::perms::NativeChange;
 use crate::vfs::{ReadOnlyFolders, ReadSeek};
@@ -552,6 +553,22 @@ impl Server {
                     self.created
                         .give(&self.trust.place(&checked(&path)?, false)?, owner, mode)?;
                 Ok((Response::Given(refused), Vec::new()))
+            }
+            Request::MakeDurable { paths } => {
+                let mut written = HashSet::new();
+                for path in checked_all(&paths)? {
+                    if cancel.is_cancelled() {
+                        return Err(failed(&VfsError::Cancelled));
+                    }
+                    let place = self.trust.place(&path, false)?;
+                    durable::make_durable_in_helper(place.path(), place.shown(), &mut written)
+                        .map_err(|error| failed(&VfsError::from_io(&path.display(), error)))?;
+                }
+                done(Ok(()))
+            }
+            Request::FindMount { path } => {
+                let place = self.trust.place(&checked(&path)?, false)?;
+                done_at(&place, crate::vfs::refuse_mounted(place.path(), cancel))
             }
             Request::CountAttributes { paths, recursion } => {
                 let paths = checked_all(&paths)?;

@@ -238,6 +238,22 @@ impl LocalVfs {
     }
 }
 
+/// [`VfsError::Mounted`] when something is mounted at `path` or inside: then
+/// [`Vfs::remove`] would refuse to remove it (Linux; elsewhere nothing is looked for).
+///
+/// # Errors
+/// Also when `path` cannot be looked at, and [`VfsError::Cancelled`].
+#[cfg_attr(not(target_os = "linux"), allow(clippy::unnecessary_wraps))]
+pub(crate) fn refuse_mounted(path: &Path, cancel: &CancelToken) -> Result<(), VfsError> {
+    #[cfg(target_os = "linux")]
+    return read_only::find_read_only_folder(path, read_only::current_user(), cancel).map(drop);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (path, cancel);
+        Ok(())
+    }
+}
+
 /// Refuses what cannot be read to an end: opening a named pipe waits for a
 /// writer that may never come (and nothing can cancel that), and a device such
 /// as `/dev/zero` never ends. `metadata` is that of what is opened, not of a

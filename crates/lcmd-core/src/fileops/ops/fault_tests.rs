@@ -1526,3 +1526,61 @@ fn a_move_cancelled_at_a_later_file_says_how_many_it_moved() {
         assert!(!to.join("b").exists(), "masked: {masked}");
     }
 }
+
+#[test]
+fn the_disk_of_a_folder_that_cannot_be_read_is_synced() {
+    use std::collections::HashSet;
+
+    let dir = tempdir().unwrap();
+    let closed = dir.path().join("closed");
+    fs::create_dir(&closed).unwrap();
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o300)).unwrap();
+    let mut done = HashSet::new();
+    super::durable::sync_file_system(&closed, &mut done).unwrap();
+    assert!(done.contains(&fs::metadata(dir.path()).unwrap().dev()));
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+#[test]
+fn a_copy_that_cannot_be_flushed_keeps_its_own_source_only() {
+    for masked in [false, true] {
+        let dir = tempdir().unwrap();
+        let (from, to) = build(dir.path());
+        fs::remove_dir_all(&to).unwrap();
+        fs::create_dir(&to).unwrap();
+        let _other = other_device(&from);
+        let flush = arm(&to.join("single"), Point::Flush, 1, Action::Fail(EIO));
+        let outcome = operation(true, masked, &from, &to)(Reply::Abort);
+        assert_eq!(hits(&flush), 1, "masked: {masked}");
+        let Outcome::Partial { errors, .. } = &outcome else {
+            panic!("masked: {masked}: {outcome:?}");
+        };
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].location, Location::local(from.join("single")));
+        assert!(from.join("single").exists());
+        assert!(!from.join("top/sub/b").exists(), "masked: {masked}");
+        assert_eq!(fs::read(to.join("top/sub/b")).unwrap(), [b'b'; 9000]);
+    }
+}
+
+#[test]
+fn a_cancel_while_a_move_flushes_its_copies_keeps_the_sources() {
+    for masked in [false, true] {
+        let dir = tempdir().unwrap();
+        let (from, to) = build(dir.path());
+        fs::remove_dir_all(&to).unwrap();
+        fs::create_dir(&to).unwrap();
+        let before = tree(&from);
+        let _other = other_device(&from);
+        let sources = [from.join("top"), from.join("single")];
+        let operation = moving(&sources, &to, masked, ConflictPolicy::Overwrite);
+        let outcome = cancelled_while_slow(operation, &to, Point::Flush);
+        assert_eq!(outcome, Outcome::Cancelled, "masked: {masked}: {outcome:?}");
+        assert_eq!(tree(&from), before, "masked: {masked}");
+        let files = tree(&to);
+        assert!(
+            files.values().all(|item| *item == Item::Folder),
+            "{files:?}"
+        );
+    }
+}

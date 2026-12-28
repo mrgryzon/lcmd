@@ -398,7 +398,9 @@ impl<'a> DescriptStore<'a> {
         let Err(first) = self.vfs.rename(temporary, target) else {
             return Ok(());
         };
-        if is_disk_failure(&first) || self.vfs.stat(target).is_err() {
+        // A folder of that name is no comment file: it stays where it is.
+        let is_file = self.vfs.stat(target).is_ok_and(|entry| !entry.is_dir());
+        if is_disk_failure(&first) || !is_file {
             return Err(first.into());
         }
         let aside = self.temporary_sibling(dir)?;

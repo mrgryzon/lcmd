@@ -28,8 +28,8 @@ pub use lcmd_vfs::vfs::{
     CancelToken, DirectorySize, ListingDelta, ReadOnlyFolders, ReadSeek, TrashArrivals, Vfs,
     VfsCaps, WriteOpts, calculate_directory_size, closes_to_others, mode_while_written,
 };
-pub(crate) use local::refuse_endless;
 pub use local::{LocalVfs, MountDetails};
+pub(crate) use local::{refuse_endless, refuse_mounted};
 pub use memory::{DroppedRows, MemoryVfs, follow_renames};
 pub use registry::{RemoteSchemes, VfsRegistry, uri_scheme};
 pub use unsupported::{UnsupportedVfs, error_message};

@@ -54,7 +54,7 @@ impl Rename {
             .map_or_else(|| info.clone(), |parent| vfs.info(&parent));
         let mut to_fs = CopyDest::new(vfs, &target_info);
         // What changes on the server while it is copied stays.
-        to_fs.track();
+        to_fs.track(ctx);
         let options = CopyOptions::default();
         let mut errors = Vec::new();
         match copy_location_recursive_with_vfs(&self.from, &self.to, ctx, &options, vfs, &to_fs) {

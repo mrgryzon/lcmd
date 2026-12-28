@@ -23,6 +23,7 @@ use super::protocol::{
 };
 use super::server::{self, Tuning};
 use super::{HelperConnection, HelperVfs};
+use crate::fileops::fault::{Action, Point, arm};
 use crate::jobs::{JobEvent, JobManager, JobState, Operation, Outcome};
 use crate::perms::{BitChange, ChangeAttributes, PermissionChange, Recursion};
 use crate::{
@@ -120,6 +121,8 @@ fn map_request(request: Request, from: &Path, to: &Path) -> Request {
             owner,
             mode,
         },
+        Request::MakeDurable { paths } => Request::MakeDurable { paths: all(paths) },
+        Request::FindMount { path } => Request::FindMount { path: map(path) },
         Request::CountAttributes { paths, recursion } => Request::CountAttributes {
             paths: all(paths),
             recursion,
@@ -399,6 +402,11 @@ impl Session {
 
     fn run(&self, operation: impl Operation + 'static) -> Outcome {
         let id = self.manager.submit(operation);
+        self.finished(id)
+    }
+
+    /// Waits for the end of the job `id`.
+    fn finished(&self, id: crate::jobs::JobId) -> Outcome {
         let deadline = Instant::now() + Duration::from_secs(30);
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -586,26 +594,31 @@ fn a_merging_move_keeps_newer_files_in_the_helper() {
     assert_eq!(counts.get("rename"), None, "{counts:?}");
 }
 
-#[test]
-fn moving_to_another_file_system_copies_and_removes_in_the_helper() {
-    // A second file system: the RAM disk, when it is another device.
-    let shm = Path::new("/dev/shm");
-    let Ok(other) = tempfile::tempdir_in(shm) else {
+/// The tree of [`build_tree`] with the folder `elsewhere` on another file system:
+/// the RAM disk. `None` when that is no other one here.
+fn tree_and_elsewhere() -> Option<(tempfile::TempDir, tempfile::TempDir)> {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(other) = tempfile::tempdir_in("/dev/shm") else {
         eprintln!("skipped: no /dev/shm");
-        return;
+        return None;
     };
     let real = tempfile::tempdir().unwrap();
-    {
-        use std::os::unix::fs::MetadataExt;
-        let device = |path: &Path| std::fs::metadata(path).unwrap().dev();
-        if device(other.path()) == device(real.path()) {
-            eprintln!("skipped: /dev/shm is on the same file system");
-            return;
-        }
+    let device = |path: &Path| std::fs::metadata(path).unwrap().dev();
+    if device(other.path()) == device(real.path()) {
+        eprintln!("skipped: /dev/shm is on the same file system");
+        return None;
     }
     build_tree(real.path());
     // The other file system appears in the virtual folder too.
     std::os::unix::fs::symlink(other.path(), real.path().join("elsewhere")).unwrap();
+    Some((real, other))
+}
+
+#[test]
+fn moving_to_another_file_system_copies_and_removes_in_the_helper() {
+    let Some((real, other)) = tree_and_elsewhere() else {
+        return;
+    };
     let session = Session::elevated(real.path());
     let outcome = session.run(Move::new(
         vec![session.at("source")],
@@ -621,6 +634,176 @@ fn moving_to_another_file_system_copies_and_removes_in_the_helper() {
     assert_eq!(counts.get("copy_file"), Some(&3), "{counts:?}");
     assert!(counts.contains_key("remove"), "{counts:?}");
     assert_none_of(&counts, &["open_read", "open_write"]);
+}
+
+/// Moves `source/a.txt` and `source/nested` to the other file system, `action`
+/// happening when the helper is to write the copies to its disk.
+fn move_elsewhere(
+    masked: bool,
+    action: impl FnOnce(&Path) -> Action,
+    during: impl FnOnce(&Session, crate::jobs::JobId),
+) -> Option<(tempfile::TempDir, tempfile::TempDir, Outcome, Counts)> {
+    let (real, other) = tree_and_elsewhere()?;
+    let session = Session::elevated(real.path());
+    let _sync = arm(
+        &real.path().join("elsewhere"),
+        Point::Sync,
+        1,
+        action(real.path()),
+    );
+    let mut operation = Move::new(
+        vec![session.at("source/a.txt"), session.at("source/nested")],
+        session.at("elsewhere"),
+    );
+    operation.options.copy_options.mask = masked.then(|| crate::Mask::parse("*").unwrap());
+    let id = session.manager.submit(operation);
+    during(&session, id);
+    let outcome = session.finished(id);
+    let counts = session.counts();
+    Some((real, other, outcome, counts))
+}
+
+#[test]
+fn the_helper_writes_the_copies_to_disk_before_a_source_is_removed() {
+    for masked in [false, true] {
+        let reached = Arc::new(AtomicBool::new(false));
+        let seen = Arc::clone(&reached);
+        let action = |real: &Path| {
+            let sources = ["source/a.txt", "source/nested/deeper/c.txt"].map(|it| real.join(it));
+            Action::Call(Arc::new(move |_| {
+                assert!(sources.iter().all(|source| source.exists()));
+                seen.store(true, Ordering::SeqCst);
+            }))
+        };
+        let Some((real, _other, outcome, counts)) = move_elsewhere(masked, action, |_, _| {})
+        else {
+            return;
+        };
+        assert_eq!(outcome, Outcome::Ok, "masked: {masked}");
+        assert!(reached.load(Ordering::SeqCst), "masked: {masked}");
+        assert!(!real.path().join("source/a.txt").exists());
+        assert!(!real.path().join("source/nested/deeper/c.txt").exists());
+        // Once for all of them.
+        assert_eq!(counts.get("make_durable"), Some(&1), "{counts:?}");
+    }
+}
+
+#[test]
+fn a_move_in_the_helper_keeps_the_sources_when_the_copies_cannot_be_written() {
+    for masked in [false, true] {
+        let Some((real, _other, outcome, _)) =
+            move_elsewhere(masked, |_| Action::Fail(5), |_, _| {})
+        else {
+            return;
+        };
+        let Outcome::Partial { errors, .. } = &outcome else {
+            panic!("masked: {masked}: {outcome:?}");
+        };
+        assert!(
+            errors
+                .iter()
+                .all(|error| error.message.contains("could not be written to the disk")),
+            "{errors:?}"
+        );
+        let source = snapshot(&real.path().join("source"));
+        for kept in ["a.txt", "nested/b.bin", "nested/deeper/c.txt"] {
+            assert!(source.contains_key(Path::new(kept)), "{kept}: {source:?}");
+        }
+    }
+}
+
+#[test]
+fn a_cancel_while_the_helper_writes_the_copies_keeps_the_sources_and_names_the_copies() {
+    for masked in [false, true] {
+        let (reached, waiting) = std::sync::mpsc::channel::<()>();
+        let action = |_: &Path| {
+            Action::Call(Arc::new(move |_| {
+                let _ = reached.send(());
+                std::thread::sleep(Duration::from_secs(8));
+            }))
+        };
+        let mut cancelled = None;
+        let Some((real, _other, outcome, _)) = move_elsewhere(masked, action, |session, id| {
+            waiting.recv_timeout(Duration::from_secs(30)).unwrap();
+            cancelled = Some(Instant::now());
+            session.manager.cancel(id);
+        }) else {
+            return;
+        };
+        assert!(cancelled.unwrap().elapsed() < Duration::from_secs(4));
+        let Outcome::Partial { errors, .. } = &outcome else {
+            panic!("masked: {masked}: {outcome:?}");
+        };
+        assert!(
+            errors.iter().all(|error| {
+                matches!(&error.location, Location::Local(path)
+                    if path.starts_with(Path::new(VIRTUAL_ROOT).join("elsewhere")))
+            }),
+            "{errors:?}"
+        );
+        let source = snapshot(&real.path().join("source"));
+        for kept in ["a.txt", "nested/b.bin", "nested/deeper/c.txt"] {
+            assert!(source.contains_key(Path::new(kept)), "{kept}: {source:?}");
+        }
+    }
+}
+
+#[test]
+fn a_move_in_the_helper_keeps_what_changed_or_came_after_it_was_copied() {
+    for masked in [false, true] {
+        let action = |real: &Path| {
+            let source = real.join("source");
+            Action::Call(Arc::new(move |_| {
+                std::fs::write(source.join("a.txt"), "changed since").unwrap();
+                std::fs::write(source.join("nested/new"), "new").unwrap();
+            }))
+        };
+        let Some((real, _other, outcome, _)) = move_elsewhere(masked, action, |_, _| {}) else {
+            return;
+        };
+        assert!(matches!(outcome, Outcome::Partial { .. }), "{outcome:?}");
+        let now = |name: &str| std::fs::read(real.path().join("source").join(name)).unwrap();
+        assert_eq!(now("a.txt"), b"changed since", "masked: {masked}");
+        assert_eq!(now("nested/new"), b"new", "masked: {masked}");
+    }
+}
+
+/// A container has files mounted in `/etc`.
+#[test]
+fn a_move_refuses_a_source_with_something_mounted_inside_before_it_copies() {
+    let etc = Location::local("/etc");
+    let found = crate::vfs::refuse_mounted(Path::new("/etc"), &crate::CancelToken::default());
+    if !matches!(found, Err(VfsError::Mounted(_))) {
+        eprintln!("skipped: nothing is mounted in /etc");
+        return;
+    }
+    for elevated in [false, true] {
+        let Some((real, other)) = tree_and_elsewhere() else {
+            return;
+        };
+        let session = if elevated {
+            Session::elevated(real.path())
+        } else {
+            Session::native(real.path())
+        };
+        let outcome = session.run(Move::new(
+            vec![etc.clone(), session.at("source/a.txt")],
+            session.at("elsewhere"),
+        ));
+        let Outcome::Partial { errors, .. } = &outcome else {
+            panic!("elevated: {elevated}: {outcome:?}");
+        };
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].location, etc);
+        assert!(
+            errors[0].message.contains("Something is mounted at “/etc/"),
+            "{errors:?}"
+        );
+        // Nothing of it was copied, and the other source was moved.
+        let there: Vec<_> = snapshot(other.path()).into_keys().collect();
+        assert_eq!(there, [Path::new("a.txt")], "elevated: {elevated}");
+        assert!(!real.path().join("source/a.txt").exists());
+    }
 }
 
 #[test]

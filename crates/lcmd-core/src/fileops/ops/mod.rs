@@ -23,7 +23,7 @@ mod blocked;
 pub(crate) mod conflict;
 mod copy;
 mod delete;
-mod durable;
+pub(crate) mod durable;
 mod filtered;
 mod folder_attributes;
 mod follow;

@@ -1,5 +1,4 @@
 use std::fs::{self};
-use std::path::Path;
 use std::time::Instant;
 
 use super::MoveOptions;
@@ -684,16 +683,27 @@ impl Move {
                     }
                 }
             }
-            if durable::replaces_waiting(&dst, waiting.iter().map(|copied| &copied.dst)) {
+            // Before anything is copied: the source could not be taken away.
+            match refuse_mounted(ctx, src) {
+                Err(VfsError::Cancelled) => return true,
+                Err(error @ VfsError::Mounted(_)) => {
+                    report.errors.push(JobError {
+                        location: src.clone(),
+                        message: FailureText::of(&error),
+                    });
+                    continue;
+                }
+                // Anything else the copy runs into by itself.
+                _ => {}
+            }
+            if durable::replaces_waiting(ctx, &dst, waiting.iter().map(|copied| &copied.dst)) {
                 finish_waiting(waiting, ctx, batch, self.undo.as_ref(), report);
             }
             let src_vfs = ctx.registry.resolve(src);
             let mut to_fs = CopyDest::new(target_vfs.as_ref(), &target_info);
             to_fs.guard(&sources);
             to_fs.rename_refused = true;
-            if local_path(ctx, src).is_some() || matches!(src, Location::Remote { .. }) {
-                to_fs.track();
-            }
+            to_fs.track(ctx);
             let mut system_refused = false;
             let mut item_errors = ItemErrors::default();
             batch.capture(
@@ -798,7 +808,7 @@ impl Move {
                             aside: aside.take(),
                             since: Instant::now(),
                         };
-                        let local = local_path(ctx, &dst).is_some();
+                        let local = matches!(dst, Location::Local(_));
                         waiting.push(copied);
                         // Elsewhere there is nothing to wait for.
                         if !local {
@@ -914,22 +924,20 @@ fn finish_waiting(
             .last()
             .map(|copied| ctx.enter_phase(JobPhase::Finishing, &copied.dst));
         durable::make_durable_unless_cancelled(
-            &ctx.cancel,
+            ctx,
             waiting
                 .iter()
-                .filter_map(|copied| local_path(ctx, &copied.dst))
-                .map(Path::to_path_buf)
-                .collect(),
+                .map(|copied| (&copied.dst, copied.taken.as_ref())),
         )
     };
     let Some(durable) = durable else {
         for copied in waiting.drain(..) {
-            give_up(copied, ctx, batch, report);
+            give_up(copied, batch, report);
         }
         return;
     };
-    for copied in waiting.drain(..) {
-        if let Err(error) = &durable {
+    for (number, copied) in waiting.drain(..).enumerate() {
+        if let Some(error) = durable::why_unwritten(&durable, number) {
             report
                 .errors
                 .push(durable::kept_unwritten(&copied.src, error));
@@ -959,8 +967,8 @@ fn keep_source(mut copied: Copied, batch: &mut CommentBatch, report: &mut Report
 
 /// A copy that is not known to be on its disk when the job is cancelled: it is
 /// removed where it is all new, else named. The source stays.
-fn give_up(copied: Copied, ctx: &JobCtx, batch: &mut CommentBatch, report: &mut Report) {
-    let local = local_path(ctx, &copied.dst).is_some();
+fn give_up(copied: Copied, batch: &mut CommentBatch, report: &mut Report) {
+    let local = matches!(copied.dst, Location::Local(_));
     if local
         && copied.fresh
         && copied.merged.is_none()
@@ -1154,6 +1162,16 @@ pub(super) fn on_other_device(src: &Location, dst: &Location) -> bool {
     }
     let _ = (src, dst);
     true
+}
+
+/// [`VfsError::Mounted`] when something is mounted at the local `src` or inside,
+/// so that it cannot be removed after its copy.
+fn refuse_mounted(ctx: &JobCtx, src: &Location) -> Result<(), VfsError> {
+    match (src, ctx.registry.elevation()) {
+        (Location::Local(_), Some(helper)) => helper.refuse_mounted(src, &ctx.cancel),
+        (Location::Local(path), None) => crate::vfs::refuse_mounted(path, &ctx.cancel),
+        _ => Ok(()),
+    }
 }
 
 /// The path of a local location, for the fault points of the tests.

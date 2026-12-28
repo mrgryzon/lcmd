@@ -263,6 +263,24 @@ fn a_local_rename_that_finds_the_name_taken_still_saves_the_comment() {
     assert_eq!(names(folder.path()), [FILE_NAME]);
 }
 
+/// Of a rename that does not replace, too: only a file is moved aside.
+#[test]
+fn a_folder_with_the_name_of_the_comment_file_stays() {
+    let folder = tempfile::tempdir().unwrap();
+    let inside = folder.path().join(FILE_NAME).join("inside");
+    fs::create_dir_all(&inside).unwrap();
+    let mut vfs = Faulty::new(Step::Rename, EIO, Path::new("/nowhere"));
+    vfs.refuses = true;
+    let result = DescriptStore::new(&vfs, CP).update(
+        &Location::local(folder.path()),
+        &[set("a", "new")],
+        &CancelToken::default(),
+    );
+    assert!(result.is_err());
+    assert!(inside.is_dir());
+    assert_eq!(names(folder.path()), [FILE_NAME]);
+}
+
 #[test]
 fn a_folder_without_write_permission_keeps_its_comments() {
     let folder = commented();

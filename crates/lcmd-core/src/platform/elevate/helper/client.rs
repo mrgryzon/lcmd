@@ -29,6 +29,10 @@ use crate::{
 /// How often a call that can be cancelled looks at its token.
 const CANCEL_POLL: Duration = Duration::from_millis(50);
 
+/// The most bytes of paths in one [`Request::MakeDurable`]: a frame holds them also
+/// when each byte is written as an escape of six.
+const MAX_DURABLE_BYTES: usize = protocol::MAX_HEADER / 8;
+
 type Message = (Response, Vec<u8>);
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -462,6 +466,48 @@ impl HelperVfs {
             (Response::Given(refused), _) => Ok(refused.map(|error| error.to_io())),
             (other, _) => Err(unexpected(&other)),
         }
+    }
+
+    /// Writes the finished `copies` and their folders to their disks, with the
+    /// helper's rights.
+    ///
+    /// # Errors
+    /// A file system could not store something, or the helper could not be asked:
+    /// then nothing is known about the copies.
+    pub(crate) fn make_durable(&self, copies: &[PathBuf]) -> io::Result<()> {
+        // Several requests where one would be too large for a frame.
+        let mut rest = copies;
+        while !rest.is_empty() {
+            let mut bytes = 0;
+            let count = rest
+                .iter()
+                .take_while(|copy| {
+                    bytes += copy.as_os_str().len();
+                    bytes <= MAX_DURABLE_BYTES
+                })
+                .count()
+                .max(1);
+            let (now, later) = rest.split_at(count);
+            rest = later;
+            wire_paths(now)
+                .and_then(|paths| {
+                    self.connection
+                        .call_done(&Request::MakeDurable { paths }, None)
+                })
+                .map_err(io_error)?;
+        }
+        Ok(())
+    }
+
+    /// [`crate::vfs::refuse_mounted`] with the helper's rights.
+    pub(crate) fn refuse_mounted(
+        &self,
+        location: &Location,
+        cancel: &CancelToken,
+    ) -> Result<(), VfsError> {
+        let path = Self::path(location)?;
+        self.connection
+            .call_done(&Request::FindMount { path }, Some(cancel))
     }
 
     /// The path of a location this backend handles.

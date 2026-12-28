@@ -247,8 +247,9 @@ impl<'a> CopyDest<'a> {
 
     /// Notes what is copied, so that a move can tell whether its source still
     /// is what was copied.
-    pub(super) fn track(&mut self) {
-        self.taken = Some(std::cell::RefCell::default());
+    pub(super) fn track(&mut self, ctx: &JobCtx) {
+        let taken = Taken::new(ctx.registry.is_elevated());
+        self.taken = Some(std::cell::RefCell::new(taken));
     }
 
     /// Runs `copy` of `src` and notes, when it succeeds, what `src` looked
@@ -260,7 +261,9 @@ impl<'a> CopyDest<'a> {
         copy: impl FnOnce() -> Result<T, VfsError>,
     ) -> Result<T, VfsError> {
         let noted = match (&self.taken, src) {
-            (Some(taken), Location::Local(path)) => Some((taken, path, Taken::look(path))),
+            (Some(taken), Location::Local(path)) if !taken.borrow().asks(src) => {
+                Some((taken, path, Taken::look(path)))
+            }
             _ => None,
         };
         let copied = copy()?;
@@ -269,8 +272,12 @@ impl<'a> CopyDest<'a> {
             .borrow_mut()
             .take_if(|(of, _)| of == src)
             .map(|(_, written)| written);
+        let written = elsewhere.as_ref().unwrap_or(dst);
+        if let Some(taken) = &self.taken {
+            taken.borrow_mut().note_copy(written);
+        }
         if let Some((taken, path, before)) = noted {
-            let copy = match elsewhere.as_ref().unwrap_or(dst) {
+            let copy = match written {
                 Location::Local(dst) => Some(dst.as_path()),
                 _ => None,
             };
@@ -279,14 +286,13 @@ impl<'a> CopyDest<'a> {
         Ok(copied)
     }
 
-    /// Notes an entry of a server as it was found, before it is copied: one
-    /// that then fails keeps the whole source anyway.
+    /// Notes an entry that is asked about ([`Taken::asks`]) as it was found,
+    /// before it is copied: one that then fails keeps the whole source anyway.
     pub(super) fn note_remote(&self, src: &Location, entry: &crate::Entry, dst: &Location) {
-        if let (Some(taken), Location::Remote { .. }) = (&self.taken, src) {
-            let copy = match dst {
-                Location::Local(dst) => Some(dst.as_path()),
-                _ => None,
-            };
+        if let Some(taken) = &self.taken
+            && taken.borrow().asks(src)
+        {
+            let copy = taken.borrow().seen(dst);
             taken.borrow_mut().note_remote(src, entry, copy);
         }
     }

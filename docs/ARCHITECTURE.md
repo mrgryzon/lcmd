@@ -2825,8 +2825,13 @@ likewise). A move that copies (`ops/durable.rs`) removes a source only after
 5 seconds of copying, so many small files are not slowed down one by one) and
 after comparing it with what was copied: a source that changed or got new
 entries meanwhile is kept, and one whose local copy is no longer there with its
-size. The steps can be made to fail, or the process
-killed there, in tests (`fileops/fault.rs`, `ops/fault_tests.rs`).
+size. In administrator mode the helper does the `syncfs` (`Request::MakeDurable`),
+as only that may open every folder, and the sources are compared through it.
+Windows syncs a volume for administrators only: there each copied file is flushed,
+several at a time (`flush_files`), and one that fails keeps its own source. A
+drive that knows no flush counts as written (`replacing::unless_unknown`).
+Windows cannot flush folders, so the names of new files are left to the system.
+The steps can be made to fail, or the process killed there, in tests (`fileops/fault.rs`, `ops/fault_tests.rs`).
 
 **Nothing replaced unasked, nothing in the wrong folder.** A name that was free
 when a job looked is given with a rename that never replaces

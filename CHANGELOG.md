@@ -57,6 +57,15 @@
   made under the same name in the meantime.
 - Fixed: a multi-rename replaced a file that another program had made under one of
   the new names at that moment. It now stops and takes back what it renamed.
+- Fixed: in administrator mode, a move to another disk removed the sources before
+  the copies were on that disk, so a power cut could lose both. It now waits for
+  them, as other moves do, and keeps a source that changed while it was moved.
+- Fixed: on Windows, a move to another drive removed the sources before the copies
+  were on that drive, so a power cut could lose both. It now waits for the data to
+  be written.
+- Fixed: a move to another disk of a folder with something mounted inside copied
+  everything and then left the folder in place. It is now refused before anything
+  is copied.
 
 ## 1.0.0-beta.1 - 2026-12-28
 

@@ -249,6 +249,12 @@ pub enum Request {
         owner: Given,
         mode: Option<u32>,
     },
+    /// Writes the file systems that hold the entries `paths` (each entry and the
+    /// folder it is in) to their disks, each once ([`Response::Done`]).
+    MakeDurable { paths: Vec<WireName> },
+    /// Whether something is mounted at `path` or inside, which [`Request::Remove`]
+    /// would then refuse: [`WireError::Mounted`], else [`Response::Done`].
+    FindMount { path: WireName },
     /// How many entries [`Request::ChangeAttributes`] would visit
     /// ([`Response::Count`]).
     CountAttributes {
@@ -298,6 +304,8 @@ impl Request {
             Self::SetEntryAttributes { .. } => "set_entry_attributes",
             Self::CopyFile { .. } => "copy_file",
             Self::Give { .. } => "give",
+            Self::MakeDurable { .. } => "make_durable",
+            Self::FindMount { .. } => "find_mount",
             Self::CountAttributes { .. } => "count_attributes",
             Self::ChangeAttributes { .. } => "change_attributes",
             Self::Cancel { .. } => "cancel",
@@ -1203,7 +1211,8 @@ mod tests {
                 location: "/x".into(),
                 source: io::Error::from_raw_os_error(39),
             },
-            VfsError::Mounted("/x/disk".into()),
+            // A path of this system: `/x` is not absolute on Windows.
+            VfsError::Mounted(std::env::temp_dir().join("disk")),
         ];
         for error in cases {
             let back = WireError::new(&error).into_vfs();
