@@ -5,6 +5,7 @@
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::i18n::{Fill, gettext};
 use crate::jobs::{Answer, JobCtx, JobQuestion};
@@ -171,6 +172,8 @@ pub(crate) struct Names {
     /// The files and folders of an archive that are unpacked under another
     /// name than the stored one, by the path they are shown at.
     unpacked: HashSet<PathBuf>,
+    /// The names in the source folder looked at last, in lower case.
+    beside: Option<(Location, Arc<HashSet<String>>)>,
 }
 
 impl Names {
@@ -324,12 +327,56 @@ impl JobCtx {
         })
     }
 
+    /// Whether `folder`, where a source is, holds `name`, or a name that is the
+    /// same on a target that ignores case.
+    pub(crate) fn is_beside(
+        &self,
+        folder: &Location,
+        name: &str,
+        vfs: &dyn Vfs,
+        case: CaseSensitivity,
+    ) -> bool {
+        let there = || {
+            crate::checksum::child_location(folder, OsStr::new(name))
+                .is_some_and(|location| vfs.stat(&location).is_ok())
+        };
+        if case == CaseSensitivity::Sensitive {
+            return there();
+        }
+        let known = self
+            .names()
+            .beside
+            .as_ref()
+            .filter(|(known, _)| known == folder)
+            .map(|(_, names)| names.clone());
+        let names = if let Some(names) = known {
+            names
+        } else {
+            let mut names = HashSet::new();
+            let listed = vfs.read_dir(folder, &self.cancel, &mut |entries| {
+                names.extend(
+                    entries
+                        .iter()
+                        .map(|entry| entry.name.to_string_lossy().to_lowercase()),
+                );
+            });
+            if listed.is_err() {
+                return there();
+            }
+            let names = Arc::new(names);
+            self.names().beside = Some((folder.clone(), names.clone()));
+            names
+        };
+        names.contains(&name.to_lowercase())
+    }
+
     /// The location of `candidate` next to the destination, when nothing is
     /// there, no changed name took it and the source folder does not hold it.
     fn unused(&self, placing: &Placing<'_>, candidate: &str) -> Result<Option<Location>, VfsError> {
         let location = rename_sibling(placing.dst, candidate)?;
         let case = placing.info.traits.case;
-        if self.names().claimed.contains(&fold(&location, case)) || (placing.sibling)(candidate) {
+        let claimed = self.names().claimed.contains(&fold(&location, case));
+        if claimed || (placing.sibling)(candidate) {
             return Ok(None);
         }
         match placing.vfs.stat(&location) {

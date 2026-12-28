@@ -583,10 +583,9 @@ pub(super) fn place(
         vfs: dst_vfs,
         info,
         sibling: &|name| {
-            folder.as_ref().is_some_and(|folder| {
-                child_location(folder, OsStr::new(name))
-                    .is_ok_and(|location| src_vfs.stat(&location).is_ok())
-            })
+            folder
+                .as_ref()
+                .is_some_and(|folder| ctx.is_beside(folder, name, src_vfs, info.traits.case))
         },
         refused,
     })

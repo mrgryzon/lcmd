@@ -219,6 +219,46 @@ fn rename_all_never_overwrites_and_never_merges_two_sources() {
     );
 }
 
+/// On a target that ignores case, `A*B` does not take the name of `a_b`,
+/// whichever of them comes first.
+#[test]
+fn a_good_name_is_kept_in_any_order() {
+    let names = ["A*B", "a_b", "a:b"];
+    for order in [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ] {
+        for moving in [false, true] {
+            let fixture = Fixture::new(&names);
+            let sources = order.map(|index| {
+                if moving {
+                    fixture.remote_from(names[index])
+                } else {
+                    fixture.from(names[index])
+                }
+            });
+            let answer = |_: &str, proposal: &str| all(Answer::Rename(proposal.to_owned()));
+            let (outcome, renamed) = if moving {
+                fixture.run(Move::new(sources.to_vec(), fixture.target()), answer)
+            } else {
+                fixture.run(Copy::new(sources.to_vec(), fixture.target()), answer)
+            };
+            let written = fixture.written();
+            assert_eq!(outcome, Outcome::Ok);
+            assert_eq!(renamed, 2, "{order:?}: {written:?}");
+            assert_eq!(written.len(), 3, "{order:?}: {written:?}");
+            assert!(
+                written.contains(&("a_b".to_owned(), "a_b".to_owned())),
+                "{order:?}: {written:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn a_renamed_folder_keeps_its_contents() {
     for moving in [false, true] {
