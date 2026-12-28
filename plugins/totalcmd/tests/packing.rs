@@ -187,8 +187,8 @@ fn pairs(files: &[(&str, &str)]) -> Vec<(String, String)> {
 #[track_caller]
 fn failure(outcome: Outcome) -> String {
     match outcome {
-        Outcome::Failed(text) => text,
-        Outcome::Partial { errors, .. } => errors[0].message.clone(),
+        Outcome::Failed(text) => text.to_string(),
+        Outcome::Partial { errors, .. } => errors[0].message.to_string(),
         other => panic!("{other:?}"),
     }
 }
