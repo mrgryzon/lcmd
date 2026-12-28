@@ -1424,3 +1424,168 @@ fn preferences_network_switch_is_offered_only_where_gvfs_has_the_protocol() {
     window.close();
     let _ = std::fs::remove_dir_all(&directory);
 }
+
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+#[allow(clippy::too_many_lines)]
+fn a_font_size_alone_is_kept_and_applied_to_each_of_the_four_fonts() {
+    use crate::appearance::font_settings::{self, FontTarget, VIEWER_CLASS};
+    use lcmd_core::fonts::FontSpec;
+
+    let (window, directory) = test_window("preferencesfontsizetest");
+    window.set_default_size(1400, 1040);
+    settle();
+    // The command line is hidden at first.
+    gio::prelude::ActionGroupExt::activate_action(&window, "show-command-line", None);
+    let _preferences = present_page(&window, Some("appearance"));
+    settle();
+    let widgets = || {
+        let mut all = Vec::new();
+        all_widgets(window.upcast_ref(), &mut all);
+        all
+    };
+    // The viewer is not open: a label of its class stands for its text.
+    let probe = gtk::Window::new();
+    let viewer_text = gtk::Label::new(Some("probe"));
+    viewer_text.add_css_class(VIEWER_CLASS);
+    probe.set_child(Some(&viewer_text));
+    probe.present();
+    let styled = |class: &str| -> gtk::Widget {
+        if class == VIEWER_CLASS {
+            return viewer_text.clone().upcast();
+        }
+        // A shown one where there is one: hidden labels keep their old style.
+        let mut matching = widgets();
+        matching.retain(|widget| widget.has_css_class(class));
+        matching
+            .iter()
+            .find(|widget| widget.is_mapped())
+            .or(matching.first())
+            .cloned()
+            .unwrap_or_else(|| panic!("no widget of class {class}"))
+    };
+    let font_of = |widget: &gtk::Widget| {
+        let description = widget.pango_context().font_description().unwrap();
+        (description.family().unwrap(), description.size())
+    };
+    let row = |target: FontTarget| -> adw::ActionRow {
+        widgets()
+            .into_iter()
+            .filter_map(|widget| widget.downcast::<adw::ActionRow>().ok())
+            .find(|row| row.title() == target.title())
+            .unwrap()
+    };
+    let button = |root: &gtk::Widget, label: &str| -> gtk::Button {
+        let mut all = Vec::new();
+        all_widgets(root, &mut all);
+        all.into_iter()
+            .filter_map(|widget| widget.downcast::<gtk::Button>().ok())
+            .find(|button| button.label().as_deref() == Some(label))
+            .unwrap_or_else(|| panic!("no button {label}"))
+    };
+    // Opens the picker of `target`, selects the row `family` (or keeps the one
+    // it starts on), sets the size and presses Select.
+    let choose = |target: FontTarget, family: Option<&str>, size: Option<f64>| {
+        button(row(target).upcast_ref(), "Choose\u{2026}").emit_clicked();
+        settle();
+        let all = widgets();
+        let list = all
+            .iter()
+            .filter_map(|widget| widget.clone().downcast::<gtk::ListBox>().ok())
+            .find(|list| {
+                list.row_at_index(0)
+                    .and_then(|row| row.child())
+                    .and_downcast::<gtk::Label>()
+                    .is_some_and(|label| label.text() == "From the skin")
+            })
+            .expect("picker is open");
+        if let Some(family) = family {
+            let wanted = (0..)
+                .map_while(|index| list.row_at_index(index))
+                .find(|row| {
+                    row.child()
+                        .and_downcast::<gtk::Label>()
+                        .is_some_and(|label| label.text() == family)
+                })
+                .unwrap();
+            list.select_row(Some(&wanted));
+        }
+        if let Some(size) = size {
+            all.iter()
+                .filter_map(|widget| widget.clone().downcast::<gtk::SpinButton>().ok())
+                .find(|spin| spin.digits() == 1 && spin.is_mapped())
+                .unwrap()
+                .set_value(size);
+        }
+        let dialog = list.ancestor(adw::Dialog::static_type()).unwrap();
+        button(&dialog, "Select").emit_clicked();
+        settle();
+    };
+    let saved = |target: FontTarget| {
+        let fonts = window.config_snapshot().appearance.fonts;
+        match target {
+            FontTarget::FileList => fonts.file_list,
+            FontTarget::Viewer => fonts.viewer,
+            FontTarget::Terminal => fonts.terminal,
+            FontTarget::Interface => fonts.interface,
+        }
+    };
+
+    for (target, class) in [
+        (FontTarget::FileList, "lcmd-file-list"),
+        (FontTarget::Viewer, VIEWER_CLASS),
+        (FontTarget::Terminal, "lcmd-command-line"),
+        (FontTarget::Interface, "panel-navigation"),
+    ] {
+        // Select without a change pins nothing.
+        choose(target, None, None);
+        assert_eq!(saved(target), FontSpec::default(), "{target:?}");
+
+        let (family, size) = font_of(&styled(class));
+        choose(target, None, Some(23.0));
+        assert_eq!(saved(target), FontSpec::new("", Some(23.0)), "{target:?}");
+        assert_eq!(
+            row(target).subtitle().as_deref(),
+            Some("From the skin, 23 pt")
+        );
+        assert!(
+            pump(|| font_of(&styled(class)).1 > size),
+            "{target:?} is not larger"
+        );
+        assert_eq!(font_of(&styled(class)).0, family, "{target:?}");
+
+        // The dialog opens on the chosen size and keeps it.
+        choose(target, None, None);
+        assert_eq!(saved(target), FontSpec::new("", Some(23.0)), "{target:?}");
+
+        choose(target, Some("System default"), None);
+        assert_eq!(
+            saved(target),
+            FontSpec::new(lcmd_core::fonts::SYSTEM_FAMILY, Some(23.0)),
+            "{target:?}"
+        );
+        assert!(pump(|| font_of(&styled(class)).1 > size), "{target:?}");
+
+        // It survives a restart.
+        let reopened = lcmd_core::ConfigStore::open(Some(&directory)).unwrap();
+        let fonts = reopened.config().appearance.fonts.clone();
+        let stored = match target {
+            FontTarget::FileList => fonts.file_list,
+            FontTarget::Viewer => fonts.viewer,
+            FontTarget::Terminal => fonts.terminal,
+            FontTarget::Interface => fonts.interface,
+        };
+        assert_eq!(stored, saved(target), "{target:?}");
+    }
+    assert!(
+        font_settings::active(FontTarget::Terminal).is_some_and(|spec| spec.size == Some(23.0))
+    );
+    #[cfg(embedded_terminal)]
+    assert_eq!(
+        font_settings::terminal_description().map(|font| font.size()),
+        Some(23 * gtk::pango::SCALE)
+    );
+    probe.close();
+    window.close();
+    let _ = std::fs::remove_dir_all(&directory);
+}

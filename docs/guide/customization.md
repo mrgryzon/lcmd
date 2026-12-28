@@ -334,6 +334,9 @@ bars.
 - **System default** (`family = "system"`) keeps the system font whatever the
   skin says.
 
+With either of them, a size you change in the dialog is kept and applies to that
+font: the row says, for example, "From the skin, 13 pt".
+
 A chosen font need not have every character: on Windows too, lcmd shows what it
 lacks, such as Chinese or Arabic text, in another font.
 

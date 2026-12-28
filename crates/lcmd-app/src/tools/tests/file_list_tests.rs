@@ -243,3 +243,18 @@ fn the_button_waits_for_a_column() {
     h.get::<gtk::Button>("file-list-cancel").emit_clicked();
     h.wait("the dialog closed", &|| h.find("file-list-ok").is_none());
 }
+
+/// Windows showed an empty "Save as type" without a type in the chooser.
+#[test]
+#[ignore = "requires a graphical display and a dedicated GTK thread"]
+fn the_save_chooser_names_the_type_of_the_file() {
+    gtk::init().unwrap();
+    for format in Format::ALL {
+        let chooser = crate::tools::file_list_ui::save_chooser(format);
+        let filter = chooser.default_filter().expect("a type of file");
+        assert_eq!(chooser.filters().unwrap().n_items(), 1);
+        let file = gio::FileInfo::new();
+        file.set_display_name(format.default_file_name());
+        assert!(filter.match_(&file), "{format:?}");
+    }
+}

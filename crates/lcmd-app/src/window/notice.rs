@@ -41,11 +41,6 @@ pub(crate) type NoticeCallback = Rc<dyn Fn(&LcmdWindow)>;
 /// Token 0 only brings the window to the front.
 pub(crate) const NOTICE_ACTION: &str = "notice";
 
-/// A window narrower than this shows the whole text of a toast that stays.
-const NARROW: i32 = 500;
-/// The characters of a line of such a toast there.
-const TOAST_CHARS: i32 = 16;
-
 /// How many system-notification callbacks a window keeps; the oldest go first.
 const KEPT_CALLBACKS: usize = 32;
 
@@ -199,6 +194,53 @@ impl PendingActions {
     pub fn take(&mut self, token: u32) -> Option<NoticeCallback> {
         self.callbacks.remove(&token)
     }
+}
+
+/// The most characters of a line of a toast, and the fewest.
+const TOAST_LINE: (i32, i32) = (60, 16);
+/// Roughly what the button, the close button and the margins of a toast take,
+/// and the width of a character.
+const TOAST_REST: i32 = 200;
+const TOAST_CHAR: i32 = 10;
+
+/// The characters of a line of a toast shown in `width` pixels (0: unknown).
+fn toast_line(width: i32) -> i32 {
+    let (most, fewest) = TOAST_LINE;
+    if width <= 0 {
+        return most;
+    }
+    ((width - TOAST_REST) / TOAST_CHAR).clamp(fewest, most)
+}
+
+/// A toast cuts a long title short: a text too long for one line in `width`
+/// pixels is wrapped to as many lines as it needs.
+pub(crate) fn wrap_title(toast: &adw::Toast, text: &str, width: i32) {
+    let fits = usize::try_from(toast_line(width)).is_ok_and(|line| text.chars().count() <= line);
+    if fits && !text.contains('\n') {
+        return;
+    }
+    let label = gtk::Label::new(Some(text));
+    label.add_css_class("heading");
+    label.set_wrap(true);
+    // File names have no spaces to break at.
+    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    label.set_xalign(0.0);
+    label.set_max_width_chars(toast_line(width));
+    // A hyphen added at a break would read as part of a file name.
+    let attributes = gtk::pango::AttrList::new();
+    attributes.insert(gtk::pango::AttrInt::new_insert_hyphens(false));
+    label.set_attributes(Some(&attributes));
+    label.connect_map(|label| {
+        // A toast announces its title, not a label in its place.
+        label.announce(&label.text(), gtk::AccessibleAnnouncementPriority::Medium);
+        // The round ends of a toast would cut off the corners of the text.
+        let toast = std::iter::successors(label.parent(), WidgetExt::parent)
+            .find(|widget| widget.css_name() == "toast");
+        if let Some(toast) = toast {
+            toast.add_css_class("wrapped");
+        }
+    });
+    toast.set_custom_title(Some(&label));
 }
 
 /// What a system notification would carry (recorded instead of sent in tests).
@@ -420,24 +462,12 @@ impl LcmdWindow {
             }
             self.imp().renamed_toast.set(Some(&toast));
         }
+        let surface = self.covering_toast_overlay();
+        let width = surface
+            .as_ref()
+            .map_or_else(|| self.width(), WidgetExt::width);
+        wrap_title(&toast, &notice.text, width);
         if notice.yields {
-            // A toast cuts its title short; a phone-sized window wraps it.
-            if self.width() > 0 && self.width() < NARROW {
-                let label = gtk::Label::new(Some(&notice.text));
-                label.set_wrap(true);
-                label.set_xalign(0.0);
-                // Leaves the button and the close button their room.
-                label.set_max_width_chars(TOAST_CHARS);
-                // The round ends of a toast would cut off the corners of the text.
-                label.connect_map(|label| {
-                    let toast = std::iter::successors(label.parent(), WidgetExt::parent)
-                        .find(|widget| widget.css_name() == "toast");
-                    if let Some(toast) = toast {
-                        toast.add_css_class("wrapped");
-                    }
-                });
-                toast.set_custom_title(Some(&label));
-            }
             let weak = self.downgrade();
             self.imp().yielding_toast.replace(Some(toast.clone()));
             toast.connect_dismissed(move |toast| {
@@ -450,7 +480,7 @@ impl LcmdWindow {
         } else {
             self.go_before_yielding(&toast);
         }
-        let Some(surface) = self.covering_toast_overlay() else {
+        let Some(surface) = surface else {
             self.imp().toast_overlay.add_toast(toast);
             return;
         };
@@ -490,6 +520,7 @@ impl LcmdWindow {
             Some(surface) => {
                 let toast = adw::Toast::new(&notice.text);
                 toast.set_use_markup(false);
+                wrap_title(&toast, &notice.text, surface.width());
                 toast.set_priority(adw::ToastPriority::High);
                 if let Some(seconds) = notice.timeout {
                     toast.set_timeout(seconds);
@@ -567,9 +598,13 @@ impl LcmdWindow {
     /// user command script, with its Cancel button).
     pub(crate) fn add_toast(&self, toast: adw::Toast) {
         self.go_before_yielding(&toast);
-        self.dialog_toast_overlay()
-            .unwrap_or_else(|| self.imp().toast_overlay.get())
-            .add_toast(toast);
+        let surface = self
+            .dialog_toast_overlay()
+            .unwrap_or_else(|| self.imp().toast_overlay.get());
+        if let Some(title) = toast.title() {
+            wrap_title(&toast, &title, surface.width());
+        }
+        surface.add_toast(toast);
     }
 
     fn go_before_yielding(&self, toast: &adw::Toast) {

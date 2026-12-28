@@ -492,14 +492,22 @@ fn save(window: &LcmdWindow, crash: &Rc<Crash>) {
     });
 }
 
-#[cfg(not(test))]
-fn choose_file(window: &LcmdWindow, chosen: impl FnOnce(Option<gio::File>) + 'static) {
+/// The file chooser the report is saved with.
+pub(crate) fn report_chooser() -> gtk::FileDialog {
     let chooser = gtk::FileDialog::builder()
         .title(gettext("Save crash report"))
         .initial_name("lcmd-crash-report.txt")
         .modal(true)
         .build();
-    chooser.save(Some(window), gio::Cancellable::NONE, move |result| {
+    // Translators: the kind of files a file chooser offers to save.
+    let name = gettext("Text files");
+    crate::dialogs::dialog_defaults::set_file_type(&chooser, &name, "txt");
+    chooser
+}
+
+#[cfg(not(test))]
+fn choose_file(window: &LcmdWindow, chosen: impl FnOnce(Option<gio::File>) + 'static) {
+    report_chooser().save(Some(window), gio::Cancellable::NONE, move |result| {
         chosen(result.ok());
     });
 }

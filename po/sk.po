@@ -14562,6 +14562,11 @@ msgstr "Textové a hex zobrazenia prehliadača (F3) a rýchleho zobrazenia"
 msgid "Text encoding"
 msgstr "Kódovanie textu"
 
+#. Translators: the kind of files a file chooser offers to save.
+#: crates/lcmd-app/src/diagnostics/crash.rs
+msgid "Text files"
+msgstr "Textové súbory"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/mod.rs
 msgid "Text view (1)"
 msgstr "Zobrazenie textu (1)"
@@ -26452,6 +26457,11 @@ msgstr "{folder} · {size} v {items}"
 #: crates/lcmd-app/src/tools/usage_view.rs
 msgid "{folder} · {size} · Items {first}–{last} of {count}"
 msgstr "{folder} · {size} · Položky {first}–{last} z {count}"
+
+#. Translators: {font} is "From the skin" or "System default", {size} the chosen font size in points.
+#: crates/lcmd-app/src/appearance/font_settings.rs
+msgid "{font}, {size} pt"
+msgstr "{font}, {size} b."
 
 #. Translators: {free} is a size such as "1.5 GiB".
 #: crates/lcmd-app/src/places/navigation/populate.rs

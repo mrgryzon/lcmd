@@ -24,11 +24,6 @@ use crate::window::notice::Notice;
 
 /// How long the toast of a removal stays, in seconds.
 const SECONDS: u32 = 10;
-/// A surface narrower than this shows the whole text of the toast.
-const NARROW: i32 = 500;
-/// The characters of a line of the toast there.
-const TOAST_CHARS: i32 = 16;
-
 /// What a tab loses with a removed view mode or custom column.
 struct TabMemo {
     window: glib::WeakRef<LcmdWindow>,
@@ -381,15 +376,7 @@ impl LcmdWindow {
         toast.set_button_label(Some(&gettext("Undo")));
         toast.set_priority(adw::ToastPriority::High);
         toast.set_timeout(SECONDS);
-        // A toast cuts its title short; a narrow place wraps it.
-        let narrow = surface.width() > 0 && surface.width() < NARROW;
-        if narrow {
-            let label = gtk::Label::new(Some(&title));
-            label.set_wrap(true);
-            label.set_xalign(0.0);
-            label.set_max_width_chars(TOAST_CHARS);
-            toast.set_custom_title(Some(&label));
-        }
+        crate::window::notice::wrap_title(&toast, &title, surface.width());
         let weak = self.downgrade();
         toast.connect_button_clicked(move |_| {
             if let Some(window) = weak.upgrade() {
@@ -421,12 +408,6 @@ impl LcmdWindow {
         });
         self.removals().borrow_mut().shown = Some((toast.clone(), surface.downgrade()));
         surface.add_toast(toast);
-        // A custom title is not announced by the toast itself.
-        if narrow {
-            surface
-                .upcast_ref::<gtk::Widget>()
-                .announce(&title, gtk::AccessibleAnnouncementPriority::Medium);
-        }
     }
 
     /// `surface` goes away: the toast of a removal shown there is shown again

@@ -352,12 +352,7 @@ pub(crate) fn open(window: &LcmdWindow, target: Target) {
     let format = combo(
         &gettext("Fo_rmat"),
         "file-list-format",
-        &[
-            gettext("Aligned text"),
-            gettext("One item per line"),
-            gettext("CSV, comma separated"),
-            gettext("TSV, tab separated"),
-        ],
+        &Format::ALL.map(format_name),
         u32::try_from(
             Format::ALL
                 .iter()
@@ -512,23 +507,46 @@ fn finish(window: &LcmdWindow, side: Side, target: Target, request: Request) {
     match target {
         Target::Clipboard => run(window, target, None, request),
         Target::File => {
-            let name = request.config.format.default_file_name();
+            let format = request.config.format;
             let folder = match window.location(side) {
                 Location::Local(path) => Some(path),
                 _ => None,
             };
-            choose_file(window, name, folder, move |window, file| {
+            choose_file(window, format, folder, move |window, file| {
                 run(window, target, Some(file), request);
             });
         }
     }
 }
 
+fn format_name(format: Format) -> String {
+    match format {
+        Format::Text => gettext("Aligned text"),
+        Format::Lines => gettext("One item per line"),
+        Format::Csv => gettext("CSV, comma separated"),
+        Format::Tsv => gettext("TSV, tab separated"),
+    }
+}
+
+/// The file chooser a list of `format` is saved with.
+pub(crate) fn save_chooser(format: Format) -> gtk::FileDialog {
+    let name = format.default_file_name();
+    let chooser = gtk::FileDialog::builder()
+        .title(gettext("Save file list"))
+        .initial_name(name)
+        .modal(true)
+        .build();
+    if let Some((_, suffix)) = name.rsplit_once('.') {
+        crate::dialogs::dialog_defaults::set_file_type(&chooser, &format_name(format), suffix);
+    }
+    chooser
+}
+
 /// Asks for the file to save to; `done` runs with it. Not called when the
 /// chooser is dismissed.
 fn choose_file(
     window: &LcmdWindow,
-    name: &str,
+    format: Format,
     folder: Option<PathBuf>,
     done: impl FnOnce(&LcmdWindow, gio::File) + 'static,
 ) {
@@ -537,11 +555,7 @@ fn choose_file(
         done(window, gio::File::for_path(path));
         return;
     }
-    let chooser = gtk::FileDialog::builder()
-        .title(gettext("Save file list"))
-        .initial_name(name)
-        .modal(true)
-        .build();
+    let chooser = save_chooser(format);
     if let Some(folder) = folder {
         chooser.set_initial_folder(Some(&gio::File::for_path(folder)));
     }

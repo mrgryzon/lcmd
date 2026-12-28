@@ -26,6 +26,18 @@ use adw::prelude::{AdwDialogExt, ComboRowExt};
 use gtk::prelude::*;
 use libadwaita as adw;
 
+/// Gives `chooser` the type of the file it saves, the files ending in
+/// `suffix`. Without one, Windows shows an empty "Save as type".
+pub(crate) fn set_file_type(chooser: &gtk::FileDialog, name: &str, suffix: &str) {
+    let filter = gtk::FileFilter::new();
+    filter.set_name(Some(name));
+    filter.add_suffix(suffix);
+    let filters = gio::ListStore::new::<gtk::FileFilter>();
+    filters.append(&filter);
+    chooser.set_filters(Some(&filters));
+    chooser.set_default_filter(Some(&filter));
+}
+
 /// Keeps `value` as long as `dialog` exists.
 ///
 /// GTK has no garbage collection: a handler of a field that holds the form the

@@ -14574,6 +14574,11 @@ msgstr "Vistas de texto e hex do visualizador (F3) e da vista rápida"
 msgid "Text encoding"
 msgstr "Codificação de texto"
 
+#. Translators: the kind of files a file chooser offers to save.
+#: crates/lcmd-app/src/diagnostics/crash.rs
+msgid "Text files"
+msgstr "Ficheiros de texto"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/mod.rs
 msgid "Text view (1)"
 msgstr "Vista de texto (1)"
@@ -26580,6 +26585,11 @@ msgstr "{folder} · {size} em {items}"
 #: crates/lcmd-app/src/tools/usage_view.rs
 msgid "{folder} · {size} · Items {first}–{last} of {count}"
 msgstr "{folder} · {size} · Itens {first}–{last} de {count}"
+
+#. Translators: {font} is "From the skin" or "System default", {size} the chosen font size in points.
+#: crates/lcmd-app/src/appearance/font_settings.rs
+msgid "{font}, {size} pt"
+msgstr "{font}, {size} pt"
 
 #. Translators: {free} is a size such as "1.5 GiB".
 #: crates/lcmd-app/src/places/navigation/populate.rs

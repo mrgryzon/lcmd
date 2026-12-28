@@ -13726,6 +13726,11 @@ msgstr ""
 msgid "Text encoding"
 msgstr ""
 
+#. Translators: the kind of files a file chooser offers to save.
+#: crates/lcmd-app/src/diagnostics/crash.rs
+msgid "Text files"
+msgstr ""
+
 #: crates/lcmd-app/src/viewer/viewer_widget/mod.rs
 msgid "Text view (1)"
 msgstr ""
@@ -24287,6 +24292,11 @@ msgstr ""
 #. Translators: summary of a later page of the "Others" row in a disk usage listing; {folder} is a folder path, {size} the total size, {first} and {last} the numbers of the first and last item shown and {count} the number of all items.
 #: crates/lcmd-app/src/tools/usage_view.rs
 msgid "{folder} · {size} · Items {first}–{last} of {count}"
+msgstr ""
+
+#. Translators: {font} is "From the skin" or "System default", {size} the chosen font size in points.
+#: crates/lcmd-app/src/appearance/font_settings.rs
+msgid "{font}, {size} pt"
 msgstr ""
 
 #. Translators: {free} is a size such as "1.5 GiB".

@@ -41,7 +41,8 @@ pub enum FontCategory {
 /// A font setting: a family and an optional size in points. An empty family
 /// follows the system (the desktop or system monospace font); in the
 /// appearance settings it means "From the skin", and
-/// [`SYSTEM_FAMILY`] says "System default" against the skin.
+/// [`SYSTEM_FAMILY`] says "System default" against the skin. A size without a
+/// family changes the size of that font only.
 ///
 /// Stored as `{ family = "DejaVu Serif", size = 11.0 }` (size omitted when the
 /// setting only picks a family). A plain string, as a pre-release version
@@ -90,9 +91,19 @@ impl FontSpec {
         .sanitized()
     }
 
-    /// Whether the setting follows the system font.
+    /// Whether the setting follows the system font; it may still have a size.
     pub fn is_system_default(&self) -> bool {
         self.family.trim().is_empty()
+    }
+
+    /// Whether a family was picked, not "From the skin" or "System default".
+    pub fn has_own_family(&self) -> bool {
+        !self.is_system_default() && !self.is_explicit_system()
+    }
+
+    /// Whether the setting changes nothing: neither a family nor a size.
+    pub fn is_unset(&self) -> bool {
+        self.is_system_default() && self.size.is_none()
     }
 
     /// "System default" chosen over a skin's font. Stored as the family
@@ -108,11 +119,8 @@ impl FontSpec {
         self.family == SYSTEM_FAMILY
     }
 
-    /// An empty family drops the size; a size is kept finite and in range.
+    /// A size is kept finite and in range.
     fn sanitized(mut self) -> Self {
-        if self.family.is_empty() {
-            self.size = None;
-        }
         self.size = self
             .size
             .filter(|size| size.is_finite() && *size > 0.0)
@@ -148,28 +156,26 @@ impl FontSpec {
         families
     }
 
-    /// CSS declarations (`font-family` and, if set, `font-size`); empty for the
-    /// system default. `monospace` says that the text is in a fixed-width font,
+    /// CSS declarations (`font-family` if a family is chosen and `font-size` if
+    /// a size is); empty for the system default. `monospace` says that the text is in a fixed-width font,
     /// which decides the fallbacks.
     pub fn css_declarations(&self, monospace: bool) -> String {
-        if self.is_system_default() {
-            return String::new();
+        let mut declarations = Vec::new();
+        if !self.is_system_default() {
+            let families: Vec<String> = self
+                .families(monospace)
+                .into_iter()
+                .map(|family| {
+                    let family = family.replace('\\', "\\\\").replace('"', "\\\"");
+                    format!("\"{family}\"")
+                })
+                .collect();
+            declarations.push(format!("font-family: {};", families.join(", ")));
         }
-        let families: Vec<String> = self
-            .families(monospace)
-            .into_iter()
-            .map(|family| {
-                let family = family.replace('\\', "\\\\").replace('"', "\\\"");
-                format!("\"{family}\"")
-            })
-            .collect();
-        let mut css = format!("font-family: {};", families.join(", "));
         if let Some(size) = self.size {
-            css.push_str(" font-size: ");
-            css.push_str(&size.to_string());
-            css.push_str("pt;");
+            declarations.push(format!("font-size: {size}pt;"));
         }
-        css
+        declarations.join(" ")
     }
 }
 
@@ -301,6 +307,7 @@ mod tests {
             FontSpec::new("Source Sans 3", None),
             FontSpec::new("Source Sans 3", Some(11.0)),
             FontSpec::new("DejaVu Sans Mono", Some(10.5)),
+            FontSpec::new("", Some(13.0)),
         ] {
             let text = toml::to_string(&Holder { font: spec.clone() }).unwrap();
             let back: Holder = toml::from_str(&text).unwrap();
@@ -336,7 +343,9 @@ mod tests {
             Some(MAX_SIZE)
         );
         assert_eq!(load("font = { family = 'Inter', size = -3.0 }").size, None);
-        assert_eq!(load("font = { family = '', size = 12.0 }").size, None);
+        let size_only = load("font = { family = '', size = 12.0 }");
+        assert!(size_only.is_system_default() && !size_only.is_unset());
+        assert_eq!(size_only.size, Some(12.0));
     }
 
     #[test]
@@ -348,6 +357,10 @@ mod tests {
         );
         assert_eq!(FontSpec::new("Serif", None).label(), "Serif");
         assert_eq!(FontSpec::default().css_declarations(true), "");
+        assert_eq!(
+            FontSpec::new("", Some(13.0)).css_declarations(true),
+            "font-size: 13pt;"
+        );
         let spec = FontSpec::new("A\"B", Some(12.0));
         let css = spec.css_declarations(false);
         let fallback = if cfg!(windows) { ", \"Segoe UI\"" } else { "" };

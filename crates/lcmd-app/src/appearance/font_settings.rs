@@ -106,15 +106,18 @@ pub fn active(target: FontTarget) -> Option<FontSpec> {
 /// Applies the font setting of `target` live. CSS covers widgets carrying the
 /// target's class; the terminal widget needs [`terminal_description`] as well.
 pub fn apply(target: FontTarget, spec: &FontSpec) {
-    let spec = Some(spec.clone()).filter(|spec| !spec.is_system_default());
+    let spec = Some(spec.clone()).filter(|spec| !spec.is_unset());
     ACTIVE.lock().unwrap_or_else(PoisonError::into_inner)[target.index()].clone_from(&spec);
     // The system default of the monospace targets is the `monospace` family
     // (set here rather than by a theme class, which out-ranks it on text views).
     let monospace = target.defaults_to_monospace();
     let declarations = match &spec {
-        Some(spec) => Some(spec.css_declarations(monospace)),
-        None if monospace => Some(FontSpec::new("monospace", None).css_declarations(true)),
-        None => None,
+        Some(spec) if !spec.is_system_default() => Some(spec.css_declarations(monospace)),
+        _ if monospace => {
+            let size = spec.as_ref().and_then(|spec| spec.size);
+            Some(FontSpec::new("monospace", size).css_declarations(true))
+        }
+        _ => spec.as_ref().map(|spec| spec.css_declarations(false)),
     };
     let Some(display) = gtk::gdk::Display::default() else {
         return;
@@ -143,7 +146,9 @@ fn description_of(
     monospace: bool,
 ) -> pango::FontDescription {
     let mut description = base;
-    description.set_family(&spec.family_list(monospace));
+    if !spec.is_system_default() {
+        description.set_family(&spec.family_list(monospace));
+    }
     if let Some(size) = spec.size {
         #[allow(clippy::cast_possible_truncation)]
         description.set_size((size * f64::from(pango::SCALE)).round() as i32);
@@ -241,7 +246,9 @@ fn installed_choices(widget: &impl IsA<gtk::Widget>) -> Vec<Choice> {
 
 fn font_attributes(family: &str, size: Option<f64>) -> pango::AttrList {
     let mut description = pango::FontDescription::new();
-    description.set_family(family);
+    if !family.is_empty() {
+        description.set_family(family);
+    }
     if let Some(size) = size {
         #[allow(clippy::cast_possible_truncation)]
         description.set_size((size * f64::from(pango::SCALE)).round() as i32);
@@ -269,7 +276,7 @@ pub fn present_picker(
     on_choose: impl Fn(FontSpec) + 'static,
 ) -> adw::Dialog {
     let choices = Rc::new(installed_choices(parent));
-    let current_spec = Some(current).filter(|spec| !spec.is_system_default());
+    let current_spec = Some(current).filter(|spec| !spec.is_unset());
     let filter_index = Rc::new(Cell::new(initial_filter.min(FILTERS.len() - 1)));
 
     let dialog = adw::Dialog::new();
@@ -326,11 +333,16 @@ pub fn present_picker(
     let size = gtk::SpinButton::with_range(fonts::MIN_SIZE, fonts::MAX_SIZE, 0.5);
     size.set_digits(1);
     crate::a11y::label(&size, &gettext("Font size"));
-    size.set_value(
-        current_spec
-            .and_then(|spec| spec.size)
-            .unwrap_or_else(system_size),
-    );
+    // Rounded to the digits shown, so that only the user changes the value.
+    let shown = current_spec
+        .and_then(|spec| spec.size)
+        .unwrap_or_else(system_size);
+    size.set_value((shown * 10.0).round() / 10.0);
+    // "From the skin" and "System default" keep a size only if one was chosen.
+    let size_chosen =
+        Rc::new(Cell::new(current_spec.is_some_and(|spec| {
+            spec.size.is_some() && !spec.has_own_family()
+        })));
     let size_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let size_label = gtk::Label::new(Some(&pgettext("font size label", "Size")));
     size_label.set_hexpand(true);
@@ -362,10 +374,12 @@ pub fn present_picker(
         let sample = sample.clone();
         let size = size.clone();
         let selected_family = selected_family.clone();
+        let size_chosen = size_chosen.clone();
         move || {
             let family = selected_family().unwrap_or_default();
             if family.is_empty() || family == fonts::SYSTEM_FAMILY {
-                sample.set_attributes(None);
+                let size = size_chosen.get().then(|| size.value());
+                sample.set_attributes(size.map(|size| font_attributes("", Some(size))).as_ref());
             } else {
                 sample.set_attributes(Some(&font_attributes(&family, Some(size.value()))));
             }
@@ -378,7 +392,11 @@ pub fn present_picker(
     });
     size.connect_value_changed({
         let update_sample = update_sample.clone();
-        move |_| update_sample()
+        let size_chosen = size_chosen.clone();
+        move |_| {
+            size_chosen.set(true);
+            update_sample();
+        }
     });
 
     let apply_filter = {
@@ -458,10 +476,9 @@ pub fn present_picker(
             let Some(family) = selected_family() else {
                 return;
             };
-            let value = if family.is_empty() {
-                FontSpec::default()
-            } else if family == fonts::SYSTEM_FAMILY {
-                FontSpec::system()
+            let chosen = size_chosen.get().then(|| size.value());
+            let value = if family.is_empty() || family == fonts::SYSTEM_FAMILY {
+                FontSpec::new(family, chosen)
             } else {
                 FontSpec::new(family, Some(size.value()))
             };
@@ -603,12 +620,23 @@ pub fn font_row(
         .title(target.title())
         .build();
     let describe = move |spec: &FontSpec| {
-        if spec.is_system_default() {
+        if spec.has_own_family() {
+            return spec.label();
+        }
+        let font = if spec.is_system_default() {
             gettext("From the skin")
-        } else if spec.is_explicit_system() && target.defaults_to_monospace() {
+        } else if target.defaults_to_monospace() {
             gettext("System default (monospace)")
         } else {
-            spec.label()
+            gettext("System default")
+        };
+        match spec.size {
+            // Translators: {font} is "From the skin" or "System default", {size} the chosen font size in points.
+            Some(size) => gettext("{font}, {size} pt").fill(&[
+                ("font", &font),
+                ("size", &((size * 10.0).round() / 10.0).to_string()),
+            ]),
+            None => font,
         }
     };
     row.set_subtitle(&describe(current));
@@ -620,7 +648,7 @@ pub fn font_row(
     reset.set_valign(gtk::Align::Center);
     reset.set_tooltip_text(Some(&gettext("Use the skin's font")));
     reset.add_css_class("flat");
-    reset.set_sensitive(!current.is_system_default());
+    reset.set_sensitive(!current.is_unset());
     row.add_suffix(&choose);
     row.add_suffix(&reset);
     row.set_activatable_widget(Some(&choose));
@@ -632,7 +660,7 @@ pub fn font_row(
         move |value: &FontSpec| {
             if let (Some(row), Some(reset)) = (row.upgrade(), reset.upgrade()) {
                 row.set_subtitle(&describe(value));
-                reset.set_sensitive(!value.is_system_default());
+                reset.set_sensitive(!value.is_unset());
             }
             state.borrow_mut().clone_from(value);
         }

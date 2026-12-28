@@ -521,6 +521,7 @@ impl DocumentView {
         let label = gtk::Label::builder().accessible_role(role).build();
         wrapping(&label);
         let family = active(FontTarget::Viewer)
+            .filter(|spec| !spec.is_system_default())
             .unwrap_or_else(|| FontSpec::new("monospace", None))
             .family_list(true);
         label.set_markup(&markup(runs, &family, &self.code_tints()));

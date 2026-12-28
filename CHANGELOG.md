@@ -26,6 +26,14 @@
 - Fixed: when the destination folder was unmounted, removed or replaced by a link
   during a copy or move, the rest of the files went to the wrong place. The job
   now stops and says so, and a move keeps its sources.
+- Fixed: a font size changed in Preferences was lost while the font said "From
+  the skin" or "System default". The size is now kept and applies to that font.
+- Fixed: the menu of a tab, such as of a locked one, could be cut with a scroll
+  bar when it was opened again.
+- Fixed on Windows: "Save as type" was empty when saving a crash report or a
+  file list.
+- Fixed: a long message at the bottom of the window was cut off; it now wraps
+  onto several lines.
 
 ## 1.0.0-beta.1 - 2026-12-28
 

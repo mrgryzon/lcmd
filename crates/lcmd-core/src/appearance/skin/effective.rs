@@ -74,12 +74,17 @@ pub fn effective(
             *value = theme.clone().unwrap_or_default();
         }
     }
+    // A size chosen without a family goes over the skin's or the system's font.
     let font = |value: &mut FontSpec, skin: &Option<FontSpec>| {
+        let size = value.size;
         if value.is_system_default() {
             *value = skin.clone().unwrap_or_default();
         } else if value.is_explicit_system() {
             *value = FontSpec::default();
+        } else {
+            return;
         }
+        value.size = size.or(value.size);
     };
     font(&mut result.fonts.file_list, &skin.fonts.file_list);
     font(&mut result.fonts.viewer, &skin.fonts.viewer);

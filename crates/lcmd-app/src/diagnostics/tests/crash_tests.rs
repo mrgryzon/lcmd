@@ -342,3 +342,16 @@ fn a11y_audit_of_the_crash_message_and_dialog() {
     });
     let _ = std::fs::remove_dir_all(&harness.directory);
 }
+
+/// Windows showed an empty "Save as type" without a type in the chooser.
+#[test]
+#[ignore = "requires a graphical display and a dedicated GTK thread"]
+fn the_report_chooser_names_the_type_of_the_file() {
+    gtk::init().unwrap();
+    let chooser = crate::diagnostics::crash::report_chooser();
+    let filter = chooser.default_filter().expect("a type of file");
+    assert_eq!(chooser.filters().unwrap().n_items(), 1);
+    let file = gio::FileInfo::new();
+    file.set_display_name(&chooser.initial_name().unwrap());
+    assert!(filter.match_(&file));
+}

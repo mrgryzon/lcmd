@@ -291,3 +291,73 @@ fn a_configuration_that_cannot_be_read_is_told_with_its_reason() {
     });
     assert!(h.toasts().iter().any(|text| text == "Details"));
 }
+
+/// A toast cut its title short with "…": a long one is wrapped instead.
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn a_long_notice_is_shown_in_full() {
+    let h = Harness::new("noticelong");
+    let labels = || {
+        fn collect(widget: &gtk::Widget, inside: bool, found: &mut Vec<gtk::Label>) {
+            let inside = inside || widget.css_name() == "toast";
+            if inside && let Some(label) = widget.downcast_ref::<gtk::Label>() {
+                found.push(label.clone());
+            }
+            let mut child = widget.first_child();
+            while let Some(current) = child {
+                collect(&current, inside, found);
+                child = current.next_sibling();
+            }
+        }
+        let mut found = Vec::new();
+        collect(h.window.upcast_ref(), false, &mut found);
+        found
+    };
+    let name = format!("Cannot rename “{}.odt”", "Quarterly_report_".repeat(8));
+    let sentence = "Die Datei konnte nicht verschoben werden, weil das Zielverzeichnis \
+        schreibgeschützt ist und keine weiteren Einträge aufnehmen kann.";
+    for width in [900, 360] {
+        crate::tests::test_input::resize_shown_window(&h.window, width, 600);
+        h.wait("the width", &|| h.window.width() <= width);
+        for text in [name.as_str(), sentence] {
+            h.window.notify(
+                Notice::new(text)
+                    .high()
+                    .timeout(0)
+                    .action("Details", |_| {}),
+            );
+            let shown = || labels().into_iter().find(|label| label.text() == text);
+            h.wait("toast", &|| {
+                shown().is_some_and(|label| label.is_mapped() && label.width() > 0)
+            });
+            Harness::pump(Duration::from_millis(500));
+            let label = shown().unwrap();
+            assert!(!label.layout().is_ellipsized(), "{width}: {text}");
+            assert!(label.layout().line_count() > 1, "{width}: {text}");
+            // All of it is in the window.
+            let bounds = label.compute_bounds(&h.window).unwrap();
+            assert!(
+                bounds.x() >= 0.0
+                    && f64::from(bounds.x() + bounds.width()) <= f64::from(h.window.width())
+                    && bounds.y() >= 0.0,
+                "{width}: {bounds:?} in {}",
+                h.window.width()
+            );
+            let (_, height) = label.layout().pixel_size();
+            assert!(height <= label.height(), "{width}: cut at the bottom");
+            h.window.current_toast_overlay().dismiss_all();
+            h.wait("the toast is gone", &|| shown().is_none());
+        }
+    }
+    // A short one stays the toast's own title, which it announces.
+    h.window.notify(Notice::new("Created file").timeout(0));
+    h.wait("toast", &|| {
+        h.toasts().iter().any(|text| text == "Created file")
+    });
+    assert!(
+        labels()
+            .iter()
+            .all(|label| label.ellipsize() != gtk::pango::EllipsizeMode::None
+                || label.text() != "Created file")
+    );
+}

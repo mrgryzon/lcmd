@@ -507,3 +507,53 @@ fn the_context_menu_of_a_tab_opens() {
         assert!(pump(5, &|| open_menu().is_none()));
     }
 }
+
+/// The menu of the selected tab of the left panel, opened as the Menu key does.
+fn open_tab_menu(window: &LcmdWindow) -> gtk::PopoverMenu {
+    let tab_box = descendants(window.panel(Side::Left).upcast_ref())
+        .into_iter()
+        .filter(|widget| widget.type_().name() == "AdwTabBox")
+        .max_by_key(|widget| widget.observe_children().n_items())
+        .expect("the tab bar's tabs");
+    let find = || {
+        descendants(window.upcast_ref())
+            .into_iter()
+            .filter_map(|widget| widget.downcast::<gtk::PopoverMenu>().ok())
+            .find(|menu| {
+                menu.is_mapped() && menu.menu_model().is_some_and(|model| model.n_items() > 0)
+            })
+    };
+    tab_box.activate_action("menu.popup", None).unwrap();
+    assert!(pump(5, &|| find().is_some()), "the tab menu opens");
+    pump(1, &|| false);
+    find().unwrap()
+}
+
+#[test]
+#[ignore = "requires a graphical display and a dedicated GTK thread"]
+fn the_menu_of_a_locked_tab_shows_all_its_entries() {
+    let h = Harness::new("locked-menu");
+    let w = h.window("a");
+    // The tab bar is hidden with one tab.
+    w.dispatch(Msg::OpenTab);
+    settled(&w);
+    action(&w, "tab-1");
+    // The menu was cut from its second opening on, whatever the lock.
+    for lock in [None, None, Some("lock-tab"), Some("lock-tab-roaming"), None] {
+        if let Some(lock) = lock {
+            action(&w, lock);
+        }
+        settled(&w);
+        let popover = open_tab_menu(&w);
+        for scrolled in descendants(popover.upcast_ref())
+            .into_iter()
+            .filter_map(|widget| widget.downcast::<gtk::ScrolledWindow>().ok())
+        {
+            let adjustment = scrolled.vadjustment();
+            let (upper, page) = (adjustment.upper(), adjustment.page_size());
+            assert!(upper <= page, "{:?}: {upper} in {page}", tabs(&w)[0].1);
+        }
+        popover.popdown();
+        pump(1, &|| false);
+    }
+}

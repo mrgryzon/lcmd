@@ -14675,6 +14675,11 @@ msgstr ""
 msgid "Text encoding"
 msgstr "Κωδικοποίηση κειμένου"
 
+#. Translators: the kind of files a file chooser offers to save.
+#: crates/lcmd-app/src/diagnostics/crash.rs
+msgid "Text files"
+msgstr "Αρχεία κειμένου"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/mod.rs
 msgid "Text view (1)"
 msgstr "Προβολή κειμένου (1)"
@@ -26969,6 +26974,11 @@ msgstr "{folder} · {size} σε {items}"
 #: crates/lcmd-app/src/tools/usage_view.rs
 msgid "{folder} · {size} · Items {first}–{last} of {count}"
 msgstr "{folder} · {size} · Στοιχεία {first}–{last} από {count}"
+
+#. Translators: {font} is "From the skin" or "System default", {size} the chosen font size in points.
+#: crates/lcmd-app/src/appearance/font_settings.rs
+msgid "{font}, {size} pt"
+msgstr "{font}, {size} στ."
 
 #. Translators: {free} is a size such as "1.5 GiB".
 #: crates/lcmd-app/src/places/navigation/populate.rs

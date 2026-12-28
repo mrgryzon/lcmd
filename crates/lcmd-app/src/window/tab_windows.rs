@@ -81,9 +81,13 @@ impl LcmdWindow {
     }
 
     /// The context menu of a tab: lock, unlock and move.
+    #[cfg(test)]
     pub(super) fn tab_menu(&self, side: Side, tab_id: TabId) -> gio::Menu {
-        let lock = self
-            .controller()
+        menu_of(self.lock_of_tab(side, tab_id))
+    }
+
+    fn lock_of_tab(&self, side: Side, tab_id: TabId) -> TabLock {
+        self.controller()
             .store
             .borrow()
             .state()
@@ -91,40 +95,7 @@ impl LcmdWindow {
             .tabs
             .iter()
             .find(|tab| tab.id == tab_id)
-            .map_or(TabLock::Unlocked, |tab| tab.lock);
-        let menu = gio::Menu::new();
-        let section = gio::Menu::new();
-        section.append(
-            Some(&if lock == TabLock::Fixed {
-                gettext("Unlock tab")
-            } else {
-                gettext("Lock tab")
-            }),
-            Some("win.lock-tab"),
-        );
-        section.append(
-            Some(&if lock == TabLock::Roaming {
-                gettext("Unlock tab")
-            } else {
-                gettext("Lock tab, allow folder changes")
-            }),
-            Some("win.lock-tab-roaming"),
-        );
-        menu.append_section(None, &section);
-        let section = gio::Menu::new();
-        section.append(
-            Some(&gettext("Move tab to new window")),
-            Some("win.move-tab-new-window"),
-        );
-        section.append(
-            Some(&gettext("Move tab to other window")),
-            Some("win.move-tab-other-window"),
-        );
-        menu.append_section(None, &section);
-        let section = gio::Menu::new();
-        section.append(Some(&gettext("Close tab")), Some("win.close-tab"));
-        menu.append_section(None, &section);
-        menu
+            .map_or(TabLock::Unlocked, |tab| tab.lock)
     }
 
     /// Moves the tab `tab_id` of `side` into `target` (another window), as the
@@ -246,9 +217,14 @@ impl LcmdWindow {
     pub(super) fn setup_tab_menu(&self, side: Side) {
         let view = self.panel(side).tab_view().clone();
         // The tab bar opens a menu only when the view has one before it asks
-        // for it (`setup-menu`), so the model stays and is filled then.
-        let menu = gio::Menu::new();
-        menu.append_section(None, &gio::Menu::new());
+        // for it (`setup-menu`), so the model stays. Later only the entries of
+        // the first section change: the line above a section added while the
+        // menu opens comes after the menu was measured, which cut it.
+        let menu = menu_of(TabLock::Unlocked);
+        let lock = menu
+            .item_link(0, "section")
+            .and_downcast::<gio::Menu>()
+            .expect("the menu begins with the section of the lock");
         view.set_menu_model(Some(&menu));
         let weak = self.downgrade();
         view.connect_setup_menu(move |_, page| {
@@ -273,10 +249,10 @@ impl LcmdWindow {
             if let Some(index) = index {
                 window.dispatch(Msg::SelectTab { side, index });
             }
-            let entries = window.tab_menu(side, tab_id);
-            menu.remove_all();
+            let entries = lock_section(window.lock_of_tab(side, tab_id));
+            lock.remove_all();
             for item in 0..entries.n_items() {
-                menu.append_item(&gio::MenuItem::from_model(&entries, item));
+                lock.append_item(&gio::MenuItem::from_model(&entries, item));
             }
         });
         let weak = self.downgrade();
@@ -306,4 +282,46 @@ impl LcmdWindow {
             None
         });
     }
+}
+
+/// The context menu of a tab with the lock `lock`.
+fn menu_of(lock: TabLock) -> gio::Menu {
+    let menu = gio::Menu::new();
+    menu.append_section(None, &lock_section(lock));
+    let section = gio::Menu::new();
+    section.append(
+        Some(&gettext("Move tab to new window")),
+        Some("win.move-tab-new-window"),
+    );
+    section.append(
+        Some(&gettext("Move tab to other window")),
+        Some("win.move-tab-other-window"),
+    );
+    menu.append_section(None, &section);
+    let section = gio::Menu::new();
+    section.append(Some(&gettext("Close tab")), Some("win.close-tab"));
+    menu.append_section(None, &section);
+    menu
+}
+
+/// The entries of a tab's menu that depend on the tab: those of its lock.
+fn lock_section(lock: TabLock) -> gio::Menu {
+    let section = gio::Menu::new();
+    section.append(
+        Some(&if lock == TabLock::Fixed {
+            gettext("Unlock tab")
+        } else {
+            gettext("Lock tab")
+        }),
+        Some("win.lock-tab"),
+    );
+    section.append(
+        Some(&if lock == TabLock::Roaming {
+            gettext("Unlock tab")
+        } else {
+            gettext("Lock tab, allow folder changes")
+        }),
+        Some("win.lock-tab-roaming"),
+    );
+    section
 }
