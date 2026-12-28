@@ -32,10 +32,12 @@ To release version X.Y.Z:
 4. Set `_version=X.Y.Z` in `packaging/arch/PKGBUILD`, and the version in front
    of `.r0.g0000000` in `PKGBUILD-git` (without the `-` of a suffix:
    `1.0.0rc1`).
-5. Run `cargo xtask release-check vX.Y.Z`. It checks that the tag, the metainfo,
-   the changelog, the PKGBUILDs, the plugin versions, the desktop entry and the
-   icons agree.
-6. Commit, then `git tag vX.Y.Z && git push origin master vX.Y.Z`.
+5. Set the version in the download links of `README.md` (twice in each address).
+   They work once the release is published.
+6. Run `cargo xtask release-check vX.Y.Z`. It checks that the tag, the metainfo,
+   the changelog, the download links, the PKGBUILDs, the plugin versions, the
+   desktop entry and the icons agree.
+7. Commit, then `git tag vX.Y.Z && git push origin master vX.Y.Z`.
 
 A version with a suffix, such as `v1.0.0-beta.1`, becomes a pre-release.
 Each package takes it as older than the release: the `.deb` as `1.0.0~beta.1`,

@@ -336,6 +336,30 @@ fn check_pkgbuild_version(path: &str, recipe: &str, version: &str) -> Result<()>
     Ok(())
 }
 
+/// Checks that the download links of the README name the files of `version`:
+/// both the tag in the address and the version in the file name.
+fn check_download_links(readme: &str, version: &str) -> Result<()> {
+    let mut links = readme
+        .split("/releases/download/")
+        .skip(1)
+        .filter_map(|rest| rest.split([')', ' ', '\n']).next())
+        .peekable();
+    if links.peek().is_none() {
+        bail!("README.md has no download links");
+    }
+    for link in links {
+        // `1.0.0` is also the start of `1.0.0-beta.1`.
+        let matches = link
+            .strip_prefix(&format!("v{version}/lcmd"))
+            .and_then(|name| name.get(1..)?.strip_prefix(version))
+            .is_some_and(|rest| rest.starts_with(['-', '.']) && !rest.starts_with("-beta"));
+        if !matches {
+            bail!("README.md links to the download {link}, but the Cargo version is {version}");
+        }
+    }
+    Ok(())
+}
+
 /// Checks that the release metadata agree with the Cargo version. With a tag
 /// (as pushed to start a release, e.g. `v0.2.0`), the tag must name the same
 /// version.
@@ -357,6 +381,8 @@ fn release_check(tag: Option<&str>) -> Result<()> {
     if changelog_section(&changelog, version).is_none() {
         bail!("CHANGELOG.md has no \"## {version}\" section");
     }
+
+    check_download_links(&fs::read_to_string("README.md")?, version)?;
 
     for path in PKGBUILDS {
         check_pkgbuild_version(path, &fs::read_to_string(path)?, version)?;
@@ -587,6 +613,25 @@ mod tests {
         assert_eq!(changelog_section(changelog, "0.1.0"), Some("- one"));
         assert_eq!(changelog_section(changelog, "0.1"), None);
         assert_eq!(changelog_section(changelog, "0.3.0"), None);
+    }
+
+    #[test]
+    fn download_links_must_name_the_version() {
+        let check = |link: &str, version| {
+            let readme = format!("[x](https://github.com/mrgryzon/lcmd/releases/download/{link})");
+            check_download_links(&readme, version).is_ok()
+        };
+        assert!(check("v1.0.0/lcmd-1.0.0-x86_64.msi", "1.0.0"));
+        assert!(check("v1.0.0/lcmd_1.0.0-1_amd64.deb", "1.0.0"));
+        assert!(check(
+            "v1.0.0-beta.2/lcmd-1.0.0-beta.2.flatpak",
+            "1.0.0-beta.2"
+        ));
+        // The tag or the file name of another version.
+        assert!(!check("v1.0.0-beta.1/lcmd-1.0.0-beta.1.flatpak", "1.0.0"));
+        assert!(!check("v1.0.0/lcmd-1.0.0-beta.1-x86_64.msi", "1.0.0"));
+        assert!(!check("v1.0.0/lcmd-1.0.0-x86_64.msi", "1.0.1"));
+        assert!(check_download_links("no links", "1.0.0").is_err());
     }
 
     #[test]

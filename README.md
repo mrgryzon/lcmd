@@ -10,7 +10,30 @@ servers. It is written in Rust with GTK4 and libadwaita.
 **lcmd is in beta.** Version 1.0.0 is not out yet. Please report problems in
 [Issues](https://github.com/mrgryzon/lcmd/issues).
 
+**[Download lcmd for Windows or Linux](#download)**
+
 ![lcmd with two file panels: tabs and marked files on the left, photos as thumbnails on the right](docs/screenshots/main-light.png)
+
+## Download
+
+| Your system | Download | How to install |
+|---|---|---|
+| Windows 10 or later, 64-bit | [**Installer** (`.msi`)](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd-1.0.0-beta.1-x86_64.msi) or [portable zip](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd-1.0.0-beta.1-x86_64-windows-portable.zip) | [Windows](docs/guide/installing.md#windows) |
+| Debian 13 or newer, Ubuntu 25.04 or newer | [**`.deb`**](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd_1.0.0-beta.1-1_amd64.deb) | [Debian and Ubuntu](docs/guide/installing.md#debian-and-ubuntu) |
+| Another x86_64 Linux with glibc 2.41 or newer | [**AppImage**](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd-1.0.0-beta.1-x86_64.AppImage) or [tarball](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd-1.0.0-beta.1-x86_64-linux.tar.gz) | [AppImage](docs/guide/installing.md#appimage), [tarball](docs/guide/installing.md#binary-tarball) |
+| Ubuntu 24.04 LTS or another older system | [**Flatpak**](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd-1.0.0-beta.1.flatpak) | [Flatpak](docs/guide/installing.md#flatpak) |
+| Arch Linux | build it with the PKGBUILD | [Arch Linux](docs/guide/installing.md#arch-linux) |
+
+Plugins, checksums and older versions are on the
+[releases page](https://github.com/mrgryzon/lcmd/releases), the only official
+source of lcmd packages. To update, download the new version and install it.
+See [Installing](docs/guide/installing.md).
+
+On Linux you need glibc 2.41 or newer, and for the `.deb` and tarball also GTK
+4.18, libadwaita 1.7 and VTE 0.80 or newer. The Flatpak runs on older systems.
+
+lcmd is a young project maintained by one person. It is tested carefully, but
+it moves, overwrites and deletes files, so keep backups of anything important.
 
 ## Why lcmd
 
@@ -55,26 +78,6 @@ bad, so I wanted to share it.
 | ![Multi-rename with a preview of the new names](docs/screenshots/multi-rename.png) | ![The differences between two folders](docs/screenshots/synchronize.png) |
 | **Terminal** | **Viewer** |
 | ![The terminal below the two panels](docs/screenshots/terminal.png) | ![The viewer showing a text file](docs/screenshots/viewer.png) |
-
-## Install
-
-| Your system | Package | How |
-|---|---|---|
-| Debian 13 or newer, Ubuntu 25.04 or newer | `.deb` | [Debian and Ubuntu](docs/guide/installing.md#debian-and-ubuntu) |
-| Another x86_64 Linux with glibc 2.41 or newer | AppImage or binary tarball | [AppImage](docs/guide/installing.md#appimage), [tarball](docs/guide/installing.md#binary-tarball) |
-| Ubuntu 24.04 LTS or another older system | Flatpak | [Flatpak](docs/guide/installing.md#flatpak) |
-| Arch Linux | PKGBUILD | [Arch Linux](docs/guide/installing.md#arch-linux) |
-| Windows 10 or later, 64-bit | MSI installer or portable zip | [Windows](docs/guide/installing.md#windows) |
-
-[GitHub Releases](https://github.com/mrgryzon/lcmd/releases) is the only
-official source of lcmd packages. To update, download the new version and
-install it. See [Installing](docs/guide/installing.md).
-
-On Linux you need glibc 2.41 or newer, and for the `.deb` and tarball also GTK
-4.18, libadwaita 1.7 and VTE 0.80 or newer. The Flatpak runs on older systems.
-
-lcmd is a young project maintained by one person. It is tested carefully, but
-it moves, overwrites and deletes files, so keep backups of anything important.
 
 ## First steps
 
