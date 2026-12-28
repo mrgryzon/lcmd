@@ -1,3 +1,4 @@
+use std::cell::OnceCell;
 use std::fs::{self};
 use std::time::Instant;
 
@@ -13,7 +14,8 @@ use super::follow;
 use super::in_place::{self, InPlace};
 use super::late::Destination;
 use super::locations::{
-    destination_name, local_path, location_is_within, require_removable, reservation_target,
+    Resolved, destination_name, local_path, location_is_within, require_removable,
+    reservation_target,
 };
 use super::merge;
 use super::owner;
@@ -156,6 +158,7 @@ impl Operation for Move {
             if metadata.is_dir()
                 && destination != *src
                 && location_is_within(&destination, src, ctx)
+                && !renames_itself(src, &destination, &ctx.registry.info(&self.target))
             {
                 return Err(VfsError::Io {
                     location: destination.to_string(),
@@ -281,9 +284,11 @@ impl Move {
             finish_sources(ctx, counted, counted_bytes);
             // A source inside a waiting one, or holding it, sees it gone as if
             // each were removed at once.
+            // Resolved once here, not for each that waits.
+            let resolved = OnceCell::new();
             let within = |copied: &Copied| {
-                location_is_within(src, &copied.src, ctx)
-                    || location_is_within(&copied.src, src, ctx)
+                let resolved = resolved.get_or_init(|| Resolved::new(src, ctx));
+                resolved.is_within(&copied.resolved) || copied.resolved.is_within(resolved)
             };
             if due(waiting) || waiting.iter().any(within) {
                 finish_waiting(waiting, ctx, batch, self.undo.as_ref(), report);
@@ -795,6 +800,9 @@ impl Move {
                         }
                         let copied = Copied {
                             src: src.clone(),
+                            resolved: resolved
+                                .into_inner()
+                                .unwrap_or_else(|| Resolved::new(src, ctx)),
                             dst: dst.clone(),
                             src_vfs: src_vfs.clone(),
                             skipped: to_fs.take_skipped(),
@@ -883,6 +891,7 @@ struct Report {
 /// A source that is copied and not yet removed.
 struct Copied {
     src: Location,
+    resolved: Resolved,
     dst: Location,
     src_vfs: std::sync::Arc<dyn crate::Vfs>,
     /// What inside it was not copied.
@@ -1218,6 +1227,12 @@ pub(super) fn remove_moved_source(
         location: src.clone(),
         message: gettext("The source was kept because some of its items were not moved").into(),
     });
+}
+
+/// Whether `dst` is the entry `src` itself, for which [`is_case_only_rename`] finds
+/// another case of its name. A link to it is not.
+fn renames_itself(src: &Location, dst: &Location, info: &FsInfo) -> bool {
+    is_case_only_rename(src, dst, info) && Sources::is_entry(src, dst)
 }
 
 /// Whether moving `src` to `dst` only changes the case of its name in the same

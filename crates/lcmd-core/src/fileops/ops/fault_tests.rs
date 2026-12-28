@@ -1584,3 +1584,58 @@ fn a_cancel_while_a_move_flushes_its_copies_keeps_the_sources() {
         );
     }
 }
+
+/// However many wait for their removal, each source is resolved once.
+#[test]
+fn sources_that_wait_are_resolved_once_each() {
+    const COUNT: usize = 50;
+    let root = tempdir().unwrap();
+    let (from, to) = (root.path().join("from"), root.path().join("to"));
+    fs::create_dir(&from).unwrap();
+    fs::create_dir(&to).unwrap();
+    let sources: Vec<_> = (0..COUNT).map(|i| from.join(format!("f{i}"))).collect();
+    for source in &sources {
+        fs::write(source, "x").unwrap();
+    }
+    let _other_device: Vec<_> = (1..=COUNT)
+        .map(|nth| arm(&from, Point::Rename, nth, Action::Fail(EXDEV)))
+        .collect();
+    let resolved = arm(&from, Point::Resolve, 1, Action::Fail(EIO));
+    let outcome = run(
+        moving(&sources, &to, false, ConflictPolicy::Ask),
+        Reply::Abort,
+    );
+    assert_eq!(outcome, Outcome::Ok);
+    assert_eq!(fs::read_dir(&to).unwrap().count(), COUNT);
+    assert_eq!(fs::read_dir(&from).unwrap().count(), 0);
+    assert_eq!(hits(&resolved), COUNT);
+}
+
+/// A source inside one that waits is gone when its turn comes, and one that holds
+/// it is moved without it, also when a link leads there.
+#[test]
+fn a_source_inside_another_one_is_moved_once() {
+    for (first, second) in [
+        ("top", "top/a"),
+        ("top/a", "top"),
+        ("top", "alias/a"),
+        ("alias/a", "top"),
+    ] {
+        let root = tempdir().unwrap();
+        let (from, to) = (root.path().join("from"), root.path().join("to"));
+        fs::create_dir_all(from.join("top")).unwrap();
+        fs::create_dir(&to).unwrap();
+        fs::write(from.join("top/a"), "a").unwrap();
+        symlink("top", from.join("alias")).unwrap();
+        let _other_device = other_device(&from);
+        let sources = [from.join(first), from.join(second)];
+        run(
+            moving(&sources, &to, false, ConflictPolicy::Ask),
+            Reply::Skip,
+        );
+        let inside = first == "top";
+        assert_eq!(to.join("top/a").exists(), inside, "{first}, {second}");
+        assert_eq!(to.join("a").exists(), !inside, "{first}, {second}");
+        assert!(!from.join("top").exists(), "{first}, {second}");
+    }
+}

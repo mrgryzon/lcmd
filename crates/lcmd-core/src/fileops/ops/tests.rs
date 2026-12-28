@@ -2897,6 +2897,68 @@ fn case_only_renames_are_detected_from_the_case_sensitivity() {
     ));
 }
 
+/// Only the folder itself under another case may be the destination of its rename:
+/// not a place inside it, nor a link that leads to it or into it.
+#[test]
+fn a_folder_is_not_renamed_into_itself() {
+    let root = tempdir().unwrap();
+    let docs = root.path().join("docs");
+    fs::create_dir_all(docs.join("sub")).unwrap();
+    fs::write(docs.join("a.txt"), "a").unwrap();
+    let link = |to: &Path, at: &Path| {
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(to, at).unwrap();
+        #[cfg(windows)]
+        assert!(
+            std::process::Command::new("cmd")
+                .args(["/C", "mklink", "/J"])
+                .args([at, to])
+                .stdout(std::process::Stdio::null())
+                .status()
+                .unwrap()
+                .success()
+        );
+    };
+    link(&docs, &root.path().join("link"));
+    link(&docs.join("sub"), &root.path().join("inner"));
+    let mut places = vec![
+        "docs/sub/new",
+        "docs/docs",
+        "docs/Docs",
+        "link",
+        "link/new",
+        "inner/new",
+    ];
+    if cfg!(windows) {
+        places.push("DOCS/new");
+    }
+    for place in places {
+        let mut operation = Move::new(
+            vec![Location::local(&docs)],
+            Location::local(root.path().join(place)),
+        );
+        operation.options.copy_options.exact_destination = true;
+        let (_, outcome) =
+            run_answering(Arc::new(VfsRegistry::default()), operation, &Answer::Skip);
+        assert!(
+            matches!(&outcome, Outcome::Failed(text) if text.contains("into itself")),
+            "{place}: {outcome:?}"
+        );
+        assert_eq!(fs::read(docs.join("a.txt")).unwrap(), b"a", "{place}");
+    }
+    // A copy stays a second folder, which cannot be where names ignore case.
+    if cfg!(windows) {
+        let mut operation = Copy::new(
+            vec![Location::local(&docs)],
+            Location::local(root.path().join("Docs")),
+        );
+        operation.options.exact_destination = true;
+        let (_, outcome) =
+            run_answering(Arc::new(VfsRegistry::default()), operation, &Answer::Skip);
+        assert!(matches!(outcome, Outcome::Failed(_)), "{outcome:?}");
+    }
+}
+
 /// The conflict dialog parses this text; it must stay the fixed English
 /// form whatever language is active (it once went through gettext, so a
 /// translated UI showed the raw Unix time).

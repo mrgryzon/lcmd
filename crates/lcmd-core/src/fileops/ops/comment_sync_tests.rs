@@ -476,3 +476,21 @@ fn undoing_a_move_brings_the_comment_back() {
     );
     assert!(!to.join(FILE_NAME).exists(), "nothing left where it was");
 }
+
+#[test]
+fn a_change_of_case_keeps_the_comment_of_a_folder() {
+    let root = tempfile::tempdir().unwrap();
+    fs::create_dir(root.path().join("docs")).unwrap();
+    fs::write(root.path().join(FILE_NAME), "docs about the folder\r\n").unwrap();
+    let mut operation = Move::new(
+        vec![Location::local(root.path().join("docs"))],
+        Location::local(root.path().join("Docs")),
+    );
+    operation.options.copy_options.exact_destination = true;
+    operation.set_comment_sync(sync());
+    assert_eq!(run(operation), Outcome::Ok);
+    assert_eq!(
+        comments(root.path()),
+        pairs(&[("Docs", "about the folder")])
+    );
+}

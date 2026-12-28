@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use super::filtered::{
     child_location, is_single_component, lexical_path, resolved_path, source_name,
 };
+use crate::fileops::fault::{self, Point};
 use crate::jobs::JobCtx;
 use crate::{Location, VfsCaps, VfsError};
 
@@ -261,37 +262,56 @@ pub(super) fn require_removable(
     Ok(())
 }
 
+/// Whether `location` is `parent` or inside it, with links resolved.
 pub(super) fn location_is_within(location: &Location, parent: &Location, ctx: &JobCtx) -> bool {
-    match (location, parent) {
-        (Location::Local(location_path), Location::Local(parent_path))
-            if local_path(ctx, location).is_none() =>
-        {
-            // Elevated: the paths as written (links are not resolved here).
-            lexical_path(location_path).starts_with(lexical_path(parent_path))
+    Resolved::new(location, ctx).is_within(&Resolved::new(parent, ctx))
+}
+
+/// A location as [`location_is_within`] compares it. Kept by who compares it with
+/// many others: to resolve a local path asks the file system about every folder in it.
+pub(super) struct Resolved(Option<Location>);
+
+impl Resolved {
+    pub(super) fn new(location: &Location, ctx: &JobCtx) -> Self {
+        Self(match location {
+            // Elevated: the path as written (links are not resolved here).
+            Location::Local(path) if local_path(ctx, location).is_none() => {
+                Some(Location::Local(lexical_path(path)))
+            }
+            Location::Local(path) => {
+                let _ = fault::hit(Point::Resolve, path);
+                resolved_path(path).ok().map(Location::Local)
+            }
+            _ => Some(location.clone()),
+        })
+    }
+
+    pub(super) fn is_within(&self, parent: &Self) -> bool {
+        let (Some(location), Some(parent)) = (&self.0, &parent.0) else {
+            return false;
+        };
+        match (location, parent) {
+            (Location::Local(location), Location::Local(parent)) => location.starts_with(parent),
+            (
+                Location::Archive {
+                    container: location_container,
+                    inner: location,
+                },
+                Location::Archive {
+                    container: parent_container,
+                    inner: parent,
+                },
+            ) => location_container == parent_container && location.0.starts_with(&parent.0),
+            (Location::Remote { uri: location }, Location::Remote { uri: parent }) => {
+                let (location, _) = split_uri_suffix(location);
+                let (parent, _) = split_uri_suffix(parent);
+                let parent = parent.trim_end_matches('/');
+                location == parent
+                    || location
+                        .strip_prefix(parent)
+                        .is_some_and(|suffix| suffix.starts_with('/'))
+            }
+            _ => false,
         }
-        (Location::Local(location), Location::Local(parent)) => resolved_path(location)
-            .ok()
-            .zip(resolved_path(parent).ok())
-            .is_some_and(|(location, parent)| location.starts_with(parent)),
-        (
-            Location::Archive {
-                container: location_container,
-                inner: location,
-            },
-            Location::Archive {
-                container: parent_container,
-                inner: parent,
-            },
-        ) => location_container == parent_container && location.0.starts_with(&parent.0),
-        (Location::Remote { uri: location }, Location::Remote { uri: parent }) => {
-            let (location, _) = split_uri_suffix(location);
-            let (parent, _) = split_uri_suffix(parent);
-            let parent = parent.trim_end_matches('/');
-            location == parent
-                || location
-                    .strip_prefix(parent)
-                    .is_some_and(|suffix| suffix.starts_with('/'))
-        }
-        _ => false,
     }
 }

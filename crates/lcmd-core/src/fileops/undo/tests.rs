@@ -306,6 +306,34 @@ fn renaming_is_undone() {
     assert!(journal.is_empty());
 }
 
+/// On a file system that ignores case the new name is the folder itself: not a
+/// folder moved into itself, nor something to replace.
+#[test]
+fn a_change_of_case_renames_a_folder_and_is_undone() {
+    let f = Fixture::new();
+    f.file("docs/sub/a.txt", "alpha");
+    let names = || -> Vec<_> {
+        fs::read_dir(f.path(""))
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect()
+    };
+    for policy in [crate::ConflictPolicy::Ask, crate::ConflictPolicy::Overwrite] {
+        let mut journal = Journal::new();
+        let mut rename = rename_options(Move::new(vec![f.loc("docs")], f.loc("Docs")));
+        rename.options.copy_options.conflict_policy = policy;
+        let outcome = f.record(&mut journal, rename, no_question);
+        assert_eq!(outcome, Outcome::Ok);
+        assert_eq!(names(), ["Docs"]);
+        assert_eq!(f.read("Docs/sub/a.txt"), "alpha");
+        let (outcome, states) = f.undo(&mut journal, no_question);
+        assert_eq!(outcome, Outcome::Ok);
+        assert_eq!(states, [StepState::Done]);
+        assert_eq!(names(), ["docs"]);
+        assert_eq!(f.read("docs/sub/a.txt"), "alpha");
+    }
+}
+
 #[test]
 fn moves_of_files_and_folders_across_folders_are_undone() {
     let f = Fixture::new();

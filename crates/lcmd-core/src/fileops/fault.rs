@@ -34,6 +34,9 @@ pub(crate) enum Point {
     Settle,
     /// Before a source is removed.
     Unlink,
+    /// Before the links in a path are resolved, to compare it with others. Cannot
+    /// fail.
+    Resolve,
 }
 
 #[cfg(not(all(test, target_os = "linux")))]

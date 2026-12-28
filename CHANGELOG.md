@@ -78,6 +78,10 @@
 - Fixed: a move to another disk of a folder with something mounted inside copied
   everything and then left the folder in place. It is now refused before anything
   is copied.
+- Fixed on Windows: a folder could not be renamed when only the case of its name
+  changed, such as `docs` to `Docs`.
+- Fixed: moving thousands of selected files to another disk took minutes, while
+  moving the folder they are in took seconds.
 
 ## 1.0.0-beta.1 - 2026-12-28
 
