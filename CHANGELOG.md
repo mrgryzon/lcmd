@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Fixed: saving replaced a settings file that was a symbolic link, as dotfile
+  managers make them, by a plain file. The file it leads to is now written.
+- Fixed: restoring from the trash reported that an item could not be restored
+  although it was back, when only its record in the trash could not be removed.
+- Fixed: undoing a new folder made with several levels (`a/b/c`) left the upper
+  ones, and a failed one could leave some of them behind. Both now take away all
+  that was made. Undo no longer offers to remove a folder that was there already.
+- Fixed: a paste of text or an image as a new file that was interrupted left a
+  temporary file that stayed. The next start now removes it.
+- Fixed: when a rename that only changes the case of a name failed half way on a
+  drive such as a FAT stick, the message did not say that the item was left under
+  a temporary name. It now does, and the next start gives the name back.
 - Fixed: on Windows, a folder could not be renamed, moved or deleted while a
   panel showed a folder inside it through a junction or a symbolic link.
 - Fixed: on leaving an archive or a folder, the focus frame, or the cursor

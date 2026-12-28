@@ -15502,7 +15502,9 @@ msgstr "A pasta {folder} não existe"
 msgid ""
 "The folder {folder} is gone or another one is in its place. Nothing more was "
 "written there."
-msgstr "A pasta {folder} desapareceu ou há outra no seu lugar. Nada mais foi escrito nela."
+msgstr ""
+"A pasta {folder} desapareceu ou há outra no seu lugar. Nada mais foi escrito "
+"nela."
 
 #. Translators: {folder} is a quoted folder name.
 #: crates/lcmd-core/src/tools/rename/paths.rs
@@ -25319,7 +25321,7 @@ msgid ""
 "the temporary folder does not tell the names of some archive members apart"
 msgstr "a pasta temporária não distingue os nomes de alguns membros do arquivo"
 
-#: crates/lcmd-core/src/config/store.rs
+#: crates/lcmd-core/src/config/store.rs crates/lcmd-core/src/model/session.rs
 msgid "the text is not valid UTF-8"
 msgstr "o texto não é UTF-8 válido"
 
@@ -26382,6 +26384,11 @@ msgstr[1] "{done} / {n} itens"
 #: crates/lcmd-core/src/tools/metadata/text.rs
 msgid "{encoding} (with byte order mark)"
 msgstr "{encoding} (com marca de ordem de bytes)"
+
+#. Translators: {error} is an error message, {name} is a file name.
+#: crates/lcmd-core/src/vfs/local.rs
+msgid "{error}. The item is now named {name}"
+msgstr "{error}. O item chama-se agora {name}"
 
 #: crates/lcmd-app/src/operations/split_dialog.rs
 msgid "{existing} was not replaced. The joined file was kept as {name}."
@@ -28182,6 +28189,15 @@ msgstr "“{name}” foi adicionado"
 #: crates/lcmd-core/src/fileops/undo.rs
 msgid "“{name}” was changed after it was created"
 msgstr "“{name}” foi alterado depois de criado"
+
+#. Translators: {name} is a file or folder name, {error} the reason.
+#: crates/lcmd-core/src/fileops/ops/restore.rs
+msgid ""
+"“{name}” was restored, but the record of its deletion could not be removed: "
+"{error}"
+msgstr ""
+"“{name}” foi restaurado, mas não foi possível remover o registo da sua "
+"eliminação: {error}"
 
 #. Translators: another program has the file {path} open, so it cannot be changed.
 #: crates/lcmd-vfs/src/error.rs

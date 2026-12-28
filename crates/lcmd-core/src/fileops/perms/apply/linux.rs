@@ -438,9 +438,10 @@ fn apply_one(
         }
     }
     if let Some(wanted) = new_mode(change, kind, mode)
-        && let Err(error) = chmod_open(entry, wanted)
+        && let Err(error) = crate::fileops::fault::hit(crate::fileops::fault::Point::Chmod, path)
+            .and_then(|()| Ok(chmod_open(entry, wanted)?))
     {
-        walker.fail(path, Step::Mode, error.into());
+        walker.fail(path, Step::Mode, error);
         return;
     }
     if (change.modified.is_some() || change.accessed.is_some())

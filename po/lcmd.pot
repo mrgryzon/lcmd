@@ -24110,6 +24110,11 @@ msgstr[1] ""
 msgid "{encoding} (with byte order mark)"
 msgstr ""
 
+#. Translators: {error} is an error message, {name} is a file name.
+#: crates/lcmd-core/src/vfs/local.rs
+msgid "{error}. The item is now named {name}"
+msgstr ""
+
 #: crates/lcmd-app/src/operations/split_dialog.rs
 msgid "{existing} was not replaced. The joined file was kept as {name}."
 msgstr ""
@@ -25727,6 +25732,11 @@ msgstr ""
 #. Translators: {name} is a file or folder name.
 #: crates/lcmd-core/src/fileops/undo.rs
 msgid "“{name}” was changed after it was created"
+msgstr ""
+
+#. Translators: {name} is a file or folder name, {error} the reason.
+#: crates/lcmd-core/src/fileops/ops/restore.rs
+msgid "“{name}” was restored, but the record of its deletion could not be removed: {error}"
 msgstr ""
 
 #. Translators: another program has the file {path} open, so it cannot be changed.

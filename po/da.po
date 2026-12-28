@@ -15374,7 +15374,9 @@ msgstr "Mappen {folder} findes ikke"
 msgid ""
 "The folder {folder} is gone or another one is in its place. Nothing more was "
 "written there."
-msgstr "Mappen {folder} er væk, eller en anden er på dens plads. Der er ikke skrevet mere der."
+msgstr ""
+"Mappen {folder} er væk, eller en anden er på dens plads. Der er ikke skrevet "
+"mere der."
 
 #. Translators: {folder} is a quoted folder name.
 #: crates/lcmd-core/src/tools/rename/paths.rs
@@ -25101,7 +25103,7 @@ msgstr ""
 "den midlertidige mappe skelner ikke mellem navnene på nogle elementer i "
 "arkivet"
 
-#: crates/lcmd-core/src/config/store.rs
+#: crates/lcmd-core/src/config/store.rs crates/lcmd-core/src/model/session.rs
 msgid "the text is not valid UTF-8"
 msgstr "teksten er ikke gyldig UTF-8"
 
@@ -26152,6 +26154,11 @@ msgstr[1] "{done} / {n} elementer"
 #: crates/lcmd-core/src/tools/metadata/text.rs
 msgid "{encoding} (with byte order mark)"
 msgstr "{encoding} (med byterækkefølgemærke)"
+
+#. Translators: {error} is an error message, {name} is a file name.
+#: crates/lcmd-core/src/vfs/local.rs
+msgid "{error}. The item is now named {name}"
+msgstr "{error}. Elementet hedder nu {name}"
 
 #: crates/lcmd-app/src/operations/split_dialog.rs
 msgid "{existing} was not replaced. The joined file was kept as {name}."
@@ -27942,6 +27949,15 @@ msgstr "“{name}” blev tilføjet"
 #: crates/lcmd-core/src/fileops/undo.rs
 msgid "“{name}” was changed after it was created"
 msgstr "“{name}” blev ændret, efter den blev oprettet"
+
+#. Translators: {name} is a file or folder name, {error} the reason.
+#: crates/lcmd-core/src/fileops/ops/restore.rs
+msgid ""
+"“{name}” was restored, but the record of its deletion could not be removed: "
+"{error}"
+msgstr ""
+"“{name}” blev gendannet, men registreringen af sletningen kunne ikke "
+"fjernes: {error}"
 
 #. Translators: another program has the file {path} open, so it cannot be changed.
 #: crates/lcmd-vfs/src/error.rs

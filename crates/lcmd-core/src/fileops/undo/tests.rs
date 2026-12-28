@@ -17,6 +17,9 @@ use crate::{
 #[cfg(unix)]
 use crate::{Link, LinkItem, LinkKind};
 
+#[cfg(target_os = "linux")]
+mod failure_tests;
+
 /// A trash in a temporary folder: item `n` has its data in `files/<n>`.
 struct FakeTrash {
     root: PathBuf,

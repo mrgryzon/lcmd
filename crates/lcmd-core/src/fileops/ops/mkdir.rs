@@ -55,6 +55,46 @@ impl Mkdir {
 
 pub type MkdirOperation = Mkdir;
 
+/// Removes the local `folder` if it is an empty folder: never a file or a link
+/// that another program put under that name meanwhile.
+fn remove_empty_folder(ctx: &JobCtx, folder: &Location) {
+    let Location::Local(path) = folder else {
+        return;
+    };
+    if !ctx.registry.is_elevated() {
+        let _ = std::fs::remove_dir(path);
+        return;
+    }
+    // Through the administrator helper: it removes whatever has the name, so
+    // that is looked at first, without following a link.
+    let vfs = ctx.registry.resolve(folder);
+    if vfs.stat(folder).is_ok_and(|entry| entry.is_dir()) {
+        let _ = vfs.remove(folder, false);
+    }
+}
+
+/// The local folders that making `location` creates, itself first and the
+/// topmost one last: none where it is there already.
+fn missing_folders(ctx: &JobCtx, location: &Location) -> Vec<Location> {
+    let Location::Local(path) = location else {
+        return Vec::new();
+    };
+    // Above a `..` the path does not say what gets made.
+    let plain = !path
+        .components()
+        .any(|part| part == std::path::Component::ParentDir);
+    path.ancestors()
+        .take(if plain { usize::MAX } else { 1 })
+        .map(Location::local)
+        .take_while(|folder| {
+            ctx.registry
+                .resolve(folder)
+                .stat_with_cancel(folder, &ctx.cancel)
+                .is_err_and(|error| error.is_not_found())
+        })
+        .collect()
+}
+
 impl Operation for Mkdir {
     fn kind(&self) -> JobKind {
         JobKind::Mkdir
@@ -133,19 +173,28 @@ impl Operation for Mkdir {
                     options,
                 ))
             });
+            let missing = missing_folders(ctx, location);
             match ctx.with_archive_password(|| match &attributes {
                 Some(attributes) => attributes.create(vfs.as_ref(), location).map(|_| ()),
                 None => vfs.create_dir(location),
             }) {
                 Ok(()) => {
-                    if let Some(recorder) = &self.undo {
-                        recorder.created(ctx, Action::NewFolder, location);
+                    // Undo takes away all that was made and nothing that was
+                    // there before.
+                    if let (Some(recorder), Some(first)) = (&self.undo, missing.last()) {
+                        recorder.created(ctx, Action::NewFolder, first);
                     }
                 }
-                Err(error) => errors.push(JobError {
-                    location: location.clone(),
-                    message: FailureText::of(&error),
-                }),
+                Err(error) => {
+                    // The folders made on the way go again, while empty.
+                    for made in missing.iter().skip(1) {
+                        remove_empty_folder(ctx, made);
+                    }
+                    errors.push(JobError {
+                        location: location.clone(),
+                        message: FailureText::of(&error),
+                    });
+                }
             }
         }
         if ctx.cancel.is_cancelled() {

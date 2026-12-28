@@ -13,6 +13,11 @@ use nix::libc::{EACCES, EIO, ENOSPC, EXDEV};
 use super::*;
 use crate::fileops::fault::{Action, Point, arm, hits};
 use crate::fileops::trash::{SystemTrash, TrashBackend, TrashItem};
+use crate::jobs::{Answer, JobEvent, JobManager, JobState, Operation, Outcome};
+use crate::ops::Restore;
+use crate::trash::{SCHEME, TrashVfs};
+use crate::undo::{Step, Undo};
+use crate::{BasicPlatform, Location, VfsRegistry};
 
 fn chmod(path: &Path, mode: u32) {
     fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
@@ -190,6 +195,93 @@ fn restoring(root: &Path) {
     assert_eq!(fs::read_to_string(&path).unwrap(), "data");
 }
 
+/// Runs `operation` with the system's trash, overwriting what is there.
+fn run_job(operation: impl Operation + 'static) -> Outcome {
+    let registry = std::sync::Arc::new(VfsRegistry::default());
+    registry.register_scheme(
+        SCHEME,
+        std::sync::Arc::new(TrashVfs::new(std::sync::Arc::new(SystemTrash))),
+    );
+    let manager = JobManager::with_services(1, registry, std::sync::Arc::new(BasicPlatform));
+    let events = manager.subscribe();
+    manager.submit(operation);
+    loop {
+        match events
+            .recv_timeout(std::time::Duration::from_secs(60))
+            .unwrap()
+        {
+            JobEvent::Question { reply, .. } => reply.send(Answer::Overwrite).unwrap(),
+            JobEvent::State {
+                state: JobState::Finished(outcome),
+                ..
+            } => return outcome,
+            _ => {}
+        }
+    }
+}
+
+/// A restore job, and the undo of a move to the trash, whose record cannot be
+/// removed: the item is back, and that is what is said.
+fn restoring_with_a_record_left(root: &Path) {
+    let from = root.join("from");
+    for (number, errno) in [EACCES, EIO, ENOSPC].into_iter().enumerate() {
+        for undo in [false, true] {
+            // Also over a file that is there, which the answer gives up.
+            for taken in [false, true] {
+                let first = from.join(format!("{number}{undo}{taken}"));
+                let second = from.join(format!("{number}{undo}{taken}-other"));
+                fs::write(&first, "data").unwrap();
+                fs::write(&second, "other").unwrap();
+                let items = [trashed(&first), trashed(&second)];
+                if taken {
+                    fs::write(&first, "newer").unwrap();
+                }
+                let fault = arm(
+                    Path::new(&items[0].id),
+                    Point::Unlink,
+                    1,
+                    Action::Fail(errno),
+                );
+                let locations: Vec<_> = items
+                    .iter()
+                    .map(|item| crate::fileops::trash::item_location(&item.id, &[]))
+                    .collect();
+                let outcome = if undo {
+                    let steps = locations
+                        .iter()
+                        .zip([&first, &second])
+                        .map(|(item, original)| Step::Trashed {
+                            original: Location::local(original),
+                            item: item.clone(),
+                        })
+                        .collect();
+                    run_job(Undo::new(steps).0)
+                } else {
+                    run_job(Restore::new(locations))
+                };
+                let what = format!("error {errno}, undo {undo}, taken {taken}: {outcome:?}");
+                assert_eq!(hits(&fault), 1, "{what}");
+                let Outcome::Partial { errors, .. } = outcome else {
+                    panic!("{what}");
+                };
+                assert_eq!(errors.len(), 1, "{what}");
+                assert!(errors[0].message.contains("was restored, but"), "{what}");
+                assert_eq!(fs::read_to_string(&first).unwrap(), "data", "{what}");
+                assert_eq!(fs::read_to_string(&second).unwrap(), "other", "{what}");
+                let strays = names(&from)
+                    .into_iter()
+                    .filter(|name| name.contains("lcmd") || name.contains("(2)"))
+                    .count();
+                assert_eq!(strays, 0, "{what}: {:?}", names(&from));
+                drop(fault);
+                SystemTrash.purge(&items[0]).unwrap();
+                assert_eq!(listed(&first), None, "{what}");
+                assert_eq!(fs::read_to_string(&first).unwrap(), "data", "{what}");
+            }
+        }
+    }
+}
+
 /// What a move to the trash that was killed leaves: the item where it was,
 /// and a record that can be deleted or none.
 fn after_a_kill(root: &Path, complete: bool) {
@@ -218,6 +310,7 @@ fn in_a_process_of_its_own() {
     let root = Path::new(root);
     match plan {
         "restore" => restoring(root),
+        "record left" => restoring_with_a_record_left(root),
         "after write" => after_a_kill(root, false),
         "after rename" => after_a_kill(root, true),
         _ => {
@@ -238,6 +331,14 @@ fn a_restore_that_fails_leaves_nothing_in_the_way() {
     let (_folder, root, source) = item();
     fs::remove_file(source).unwrap();
     let status = child(&root, "restore");
+    assert!(status.success(), "{status}");
+}
+
+#[test]
+fn a_restore_whose_record_stays_says_that_the_item_is_back() {
+    let (_folder, root, source) = item();
+    fs::remove_file(source).unwrap();
+    let status = child(&root, "record left");
     assert!(status.success(), "{status}");
 }
 

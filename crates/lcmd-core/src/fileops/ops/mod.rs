@@ -223,6 +223,12 @@ mod same_tests;
 #[cfg(test)]
 mod rename_mask_tests;
 
+#[cfg(all(test, target_os = "linux"))]
+mod rename_failure_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+mod mkdir_failure_tests;
+
 #[cfg(test)]
 mod progress_tests;
 

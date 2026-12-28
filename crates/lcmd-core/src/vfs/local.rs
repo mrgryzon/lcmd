@@ -12,6 +12,7 @@ use lcmd_vfs::local::{local_capabilities, local_info, local_traits};
 
 use crate::VfsError;
 use crate::entry::{Attrs, Entry, EntryKind};
+use crate::i18n::{Fill as _, gettext};
 use crate::location::Location;
 use crate::property::{Properties, PropertyKey, PropertyValue, keys};
 use crate::vfs::{CancelToken, FsInfo, ReadOnlyFolders, ReadSeek, Vfs, VfsCaps, WriteOpts};
@@ -92,6 +93,8 @@ fn extra_properties(metadata: &fs::Metadata) -> Properties {
 
 #[cfg(target_os = "linux")]
 pub(crate) mod read_only;
+#[cfg(all(test, target_os = "linux"))]
+mod rename_failure_tests;
 #[cfg(any(not(target_os = "linux"), test))]
 mod windows_remove;
 // Windows also removes read-only entries on FAT32 and exFAT.
@@ -492,17 +495,22 @@ impl Vfs for LocalVfs {
     fn create_file(&self, location: &Location) -> Result<(), VfsError> {
         let path = Self::path(location)?;
         // `create_new` is atomic: an existing name (also a dangling link) is never opened.
-        fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(path)
+        crate::fileops::fault::hit(crate::fileops::fault::Point::Create, path)
+            .and_then(|()| {
+                fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(path)
+            })
             .map(drop)
             .map_err(|error| VfsError::from_io(&location.to_string(), error))
     }
 
     fn create_dir(&self, location: &Location) -> Result<(), VfsError> {
         let path = Self::path(location)?;
-        fs::create_dir_all(path).map_err(|error| VfsError::from_io(&location.to_string(), error))
+        crate::fileops::fault::hit(crate::fileops::fault::Point::Create, path)
+            .and_then(|()| fs::create_dir_all(path))
+            .map_err(|error| VfsError::from_io(&location.to_string(), error))
     }
 
     /// Missing parents are made as [`Vfs::create_dir`] makes them.
@@ -785,7 +793,20 @@ fn rename_to(
         crate::unfinished::aside([(&Location::local(from), &Location::local(&temporary))]);
     rename(from, &temporary)?;
     if let Err(error) = rename(&temporary, to) {
-        rename(&temporary, from)?;
+        if let Err(back) = rename(&temporary, from) {
+            // The note stays, so that the next start gives the name back.
+            crate::unfinished::left(&Location::local(&temporary));
+            return Err(std::io::Error::other(
+                // Translators: {error} is an error message, {name} is a file name.
+                gettext("{error}. The item is now named {name}").fill(&[
+                    ("error", &back),
+                    (
+                        "name",
+                        &temporary.file_name().unwrap_or_default().to_string_lossy(),
+                    ),
+                ]),
+            ));
+        }
         return Err(error);
     }
     Ok(())

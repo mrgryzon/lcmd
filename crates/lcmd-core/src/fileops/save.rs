@@ -5,6 +5,9 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use crate::Location;
+use crate::fileops::fault::{self, Point};
+
 /// What a file looked like when it was read; compared again before saving so
 /// an outside change is never silently overwritten.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,8 +73,11 @@ pub fn create_new_file(directory: &Path, name: &str, data: &[u8]) -> io::Result<
         ));
     }
     let target = directory.join(name);
+    // Named and noted as every unfinished file, so that the next start removes
+    // what a killed process left.
+    let prefix = format!(".lcmd-new{}", lcmd_vfs::temp::part_prefix());
     let mut builder = tempfile::Builder::new();
-    builder.prefix(".lcmd-new-");
+    builder.prefix(&prefix);
     // Like a normally created file: the kernel applies the umask to 0666
     // (tempfile would otherwise use 0600).
     #[cfg(unix)]
@@ -79,14 +85,23 @@ pub fn create_new_file(directory: &Path, name: &str, data: &[u8]) -> io::Result<
         use std::os::unix::fs::PermissionsExt;
         builder.permissions(std::fs::Permissions::from_mode(0o666));
     }
+    fault::hit(Point::Create, &target)?;
     let mut temporary = builder.tempfile_in(directory)?;
+    let _unfinished = crate::unfinished::part(&Location::local(temporary.path()));
+    fault::hit(Point::Write, &target)?;
     temporary.write_all(data)?;
+    fault::hit(Point::Sync, &target)?;
     temporary.as_file().sync_all()?;
+    fault::hit(Point::Rename, &target)?;
     temporary
         .persist_noclobber(&target)
         .map_err(|error| error.error)?;
     Ok(target)
 }
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "save_failure_tests.rs"]
+mod failure_tests;
 
 #[cfg(test)]
 mod tests {

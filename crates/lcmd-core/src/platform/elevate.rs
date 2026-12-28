@@ -17,6 +17,10 @@ use crate::Location;
 
 pub mod helper;
 
+#[cfg(all(test, target_os = "linux"))]
+#[path = "elevate_helper_failure_tests.rs"]
+mod helper_failure_tests;
+
 /// The URI scheme of the `GVfs` admin backend.
 pub const ADMIN_SCHEME: &str = "admin";
 

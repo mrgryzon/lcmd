@@ -88,13 +88,13 @@ pub(super) fn run(operation: impl Operation + 'static, reply: Reply) -> Outcome 
 
 /// What an entry is: a file's content, mode and time, a link's target.
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum Item {
+pub(crate) enum Item {
     Folder,
     File(Vec<u8>, u32, SystemTime),
     Link(PathBuf),
 }
 
-pub(super) fn tree(root: &Path) -> BTreeMap<PathBuf, Item> {
+pub(crate) fn tree(root: &Path) -> BTreeMap<PathBuf, Item> {
     let mut found = BTreeMap::new();
     let mut open = vec![root.to_path_buf()];
     while let Some(folder) = open.pop() {

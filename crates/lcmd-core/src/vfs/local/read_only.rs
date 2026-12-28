@@ -348,7 +348,12 @@ impl Walk<'_> {
         } else {
             AtFlags::empty()
         };
-        match rustix::fs::unlinkat(parent, name, flags) {
+        let removed = crate::fileops::fault::hit(crate::fileops::fault::Point::Unlink, path)
+            .map_or_else(
+                |error| Err(Errno::from_io_error(&error).unwrap_or(Errno::IO)),
+                |()| rustix::fs::unlinkat(parent, name, flags),
+            );
+        match removed {
             Ok(()) | Err(Errno::NOENT) => {
                 self.cancel.add_progress(1);
                 true

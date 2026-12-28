@@ -800,11 +800,18 @@ fn atomic_write_with(
     path: &Path,
     write_contents: impl FnOnce(&mut fs::File) -> io::Result<()>,
 ) -> io::Result<()> {
-    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    // A link, as dotfile managers make them, stays: the file it leads to is
+    // written. One that leads nowhere is replaced.
+    let target = fs::symlink_metadata(path)
+        .is_ok_and(|metadata| metadata.is_symlink())
+        .then(|| fs::canonicalize(path).ok())
+        .flatten();
+    let target = target.as_deref().unwrap_or(path);
+    let parent = target.parent().unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(parent)?;
     // The name says what is left when the process ends before the rename.
     let mut prefix = OsString::from(".");
-    prefix.push(path.file_name().unwrap_or_default());
+    prefix.push(target.file_name().unwrap_or_default());
     prefix.push(".lcmd-save-");
     fault::hit(Point::Create, path)?;
     let mut temporary = tempfile::Builder::new()
@@ -815,7 +822,7 @@ fn atomic_write_with(
     fault::hit(Point::Sync, path)?;
     temporary.as_file().sync_all()?;
     fault::hit(Point::Rename, path)?;
-    temporary.persist(path).map_err(|error| error.error)?;
+    temporary.persist(target).map_err(|error| error.error)?;
     if let Ok(directory) = fs::File::open(parent) {
         let _ = directory.sync_all();
     }

@@ -15587,7 +15587,9 @@ msgstr "Dosarul {folder} nu există"
 msgid ""
 "The folder {folder} is gone or another one is in its place. Nothing more was "
 "written there."
-msgstr "Dosarul {folder} a dispărut sau în locul lui este altul. Nu s-a mai scris nimic acolo."
+msgstr ""
+"Dosarul {folder} a dispărut sau în locul lui este altul. Nu s-a mai scris "
+"nimic acolo."
 
 #. Translators: {folder} is a quoted folder name.
 #: crates/lcmd-core/src/tools/rename/paths.rs
@@ -25459,7 +25461,7 @@ msgid ""
 "the temporary folder does not tell the names of some archive members apart"
 msgstr "dosarul temporar nu distinge numele unor membri ai arhivei"
 
-#: crates/lcmd-core/src/config/store.rs
+#: crates/lcmd-core/src/config/store.rs crates/lcmd-core/src/model/session.rs
 msgid "the text is not valid UTF-8"
 msgstr "textul nu este UTF-8 valid"
 
@@ -26550,6 +26552,11 @@ msgstr[2] "{done} / {n} de elemente"
 #: crates/lcmd-core/src/tools/metadata/text.rs
 msgid "{encoding} (with byte order mark)"
 msgstr "{encoding} (cu marcaj de ordine a octeților)"
+
+#. Translators: {error} is an error message, {name} is a file name.
+#: crates/lcmd-core/src/vfs/local.rs
+msgid "{error}. The item is now named {name}"
+msgstr "{error}. Elementul se numește acum {name}"
 
 #: crates/lcmd-app/src/operations/split_dialog.rs
 msgid "{existing} was not replaced. The joined file was kept as {name}."
@@ -28402,6 +28409,15 @@ msgstr "„{name}” a fost adăugat"
 #: crates/lcmd-core/src/fileops/undo.rs
 msgid "“{name}” was changed after it was created"
 msgstr "„{name}” a fost modificat după ce a fost creat"
+
+#. Translators: {name} is a file or folder name, {error} the reason.
+#: crates/lcmd-core/src/fileops/ops/restore.rs
+msgid ""
+"“{name}” was restored, but the record of its deletion could not be removed: "
+"{error}"
+msgstr ""
+"„{name}” a fost restaurat, dar înregistrarea ștergerii sale nu a putut fi "
+"eliminată: {error}"
 
 #. Translators: another program has the file {path} open, so it cannot be changed.
 #: crates/lcmd-vfs/src/error.rs

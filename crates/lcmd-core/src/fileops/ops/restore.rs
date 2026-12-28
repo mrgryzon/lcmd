@@ -112,6 +112,15 @@ fn in_trash(item: &Location, root: &Location, location: &Location) -> Location {
     location.clone()
 }
 
+/// Whether the data of `item` left the trash and is at `destination`.
+fn has_arrived(item: &Item<'_>, destination: &Location) -> bool {
+    matches!(destination, Location::Local(path) if fs::symlink_metadata(path).is_ok())
+        && item
+            .data_vfs
+            .stat(&item.data)
+            .is_err_and(|error| error.is_not_found())
+}
+
 /// `location` in the trash item `item`, which was at `original`, as the place
 /// it was at; `location` as it is when it is not in that item.
 fn named(location: &Location, item: &Location, original: &std::path::Path) -> Location {
@@ -497,9 +506,28 @@ impl Restore {
             .data_vfs
             .stat(&item.data)
             .is_ok_and(|entry| entry.is_dir());
+        // Back in place with only its record in the trash left over.
+        let mut record_left = None;
         let rename = in_place::rename(ctx, source, folder, || {
-            item.trash.rename(source, destination)
+            match item.trash.rename(source, destination) {
+                Err(error) if has_arrived(item, destination) => {
+                    record_left = Some(error);
+                    Ok(())
+                }
+                renamed => renamed,
+            }
         });
+        if let Some(error) = record_left {
+            errors.push(JobError {
+                location: destination.clone(),
+                message: FailureText::of(&error).map(|error| {
+                    // Translators: {name} is a file or folder name, {error}
+                    // the reason.
+                    gettext("“{name}” was restored, but the record of its deletion could not be removed: {error}")
+                        .fill(&[("name", &crate::ops::source_name(destination).to_string_lossy()), ("error", &error)])
+                }),
+            });
+        }
         let moved = match rename {
             InPlace::Renamed => Ok(()),
             InPlace::Taken => return Err(super::late::taken(destination)),

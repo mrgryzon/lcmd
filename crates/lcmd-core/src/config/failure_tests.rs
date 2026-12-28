@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{PermissionsExt, symlink};
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 
@@ -345,4 +345,45 @@ fn a_killed_save_leaves_old_or_new_files() {
             assert_eq!(session.session().windows.len(), 1, "{what}");
         }
     }
+}
+
+/// Settings kept elsewhere and linked into the folder, as dotfile managers do.
+#[test]
+fn a_linked_file_is_written_where_it_is_and_stays_a_link() {
+    let folder = tempfile::tempdir().unwrap();
+    let config = folder.path().join("config");
+    let dotfiles = folder.path().join("dotfiles");
+    fs::create_dir_all(&dotfiles).unwrap();
+    stored(&config);
+    for file in ConfigFile::ALL {
+        let name = file.file_name();
+        fs::rename(config.join(name), dotfiles.join(name)).unwrap();
+        symlink(Path::new("../dotfiles").join(name), config.join(name)).unwrap();
+    }
+    let mut store = ConfigStore::open_at(&config).unwrap();
+    change(&mut store);
+    // A full disk where the file is: both stay as they were.
+    let path = config.join("settings.toml");
+    let before = files(&dotfiles);
+    let fault = arm(&path, Point::Write, 1, Action::Fail(ENOSPC));
+    assert!(store.save().is_err());
+    assert_eq!(files(&dotfiles)["settings.toml"], before["settings.toml"]);
+    drop(fault);
+    store.save().unwrap();
+    for file in ConfigFile::ALL {
+        let name = file.file_name();
+        let link = fs::symlink_metadata(config.join(name)).unwrap();
+        assert!(link.is_symlink(), "{name}");
+        assert_ne!(files(&dotfiles)[name], before[name], "{name}");
+    }
+    assert_eq!(files(&dotfiles).len(), ConfigFile::ALL.len());
+    let secrets = fs::metadata(dotfiles.join("secrets.toml")).unwrap();
+    assert_eq!(secrets.permissions().mode() & 0o777, 0o600);
+
+    // A link that leads nowhere is replaced, as before.
+    fs::remove_file(dotfiles.join("settings.toml")).unwrap();
+    store.set("appearance.theme", "light").unwrap();
+    store.save().unwrap();
+    assert!(fs::symlink_metadata(&path).unwrap().is_file());
+    assert!(!dotfiles.join("settings.toml").exists());
 }

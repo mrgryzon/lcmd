@@ -15446,7 +15446,9 @@ msgstr "Nem létezik ez a mappa: {folder}"
 msgid ""
 "The folder {folder} is gone or another one is in its place. Nothing more was "
 "written there."
-msgstr "Ez a mappa eltűnt, vagy egy másik van a helyén: {folder}. Oda semmi több nem lett írva."
+msgstr ""
+"Ez a mappa eltűnt, vagy egy másik van a helyén: {folder}. Oda semmi több nem "
+"lett írva."
 
 #. Translators: {folder} is a quoted folder name.
 #: crates/lcmd-core/src/tools/rename/paths.rs
@@ -25257,7 +25259,7 @@ msgid ""
 "the temporary folder does not tell the names of some archive members apart"
 msgstr "az ideiglenes mappa nem különbözteti meg egyes archívumtagok nevét"
 
-#: crates/lcmd-core/src/config/store.rs
+#: crates/lcmd-core/src/config/store.rs crates/lcmd-core/src/model/session.rs
 msgid "the text is not valid UTF-8"
 msgstr "a szöveg nem érvényes UTF-8"
 
@@ -26309,6 +26311,11 @@ msgstr[1] "{done} / {n} elem"
 #: crates/lcmd-core/src/tools/metadata/text.rs
 msgid "{encoding} (with byte order mark)"
 msgstr "{encoding} (bájtsorrendjellel)"
+
+#. Translators: {error} is an error message, {name} is a file name.
+#: crates/lcmd-core/src/vfs/local.rs
+msgid "{error}. The item is now named {name}"
+msgstr "{error}. Az elem neve most: {name}"
 
 #: crates/lcmd-app/src/operations/split_dialog.rs
 msgid "{existing} was not replaced. The joined file was kept as {name}."
@@ -28121,6 +28128,15 @@ msgstr "„{name}” hozzáadva"
 #: crates/lcmd-core/src/fileops/undo.rs
 msgid "“{name}” was changed after it was created"
 msgstr "„{name}” megváltozott a létrehozása óta"
+
+#. Translators: {name} is a file or folder name, {error} the reason.
+#: crates/lcmd-core/src/fileops/ops/restore.rs
+msgid ""
+"“{name}” was restored, but the record of its deletion could not be removed: "
+"{error}"
+msgstr ""
+"A(z) „{name}” helyre lett állítva, de a törléséről szóló bejegyzést nem "
+"sikerült eltávolítani: {error}"
 
 #. Translators: another program has the file {path} open, so it cannot be changed.
 #: crates/lcmd-vfs/src/error.rs

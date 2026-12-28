@@ -15623,7 +15623,9 @@ msgstr "Ο φάκελος {folder} δεν υπάρχει"
 msgid ""
 "The folder {folder} is gone or another one is in its place. Nothing more was "
 "written there."
-msgstr "Ο φάκελος {folder} χάθηκε ή στη θέση του βρίσκεται άλλος. Δεν γράφτηκε τίποτα άλλο εκεί."
+msgstr ""
+"Ο φάκελος {folder} χάθηκε ή στη θέση του βρίσκεται άλλος. Δεν γράφτηκε "
+"τίποτα άλλο εκεί."
 
 #. Translators: {folder} is a quoted folder name.
 #: crates/lcmd-core/src/tools/rename/paths.rs
@@ -25673,7 +25675,7 @@ msgstr ""
 "ο προσωρινός φάκελος δεν διακρίνει τα ονόματα ορισμένων μελών του "
 "συμπιεσμένου αρχείου"
 
-#: crates/lcmd-core/src/config/store.rs
+#: crates/lcmd-core/src/config/store.rs crates/lcmd-core/src/model/session.rs
 msgid "the text is not valid UTF-8"
 msgstr "το κείμενο δεν είναι έγκυρο UTF-8"
 
@@ -26764,6 +26766,11 @@ msgstr[1] "{done} / {n} στοιχεία"
 #: crates/lcmd-core/src/tools/metadata/text.rs
 msgid "{encoding} (with byte order mark)"
 msgstr "{encoding} (με σήμανση σειράς byte)"
+
+#. Translators: {error} is an error message, {name} is a file name.
+#: crates/lcmd-core/src/vfs/local.rs
+msgid "{error}. The item is now named {name}"
+msgstr "{error}. Το στοιχείο ονομάζεται τώρα {name}"
 
 #: crates/lcmd-app/src/operations/split_dialog.rs
 msgid "{existing} was not replaced. The joined file was kept as {name}."
@@ -28594,6 +28601,15 @@ msgstr "Το «{name}» προστέθηκε"
 #: crates/lcmd-core/src/fileops/undo.rs
 msgid "“{name}” was changed after it was created"
 msgstr "το «{name}» άλλαξε μετά τη δημιουργία του"
+
+#. Translators: {name} is a file or folder name, {error} the reason.
+#: crates/lcmd-core/src/fileops/ops/restore.rs
+msgid ""
+"“{name}” was restored, but the record of its deletion could not be removed: "
+"{error}"
+msgstr ""
+"Το «{name}» επαναφέρθηκε, αλλά η εγγραφή της διαγραφής του δεν ήταν δυνατό "
+"να αφαιρεθεί: {error}"
 
 #. Translators: another program has the file {path} open, so it cannot be changed.
 #: crates/lcmd-vfs/src/error.rs

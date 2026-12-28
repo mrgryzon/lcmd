@@ -15422,7 +15422,9 @@ msgstr "Mape {folder} nepastāv"
 msgid ""
 "The folder {folder} is gone or another one is in its place. Nothing more was "
 "written there."
-msgstr "Mape {folder} ir pazudusi, vai tās vietā ir cita. Nekas vairāk tur netika ierakstīts."
+msgstr ""
+"Mape {folder} ir pazudusi, vai tās vietā ir cita. Nekas vairāk tur netika "
+"ierakstīts."
 
 #. Translators: {folder} is a quoted folder name.
 #: crates/lcmd-core/src/tools/rename/paths.rs
@@ -25122,7 +25124,7 @@ msgid ""
 "the temporary folder does not tell the names of some archive members apart"
 msgstr "pagaidu mape neatšķir dažu arhīva dalībnieku nosaukumus"
 
-#: crates/lcmd-core/src/config/store.rs
+#: crates/lcmd-core/src/config/store.rs crates/lcmd-core/src/model/session.rs
 msgid "the text is not valid UTF-8"
 msgstr "teksts nav derīgs UTF-8"
 
@@ -26169,6 +26171,11 @@ msgstr[2] "{done} / {n} vienumu"
 #: crates/lcmd-core/src/tools/metadata/text.rs
 msgid "{encoding} (with byte order mark)"
 msgstr "{encoding} (ar baitu secības atzīmi)"
+
+#. Translators: {error} is an error message, {name} is a file name.
+#: crates/lcmd-core/src/vfs/local.rs
+msgid "{error}. The item is now named {name}"
+msgstr "{error}. Vienuma nosaukums tagad ir {name}"
 
 #: crates/lcmd-app/src/operations/split_dialog.rs
 msgid "{existing} was not replaced. The joined file was kept as {name}."
@@ -28003,6 +28010,14 @@ msgstr "Pievienots: “{name}”"
 #: crates/lcmd-core/src/fileops/undo.rs
 msgid "“{name}” was changed after it was created"
 msgstr "“{name}” tika mainīts pēc izveides"
+
+#. Translators: {name} is a file or folder name, {error} the reason.
+#: crates/lcmd-core/src/fileops/ops/restore.rs
+msgid ""
+"“{name}” was restored, but the record of its deletion could not be removed: "
+"{error}"
+msgstr ""
+"“{name}” tika atjaunots, bet tā dzēšanas ierakstu neizdevās noņemt: {error}"
 
 #. Translators: another program has the file {path} open, so it cannot be changed.
 #: crates/lcmd-vfs/src/error.rs
