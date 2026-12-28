@@ -39,14 +39,14 @@ const WAYS: [How; 3] = [How::Copy, How::Move, How::MoveAcross];
 
 /// What comes to be at the target.
 #[derive(Clone, std::marker::Copy, Debug, PartialEq, Eq)]
-enum Late {
+pub(super) enum Late {
     File,
     Folder,
     Link,
 }
 
 impl Late {
-    fn make(self, at: &Path) {
+    pub(super) fn make(self, at: &Path) {
         match self {
             Self::File => fs::write(at, "of someone else").unwrap(),
             Self::Folder => {
@@ -57,7 +57,7 @@ impl Late {
         }
     }
 
-    fn is_at(self, path: &Path) -> bool {
+    pub(super) fn is_at(self, path: &Path) -> bool {
         match self {
             Self::File => fs::read(path).is_ok_and(|content| content == b"of someone else"),
             Self::Folder => fs::read(path.join("inside")).is_ok(),

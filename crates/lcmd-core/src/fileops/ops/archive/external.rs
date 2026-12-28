@@ -1499,7 +1499,9 @@ pub(super) fn extract_external_with(
         else {
             continue;
         };
-        if fs::symlink_metadata(&destination).is_ok_and(|metadata| metadata.is_dir()) {
+        if !destination.free
+            && fs::symlink_metadata(&*destination).is_ok_and(|metadata| metadata.is_dir())
+        {
             return Err(invalid(
                 &destination,
                 "cannot overwrite a folder with a symlink",

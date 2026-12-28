@@ -413,7 +413,7 @@ impl DecodeSink for Writer<'_> {
         } else {
             target
         };
-        let opened = Staged::for_target(self.ctx, &target).and_then(|staged| {
+        let opened = Staged::for_target(self.ctx, &target, true).and_then(|staged| {
             let vfs = self.ctx.registry.resolve(&staged.written);
             let output =
                 vfs.open_write_with_cancel(&staged.written, WriteOpts, &self.ctx.cancel)?;
@@ -726,7 +726,7 @@ impl Output<'_> {
         } else {
             target
         };
-        let staged = Staged::for_target(self.ctx, &target)
+        let staged = Staged::for_target(self.ctx, &target, true)
             .map_err(|error| io::Error::other(error.to_string()))?;
         let output = self
             .ctx

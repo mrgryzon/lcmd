@@ -21,6 +21,7 @@ use crate::jobs::{ConflictPolicy, JobCtx};
 use crate::vfs::archive::member_names::MemberNames;
 
 use super::PackFormat;
+use super::conflicts::Destination;
 use super::conflicts::{Conflicts, Folding};
 use super::detect::detect_format;
 use super::extract::{open_regular_nofollow, set_metadata, write_extracted};
@@ -110,7 +111,7 @@ pub(crate) fn copy_file(from: &Path, to: &Path, max: u64, ctx: &JobCtx) -> Resul
     write_extracted(
         file,
         metadata.len(),
-        to,
+        &Destination::replacing(to.to_path_buf()),
         from,
         0o644,
         None,

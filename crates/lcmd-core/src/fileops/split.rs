@@ -497,9 +497,14 @@ pub(crate) fn path_of(location: &Location) -> &std::path::Path {
     }
 }
 
-/// Writes the small file `location` whole (see [`Staged`]).
-pub(crate) fn write_text(ctx: &JobCtx, location: &Location, text: &str) -> Result<(), VfsError> {
-    let staged = Staged::for_target(ctx, location)?;
+/// Writes the small file `location` whole; `replace` as in [`Staged::for_target`].
+pub(crate) fn write_text(
+    ctx: &JobCtx,
+    location: &Location,
+    text: &str,
+    replace: bool,
+) -> Result<(), VfsError> {
+    let staged = Staged::for_target(ctx, location, replace)?;
     let vfs = ctx.registry.resolve(&staged.written);
     let mut output = vfs.open_write(&staged.written, WriteOpts)?;
     staged.keep_mode(ctx, true);
@@ -516,6 +521,11 @@ pub(crate) fn write_text(ctx: &JobCtx, location: &Location, text: &str) -> Resul
         staged.discard(ctx);
     }
     written
+}
+
+/// The error of a name that was free and is taken by now.
+fn taken(location: &Location) -> VfsError {
+    io_error(location, std::io::ErrorKind::AlreadyExists.into())
 }
 
 pub(crate) fn exists(vfs: &dyn Vfs, location: &Location, cancel: &CancelToken) -> bool {
@@ -565,16 +575,27 @@ pub(crate) struct Staged {
     /// readable for others. Where they cannot be set (a server, Windows) the
     /// new file is like any other.
     mode: Option<u32>,
+    /// Nothing is to be at the target.
+    free: bool,
     _unfinished: Unfinished,
 }
 
 impl Staged {
-    pub(crate) fn for_target(ctx: &JobCtx, target: &Location) -> Result<Self, VfsError> {
+    /// `replace`: what is at `target` may be replaced. Else nothing was there,
+    /// and what is there by now is an error.
+    pub(crate) fn for_target(
+        ctx: &JobCtx,
+        target: &Location,
+        replace: bool,
+    ) -> Result<Self, VfsError> {
         let vfs = ctx.registry.resolve(target);
-        let replaced = matches!(target, Location::Local(_) | Location::Remote { .. })
+        let there = matches!(target, Location::Local(_) | Location::Remote { .. })
             .then(|| vfs.stat_with_cancel(target, &ctx.cancel).ok())
-            .flatten()
-            .filter(|entry| !entry.is_dir());
+            .flatten();
+        if !replace && there.is_some() {
+            return Err(taken(target));
+        }
+        let replaced = there.filter(|entry| !entry.is_dir());
         let replacing = replaced.is_some();
         let mode = replaced
             .filter(|entry| matches!(entry.kind, crate::EntryKind::File))
@@ -594,6 +615,7 @@ impl Staged {
             written,
             replacing,
             mode,
+            free: !replace,
             _unfinished: unfinished,
         })
     }
@@ -603,10 +625,26 @@ impl Staged {
         if self.written == self.target {
             return Ok(());
         }
-        let vfs = ctx.registry.resolve(&self.target);
+        self.name(ctx, &self.target, self.free)
+    }
+
+    /// Gives the complete file the name `target`, where nothing is to be when
+    /// it is `free`.
+    fn name(&self, ctx: &JobCtx, target: &Location, free: bool) -> Result<(), VfsError> {
+        let vfs = ctx.registry.resolve(target);
         fault::hit(Point::Rename, path_of(&self.written))
-            .map_err(|error| io_error(&self.target, error))?;
-        crate::ops::move_into_place(&*vfs, &self.written, &self.target, ctx)
+            .map_err(|error| io_error(target, error))?;
+        // A server is not asked once more.
+        if free && let (Location::Local(from), Location::Local(to)) = (&self.written, target) {
+            if vfs.native_paths() {
+                return crate::ops::in_place::rename_new(from, to)
+                    .map_err(|error| io_error(target, error));
+            }
+            if exists(&*vfs, target, &ctx.cancel) {
+                return Err(taken(target));
+            }
+        }
+        crate::ops::move_into_place(&*vfs, &self.written, target, ctx)
     }
 
     /// Removes what was written, after a failure.
@@ -643,6 +681,15 @@ pub(crate) struct Conflicts {
 impl Conflicts {
     pub(crate) fn new() -> Self {
         Self { apply_all: None }
+    }
+
+    /// Whether every file that is there is to be replaced, so also one that
+    /// comes to be there later.
+    fn overwrites(&self, ctx: &JobCtx) -> bool {
+        match &self.apply_all {
+            Some(answer) => matches!(answer, Answer::Overwrite),
+            None => ctx.conflict_policy == ConflictPolicy::Overwrite,
+        }
     }
 
     /// The answer for `target`, which exists. `allow_rename` false: a rename
@@ -828,12 +875,15 @@ impl SplitFile {
         }
     }
 
+    /// Writes the `parts`; `replace` says of which a file that is there may be
+    /// replaced.
     #[allow(clippy::too_many_lines)]
     fn copy_parts(
         &self,
         ctx: &JobCtx,
         written: &mut Vec<Location>,
         parts: &[Location],
+        replace: &dyn Fn(&Location) -> bool,
     ) -> Result<(u64, Digests, u64), VfsError> {
         let source_vfs = ctx.registry.resolve(&self.source);
         let mut input = source_vfs.open_read_with_cancel(&self.source, &ctx.cancel)?;
@@ -868,7 +918,7 @@ impl SplitFile {
                 None => self.child(&part_name(&self.name(), index + 1))?,
             };
             let vfs = ctx.registry.resolve(&part);
-            let aside = Staged::for_target(ctx, &part)?;
+            let aside = Staged::for_target(ctx, &part, replace(&part))?;
             let mut output = vfs.open_write_with_cancel(&aside.written, WriteOpts, &ctx.cancel)?;
             aside.keep_mode(ctx, true);
             // A cancelled upload fails; that is no error of the target.
@@ -1015,6 +1065,8 @@ impl Operation for SplitFile {
         // anything is written; an existing size or checksum file may be skipped.
         let mut conflicts = Conflicts { apply_all: None };
         let mut skipped = Vec::new();
+        // The files the user agreed to replace.
+        let mut agreed = HashSet::new();
         let (mut write_crc, mut write_sha) = (Some(crc_target), sha_target);
         let source = ctx.registry.resolve(&self.source).stat(&self.source).ok();
         let modified = source.as_ref().and_then(|entry| entry.modified);
@@ -1031,7 +1083,9 @@ impl Operation for SplitFile {
                     modified,
                 };
                 match conflicts.resolve_new(ctx, &self.source, part, false, &new, shown.clone()) {
-                    Resolution::Write(_) => {}
+                    Resolution::Write(part) => {
+                        agreed.insert(part);
+                    }
                     Resolution::Skip => {
                         return Outcome::Partial {
                             errors: Vec::new(),
@@ -1049,7 +1103,12 @@ impl Operation for SplitFile {
             };
             if exists(&*ctx.registry.resolve(&location), &location, &ctx.cancel) {
                 match conflicts.resolve(ctx, &self.source, &location, true) {
-                    Resolution::Write(target) => *slot = Some(target),
+                    Resolution::Write(target) => {
+                        if target == location {
+                            agreed.insert(location);
+                        }
+                        *slot = Some(target);
+                    }
                     Resolution::Skip => {
                         skipped.push(location);
                         *slot = None;
@@ -1059,8 +1118,11 @@ impl Operation for SplitFile {
             }
         }
 
+        let all = conflicts.overwrites(ctx);
+        let replace = |location: &Location| all || agreed.contains(location);
         let mut written: Vec<Location> = Vec::new();
-        let (total, digests, produced) = match self.copy_parts(ctx, &mut written, &parts) {
+        let (total, digests, produced) = match self.copy_parts(ctx, &mut written, &parts, &replace)
+        {
             Ok(result) => result,
             Err(VfsError::Cancelled) => {
                 Self::clean_up(ctx, &written);
@@ -1079,7 +1141,7 @@ impl Operation for SplitFile {
         let mut errors = Vec::new();
         if let Some(location) = write_crc {
             let text = crc_file_text(&name, total, crc);
-            if let Err(error) = write_text(ctx, &location, &text) {
+            if let Err(error) = write_text(ctx, &location, &text, replace(&location)) {
                 errors.push(JobError {
                     location,
                     message: FailureText::of(&error),
@@ -1088,7 +1150,7 @@ impl Operation for SplitFile {
         }
         if let (Some(location), Some(hasher)) = (write_sha, digests.sha256) {
             let text = checksum::format_line(&hasher.finalize_hex(), &name);
-            if let Err(error) = write_text(ctx, &location, &text) {
+            if let Err(error) = write_text(ctx, &location, &text, replace(&location)) {
                 errors.push(JobError {
                     location,
                     message: FailureText::of(&error),
@@ -1364,13 +1426,14 @@ impl Operation for JoinFiles {
         let total: u64 = self.sizes.iter().sum();
         let mut target = self.target.clone();
         let target_vfs = ctx.registry.resolve(&target);
+        let mut conflicts = Conflicts { apply_all: None };
+        let mut replace = conflicts.overwrites(ctx);
         if exists(&*target_vfs, &target, &ctx.cancel) {
             let first = self
                 .parts
                 .first()
                 .cloned()
                 .unwrap_or_else(|| target.clone());
-            let mut conflicts = Conflicts { apply_all: None };
             // The source of the question is the joined file, not its first part.
             let new = Compared {
                 is_dir: false,
@@ -1379,7 +1442,10 @@ impl Operation for JoinFiles {
             };
             let shown = crate::ops::metadata_text(new.size, new.modified, false);
             match conflicts.resolve_new(ctx, &first, &target, true, &new, Some(shown)) {
-                Resolution::Write(chosen) => target = chosen,
+                Resolution::Write(chosen) => {
+                    replace = chosen == target;
+                    target = chosen;
+                }
                 Resolution::Skip => {
                     return Outcome::Partial {
                         errors: Vec::new(),
@@ -1391,7 +1457,7 @@ impl Operation for JoinFiles {
             }
         }
         let vfs = ctx.registry.resolve(&target);
-        let aside = match Staged::for_target(ctx, &target) {
+        let aside = match Staged::for_target(ctx, &target, replace) {
             Ok(aside) => aside,
             Err(error) => return Outcome::Failed(FailureText::of(&error)),
         };
@@ -1540,18 +1606,24 @@ impl Operation for JoinFiles {
         // kept beside the existing file under a free name.
         let mut kept = None;
         if written != target {
-            let mut name = target.clone();
-            if aside.replacing && report.has_mismatch() {
-                name = match crate::ops::auto_rename(&target, &*vfs) {
-                    Ok(name) => name,
-                    Err(error) => return fail(ctx, Outcome::Failed(FailureText::of(&error))),
-                };
-                kept = Some(std::mem::replace(&mut target, name.clone()));
-            }
-            if let Err(error) = fault::hit(Point::Rename, path_of(&written))
-                .map_err(|error| io_error(&name, error))
-                .and_then(|()| crate::ops::move_into_place(&*vfs, &written, &name, ctx))
-            {
+            let named = if aside.replacing && report.has_mismatch() {
+                loop {
+                    let named = crate::ops::auto_rename(&target, &*vfs)
+                        .and_then(|name| aside.name(ctx, &name, true).map(|()| name));
+                    match named {
+                        // Taken since it was picked: the next one.
+                        Err(error) if error.is_already_exists() && !ctx.is_cancelled() => {}
+                        named => {
+                            break named.map(|name| {
+                                kept = Some(std::mem::replace(&mut target, name));
+                            });
+                        }
+                    }
+                }
+            } else {
+                aside.commit(ctx)
+            };
+            if let Err(error) = named {
                 let outcome = if ctx.is_cancelled() {
                     Outcome::Cancelled
                 } else {

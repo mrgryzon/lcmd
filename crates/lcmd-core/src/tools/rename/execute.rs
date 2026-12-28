@@ -300,9 +300,15 @@ impl Run<'_> {
         named: &Path,
     ) -> Result<(), RenameError> {
         let from = self.at[index].clone();
-        (self.rename)(&from, &to).map_err(|source| RenameError::Io {
-            path: named.to_path_buf(),
-            source,
+        (self.rename)(&from, &to).map_err(|source| {
+            // Another program was there first.
+            if source.kind() == std::io::ErrorKind::AlreadyExists && to == self.changes[index].to {
+                return taken(&to);
+            }
+            RenameError::Io {
+                path: named.to_path_buf(),
+                source,
+            }
         })?;
         self.at[index].clone_from(&to);
         self.moves.push(Moved {

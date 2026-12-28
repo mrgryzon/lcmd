@@ -12,7 +12,7 @@ use std::time::SystemTime;
 use crate::jobs::JobCtx;
 use crate::{Location, VfsError};
 
-use super::conflicts::{Conflicts, Decision, Member, Refusal};
+use super::conflicts::{Conflicts, Decision, Destination, Member, Refusal};
 use super::extract::{ExtractedFile, PendingLink, ensure_safe_parent, write_extracted};
 use super::left_out::{LinksLeftOut, Ticket};
 
@@ -41,7 +41,7 @@ impl Earlier {
         if let Some(file) = self.file.filter(|file| file.is_there(root)) {
             let destination = file.into_destination();
             conflicts.dated(&destination, member.modified);
-            return Ok(Decision::Write(destination));
+            return Ok(Decision::Write(Destination::replacing(destination)));
         }
         conflicts.decide(target, member, self.refusal, ctx, skipped)
     }
@@ -223,7 +223,7 @@ impl Copies {
                 return Ok(());
             }
         };
-        write_extracted(
+        let written = write_extracted(
             input,
             size,
             &destination,
@@ -232,8 +232,12 @@ impl Copies {
             modified,
             ctx,
             progress,
-        )?;
-        let file = ExtractedFile::new(destination, size, mode, modified)?;
+        );
+        if !conflicts.placed(&destination, written, ctx)? {
+            self.failed(member);
+            return Ok(());
+        }
+        let file = ExtractedFile::new(destination.into_path(), size, mode, modified)?;
         self.files.insert(member, file);
         Ok(())
     }

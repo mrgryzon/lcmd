@@ -566,7 +566,7 @@ fn a_split_that_fails_or_is_killed_leaves_no_half_file_under_a_name() {
 }
 
 /// Runs `operation`, overwriting what is there.
-fn run_with_overwrite(operation: impl Operation + 'static) -> Outcome {
+pub(super) fn run_with_overwrite(operation: impl Operation + 'static) -> Outcome {
     let manager = JobManager::new(1);
     let events = manager.subscribe();
     manager.submit(operation);

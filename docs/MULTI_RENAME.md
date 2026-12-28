@@ -287,9 +287,9 @@ batch. If a step fails, everything done so far is rolled back
 and the folders the batch created are removed when empty; what cannot be rolled
 back is named and can still be undone. Cancel stops the batch between two items
 (a circle under way is taken back): what is renamed by then stays so and can be
-undone. A change made by another program in exactly the moment between a check
-and its step is not noticed; the check before every step keeps that window
-small.
+undone. A file that another program makes under a new name is never replaced: the
+step fails. A folder replaced in exactly the moment between a check and its step is
+not noticed; the check before every step keeps that window small.
 
 ## Examples
 

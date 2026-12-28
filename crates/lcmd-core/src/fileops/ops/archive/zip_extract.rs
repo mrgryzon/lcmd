@@ -245,7 +245,7 @@ pub(super) fn extract_zip(
             ctx.item_done();
             continue;
         };
-        read_zip_member(&mut zip, index, item.encrypted, path, ctx, |entry| {
+        let written = read_zip_member(&mut zip, index, item.encrypted, path, ctx, |entry| {
             write_extracted(
                 entry,
                 size,
@@ -256,7 +256,8 @@ pub(super) fn extract_zip(
                 ctx,
                 &mut progress,
             )
-        })?;
+        });
+        conflicts.placed(&destination, written, ctx)?;
     }
     create_links(root, path, links, conflicts, ctx, skipped, &mut progress)?;
     conflicts.finish_folders()?;

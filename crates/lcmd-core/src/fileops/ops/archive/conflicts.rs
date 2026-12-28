@@ -19,7 +19,7 @@ use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use crate::i18n::gettext;
-use crate::jobs::{Answer, ConflictPolicy, JobCtx, JobError};
+use crate::jobs::{Answer, ConflictPolicy, FailureText, JobCtx, JobError};
 use crate::location::ArchivePath;
 use crate::names::{Placed, Placing};
 use crate::{Location, VfsError};
@@ -126,10 +126,38 @@ fn is_real_dir(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_dir())
 }
 
+/// Where a member is written.
+#[derive(Clone, Debug)]
+pub(super) struct Destination {
+    path: PathBuf,
+    /// Nothing was there, and nobody said that something may be replaced: what
+    /// comes to be there meanwhile stays, and the member fails.
+    pub(super) free: bool,
+}
+
+impl Destination {
+    /// `path`, where a file or link may be replaced.
+    pub(super) fn replacing(path: PathBuf) -> Self {
+        Self { path, free: false }
+    }
+
+    pub(super) fn into_path(self) -> PathBuf {
+        self.path
+    }
+}
+
+impl std::ops::Deref for Destination {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.path
+    }
+}
+
 /// What the conflict question or policy decided about a member.
 pub(super) enum Decision {
     /// It is written here.
-    Write(PathBuf),
+    Write(Destination),
     /// It is left out and was reported as skipped.
     Skip(Refusal),
     /// It was reported as failed.
@@ -407,12 +435,34 @@ impl Conflicts {
         member: &Member<'_>,
         ctx: &JobCtx,
         skipped: &mut Vec<Location>,
-    ) -> Result<Option<PathBuf>, VfsError> {
+    ) -> Result<Option<Destination>, VfsError> {
         let decision = self.decide(target, member, None, ctx, skipped)?;
         Ok(match decision {
             Decision::Write(destination) => Some(destination),
             Decision::Skip(_) | Decision::Fail => None,
         })
+    }
+
+    /// Whether the file `destination` was written (`written`): `false`, and the
+    /// member failed, when its name was free and is taken by now.
+    pub(super) fn placed(
+        &mut self,
+        destination: &Destination,
+        written: Result<(), VfsError>,
+        ctx: &JobCtx,
+    ) -> Result<bool, VfsError> {
+        match written {
+            Err(error) if destination.free && error.is_already_exists() && exists(destination) => {
+                self.undated.remove(&**destination);
+                self.errors.push(JobError {
+                    location: Location::local(&**destination),
+                    message: FailureText::of(&error),
+                });
+                ctx.item_done();
+                Ok(false)
+            }
+            written => written.map(|()| true),
+        }
     }
 
     /// [`Self::destination`] for a member whose copy before this one was left
@@ -429,6 +479,15 @@ impl Conflicts {
         let (mut destination, given) = refusal.map_or_else(
             || (target.to_path_buf(), None),
             |refusal| (refusal.at, Some(refusal.answer)),
+        );
+        // Said for every conflict, so also for one that comes up late.
+        let mut replace = matches!(
+            given
+                .clone()
+                .or_else(|| self.policy.answer())
+                .or_else(|| self.always.clone())
+                .or_else(|| ctx.batch_conflict()),
+            Some(Answer::Overwrite)
         );
         while exists(&destination) {
             let preset = given.clone().or_else(|| self.policy.answer());
@@ -468,10 +527,14 @@ impl Conflicts {
                 answer => answer,
             };
             match answer {
-                Answer::Overwrite => break,
+                Answer::Overwrite => {
+                    replace = true;
+                    break;
+                }
                 Answer::OverwriteOlder
                     if source_is_newer_than_target(&destination, member.modified) =>
                 {
+                    replace = true;
                     break;
                 }
                 answer @ (Answer::Skip
@@ -514,7 +577,10 @@ impl Conflicts {
         self.folders.add_parents(&destination)?;
         self.wrote(&destination);
         self.dated(&destination, member.modified);
-        Ok(Decision::Write(destination))
+        Ok(Decision::Write(Destination {
+            path: destination,
+            free: !replace,
+        }))
     }
 
     /// A free name next to `path`: `name (copy).ext` if `copy`, else (or when

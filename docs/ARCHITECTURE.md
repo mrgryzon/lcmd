@@ -2837,7 +2837,9 @@ answer. Copy and move know their local target folders by device and inode
 (`ops/target_folders.rs`) and look at them before they create or rename
 something there. File systems that make inode numbers up (FAT, exFAT, network,
 FUSE) and Windows are judged by device and resolved path. Servers are not asked
-again: there an item may still replace what appeared.
+again: there an item may still replace what appeared. Unpacking, 7z volumes,
+splitting, joining and multi-rename use the same rename but ask nothing: the item
+fails (`ops/late_name_tests.rs`).
 
 **What a run leaves when it is killed** (`fileops/unfinished.rs`). A guard
 (`Unfinished`) stands for every temporary file and folder a job makes; a thread

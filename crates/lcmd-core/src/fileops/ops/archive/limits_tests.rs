@@ -10,6 +10,7 @@ use crate::jobs::JobKind;
 use crate::jobs::Operation;
 use crate::jobs::Outcome;
 use crate::jobs::Plan;
+use crate::ops::archive::conflicts::Destination;
 use crate::ops::archive::external::check_external_entries;
 use crate::ops::archive::external::parse_external_listing;
 use crate::ops::archive::extract::write_extracted;
@@ -513,7 +514,7 @@ impl Operation for WriteMember {
         match write_extracted(
             self.data.as_slice(),
             self.declared,
-            &self.destination,
+            &Destination::replacing(self.destination.clone()),
             Path::new("member.zip"),
             0o644,
             None::<SystemTime>,

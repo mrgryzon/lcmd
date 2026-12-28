@@ -830,7 +830,7 @@ impl Operation for CreateChecksums {
                         continue;
                     }
                     let text = format_line(&digest, &listed);
-                    if let Err(error) = crate::split::write_text(ctx, &target, &text) {
+                    if let Err(error) = crate::split::write_text(ctx, &target, &text, true) {
                         errors.push(job_error(&target, &error));
                     }
                 }
@@ -850,7 +850,7 @@ impl Operation for CreateChecksums {
             if ctx.is_cancelled() {
                 return Outcome::Cancelled;
             }
-            if let Err(error) = crate::split::write_text(ctx, &target, &content) {
+            if let Err(error) = crate::split::write_text(ctx, &target, &content, true) {
                 return Outcome::Failed(FailureText::of(&error));
             }
         }

@@ -287,7 +287,7 @@ pub(super) fn extract(
                     continue;
                 };
                 let before = progress;
-                ctx.with_archive_password(|| {
+                let written = ctx.with_archive_password(|| {
                     progress = before;
                     let reader = vfs.open_read_with_cancel(&item.location, &ctx.cancel)?;
                     write_extracted(
@@ -300,7 +300,8 @@ pub(super) fn extract(
                         ctx,
                         &mut progress,
                     )
-                })?;
+                });
+                conflicts.placed(&destination, written, ctx)?;
             }
             ItemKind::Link(target) => {
                 match link_target(&item.member, target.as_os_str().as_encoded_bytes()) {

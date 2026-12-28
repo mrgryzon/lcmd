@@ -207,6 +207,9 @@ pub(crate) mod fault_tests;
 mod late_tests;
 
 #[cfg(all(test, target_os = "linux"))]
+mod late_name_tests;
+
+#[cfg(all(test, target_os = "linux"))]
 mod replacing_tests;
 
 #[cfg(all(test, unix))]

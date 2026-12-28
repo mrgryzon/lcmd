@@ -50,6 +50,13 @@
 - Fixed: when restoring an item from the trash failed, an empty file or folder
   could be left in its old place, so that a second try found the name taken. A
   read-only folder could not be restored at all. Both now work as expected.
+- Fixed: unpacking an archive, or packing into 7z volumes, replaced a file that
+  another program had made under the same name while the job ran. That file now
+  stays, and lcmd says so.
+- Fixed: splitting and combining files replaced a file that another program had
+  made under the same name in the meantime.
+- Fixed: a multi-rename replaced a file that another program had made under one of
+  the new names at that moment. It now stops and takes back what it renamed.
 
 ## 1.0.0-beta.1 - 2026-12-28
 

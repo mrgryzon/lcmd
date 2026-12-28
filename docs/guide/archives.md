@@ -198,7 +198,9 @@ to it or deletes from it, the job fails and leaves that program's archive. If
 lcmd is killed or the computer is switched off, a file or folder with a partial
 name can stay behind; you can delete it. A file that 7-Zip or unrar did not
 write, or not all of, is named in the job's errors, and whatever had that name
-stays.
+stays. So does a file that another program makes, while lcmd unpacks, under a name
+that was free: the item from the archive is named in the errors and the rest is
+unpacked, unless you chose to overwrite all.
 
 ## Unpacking
 

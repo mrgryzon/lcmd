@@ -5,11 +5,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
 use crate::file_id::FileId;
-use crate::jobs::{JobCtx, JobError};
+use crate::jobs::{FailureText, JobCtx, JobError};
 use crate::{Location, VfsError};
 
 use super::super::replacing;
-use super::conflicts::{Conflicts, Member};
+use super::conflicts::{Conflicts, Destination, Member};
 use super::limits::COPY_BUFFER;
 use super::names::{invalid, io_error};
 use super::pack::PartialFile;
@@ -154,7 +154,7 @@ pub(super) fn extract_regular_at<R: Read>(
         ctx.item_done();
         return Ok(None);
     };
-    write_extracted(
+    let written = write_extracted(
         input,
         size,
         &destination,
@@ -163,19 +163,22 @@ pub(super) fn extract_regular_at<R: Read>(
         restored,
         ctx,
         progress,
-    )?;
-    Ok(Some(destination))
+    );
+    Ok(conflicts
+        .placed(&destination, written, ctx)?
+        .then(|| destination.into_path()))
 }
 
 /// Writes one extracted file to `destination` (where the conflict question already
 /// decided it goes): into a temporary file next to it, which replaces `destination`
 /// only once all of `input` was read without an error (so a CRC or authentication
-/// failure at its end leaves nothing).
+/// failure at its end leaves nothing). Where nothing is to be, it replaces nothing
+/// and fails with "already exists".
 #[allow(clippy::too_many_arguments)]
 pub(super) fn write_extracted<R: Read>(
     mut input: R,
     size: u64,
-    destination: &Path,
+    destination: &Destination,
     source: &Path,
     mode: u32,
     restored: impl Into<Restored>,
@@ -183,6 +186,8 @@ pub(super) fn write_extracted<R: Read>(
     progress: &mut (u64, u64),
 ) -> Result<(), VfsError> {
     let restored = restored.into();
+    let free = destination.free;
+    let destination: &Path = destination;
     let parent = destination
         .parent()
         .ok_or_else(|| invalid(destination, "destination has no parent"))?;
@@ -231,7 +236,7 @@ pub(super) fn write_extracted<R: Read>(
     fault::hit(Point::Close, destination)
         .and_then(|()| temporary.as_file().sync_all())
         .map_err(|error| io_error(destination, error))?;
-    if fs::symlink_metadata(destination).is_ok_and(|metadata| metadata.is_dir()) {
+    if !free && fs::symlink_metadata(destination).is_ok_and(|metadata| metadata.is_dir()) {
         return Err(invalid(
             destination,
             "cannot overwrite a folder with a file",
@@ -242,7 +247,11 @@ pub(super) fn write_extracted<R: Read>(
     // Flushed above; a file system without a journal is synced at the end.
     let held = replacing::note_replacing(ctx, destination);
     let PartialFile { file, unfinished } = temporary;
-    persist_extracted(file, destination)?;
+    if free {
+        persist_new(file, destination).map_err(|error| io_error(destination, error))?;
+    } else {
+        persist_extracted(file, destination)?;
+    }
     drop(unfinished);
     held.done();
     fault::hit(Point::Chmod, destination).map_err(|error| io_error(destination, error))?;
@@ -257,6 +266,28 @@ pub(super) fn write_extracted<R: Read>(
 pub(super) fn larger_than_declared(archive: &Path) -> VfsError {
     invalid(archive, "archive member is larger than its declared size")
 }
+
+/// Moves the finished temporary file to `destination`, which fails with "already
+/// exists" when anything is there.
+fn persist_new(temporary: tempfile::NamedTempFile, destination: &Path) -> io::Result<()> {
+    // Takes the "temporary" attribute off, see `persist_extracted`.
+    #[cfg(windows)]
+    if destination.as_os_str().len() < SHORT_PATH {
+        return temporary
+            .persist_noclobber(destination)
+            .map(drop)
+            .map_err(|error| error.error);
+    }
+    let mut path = temporary.into_temp_path();
+    super::super::in_place::rename_new(&path, destination)?;
+    // It has another name now.
+    path.disable_cleanup(true);
+    Ok(())
+}
+
+/// From this length on a path is not handed to `tempfile` on Windows.
+#[cfg(windows)]
+const SHORT_PATH: usize = 240;
 
 /// Moves the finished temporary file to `destination`, replacing a file or link
 /// there in one step.
@@ -276,7 +307,6 @@ pub(super) fn persist_extracted(
     destination: &Path,
 ) -> Result<(), VfsError> {
     use std::os::windows::fs::FileTypeExt;
-    const SHORT_PATH: usize = 240;
     let old = fs::symlink_metadata(destination).ok();
     if old
         .as_ref()
@@ -552,17 +582,20 @@ impl PlacedLinks {
     /// Where the system refuses because the user may not create links (Windows
     /// without administrator rights or developer mode: "a required privilege is
     /// not held"), the reason is added to `failed` and `false` is returned, so
-    /// the rest of the members still unpack.
+    /// the rest of the members still unpack. So it is when nothing was to be
+    /// at `destination` and something is there by now.
     #[cfg_attr(not(windows), allow(clippy::unused_self))]
     pub(super) fn place(
         &mut self,
         root: &Path,
         target: &Path,
-        destination: &Path,
+        destination: &Destination,
         modified: Option<SystemTime>,
         failed: &mut Vec<JobError>,
     ) -> Result<bool, VfsError> {
         let target = written_target(target);
+        let free = destination.free;
+        let destination: &Path = destination;
         let member = destination
             .strip_prefix(root)
             .map_err(|_| invalid(destination, "destination escapes the unpack folder"))?;
@@ -570,13 +603,20 @@ impl PlacedLinks {
             return Err(invalid(destination, "symlink escapes the unpack folder"));
         }
         let made = fault::hit(Point::Create, destination)
-            .and_then(|()| make_link(&target, destination, modified));
+            .and_then(|()| make_link(&target, destination, free, modified));
         match made {
             Ok(()) => {}
             Err(error) if link_privilege_missing(&error) => {
                 failed.push(JobError {
                     location: Location::local(destination),
                     message: crate::ops::link_privilege_message().into(),
+                });
+                return Ok(false);
+            }
+            Err(error) if free && error.kind() == io::ErrorKind::AlreadyExists => {
+                failed.push(JobError {
+                    location: Location::local(destination),
+                    message: FailureText::of(&io_error(destination, error)),
                 });
                 return Ok(false);
             }
@@ -647,8 +687,14 @@ impl PlacedLinks {
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 /// Creates the link `destination` with its time. A file or link that is there
-/// is replaced only by the finished link, which is made beside it first.
-fn make_link(target: &Path, destination: &Path, modified: Option<SystemTime>) -> io::Result<()> {
+/// is replaced only by the finished link, which is made beside it first; where
+/// nothing is to be (`free`), it is not replaced.
+fn make_link(
+    target: &Path,
+    destination: &Path,
+    free: bool,
+    modified: Option<SystemTime>,
+) -> io::Result<()> {
     let set_time = |path: &Path| match modified {
         Some(modified) => set_symlink_mtime(path, modified).map_err(|error| match error {
             VfsError::Io { source, .. } => source,
@@ -656,7 +702,7 @@ fn make_link(target: &Path, destination: &Path, modified: Option<SystemTime>) ->
         }),
         None => Ok(()),
     };
-    if fs::symlink_metadata(destination).is_err() {
+    if free || fs::symlink_metadata(destination).is_err() {
         make_symlink(target, destination)?;
         return set_time(destination);
     }

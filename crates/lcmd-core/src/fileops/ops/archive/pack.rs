@@ -14,6 +14,7 @@ use crate::unfinished::{self, Unfinished};
 use crate::{EntryKind, Location, VfsError};
 use lcmd_vfs::temp::part_prefix;
 
+use super::super::in_place;
 use super::disc::ImageKind;
 use super::external::run_external_input;
 use super::limits::{COPY_BUFFER, MAX_ARCHIVE_ENTRIES};
@@ -1016,7 +1017,8 @@ impl Pack {
 }
 
 /// Gives the files `produced` in `scratch` their names in `parent`: all of them
-/// or, when one cannot get its name, none. The names are free.
+/// or, when one cannot get its name, none. The names were free; what is there by
+/// now is not replaced.
 fn place_volumes(
     scratch: &Path,
     parent: &Path,
@@ -1026,7 +1028,7 @@ fn place_volumes(
     for (number, file) in produced.iter().enumerate() {
         let target = parent.join(wanted(file));
         let placed = fault::hit(Point::Rename, &target)
-            .and_then(|()| fs::rename(scratch.join(file), &target));
+            .and_then(|()| in_place::rename_new(&scratch.join(file), &target));
         if let Err(error) = placed {
             // Back into the scratch folder, which is removed. One that cannot
             // go back stays: it is part of no complete archive.
