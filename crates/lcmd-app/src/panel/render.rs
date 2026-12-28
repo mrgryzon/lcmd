@@ -416,6 +416,7 @@ impl PanelView {
                     self.report_top_of(left);
                 }
                 imp.restore_top.set(None);
+                imp.scrolled_away.set(false);
                 imp.restore_pending.set(
                     !imp.brief_mode.get()
                         && tab
@@ -495,6 +496,12 @@ impl PanelView {
         let old_len = model.n_items() as usize;
         let list_had_focus = self.list_has_focus() || self.list_holds_focus_widget();
         let selected = self.selection().selected() as usize;
+        let away = if new_listing {
+            None
+        } else {
+            self.scrolled_away_value()
+        };
+        let cursor_before = self.selected_entry().map(|entry| entry.key());
         // The rows the changes put in.
         let mut rows = Vec::new();
         let changes = if delta {
@@ -556,6 +563,9 @@ impl PanelView {
             .last()
             .map_or(changed_from, |change| change.at + change.added);
         let rows_changed = !changes.is_empty();
+        let cursor_replaced = changes
+            .iter()
+            .any(|change| (change.old..change.old + change.removed).contains(&selected));
         let set_aside = (!changed_location)
             .then(|| {
                 self.set_aside_edit(|position| {
@@ -629,13 +639,16 @@ impl PanelView {
         let selected = cursor_position.unwrap_or_else(|| {
             if row_count == 0 {
                 gtk::INVALID_LIST_POSITION
-            } else if tab.cursor.is_some() && !changed_location {
+            } else if tab.cursor.is_some() {
                 // The cursor's entry is not listed (yet): never fall back to
-                // the ".." row. Keep the old position while entries arrive,
-                // or show no cursor until some have.
+                // the ".." row while the folder is read. Keep the old position
+                // while entries arrive, or show no cursor until it is known.
                 match (visible.len(), tab.cursor_hint) {
                     (0, _) => gtk::INVALID_LIST_POSITION,
                     (count, Some(hint)) => model_position(hint.min(count - 1)),
+                    (_, None) if matches!(tab.load, LoadState::Loading { .. }) => {
+                        gtk::INVALID_LIST_POSITION
+                    }
                     (_, None) => 0,
                 }
             } else {
@@ -643,6 +656,9 @@ impl PanelView {
             }
         });
         self.selection().set_selected(selected);
+        // GTK keeps the focus on some row of the list, the ".." row here: its
+        // frame is not shown while the place of the cursor is not known.
+        self.set_awaiting_cursor(selected == gtk::INVALID_LIST_POSITION);
         if imp.restore_pending.get()
             && (!matches!(tab.load, LoadState::Loading { .. }) || tab.fresh.is_some())
         {
@@ -667,7 +683,32 @@ impl PanelView {
             }
         }
         let restoring = imp.restore_pending.get() || imp.restore_top.get().is_some();
+        if restoring
+            && let Some(target) = cursor_position
+            && (target != imp.revealed_position.get()
+                || changes.iter().any(|change| {
+                    (change.at..change.at + change.added).contains(&(target as usize))
+                }))
+        {
+            // The scroll position is put back after the next layouts, or when
+            // the folder is read. The cursor row is shown and gets the focus
+            // now, or the frame would be seen on the ".." row until then.
+            imp.revealed_position.set(target);
+            self.scroll_to_position_with(target, !editing && self.list_has_focus());
+        }
         if !restoring
+            && list_had_focus
+            && selected != gtk::INVALID_LIST_POSITION
+            && let Some(value) = away
+            && self.selected_entry().map(|entry| entry.key()) == cursor_before
+        {
+            // The user looks at another part of the folder: only the focus
+            // goes back to the cursor row, where that one was replaced.
+            if cursor_replaced {
+                self.scroll_to_position_with(selected, !editing);
+                self.keep_scrolled_at(value);
+            }
+        } else if !restoring
             && list_had_focus
             && selected != gtk::INVALID_LIST_POSITION
             && rows_changed

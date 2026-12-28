@@ -923,3 +923,95 @@ fn leaving_a_zip_restores_the_folder_view() {
     harness.place(row - 8, u32::try_from(row).unwrap());
     harness.arrows_deep_and_back(&[LEVEL_ENTRIES, LEVEL_ENTRIES], &["Left"]);
 }
+
+/// Leaves a ZIP and looks at every frame that is painted: the cursor and the
+/// focus frame are on the ZIP or, until it is listed, on no row at all.
+fn no_frame_shows_another_row(id: &str, cache: bool, entries: (usize, usize), brief: bool) {
+    let harness = Harness::sized(id, cache, entries.0, entries.1);
+    crate::tests::test_input::write_zip(&harness.root.join("e.zip"), &[("inside.txt", "x")]);
+    harness.window.dispatch(Msg::Refresh);
+    let position = || {
+        let entries = harness.window.panel(Side::Left).entries();
+        entries.iter().position(|entry| entry.name == "e.zip")
+    };
+    harness.wait("the zip is listed", &|| position().is_some());
+    if brief {
+        harness.window.dispatch(Msg::SetViewMode("brief".into()));
+    }
+    harness.pump(Duration::from_millis(800));
+    harness.window.focus_active_panel();
+    let row = i64::try_from(position().unwrap()).unwrap() + 1;
+    harness.window.move_selection(row, true);
+    harness.pump(Duration::from_millis(400));
+    assert!(harness.focused_row().starts_with("e.zip"), "before");
+    harness.window.enter_archive();
+    harness.wait("inside", &|| {
+        harness.window.location(Side::Left) != Location::local(&harness.root)
+            && harness.window.panel(Side::Left).entries().len() == 1
+    });
+    harness.pump(Duration::from_millis(300));
+
+    let frames = Rc::new(RefCell::new(Vec::new()));
+    let (weak, seen) = (harness.window.downgrade(), frames.clone());
+    let clock = harness.window.frame_clock().unwrap();
+    let handler = clock.connect_after_paint(move |_| {
+        let Some(window) = weak.upgrade() else { return };
+        let panel = window.panel(Side::Left);
+        let mut focus = String::new();
+        if let Some(widget) = gtk::prelude::GtkWindowExt::focus(&window) {
+            labels_text(&widget, &mut focus);
+        }
+        seen.borrow_mut().push((
+            panel.selection().selected() == gtk::INVALID_LIST_POSITION,
+            panel.active_content().has_css_class("awaiting-cursor"),
+            panel
+                .selected_entry()
+                .map(|entry| entry.name.to_string_lossy().into_owned()),
+            focus,
+        ));
+    });
+    harness.window.dispatch(Msg::GoParent);
+    harness.pump(Duration::from_millis(700));
+    clock.disconnect(handler);
+    let frames = frames.borrow();
+    assert!(!frames.is_empty(), "nothing was painted");
+    for (index, (no_cursor, awaiting, cursor, focus)) in frames.iter().enumerate() {
+        let on_zip = cursor.as_deref() == Some("e.zip") && focus.starts_with("e.zip");
+        assert!(
+            on_zip || (*no_cursor && *awaiting),
+            "frame {index}: cursor {cursor:?}, focus {focus:?} of {frames:?}"
+        );
+    }
+    let last = frames.last().unwrap();
+    assert!(!last.1 && last.3.starts_with("e.zip"), "{last:?}");
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn leaving_a_zip_never_shows_another_row_when_the_folder_fits() {
+    no_frame_shows_another_row("zipframefits", true, (2, 2), false);
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn leaving_a_zip_never_shows_another_row_when_the_folder_fits_plain() {
+    no_frame_shows_another_row("zipframefitsplain", false, (2, 2), false);
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn leaving_a_zip_never_shows_another_row_in_a_big_folder() {
+    no_frame_shows_another_row("zipframebig", true, (200, 100), false);
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn leaving_a_zip_never_shows_another_row_in_a_big_folder_plain() {
+    no_frame_shows_another_row("zipframebigplain", false, (200, 100), false);
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn leaving_a_zip_never_shows_another_row_in_brief_view_plain() {
+    no_frame_shows_another_row("zipframebrief", false, (200, 100), true);
+}

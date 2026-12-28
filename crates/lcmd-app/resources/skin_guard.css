@@ -13,6 +13,11 @@ spinbutton:focus-within {
   outline: 2px solid alpha(@accent_color, 0.6);
   outline-offset: -2px;
 }
+/* As in state.css, which is below this sheet. */
+.awaiting-cursor columnview > listview > row:focus-visible,
+.awaiting-cursor gridview > child:focus-visible {
+  outline: none;
+}
 /* The accent is the background of this button: its outline takes the color of
  * the label instead. */
 button.suggested-action:focus-visible {

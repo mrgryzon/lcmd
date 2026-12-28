@@ -451,3 +451,118 @@ fn a_change_of_the_file_being_renamed_keeps_the_editor() {
 fn a_change_of_the_file_being_renamed_keeps_the_editor_in_brief_view() {
     a_change_of_the_edited_file_keeps_the_editor("deltaeditbrief", "brief");
 }
+
+impl Harness {
+    /// Turns the real wheel over the list of the left panel.
+    fn wheel(&self, count: u32) {
+        let status = crate::tests::test_input::command("send_wheel")
+            .args(["down", &count.to_string(), "0.25", "0.5"])
+            .status()
+            .expect("python3");
+        assert!(status.success(), "wheel failed");
+    }
+}
+
+/// The user looks at another part of the folder while files change in it: no
+/// painted frame shows the part with the cursor.
+fn changes_leave_a_scrolled_list_alone(id: &str, mode: &str) {
+    let harness = Harness::new(id, mode);
+    harness.cursor_on("f0600.txt");
+    let start = harness.adjustment().value();
+    harness.wheel(20);
+    harness.pump(Duration::from_millis(600));
+    let page = harness.adjustment().page_size();
+    let value = harness.adjustment().value();
+    assert!(value > start + page, "scrolled away: {start} -> {value}");
+
+    let lowest = Rc::new(Cell::new(value));
+    let (adjustment, seen) = (harness.adjustment(), lowest.clone());
+    let clock = harness.window.frame_clock().unwrap();
+    let handler = clock.connect_after_paint(move |_| {
+        seen.set(seen.get().min(adjustment.value()));
+    });
+    // On both sides of the cursor.
+    harness.delta(
+        &[],
+        &[harness.file("f0001a.txt"), harness.file("f1190a.txt")],
+    );
+    // The file under the cursor itself (a log, a download).
+    let mut grown = harness.entry("f0600.txt");
+    grown.size = Some(77);
+    harness.delta(&[], &[grown]);
+    clock.disconnect(handler);
+    assert!(
+        lowest.get() > value - 120.0,
+        "jumped back: {value} -> {}",
+        lowest.get()
+    );
+    let now = harness.adjustment().value();
+    assert!((now - value).abs() < 120.0, "moved: {value} -> {now}");
+    assert_eq!(harness.cursor_name(), "f0600.txt");
+    assert!(harness.focus_in_list());
+
+    // The next step takes the list back to the cursor.
+    harness.window.move_selection(1, false);
+    harness.pump(Duration::from_millis(500));
+    assert_eq!(harness.cursor_name(), "f0601.txt");
+    let offset = harness.cursor_offset();
+    assert!((-1.0..page).contains(&offset), "cursor at {offset}");
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn changes_leave_a_scrolled_list_alone_in_full_view() {
+    changes_leave_a_scrolled_list_alone("scrolledfull", "full");
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn changes_leave_a_scrolled_list_alone_in_brief_view() {
+    changes_leave_a_scrolled_list_alone("scrolledbrief", "brief");
+}
+
+/// The wheel is turned before the frames after a cursor step are drawn.
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn the_wheel_right_after_a_step_scrolls() {
+    let harness = Harness::new("wheelstep", "full");
+    harness.cursor_on("f0600.txt");
+    let before = harness.adjustment().value();
+    harness.window.move_selection(-1, false);
+    // The main loop does not run meanwhile, as on a busy computer.
+    harness.wheel(1);
+    harness.pump(Duration::from_millis(600));
+    let one = harness.adjustment().value() - before;
+    harness.wheel(1);
+    harness.pump(Duration::from_millis(600));
+    let other = harness.adjustment().value() - before - one;
+    assert!(other > 1.0, "the wheel scrolls");
+    assert!((one - other).abs() < 2.0, "{one} instead of {other}");
+}
+
+/// A result listed late does not take the cursor from the user.
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn a_late_result_leaves_a_moved_cursor_alone() {
+    let harness = Harness::new("lateresult", "full");
+    harness.cursor_on("f0010.txt");
+    let first = harness.file("f0900a.txt");
+    let panel = harness.window.panel(Side::Left);
+    harness
+        .window
+        .select_job_result(Side::Left, first.location.clone());
+    harness.delta(&[], &[first]);
+    harness.wait("the cursor on the result", &|| {
+        harness.cursor_name() == "f0900a.txt"
+    });
+
+    let late = harness.file("f0950a.txt");
+    harness
+        .window
+        .select_job_result(Side::Left, late.location.clone());
+    harness.pump(Duration::from_millis(300));
+    harness.window.move_selection(-1, false);
+    assert!(panel.follow_target_for_test().is_none());
+    harness.delta(&[], &[late]);
+    assert_eq!(harness.cursor_name(), "f0900.txt");
+}

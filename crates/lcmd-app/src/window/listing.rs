@@ -290,6 +290,7 @@ impl LcmdWindow {
     fn select_location(&self, side: Side, location: Location, keep_active: bool) {
         // Renders put the cursor on `location` as soon as it is listed.
         self.panel(side).set_follow_target(Some(location.clone()));
+        let content = self.panel(side).active_content().downgrade();
         // Callers navigate first: the folder shown now is the one to wait in.
         let directory = self.location(side);
         let weak = self.downgrade();
@@ -302,6 +303,14 @@ impl LcmdWindow {
             // cursor would jump to it when they come back.
             if window.location(side) != directory {
                 window.panel(side).set_follow_target(None);
+                return glib::ControlFlow::Break;
+            }
+            // So did the user who moved the cursor in the meantime, and a later
+            // result takes the place of this one.
+            if !content
+                .upgrade()
+                .is_some_and(|content| content.follows(&location))
+            {
                 return glib::ControlFlow::Break;
             }
             attempts += 1;

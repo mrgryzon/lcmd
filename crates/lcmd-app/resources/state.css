@@ -107,6 +107,13 @@
   color: inherit;
 }
 
+/* The cursor's entry is not listed yet: the row GTK keeps the focus on until
+   then ("..") is not framed. Also in skin_guard.css. */
+.awaiting-cursor columnview > listview > row:focus-visible,
+.awaiting-cursor gridview > child:focus-visible {
+  outline: none;
+}
+
 /* The Places entry that is the panel's folder shows a check mark; one that
    only contains it (shown when there is no exact entry) a dim one. The
    keyboard-focused row is the list's selected row and gets the toolkit's

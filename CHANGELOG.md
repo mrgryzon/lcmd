@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: on leaving an archive or a folder, the focus frame, or the cursor
+  itself, could show on the ".." row for a moment before it was back on the
+  item just left; on a busy computer this was easy to see.
+- Fixed: a panel scrolled with the wheel or the scroll bar jumped back to the
+  cursor when files changed in the folder, and lost a turn of the wheel made
+  right after an arrow key. It now stays where you scrolled it.
+- Fixed: the cursor jumped to a new or renamed item that was listed late, also
+  when you had moved the cursor in the meantime.
+
 ## 1.0.0-beta.1 - 2026-12-28
 
 This is the first public version of lcmd, a keyboard-driven, dual-pane file

@@ -428,6 +428,12 @@ mod imp {
         /// one armed.
         pub still_guard: RefCell<Option<(gtk::Adjustment, glib::SignalHandlerId)>>,
         pub still_generation: Cell<u32>,
+        /// The user scrolled the list since the cursor last moved: changes of
+        /// the folder leave the list where it is (see `user_scrolled`).
+        pub scrolled_away: Cell<bool>,
+        /// Raised by every scroll of the user, so that a scroll position held
+        /// for the next frames is given up.
+        pub scroll_generation: Cell<u32>,
         pub rendering: Cell<bool>,
         /// The sort order the header arrow shows (the tab's sort key, ascending).
         pub sort_indicator: RefCell<Option<(lcmd_core::SortKey, bool)>>,
@@ -513,6 +519,9 @@ mod imp {
             full_page.append(miller.columns().1);
             self.list_slot.add_named(&full_page, Some("full"));
             self.list_slot.add_named(&grid_scroll, Some("brief"));
+            for scroller in [&full_scroll, &grid_scroll] {
+                self.obj().watch_user_scroll(scroller);
+            }
             let weak = self.obj().downgrade();
             selection.connect_selection_changed(move |_, _, _| {
                 if let Some(panel) = weak.upgrade() {
@@ -520,6 +529,10 @@ mod imp {
                         // The user moved the cursor: a scroll position still
                         // waiting for the layout is out of date.
                         panel.imp().restore_top.set(None);
+                        panel.set_awaiting_cursor(false);
+                        // So is a result the cursor was still to go to.
+                        panel.imp().follow_target.replace(None);
+                        panel.imp().scrolled_away.set(false);
                         panel.keep_frame_still();
                     }
                     panel.miller_schedule_preview(false);

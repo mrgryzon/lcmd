@@ -97,11 +97,7 @@ impl PanelView {
             .borrow()
             .get(&(brief, entry.key()))
             .and_then(glib::WeakRef::upgrade)?;
-        let adjustment = if brief {
-            gtk::prelude::ScrollableExt::vadjustment(imp.grid.get()?)
-        } else {
-            gtk::prelude::ScrollableExt::vadjustment(imp.view.get()?)
-        }?;
+        let adjustment = self.shown_adjustment()?;
         // The row widget is the child of the list itself (the inner list of a
         // column view, the grid).
         let mut row = cell.upcast::<gtk::Widget>();
@@ -131,11 +127,7 @@ impl PanelView {
     /// scrolls by the least that shows it.
     pub(super) fn keep_frame_still(&self) {
         let imp = self.imp();
-        let generation = imp.still_generation.get().wrapping_add(1);
-        imp.still_generation.set(generation);
-        if let Some((adjustment, handler)) = imp.still_guard.borrow_mut().take() {
-            adjustment.disconnect(handler);
-        }
+        let generation = self.end_keep_still();
         if imp.switch_pending.get() {
             // A cursor moved before the new list is laid out: the grid may
             // stop short of it, as of the row the switch revealed.
@@ -147,13 +139,28 @@ impl PanelView {
         let Some((adjustment, true)) = self.cursor_row_in_view() else {
             return;
         };
-        let value = adjustment.value();
+        self.pin_value(&adjustment, adjustment.value(), generation);
+    }
+
+    /// Leaves the list at `value` whatever the layouts of the next frames do,
+    /// unless the user scrolls or moves the cursor.
+    pub(super) fn keep_scrolled_at(&self, value: f64) {
+        let generation = self.end_keep_still();
+        if let Some(adjustment) = self.shown_adjustment() {
+            self.pin_value(&adjustment, value, generation);
+        }
+    }
+
+    /// The guard number `generation`: undoes every change of the scroll value
+    /// for a few frames.
+    fn pin_value(&self, adjustment: &gtk::Adjustment, value: f64, generation: u32) {
+        let imp = self.imp();
         let handler = adjustment.connect_value_notify(move |adjustment| {
             if (adjustment.value() - value).abs() > 0.01 {
                 adjustment.set_value(value);
             }
         });
-        imp.still_guard.replace(Some((adjustment, handler)));
+        imp.still_guard.replace(Some((adjustment.clone(), handler)));
         // The layouts that follow the key press are done after a few frames.
         let frames = Cell::new(0_u8);
         self.add_tick_callback(move |panel, _| {
@@ -172,22 +179,114 @@ impl PanelView {
         });
     }
 
-    /// Puts the Full list back at `value` if a scroll that is about to be laid
+    /// Tells the wheel, a touch and the scroll bar of a list from the scrolling
+    /// the panel does itself.
+    pub(super) fn watch_user_scroll(&self, scroller: &gtk::ScrolledWindow) {
+        use gtk::gdk::EventType;
+        let watch = |widget: &gtk::Widget, events: &'static [EventType]| {
+            let controller = gtk::EventControllerLegacy::new();
+            controller.set_propagation_phase(gtk::PropagationPhase::Capture);
+            let weak = self.downgrade();
+            controller.connect_event(move |_, event| {
+                if events.contains(&event.event_type())
+                    && let Some(panel) = weak.upgrade()
+                {
+                    panel.user_scrolled();
+                }
+                glib::Propagation::Proceed
+            });
+            widget.add_controller(controller);
+        };
+        watch(
+            scroller.upcast_ref(),
+            &[EventType::Scroll, EventType::TouchUpdate],
+        );
+        watch(
+            &scroller.vscrollbar(),
+            &[EventType::ButtonPress, EventType::TouchBegin],
+        );
+    }
+
+    /// The user scrolls: whatever was still to move the list, or to hold it,
+    /// gives way.
+    fn user_scrolled(&self) {
+        let imp = self.imp();
+        imp.scrolled_away.set(true);
+        imp.scroll_generation
+            .set(imp.scroll_generation.get().wrapping_add(1));
+        self.end_keep_still();
+        // A cursor row that is not listed yet is still shown once it is.
+        if imp.revealed_position.get() != gtk::INVALID_LIST_POSITION {
+            imp.reveal_pending.set(false);
+            imp.restore_pending.set(false);
+            imp.restore_top.set(None);
+            imp.revealed_position.set(gtk::INVALID_LIST_POSITION);
+        }
+    }
+
+    /// Ends the guard of [`Self::keep_frame_still`]; returns the number of the
+    /// next one.
+    fn end_keep_still(&self) -> u32 {
+        let imp = self.imp();
+        let generation = imp.still_generation.get().wrapping_add(1);
+        imp.still_generation.set(generation);
+        if let Some((adjustment, handler)) = imp.still_guard.borrow_mut().take() {
+            adjustment.disconnect(handler);
+        }
+        generation
+    }
+
+    /// The scroll value of the list on show when the user has scrolled it away
+    /// from the cursor row.
+    pub(super) fn scrolled_away_value(&self) -> Option<f64> {
+        let imp = self.imp();
+        let adjustment = self.shown_adjustment()?;
+        let cursor = imp.selection.get()?.selected();
+        let in_view = if cursor == 0 {
+            // The parent row has no name cell to measure.
+            adjustment.value() < 1.0
+        } else {
+            self.cursor_row_in_view().is_some_and(|(_, whole)| whole)
+        };
+        (imp.scrolled_away.get() && !in_view).then(|| adjustment.value())
+    }
+
+    /// The vertical adjustment of the list on show.
+    fn shown_adjustment(&self) -> Option<gtk::Adjustment> {
+        let imp = self.imp();
+        if imp.brief_mode.get() {
+            gtk::prelude::ScrollableExt::vadjustment(imp.grid.get()?)
+        } else {
+            gtk::prelude::ScrollableExt::vadjustment(imp.view.get()?)
+        }
+    }
+
+    /// Whether the cursor belongs on an entry that is not listed yet, so that
+    /// no row shows the focus frame (a rule of `state.css`).
+    pub(super) fn set_awaiting_cursor(&self, awaiting: bool) {
+        const CLASS: &str = "awaiting-cursor";
+        if awaiting {
+            self.add_css_class(CLASS);
+        } else {
+            self.remove_css_class(CLASS);
+        }
+    }
+
+    /// Puts the list on show back at `value` if a scroll that is about to be laid
     /// out moves it (checked for the next few frames only, and no longer once
-    /// the cursor has moved: the list then has to follow it).
+    /// the cursor has moved, which the list then has to follow, or the user has
+    /// scrolled).
     pub(super) fn hold_scroll_value(&self, value: f64) {
-        let Some(adjustment) = self
-            .imp()
-            .view
-            .get()
-            .and_then(gtk::prelude::ScrollableExt::vadjustment)
-        else {
+        let Some(adjustment) = self.shown_adjustment() else {
             return;
         };
+        let scrolls = self.imp().scroll_generation.get();
         let frames = Cell::new(0_u8);
         let cursor = self.imp().selection.get().unwrap().selected();
         self.add_tick_callback(move |panel, _| {
-            if panel.imp().selection.get().unwrap().selected() != cursor {
+            if panel.imp().selection.get().unwrap().selected() != cursor
+                || panel.imp().scroll_generation.get() != scrolls
+            {
                 return glib::ControlFlow::Break;
             }
             if (adjustment.value() - value).abs() > 0.5 {

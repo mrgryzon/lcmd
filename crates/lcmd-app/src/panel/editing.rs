@@ -55,6 +55,11 @@ impl PanelView {
         *self.active_content().imp().follow_target.borrow_mut() = target;
     }
 
+    /// Whether the cursor of this tab is still to go to `target`.
+    pub(crate) fn follows(&self, target: &Location) -> bool {
+        self.imp().follow_target.borrow().as_ref() == Some(target)
+    }
+
     /// Tests: the location the cursor still waits for.
     #[cfg(test)]
     pub(crate) fn follow_target_for_test(&self) -> Option<Location> {
