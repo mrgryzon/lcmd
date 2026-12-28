@@ -174,8 +174,10 @@ pub enum ShellFlavor {
     /// sh, bash, dash, zsh, ksh and every shell not named below.
     Posix,
     Fish,
-    /// `pwsh` and Windows PowerShell.
+    /// Windows PowerShell (5.1).
     PowerShell,
+    /// `pwsh`, PowerShell 6 and newer.
+    Pwsh,
     /// The Windows command interpreter.
     Cmd,
 }
@@ -192,10 +194,17 @@ impl ShellFlavor {
             .to_ascii_lowercase();
         match name.strip_suffix(".exe").unwrap_or(&name) {
             "fish" => Self::Fish,
-            "pwsh" | "powershell" => Self::PowerShell,
+            "powershell" => Self::PowerShell,
+            "pwsh" => Self::Pwsh,
             "cmd" => Self::Cmd,
             _ => Self::Posix,
         }
+    }
+
+    /// Windows PowerShell or `pwsh`.
+    #[must_use]
+    pub fn is_powershell(self) -> bool {
+        matches!(self, Self::PowerShell | Self::Pwsh)
     }
 }
 
@@ -246,13 +255,13 @@ pub fn quote_word(value: &OsStr, flavor: ShellFlavor) -> Result<OsString, QuoteE
         ShellFlavor::Posix => quote_single(value, &[(b'\'', "'\\''")]),
         // fish also treats a backslash as an escape inside single quotes.
         ShellFlavor::Fish => quote_single(value, &[(b'\\', "\\\\"), (b'\'', "\\'")]),
-        ShellFlavor::PowerShell => {
+        ShellFlavor::PowerShell | ShellFlavor::Pwsh => {
             let text = value.to_str().ok_or(QuoteError::NotUnicode)?;
             // What PowerShell hands to a program is the string with double
             // quotes around it if it holds a space (Windows PowerShell 5.1 and
             // `$PSNativeCommandArgumentPassing = 'Legacy'`), so the string is
             // already written for the program's own parser.
-            let text = windows_argument(text)?;
+            let text = windows_argument(text, flavor)?;
             let mut quoted = String::with_capacity(text.len() + 2);
             quoted.push('\'');
             for c in text.chars() {
@@ -291,13 +300,14 @@ pub fn quote_word(value: &OsStr, flavor: ShellFlavor) -> Result<OsString, QuoteE
 /// `text` as the command line parser of a Windows program reads one argument
 /// when a shell adds double quotes around it only if it holds whitespace:
 /// quotes are escaped, and so are the backslashes before the added closing
-/// quote. An empty argument becomes two quotes (the shell would drop it).
+/// quote (`pwsh` does that part itself). An empty argument becomes two quotes
+/// (the shell would drop it).
 ///
 /// PowerShell adds the quotes when some whitespace has an even number of
 /// double quotes before it (it counts every one, escaped or not). An
 /// argument with whitespace only after an odd number of them gets none and
 /// would be split by the program, so it cannot be written.
-fn windows_argument(text: &str) -> Result<String, QuoteError> {
+fn windows_argument(text: &str, flavor: ShellFlavor) -> Result<String, QuoteError> {
     if text.is_empty() {
         return Ok("\"\"".to_owned());
     }
@@ -334,7 +344,7 @@ fn windows_argument(text: &str) -> Result<String, QuoteError> {
             }
         }
     }
-    if wrapped {
+    if wrapped && flavor != ShellFlavor::Pwsh {
         out.extend(std::iter::repeat_n('\\', backslashes));
     }
     Ok(out)
@@ -381,7 +391,7 @@ pub fn command_line(
         line.push(" ");
         line.push(quote_word(argument, flavor)?);
     }
-    if flavor == ShellFlavor::PowerShell {
+    if flavor.is_powershell() {
         // The arguments are written for the legacy way of passing them to a
         // program (the only one Windows PowerShell has); newer PowerShell
         // must not apply its own escaping on top. The block keeps the
@@ -417,7 +427,7 @@ pub fn shell_command(shell: &str, line: &OsStr) -> Result<ShellCommand, QuoteErr
             args: vec!["-c".into(), line.to_owned()],
             raw_tail: None,
         },
-        ShellFlavor::PowerShell => {
+        ShellFlavor::PowerShell | ShellFlavor::Pwsh => {
             use base64::Engine as _;
             let text = line.to_str().ok_or(QuoteError::NotUnicode)?;
             let bytes: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
@@ -469,7 +479,7 @@ pub fn terminal_input(
     let mut input = match flavor {
         ShellFlavor::Posix => format!("(cd -- {directory} && {line})"),
         ShellFlavor::Fish => format!("if pushd {directory}; {line}; popd; end"),
-        ShellFlavor::PowerShell => format!(
+        ShellFlavor::PowerShell | ShellFlavor::Pwsh => format!(
             "Push-Location -LiteralPath {directory}; try {{ {line} }} finally {{ Pop-Location }}"
         ),
         ShellFlavor::Cmd => format!("pushd {directory} && {line} & popd"),
@@ -479,7 +489,7 @@ pub fn terminal_input(
             ShellFlavor::Posix | ShellFlavor::Fish => {
                 let _ = write!(input, "; rm -f -- {cleanup}");
             }
-            ShellFlavor::PowerShell => {
+            ShellFlavor::PowerShell | ShellFlavor::Pwsh => {
                 let _ = write!(
                     input,
                     "; Remove-Item -LiteralPath {cleanup} -ErrorAction SilentlyContinue"
@@ -591,10 +601,7 @@ mod tests {
             ("sh", ShellFlavor::Posix),
             ("-zsh", ShellFlavor::Posix),
             ("/usr/bin/fish", ShellFlavor::Fish),
-            (
-                r"C:\Program Files\PowerShell\7\pwsh.exe",
-                ShellFlavor::PowerShell,
-            ),
+            (r"C:\Program Files\PowerShell\7\pwsh.exe", ShellFlavor::Pwsh),
             ("powershell.exe", ShellFlavor::PowerShell),
             (r"C:\Windows\System32\CMD.EXE", ShellFlavor::Cmd),
             ("unknown-shell", ShellFlavor::Posix),
@@ -647,6 +654,9 @@ mod tests {
         assert_eq!(quoted("q\"d", flavor), "'q\\\"d'");
         assert_eq!(quoted("a\\\"b", flavor), "'a\\\\\\\"b'");
         assert_eq!(quoted("say \"hi\"", flavor), "'say \\\"hi\\\"'");
+        // pwsh escapes the backslashes before the quote it adds.
+        assert_eq!(quoted("a dir\\", ShellFlavor::Pwsh), "'a dir\\'");
+        assert_eq!(quoted("q\"d", ShellFlavor::Pwsh), "'q\\\"d'");
         // The space comes after one quote: PowerShell would not wrap it.
         assert!(matches!(
             quote_word(OsStr::new("x\"y z"), flavor),

@@ -207,7 +207,15 @@ try {
             $code = Invoke-Test $binary.Exe $arguments $binary.Dir $log 3600
             $skipped += @(Get-Content $log | Where-Object { $_ -match '^SKIPPED: ' })
             Get-Content $log | Select-String '^test result|\.\.\. FAILED|panicked|^SKIPPED: ' | ForEach-Object { Write-Host "   $_" }
-            if ($code -ne 0) { Write-Host "   !! exit status $code"; $failed = $true }
+            if ($code -ne 0) {
+                Write-Host "   !! exit status $code"
+                $failed = $true
+                # What the failed tests printed, as tools/test-in-container.sh shows it.
+                $lines = @(Get-Content -Encoding UTF8 $log -ErrorAction SilentlyContinue)
+                $first = [Array]::IndexOf($lines, 'failures:')
+                if ($first -lt 0) { $first = [Math]::Max(0, $lines.Count - 40) }
+                $lines | Select-Object -Skip $first -First 200 | ForEach-Object { Write-Host "     | $_" }
+            }
         }
     }
 } finally {

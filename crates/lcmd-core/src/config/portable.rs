@@ -518,14 +518,17 @@ mod tests {
         std::fs::write(mount.path().join("lcmd"), "").unwrap();
         std::fs::create_dir(mount.path().join(DATA_DIR_NAME)).unwrap();
         probe.exe = Some(mount.path().join("lcmd"));
-        probe.appimage = Some(root.path().join("lcmd.AppImage"));
+        // There is no such file, so its path is not resolved (Windows may give the
+        // temporary folder a short name).
+        let beside = canonical(root.path());
+        probe.appimage = Some(beside.join("lcmd.AppImage"));
         // A marker in the mount point does not count, one beside the image does.
         assert_eq!(detect(&probe), Mode::Off);
         std::fs::create_dir(root.path().join(DATA_DIR_NAME)).unwrap();
         let Mode::On { data_dir, .. } = detect(&probe) else {
             panic!("the marker beside the image is used");
         };
-        assert_eq!(data_dir, canonical(root.path()).join(DATA_DIR_NAME));
+        assert_eq!(data_dir, beside.join(DATA_DIR_NAME));
     }
 
     #[test]

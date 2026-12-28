@@ -780,8 +780,10 @@ pub fn local_hosts() -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::process::Command;
 
+    #[cfg(unix)]
     fn no_config(shell: &str) -> &'static [&'static str] {
         if shell == "fish" {
             &["--no-config"]
@@ -816,6 +818,9 @@ mod tests {
         assert_eq!(other.argv, ["/bin/sh"]);
     }
 
+    // Runs the shells of Unix. On Windows, where lcmd does not integrate them, "bash" may be
+    // the one of WSL or Git, which take other paths and arguments.
+    #[cfg(unix)]
     #[test]
     fn quoting_is_literal_in_each_shell() {
         let values = [
@@ -965,6 +970,7 @@ mod tests {
 
     /// The generated bash and zsh prompt hooks report `$?` of the command
     /// that ended, and nothing else does.
+    #[cfg(unix)]
     #[test]
     fn generated_prompt_hooks_report_the_exit_status() {
         let root = std::env::temp_dir().join(format!("lcmd-status-{}", std::process::id()));
@@ -1027,6 +1033,7 @@ mod tests {
     }
 
     /// Runs the generated bash and zsh functions non-interactively.
+    #[cfg(unix)]
     #[test]
     fn generated_functions_report_and_change_directories() {
         let root = std::env::temp_dir().join(format!("lcmd-integration-{}", std::process::id()));
@@ -1125,6 +1132,7 @@ mod tests {
     /// own (`/etc/profile.d/vte.sh`) does, must not take the report's place:
     /// the terminal keeps the last one, and only lcmd's says how the command
     /// ended.
+    #[cfg(unix)]
     #[test]
     fn the_exit_status_is_in_the_last_report_of_a_prompt() {
         let root = std::env::temp_dir().join(format!("lcmd-hooks-{}", std::process::id()));
@@ -1158,6 +1166,7 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    #[cfg(unix)]
     #[test]
     fn bash_erases_multi_line_prompts() {
         if Command::new("bash").arg("-c").arg("true").output().is_err() {

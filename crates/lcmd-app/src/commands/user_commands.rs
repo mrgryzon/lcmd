@@ -552,7 +552,7 @@ fn terminal_line(
     // PowerShell runs a quoted word only with the call operator; the words are
     // written for the legacy way of passing arguments (see
     // `lcmd_core::shells::command_line`).
-    if flavor == lcmd_core::shells::ShellFlavor::PowerShell {
+    if flavor.is_powershell() {
         line = format!("& {{ $PSNativeCommandArgumentPassing = 'Legacy'; & {line} }}");
     }
     Ok(line)

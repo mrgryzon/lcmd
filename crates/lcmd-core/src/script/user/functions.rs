@@ -366,7 +366,7 @@ impl Functions {
         // PowerShell writes its progress records as CLIXML into a captured
         // stderr; the script is to get what the program wrote there.
         let mut started = OsString::new();
-        if flavor == ShellFlavor::PowerShell {
+        if flavor.is_powershell() {
             started.push("$ProgressPreference = 'SilentlyContinue'; ");
         }
         started.push(&shell_line);

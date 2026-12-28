@@ -41,11 +41,13 @@ impl Stick {
     }
 
     fn temp(&self) -> PathBuf {
-        // Linux resolves a linked temporary folder, as the app does. On
-        // Windows `canonicalize` would add a `\\?\` prefix the app never has.
-        let program = self.program.path();
-        #[cfg(unix)]
-        let program = program.canonicalize().unwrap();
+        // The app resolves links, and on Windows short names (`RUNNER~1`), but
+        // has no `\\?\` prefix.
+        let program = self.program.path().canonicalize().unwrap();
+        #[cfg(windows)]
+        let program = PathBuf::from(
+            lcmd_core::platform::winpath::normalize(&program.to_string_lossy()).into_owned(),
+        );
         program.join("lcmd-data").join("temp")
     }
 
