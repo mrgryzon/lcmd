@@ -2440,7 +2440,9 @@ fn populate_saved_locations(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tests::patience::{PATIENCE, PATIENCE_SECS};
+    use crate::tests::patience::PATIENCE;
+    #[cfg(unix)]
+    use crate::tests::patience::PATIENCE_SECS;
 
     #[test]
     fn the_user_of_a_mount_picks_the_saved_location() {

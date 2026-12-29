@@ -107,6 +107,7 @@ pub fn open(window: &LcmdWindow) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use crate::tests::patience::PATIENCE;
     use lcmd_core::{CancelToken, Entry};
 

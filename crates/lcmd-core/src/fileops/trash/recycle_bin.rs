@@ -125,6 +125,40 @@ fn record_bytes(file: &Path) -> Option<Vec<u8>> {
     Some(record)
 }
 
+/// The record (`$I…`) of an item that is about to be restored or deleted for
+/// good. The shell's file operation takes only the data (`$R…`) out of the bin;
+/// a record left behind is opened again by every listing.
+pub(super) struct Record {
+    file: PathBuf,
+    data: PathBuf,
+    bytes: Vec<u8>,
+}
+
+impl Record {
+    /// The record beside `data`, the id of an item [`in_bin`] of the user;
+    /// `None` when it has none that is a plain file.
+    pub(super) fn of(data: &Path) -> Option<Self> {
+        let name = data.file_name()?.to_str()?.strip_prefix("$R")?;
+        let file = data.with_file_name(format!("$I{name}"));
+        Some(Self {
+            bytes: record_bytes(&file)?,
+            data: data.to_path_buf(),
+            file,
+        })
+    }
+
+    /// Removes the record, after the item left the bin: only when its data is
+    /// gone, and while the record is still the one read before. A failure is
+    /// not told, as the item is where it should be.
+    pub(super) fn remove_left_over(self) {
+        let gone = std::fs::symlink_metadata(&self.data)
+            .is_err_and(|error| error.kind() == io::ErrorKind::NotFound);
+        if gone && record_bytes(&self.file).is_some_and(|bytes| bytes == self.bytes) {
+            let _ = std::fs::remove_file(&self.file);
+        }
+    }
+}
+
 /// What came to the bin, from [`Watch::arrived`].
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Arrived {

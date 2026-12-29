@@ -19,6 +19,8 @@
   between.
 - Packing, also in administrator mode, no longer replaces a file that appeared
   under the name of the archive or of one of its volumes while the job ran.
+- Windows: restoring from the Recycle Bin or deleting from it no longer leaves
+  the item's record behind, which made later listings of the bin slower.
 
 ## 1.0.0-beta.2 - 2026-12-29
 

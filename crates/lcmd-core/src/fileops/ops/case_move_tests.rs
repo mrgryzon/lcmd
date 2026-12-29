@@ -160,6 +160,10 @@ fn a_move_into_another_folder_of_that_name_stays_one() {
 
     // Both spellings side by side: not the rule the server was said to have.
     fs::create_dir(disk.join("new")).unwrap();
+    // A disk that ignores case (Windows) cannot hold both.
+    if disk.join("New").exists() {
+        return;
+    }
     fs::create_dir(disk.join("New")).unwrap();
     let operation = Move::new(vec![test_remote("new")], test_remote("New"));
     let (_, outcome) = run_answering(registry, operation, &Answer::Skip);

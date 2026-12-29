@@ -52,6 +52,33 @@ fn a_recycled_junction_is_listed_as_a_link() {
     assert!(target.join("inside.txt").exists());
 }
 
+/// The shell takes only the data out of the bin.
+#[test]
+fn restoring_and_deleting_leave_no_record_behind() {
+    let dir = tempfile::tempdir().unwrap();
+    let now = std::time::SystemTime::now();
+    let restored = recycled(dir.path(), "record-restored", now);
+    let deleted = recycled(dir.path(), "record-deleted", now);
+    let kept = recycled(dir.path(), "record-kept", now);
+    let record = |item: &TrashItem| {
+        let data = std::path::Path::new(&item.id);
+        let name = data.file_name().unwrap().to_str().unwrap();
+        data.with_file_name(name.replacen("$R", "$I", 1))
+    };
+    assert!(record(&restored).is_file() && record(&deleted).is_file());
+
+    SystemTrash
+        .restore(&restored, &restored.original_path)
+        .unwrap();
+    SystemTrash.purge(&deleted).unwrap();
+
+    assert!(restored.original_path.is_file());
+    assert!(!record(&restored).exists(), "{}", restored.id);
+    assert!(!record(&deleted).exists(), "{}", deleted.id);
+    assert!(record(&kept).is_file());
+    SystemTrash.purge(&kept).unwrap();
+}
+
 /// "Rename" of the question about a taken name, and "Overwrite if newer".
 #[test]
 fn a_recycled_item_has_its_own_time_and_comes_back_under_another_name() {

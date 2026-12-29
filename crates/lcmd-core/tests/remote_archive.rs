@@ -88,7 +88,8 @@ fn at(container: &Location, inner: &str) -> Location {
 
 fn remote(path: &Path) -> Location {
     Location::Remote {
-        uri: format!("test://{}", path.display()),
+        // As in a URI, also on Windows: the name is what follows the last `/`.
+        uri: format!("test://{}", path.display().to_string().replace('\\', "/")),
     }
 }
 

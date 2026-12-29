@@ -62,6 +62,32 @@ fn only_data_in_the_users_own_bin_is_looked_up_by_its_record() {
 }
 
 #[test]
+fn the_record_left_behind_goes_only_with_its_data() {
+    let place = place();
+    let original = place.folder.join("a.txt");
+    recycle(&place.bin, "AB.txt", &original);
+    recycle(&place.bin, "CD.txt", &original);
+    let (data, record) = (place.bin.join("$RAB.txt"), place.bin.join("$IAB.txt"));
+    // The data is still there: the record stays.
+    Record::of(&data).unwrap().remove_left_over();
+    assert!(record.exists());
+    // Another record took the name meanwhile.
+    let before = Record::of(&data).unwrap();
+    fs::remove_file(&data).unwrap();
+    fs::write(&record, self::record("C:\\other")).unwrap();
+    before.remove_left_over();
+    assert!(record.exists());
+    Record::of(&data).unwrap().remove_left_over();
+    assert!(!record.exists());
+    assert!(place.bin.join("$ICD.txt").exists() && place.bin.join("$RCD.txt").exists());
+    // Only the record of an item of the bin, and only a plain file.
+    assert!(Record::of(&data).is_none());
+    assert!(Record::of(&place.bin.join("$ICD.txt")).is_none());
+    fs::create_dir(&record).unwrap();
+    assert!(Record::of(&data).is_none());
+}
+
+#[test]
 fn a_record_tells_the_path_and_the_time_of_the_deletion() {
     let place = place();
     let original = place.folder.join("a.txt");

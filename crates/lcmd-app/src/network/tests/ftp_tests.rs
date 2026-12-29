@@ -258,6 +258,15 @@ impl Harness {
         self.wait("form closed", &|| manager.form.borrow().is_none());
     }
 
+    /// Saves `form` and waits until it is gone from the window. It fades out
+    /// after it closed, and Tab in the next form could still reach it.
+    fn save_form(&self, manager: &Rc<Manager>, form: &Rc<EditForm>) {
+        form.submit();
+        self.wait("form saved and gone", &|| {
+            manager.form.borrow().is_none() && form.dialog.root().is_none()
+        });
+    }
+
     /// Screenshots in light and dark, and in a narrow window.
     /// The accessibility audits (see `a11y/a11y_audit.rs`) of the dialog on
     /// top, in the `ftp_builtin_a11y_audit_*` runs: these dialogs need a
@@ -836,8 +845,7 @@ fn form_round_trip() {
     form.advanced.set_expanded(true);
     form.encoding.set_selected(1);
     harness.screenshots("ftp-form");
-    form.submit();
-    harness.wait("saved", &|| manager.form.borrow().is_none());
+    harness.save_form(&manager, &form);
     let mut saved = harness.locations().remove(0);
     assert_eq!(saved.uri, "ftpis://old.example/");
     assert_eq!(saved.username, None);
@@ -856,16 +864,14 @@ fn form_round_trip() {
     let subtitle = form.certificate.subtitle().unwrap_or_default();
     assert!(subtitle.contains(&fingerprint), "{subtitle}");
     harness.screenshots("ftp-form-certificate");
-    form.submit();
-    harness.wait("saved again", &|| manager.form.borrow().is_none());
+    harness.save_form(&manager, &form);
     assert_eq!(harness.locations()[0], saved);
 
     // Another host: the certificate was for the old one.
     EditForm::open(&manager, Some(saved.clone()));
     let form = harness.form(&manager);
     form.host.set_text("new.example");
-    form.submit();
-    harness.wait("saved", &|| manager.form.borrow().is_none());
+    harness.save_form(&manager, &form);
     let moved = harness.locations().remove(0);
     assert_eq!(moved.trusted_certificate, None);
 
@@ -877,8 +883,7 @@ fn form_round_trip() {
     let form = harness.form(&manager);
     form.forget_certificate.emit_clicked();
     assert_eq!(harness.locations()[0].trusted_certificate, None);
-    form.submit();
-    harness.wait("saved", &|| manager.form.borrow().is_none());
+    harness.save_form(&manager, &form);
     assert_eq!(harness.locations()[0].trusted_certificate, None);
 
     // Through GVfs the encoding is not offered, and stays as it is.
@@ -887,8 +892,7 @@ fn form_round_trip() {
     EditForm::open(&manager, Some(saved.clone()));
     let form = harness.form(&manager);
     assert!(!form.advanced.is_visible());
-    form.submit();
-    harness.wait("saved", &|| manager.form.borrow().is_none());
+    harness.save_form(&manager, &form);
     assert_eq!(harness.locations()[0].name_encoding, saved.name_encoding);
     EditForm::open(&manager, Some(saved));
     let form = harness.form(&manager);

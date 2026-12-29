@@ -1000,6 +1000,7 @@ mod system {
     /// (another name when the original one is taken).
     #[cfg(windows)]
     pub(super) fn restore(item: &TrashItem, destination: &Path) -> Result<(), VfsError> {
+        let record = record_of(&item.id);
         let item = to_crate_item(item);
         let (Some(folder), Some(name)) = (destination.parent(), destination.file_name()) else {
             return Err(VfsError::Unsupported);
@@ -1017,7 +1018,19 @@ mod system {
             ..item
         };
         trash::os_limited::restore_all([item])
-            .map_err(|e| error(&destination.display().to_string(), e))
+            .map_err(|e| error(&destination.display().to_string(), e))?;
+        if let Some(record) = record {
+            record.remove_left_over();
+        }
+        Ok(())
+    }
+
+    /// The record of the item `id`, where that is in a bin of this user.
+    #[cfg(windows)]
+    fn record_of(id: &str) -> Option<super::recycle_bin::Record> {
+        let sid = super::recycle_bin::user_sid()?;
+        super::recycle_bin::in_bin(id, &sid)
+            .then(|| super::recycle_bin::Record::of(Path::new(id)))?
     }
 
     /// Linux: [`super::purge_local`], not the crate's `purge_all`, whose
@@ -1031,7 +1044,12 @@ mod system {
 
     #[cfg(not(target_os = "linux"))]
     pub(super) fn purge(item: &TrashItem) -> Result<(), VfsError> {
-        trash::os_limited::purge_all([to_crate_item(item)]).map_err(|e| error(&item.id, e))
+        let record = record_of(&item.id);
+        trash::os_limited::purge_all([to_crate_item(item)]).map_err(|e| error(&item.id, e))?;
+        if let Some(record) = record {
+            record.remove_left_over();
+        }
+        Ok(())
     }
 }
 
