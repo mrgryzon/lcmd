@@ -279,7 +279,17 @@ impl State {
         }
         self.last_reported = Some(report.clone());
         let (reported, ack) = report;
-        if self.directory == reported {
+        // A `cd` after the one reported here is still on its way: the shell
+        // will not stay where it is now, even if the panel is back there.
+        let superseded = match ack {
+            Some(ack) => ack < self.last_seq,
+            None => self
+                .sent
+                .iter()
+                .rposition(|sent| *sent == reported)
+                .is_some_and(|index| index + 1 < self.sent.len()),
+        };
+        if self.directory == reported && !superseded {
             // Our latest `cd` arrived (reports of earlier ones may have been
             // coalesced by VTE), or the shell went where it was asked to.
             self.sent.clear();
@@ -1296,6 +1306,43 @@ mod tests {
             assert_eq!(output.stdout, value.as_bytes());
         }
         assert_eq!(shell_quote("a'b"), "'a'\\''b'");
+    }
+
+    /// Asks `state` for `directory` and sends the `cd`.
+    fn send_cd(state: &mut State, directory: &str) {
+        assert!(state.request(directory.into()));
+        state.mark_sent();
+    }
+
+    /// The panel goes b, c and back to b while the shell is still on its way.
+    fn back_to_a_folder_on_the_way(ack: impl Fn(u64) -> Option<u64>) {
+        let prompt = |folder: &str, seq| Report::Prompt(folder.into(), ack(seq), None);
+        let mut state = State::new("/a".into(), ShellKind::Bash, true);
+        state.phase = Phase::Running;
+        assert_eq!(state.report(prompt("/a", 0), true), None);
+        send_cd(&mut state, "/b");
+        send_cd(&mut state, "/c");
+        assert!(state.request("/b".into()));
+        // The report of the first `cd`: the second is still to arrive, so
+        // the third is still needed.
+        assert_eq!(state.report(prompt("/b", 1), true), None);
+        assert!(state.deferred);
+        state.mark_sent();
+        assert_eq!(state.report(prompt("/c", 2), true), None);
+        assert_eq!(state.report(prompt("/b", 3), true), None);
+        assert_eq!(state.directory, Path::new("/b"));
+        // The shell's own `cd` is still followed.
+        assert_eq!(state.report(prompt("/d", 3), true), Some("/d".into()));
+    }
+
+    #[test]
+    fn a_folder_left_behind_does_not_come_back() {
+        back_to_a_folder_on_the_way(Some);
+    }
+
+    #[test]
+    fn a_folder_left_behind_does_not_come_back_without_acknowledgements() {
+        back_to_a_folder_on_the_way(|_| None);
     }
 
     #[test]

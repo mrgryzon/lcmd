@@ -11,6 +11,9 @@
   stay where it was with the new item just below the visible part.
 - **Browse inside** (Ctrl+Page Down) also works for files inside archives and on
   SFTP and FTP servers, where the command was off.
+- Terminal panel: after changing folders several times in quick succession and
+  going back to one of them, the panel could jump to a folder visited in
+  between.
 - Packing, also in administrator mode, no longer replaces a file that appeared
   under the name of the archive or of one of its volumes while the job ran.
 
