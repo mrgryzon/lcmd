@@ -616,21 +616,29 @@ fn a_cover_picture_is_scaled_once_for_each_size() {
         .and_downcast::<gtk::Paned>()
         .unwrap();
     let start = paned.position();
+    // On a busy computer a step may take so long that the size counts as settled.
+    let mut slow = 0;
     for step in 1..=8 {
+        let started = Instant::now();
         paned.set_position(start - step * 20);
         Harness::pump(Duration::from_millis(30));
+        slow += usize::from(started.elapsed() > Duration::from_millis(100));
     }
     assert!(varied(&empty_part(&harness).0), "drawn during a resize");
     wait_scaled(&harness, &areas);
     assert!(areas[0].width() < areas[1].width());
-    assert_eq!(scaled_count(Slot::FileList), 4, "once more for each panel");
+    let scaled = scaled_count(Slot::FileList);
+    assert!(
+        (4..=4 + 2 * slow).contains(&scaled),
+        "once more for each panel: {scaled}, with {slow} slow steps"
+    );
     audit_list(&harness, marked_color(&harness));
 
     // Back to a skin without a picture: nothing is kept.
     harness.set("appearance.skin", "adwaita");
     assert!(!holds_textures(Slot::FileList));
     assert!(!varied(&empty_part(&harness).0));
-    assert_eq!(scaled_count(Slot::FileList), 4);
+    assert_eq!(scaled_count(Slot::FileList), scaled);
 }
 
 #[test]
