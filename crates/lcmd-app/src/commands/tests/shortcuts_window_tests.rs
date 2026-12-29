@@ -114,7 +114,9 @@ fn the_shortcuts_window_fits_the_screen_and_scrolls() {
         // Reaching the end by keyboard.
         scrolled.grab_focus();
         for _ in 0..30 {
+            // The window with the keys, not the larger main window behind it.
             let status = crate::tests::test_input::command("send_keys")
+                .env("LCMD_KEYS_TITLE_PREFIX", "Keyboard shortcuts")
                 .args(["Page_Down"])
                 .status()
                 .expect("python3");
