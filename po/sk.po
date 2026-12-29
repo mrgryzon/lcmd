@@ -3834,11 +3834,11 @@ msgstr "Nepodarilo sa pripojiť k serveru: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Nepodarilo sa pripojiť k serveru: {detail}\n"
 "Pre tento názov účtu úložiska sa nenašiel žiadny server: skontrolujte, či je "
-"správne napísaný."
+"správne napísaný a či je k dispozícii pripojenie k sieti."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16504,6 +16504,14 @@ msgstr "Kľúč hostiteľa servera je odvolaný ({path}, riadok {line})."
 msgid "The server's host key was not trusted."
 msgstr "Kľúč hostiteľa servera nebol uznaný za dôveryhodný."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Názov servera sa nepodarilo preložiť na adresu. Názov môže byť nesprávny "
+"alebo chýba pripojenie k sieti."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Zdieľaný priečinok „{name}“ v účte úložiska „{account}“ neexistuje."
@@ -28197,6 +28205,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (poškodený)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Nepodarilo sa pripojiť k serveru: {detail}\n"
+#~ "Pre tento názov účtu úložiska sa nenašiel žiadny server: skontrolujte, či "
+#~ "je správne napísaný."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "cieľový priečinok sa nepodarilo vytvoriť"

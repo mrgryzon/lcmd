@@ -248,6 +248,81 @@ fn failures_are_classified() {
     );
 }
 
+/// Without a network, the resolver says "Temporary failure in name
+/// resolution", which `GVfs` does not know: it reports only that the connection
+/// failed.
+#[test]
+fn a_name_that_cannot_be_looked_up_is_not_a_key_problem() {
+    let texts = GvfsTexts::english();
+    let failed = classify_failure(CONNECTION_FAILED, &texts);
+    let target = SshTarget::from_uri("sftp://nas/").unwrap();
+    assert!(name_not_found(failed, &target, None, false, |_| false));
+    // The server has an address: the reason is something else.
+    assert!(!name_not_found(failed, &target, None, false, |_| true));
+    // `ssh` looks up the `HostName` of its configuration, not the alias.
+    let mut config = EffectiveConfig {
+        hostname: Some("nas.example".to_owned()),
+        ..EffectiveConfig::default()
+    };
+    assert!(!name_not_found(
+        failed,
+        &target,
+        Some(&config),
+        false,
+        |host| host == "nas.example"
+    ));
+    // With a network `GVfs` says it itself; no need to ask again.
+    let unknown = classify_failure("Hostname not known", &texts);
+    assert_eq!(unknown, FailureKind::UnknownName);
+    assert!(name_not_found(unknown, &target, None, false, |_| true));
+    // A refused login reached the server.
+    let refused = classify_failure(PERMISSION_DENIED, &texts);
+    assert!(!name_not_found(refused, &target, None, false, |_| false));
+    // Behind a proxy, the name may be one only the proxy knows.
+    config.proxied = true;
+    for kind in [failed, unknown] {
+        assert!(!name_not_found(kind, &target, Some(&config), false, |_| {
+            false
+        }));
+    }
+    // A Flatpak sandbox has no mDNS, the host's `ssh` has: not finding a
+    // `.local` name there decides nothing.
+    config.proxied = false;
+    for name in ["nas.local", "NAS.Local."] {
+        config.hostname = Some(name.to_owned());
+        assert!(!name_not_found(
+            failed,
+            &target,
+            Some(&config),
+            true,
+            |_| false
+        ));
+        assert!(name_not_found(
+            failed,
+            &target,
+            Some(&config),
+            false,
+            |_| false
+        ));
+        // What the host's `ssh` said itself stands.
+        assert!(name_not_found(
+            unknown,
+            &target,
+            Some(&config),
+            true,
+            |_| false
+        ));
+    }
+    let local = SshTarget::from_uri("sftp://nas.local/").unwrap();
+    assert!(!name_not_found(failed, &local, None, true, |_| false));
+    for name in ["nas.example", "local", "nas.localdomain"] {
+        config.hostname = Some(name.to_owned());
+        assert!(name_not_found(failed, &target, Some(&config), true, |_| {
+            false
+        }));
+    }
+}
+
 #[test]
 fn targets_come_from_sftp_uris() {
     assert_eq!(

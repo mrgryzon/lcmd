@@ -3828,11 +3828,11 @@ msgstr "Neizdevās savienoties ar serveri: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Neizdevās savienoties ar serveri: {detail}\n"
 "Šim krātuves konta nosaukumam serveris netika atrasts: pārbaudiet, vai tas "
-"uzrakstīts pareizi."
+"uzrakstīts pareizi un vai ir tīkla savienojums."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16453,6 +16453,14 @@ msgstr "Servera resursdatora atslēga ir atsaukta ({path}, {line}. rinda)."
 msgid "The server's host key was not trusted."
 msgstr "Servera resursdatora atslēgai neuzticējās."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Neizdevās atrast servera adresi pēc tā nosaukuma. Iespējams, nosaukums ir "
+"nepareizs vai nav tīkla savienojuma."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Koplietojums “{name}” nepastāv krātuves kontā “{account}”."
@@ -19722,7 +19730,9 @@ msgstr "trūkst deduplicēta NTFS faila gabalu krātuves konteinera"
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "šeit kopija nevar atšķirties no oriģināla tikai ar lielajiem un mazajiem burtiem"
+msgstr ""
+"šeit kopija nevar atšķirties no oriģināla tikai ar lielajiem un mazajiem "
+"burtiem"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -28110,6 +28120,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (bojāta)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Neizdevās savienoties ar serveri: {detail}\n"
+#~ "Šim krātuves konta nosaukumam serveris netika atrasts: pārbaudiet, vai "
+#~ "tas uzrakstīts pareizi."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "neizdevās izveidot mērķa mapi"

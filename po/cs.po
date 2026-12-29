@@ -3821,11 +3821,11 @@ msgstr "Nelze se připojit k serveru: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Nelze se připojit k serveru: {detail}\n"
 "Pro tento název účtu úložiště nebyl nalezen žádný server: zkontrolujte, zda "
-"je správně napsán."
+"je správně napsán a zda je k dispozici připojení k síti."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16458,6 +16458,14 @@ msgstr "Klíč serveru je odvolaný ({path}, řádek {line})."
 msgid "The server's host key was not trusted."
 msgstr "Klíč serveru nebyl označen za důvěryhodný."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Název serveru se nepodařilo přeložit na adresu. Název může být chybný, nebo "
+"chybí připojení k síti."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Sdílená složka „{name}“ v účtu úložiště „{account}“ neexistuje."
@@ -28115,6 +28123,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (porušený)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Nelze se připojit k serveru: {detail}\n"
+#~ "Pro tento název účtu úložiště nebyl nalezen žádný server: zkontrolujte, "
+#~ "zda je správně napsán."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "cílovou složku se nepodařilo vytvořit"

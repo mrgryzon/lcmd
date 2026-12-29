@@ -306,6 +306,15 @@ fn io_reason(error: &russh::Error) -> Option<String> {
     }
 }
 
+/// Why `host` could not be reached: that its name gives no address, if so,
+/// else `reason`. The connection's error does not tell the two apart.
+async fn unreachable_reason(host: &str, port: u16, reason: String, limit: Duration) -> String {
+    match tokio::time::timeout(limit, tokio::net::lookup_host((host, port))).await {
+        Ok(Err(_)) => lcmd_core::network::name_lookup_failed(),
+        _ => reason,
+    }
+}
+
 /// Connects, checks the host key and logs in; then opens the SFTP channel.
 pub(crate) async fn connect(attempt: Attempt<'_>) -> Result<(Conn, LoggedIn), ConnectError> {
     let Attempt {
@@ -380,7 +389,7 @@ pub(crate) async fn connect(attempt: Attempt<'_>) -> Result<(Conn, LoggedIn), Co
             return Err(match io_reason(&error) {
                 Some(reason) => ConnectError::Unreachable {
                     host: shown,
-                    reason,
+                    reason: unreachable_reason(&host, port, reason, timeout).await,
                 },
                 None => ConnectError::Protocol(error.to_string()),
             });

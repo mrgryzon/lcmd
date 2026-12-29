@@ -3779,11 +3779,11 @@ msgstr "Kunde inte ansluta till servern: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Kunde inte ansluta till servern: {detail}\n"
 "Ingen server hittades för detta lagringskontonamn: kontrollera att det är "
-"rätt stavat."
+"rätt stavat och att det finns en nätverksanslutning."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16384,6 +16384,14 @@ msgstr "Serverns värdnyckel är återkallad ({path}, rad {line})."
 msgid "The server's host key was not trusted."
 msgstr "Serverns värdnyckel godtogs inte som betrodd."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Serverns namn kunde inte slås upp. Namnet kan vara fel, eller så saknas "
+"nätverksanslutning."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Utdelningen ”{name}” finns inte i lagringskontot ”{account}”."
@@ -19651,7 +19659,8 @@ msgstr "en behållare i chunk-lagret för en deduplicerad NTFS-fil saknas"
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "här kan en kopia inte skilja sig från originalet bara i versaler och gemener"
+msgstr ""
+"här kan en kopia inte skilja sig från originalet bara i versaler och gemener"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -27977,6 +27986,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (bruten)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Kunde inte ansluta till servern: {detail}\n"
+#~ "Ingen server hittades för detta lagringskontonamn: kontrollera att det är "
+#~ "rätt stavat."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "kunde inte skapa målmappen"

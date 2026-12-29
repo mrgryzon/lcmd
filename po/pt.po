@@ -3806,11 +3806,11 @@ msgstr "Não foi possível ligar ao servidor: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Não foi possível ligar ao servidor: {detail}\n"
 "Não foi encontrado nenhum servidor para este nome de conta de armazenamento: "
-"verifique se está bem escrito."
+"verifique se está bem escrito e se existe ligação à rede."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16549,6 +16549,14 @@ msgstr "A chave do servidor está revogada ({path}, linha {line})."
 msgid "The server's host key was not trusted."
 msgstr "A chave do servidor não foi considerada fidedigna."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Não foi possível resolver o nome do servidor. O nome pode estar errado ou "
+"pode não haver ligação à rede."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "A partilha “{name}” não existe na conta de armazenamento “{account}”."
@@ -19843,7 +19851,8 @@ msgstr ""
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "aqui uma cópia não pode diferir do original apenas em maiúsculas e minúsculas"
+msgstr ""
+"aqui uma cópia não pode diferir do original apenas em maiúsculas e minúsculas"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -28288,6 +28297,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (quebrada)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Não foi possível ligar ao servidor: {detail}\n"
+#~ "Não foi encontrado nenhum servidor para este nome de conta de "
+#~ "armazenamento: verifique se está bem escrito."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "não foi possível criar a pasta de destino"

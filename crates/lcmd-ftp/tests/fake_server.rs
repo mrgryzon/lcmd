@@ -253,6 +253,21 @@ fn odd_logins_are_clear_errors() {
 }
 
 #[test]
+fn a_name_that_cannot_be_looked_up_is_said() {
+    // `.invalid` never has an address, with or without a network.
+    let error = connect(
+        &client(),
+        "ftp://lcmd-nonexistent.invalid/",
+        Login::default(),
+        &Scripted::new(Vec::new()),
+    )
+    .unwrap_err();
+    assert!(matches!(error, ConnectError::Unreachable { .. }), "{error}");
+    let expected = lcmd_core::network::name_lookup_failed();
+    assert!(error.to_string().ends_with(&expected), "{error}");
+}
+
+#[test]
 fn a_server_that_says_nothing_times_out() {
     let vfs = FtpVfs::new(Options {
         connect_timeout: Duration::from_millis(300),

@@ -3836,11 +3836,12 @@ msgstr "Impossible de se connecter au serveur : {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Impossible de se connecter au serveur : {detail}\n"
-"Aucun serveur n’a été trouvé pour ce nom de compte de stockage : vérifiez "
-"qu’il est correctement orthographié."
+"Aucun serveur n’a été trouvé pour ce nom de compte de stockage : vérifiez "
+"qu’il est correctement orthographié et que vous disposez d’une connexion "
+"réseau."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16685,6 +16686,14 @@ msgstr "La clé d’hôte du serveur est révoquée ({path}, ligne {line})."
 msgid "The server's host key was not trusted."
 msgstr "La clé d’hôte du serveur n’a pas été approuvée."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Le nom du serveur n’a pas pu être résolu. Le nom est peut-être erroné, ou il "
+"n’y a pas de connexion réseau."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr ""
@@ -20029,7 +20038,9 @@ msgstr ""
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "ici, une copie ne peut pas différer de l’original seulement par les majuscules et les minuscules"
+msgstr ""
+"ici, une copie ne peut pas différer de l’original seulement par les "
+"majuscules et les minuscules"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -28611,6 +28622,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (rompu)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Impossible de se connecter au serveur : {detail}\n"
+#~ "Aucun serveur n’a été trouvé pour ce nom de compte de stockage : vérifiez "
+#~ "qu’il est correctement orthographié."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "impossible de créer le dossier de destination"

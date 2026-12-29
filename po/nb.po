@@ -3781,11 +3781,11 @@ msgstr "Kunne ikke koble til tjeneren: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Kunne ikke koble til tjeneren: {detail}\n"
 "Det ble ikke funnet noen tjener for dette navnet på lagringskontoen: "
-"kontroller at det er skrevet riktig."
+"kontroller at det er skrevet riktig, og at det finnes en nettverkstilkobling."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16412,6 +16412,14 @@ msgstr "Tjenerens vertsnøkkel er tilbakekalt ({path}, linje {line})."
 msgid "The server's host key was not trusted."
 msgstr "Tjenerens vertsnøkkel ble ikke klarert."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Navnet på tjeneren kunne ikke slås opp. Navnet kan være feil, eller det er "
+"kanskje ingen nettverkstilkobling."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr ""
@@ -19680,7 +19688,9 @@ msgstr "en beholder i blokklageret til en deduplisert NTFS-fil mangler"
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "her kan en kopi ikke skille seg fra originalen bare med store og små bokstaver"
+msgstr ""
+"her kan en kopi ikke skille seg fra originalen bare med store og små "
+"bokstaver"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -28022,6 +28032,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (brutt)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Kunne ikke koble til tjeneren: {detail}\n"
+#~ "Det ble ikke funnet noen tjener for dette navnet på lagringskontoen: "
+#~ "kontroller at det er skrevet riktig."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "kunne ikke opprette målmappen"

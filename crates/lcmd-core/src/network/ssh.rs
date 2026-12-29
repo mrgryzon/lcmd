@@ -50,6 +50,10 @@ pub const PERMISSION_DENIED: &str = "Permission denied";
 /// (also when `ssh` refused a key file others may read: its long warning
 /// is not read in time).
 pub const CONNECTION_FAILED: &str = "Connection failed";
+/// The error `GVfs` reports when `ssh` found no server of that name. It knows
+/// only "Name or service not known": after "Temporary failure in name
+/// resolution" (no network) it says [`CONNECTION_FAILED`].
+pub const UNKNOWN_HOST_NAME: &str = "Hostname not known";
 
 /// The environment variable naming the SSH agent's socket.
 pub const AUTH_SOCK: &str = "SSH_AUTH_SOCK";
@@ -69,6 +73,7 @@ pub struct GvfsTexts {
     pub host_key_failed: Vec<String>,
     pub permission_denied: Vec<String>,
     pub connection_failed: Vec<String>,
+    pub unknown_name: Vec<String>,
 }
 
 impl Default for GvfsTexts {
@@ -93,6 +98,7 @@ impl GvfsTexts {
             host_key_failed: one(HOST_KEY_FAILED),
             permission_denied: one(PERMISSION_DENIED),
             connection_failed: one(CONNECTION_FAILED),
+            unknown_name: one(UNKNOWN_HOST_NAME),
         }
     }
 
@@ -109,6 +115,7 @@ impl GvfsTexts {
             &mut texts.host_key_failed,
             &mut texts.permission_denied,
             &mut texts.connection_failed,
+            &mut texts.unknown_name,
         ] {
             let translated: Vec<String> = list.iter().map(|text| translate(text)).collect();
             for text in translated {
@@ -355,6 +362,8 @@ pub enum FailureKind {
     PermissionDenied,
     /// `ssh` ended without a reason `GVfs` recognised.
     ConnectionFailed,
+    /// `ssh` found no server of that name.
+    UnknownName,
     Other,
 }
 
@@ -379,9 +388,57 @@ pub fn classify_failure(message: &str, texts: &GvfsTexts) -> FailureKind {
         .any(|text| message.trim() == text)
     {
         FailureKind::ConnectionFailed
+    } else if texts.unknown_name.iter().any(|text| message.trim() == text) {
+        FailureKind::UnknownName
     } else {
         FailureKind::Other
     }
+}
+
+/// Whether a failed mount never reached `target`'s server because its name
+/// gives no address, so that nothing about keys or the login applies.
+/// `looks_up` asks the system ([`system_looks_up`]) about the name `ssh`
+/// connects to (`config`: [`effective_config`]). Through a proxy the name is
+/// the proxy's to look up, which says nothing here. Nor does a `.local` name
+/// that lcmd does not find from a Flatpak sandbox (`sandboxed`): the sandbox
+/// has no mDNS, unlike the host where `ssh` runs.
+#[must_use]
+pub fn name_not_found(
+    failure: FailureKind,
+    target: &SshTarget,
+    config: Option<&EffectiveConfig>,
+    sandboxed: bool,
+    looks_up: impl FnOnce(&str) -> bool,
+) -> bool {
+    if config.is_some_and(|config| config.proxied) {
+        return false;
+    }
+    match failure {
+        FailureKind::UnknownName => true,
+        FailureKind::ConnectionFailed => {
+            let host = config
+                .and_then(|config| config.hostname.as_deref())
+                .unwrap_or(&target.host);
+            !(looks_up(host) || sandboxed && is_mdns_name(host))
+        }
+        _ => false,
+    }
+}
+
+/// Whether `host` is a name of multicast DNS (`nas.local`).
+fn is_mdns_name(host: &str) -> bool {
+    host.strip_suffix('.')
+        .unwrap_or(host)
+        .rsplit_once('.')
+        .is_some_and(|(_, last)| last.eq_ignore_ascii_case("local"))
+}
+
+/// Whether the system finds an address for `host` (it may wait for the
+/// resolver: not for the main thread).
+#[must_use]
+pub fn system_looks_up(host: &str) -> bool {
+    std::net::ToSocketAddrs::to_socket_addrs(&(host, 0))
+        .is_ok_and(|mut addresses| addresses.next().is_some())
 }
 
 /// The SSH side of an SFTP address.

@@ -1204,6 +1204,7 @@ fn mount_attempt(attempt: MountAttempt) {
                         MountFailure::Cancelled
                     }
                     Some(ssh::Explained::HostKeyChanged(text)) => MountFailure::Explained(text),
+                    Some(ssh::Explained::Unreached(reason)) => MountFailure::Failed(reason),
                     Some(ssh::Explained::Login(text)) => {
                         ssh::show_refused_login(&parent, &name, &text);
                         MountFailure::Explained(text)
@@ -2134,6 +2135,9 @@ fn present_dialog(window: &LcmdWindow, side: Side, initial: Option<&str>) {
                         Some(
                             ssh::Explained::HostKeyChanged(text) | ssh::Explained::Login(text),
                         ) => error.set_text(&text),
+                        Some(ssh::Explained::Unreached(reason)) => error.set_text(
+                            &gettext("Connection failed: {message}").fill(&[("message", &reason)]),
+                        ),
                         // Translators: {message} is the reason, as reported by the system.
                         None => error.set_text(
                             &gettext("Connection failed: {message}").fill(&[("message", &message)]),
@@ -2621,10 +2625,14 @@ mod tests {
             responsive.get(),
             "main loop did not dispatch an idle callback"
         );
-        assert!(
-            error.text().starts_with("Connection failed:"),
-            "expected wrong-host error, got: {}",
-            error.text()
+        // The same with a network ("Hostname not known" of GVfs) and without
+        // one (only "Connection failed", as ssh could not ask).
+        assert_eq!(
+            error.text(),
+            format!(
+                "Connection failed: {}",
+                lcmd_core::network::name_lookup_failed()
+            )
         );
         assert!(connect.is_sensitive() && uri.is_sensitive() && types.is_sensitive());
         eprintln!("network-smoke: wrong-host error: {}", error.text());

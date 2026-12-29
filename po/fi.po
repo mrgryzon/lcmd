@@ -3784,11 +3784,11 @@ msgstr "Palvelimeen ei voitu yhdistää: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Palvelimeen ei voitu yhdistää: {detail}\n"
 "Tälle tallennustilin nimelle ei löytynyt palvelinta: tarkista, että se on "
-"kirjoitettu oikein."
+"kirjoitettu oikein ja että verkkoyhteys on käytössä."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16456,6 +16456,14 @@ msgstr "Palvelimen isäntäavain on peruttu ({path}, rivi {line})."
 msgid "The server's host key was not trusted."
 msgstr "Palvelimen isäntäavaimeen ei luotettu."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Palvelimen nimelle ei löytynyt osoitetta. Nimi voi olla väärä, tai "
+"verkkoyhteyttä ei ehkä ole."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Jakoa ”{name}” ei ole tallennustilillä ”{account}”."
@@ -28109,6 +28117,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (rikkinäinen)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Palvelimeen ei voitu yhdistää: {detail}\n"
+#~ "Tälle tallennustilin nimelle ei löytynyt palvelinta: tarkista, että se on "
+#~ "kirjoitettu oikein."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "kohdekansiota ei voitu luoda"

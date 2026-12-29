@@ -3798,11 +3798,11 @@ msgstr "Nem sikerült csatlakozni a kiszolgálóhoz: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Nem sikerült csatlakozni a kiszolgálóhoz: {detail}\n"
 "Ehhez a tárfióknévhez nem található kiszolgáló: ellenőrizze, hogy helyesen "
-"írta-e."
+"írta-e, és hogy van-e hálózati kapcsolat."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16490,6 +16490,14 @@ msgstr "A kiszolgáló gépkulcsát visszavonták ({path}, {line}. sor)."
 msgid "The server's host key was not trusted."
 msgstr "A kiszolgáló gépkulcsát nem fogadták el megbízhatónak."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"A kiszolgáló nevéhez nem sikerült címet találni. Lehet, hogy a név hibás, "
+"vagy nincs hálózati kapcsolat."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Nem létezik ilyen megosztás: „{name}” (tárfiók: „{account}”)."
@@ -28227,6 +28235,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (törött)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Nem sikerült csatlakozni a kiszolgálóhoz: {detail}\n"
+#~ "Ehhez a tárfióknévhez nem található kiszolgáló: ellenőrizze, hogy "
+#~ "helyesen írta-e."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "a célmappa nem hozható létre"

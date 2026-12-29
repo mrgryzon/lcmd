@@ -3831,11 +3831,11 @@ msgstr "Keine Verbindung zum Server möglich: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Keine Verbindung zum Server möglich: {detail}\n"
 "Für diesen Speicherkontonamen wurde kein Server gefunden: Prüfen Sie, ob er "
-"richtig geschrieben ist."
+"richtig geschrieben ist und ob eine Netzwerkverbindung besteht."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16693,6 +16693,14 @@ msgstr "Der Host-Schlüssel des Servers ist widerrufen ({path}, Zeile {line})."
 msgid "The server's host key was not trusted."
 msgstr "Dem Host-Schlüssel des Servers wurde nicht vertraut."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Der Name des Servers konnte nicht aufgelöst werden. Der Name ist "
+"möglicherweise falsch, oder es besteht keine Netzwerkverbindung."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr ""
@@ -20038,7 +20046,9 @@ msgstr ""
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "eine Kopie kann sich hier nicht nur in Groß- und Kleinschreibung vom Original unterscheiden"
+msgstr ""
+"eine Kopie kann sich hier nicht nur in Groß- und Kleinschreibung vom "
+"Original unterscheiden"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -28625,6 +28635,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (defekt)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Keine Verbindung zum Server möglich: {detail}\n"
+#~ "Für diesen Speicherkontonamen wurde kein Server gefunden: Prüfen Sie, ob "
+#~ "er richtig geschrieben ist."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "Zielordner konnte nicht angelegt werden"

@@ -337,6 +337,23 @@ fn root(server: &Server) -> lcmd_core::Location {
 }
 
 #[test]
+fn a_name_that_cannot_be_looked_up_is_said() {
+    let prompter = Scripted::new(Vec::new());
+    // `.invalid` never has an address, with or without a network.
+    let error = connect(
+        &backend(SshSettings::defaults(None, AgentSource::None)),
+        "sftp://me@lcmd-nonexistent.invalid/",
+        Login::default(),
+        &prompter,
+    )
+    .unwrap_err();
+    assert!(matches!(error, ConnectError::Unreachable { .. }), "{error}");
+    let expected = lcmd_core::network::name_lookup_failed();
+    assert!(error.to_string().ends_with(&expected), "{error}");
+    assert!(prompter.asked().is_empty());
+}
+
+#[test]
 fn a_password_is_asked_until_it_is_right_and_kept_for_reconnecting() {
     let Some(server) = Server::start("password", Style::Password) else {
         return;

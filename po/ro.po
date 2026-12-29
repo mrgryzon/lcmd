@@ -3860,11 +3860,11 @@ msgstr "Nu s-a putut realiza conexiunea la server: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Nu s-a putut realiza conexiunea la server: {detail}\n"
 "Nu s-a găsit niciun server pentru acest nume de cont de stocare: verificați "
-"că este scris corect."
+"că este scris corect și că există o conexiune la rețea."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16642,6 +16642,14 @@ msgstr "Cheia de gazdă a serverului este revocată ({path}, linia {line})."
 msgid "The server's host key was not trusted."
 msgstr "Cheia de gazdă a serverului nu a fost considerată de încredere."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Numele serverului nu a putut fi rezolvat. Numele poate fi greșit sau este "
+"posibil să nu existe o conexiune la rețea."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Partajarea „{name}” nu există în contul de stocare „{account}”."
@@ -19968,7 +19976,8 @@ msgstr ""
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "aici o copie nu poate diferi de original numai prin majuscule și minuscule"
+msgstr ""
+"aici o copie nu poate diferi de original numai prin majuscule și minuscule"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -28510,6 +28519,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (legătură ruptă)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Nu s-a putut realiza conexiunea la server: {detail}\n"
+#~ "Nu s-a găsit niciun server pentru acest nume de cont de stocare: "
+#~ "verificați că este scris corect."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "dosarul de destinație nu a putut fi creat"

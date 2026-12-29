@@ -3818,11 +3818,12 @@ msgstr "Impossibile connettersi al server: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Impossibile connettersi al server: {detail}\n"
 "Nessun server trovato per questo nome di account di archiviazione: "
-"controllare che sia scritto correttamente."
+"controllare che sia scritto correttamente e che ci sia una connessione di "
+"rete."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16589,6 +16590,14 @@ msgstr "La chiave host del server è revocata ({path}, riga {line})."
 msgid "The server's host key was not trusted."
 msgstr "La chiave host del server non è stata considerata attendibile."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Impossibile risolvere il nome del server. Il nome potrebbe essere errato o "
+"la connessione di rete potrebbe mancare."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr ""
@@ -19898,7 +19907,8 @@ msgstr ""
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "qui una copia non può differire dall’originale solo per maiuscole e minuscole"
+msgstr ""
+"qui una copia non può differire dall’originale solo per maiuscole e minuscole"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -28398,6 +28408,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (interrotto)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Impossibile connettersi al server: {detail}\n"
+#~ "Nessun server trovato per questo nome di account di archiviazione: "
+#~ "controllare che sia scritto correttamente."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "impossibile creare la cartella di destinazione"

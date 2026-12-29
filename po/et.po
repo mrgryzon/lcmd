@@ -3769,11 +3769,11 @@ msgstr "Serveriga ei saanud ühendust: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Serveriga ei saanud ühendust: {detail}\n"
 "Selle salvestuskonto nimega serverit ei leitud: kontrolli, kas nimi on "
-"õigesti kirjutatud."
+"õigesti kirjutatud ja kas võrguühendus on olemas."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16350,6 +16350,14 @@ msgstr "Serveri hostivõti on tühistatud ({path}, rida {line})."
 msgid "The server's host key was not trusted."
 msgstr "Serveri hostivõtit ei usaldatud."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Serveri nime järgi ei leitud aadressi. Nimi võib olla vale või puudub "
+"võrguühendus."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Jagu „{name}“ pole salvestuskontol „{account}“ olemas."
@@ -19612,7 +19620,8 @@ msgstr "dubleerimata NTFS-faili tükihoidla konteiner puudub"
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "siin ei saa koopia erineda originaalist ainult suur- ja väiketähtede poolest"
+msgstr ""
+"siin ei saa koopia erineda originaalist ainult suur- ja väiketähtede poolest"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -27918,6 +27927,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (katkine)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Serveriga ei saanud ühendust: {detail}\n"
+#~ "Selle salvestuskonto nimega serverit ei leitud: kontrolli, kas nimi on "
+#~ "õigesti kirjutatud."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "sihtkausta ei saanud luua"

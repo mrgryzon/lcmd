@@ -31,6 +31,7 @@ use lcmd_core::network::ssh::{
     Question, QuestionKind, SshTarget,
 };
 use lcmd_core::network::ssh_hostkey::{self as core_hostkey, HostKey, ScanPlan};
+use lcmd_core::{BasicPlatform, PlatformServices};
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
@@ -872,6 +873,8 @@ pub(crate) enum Explained {
     HostKeyChanged(String),
     /// The login was refused; the text says why.
     Login(String),
+    /// The server was never reached; the text is the reason.
+    Unreached(String),
     /// The user trusted the host keys `ssh-keyscan` fetched (they are in
     /// `known_hosts` now): mount again.
     Retry,
@@ -963,7 +966,29 @@ pub(crate) async fn explain_failure(
             let problems = core_ssh::diagnose_refused_login(&facts);
             Some(Explained::Login(core_ssh::refused_login_message(&problems)))
         }
-        FailureKind::ConnectionFailed => {
+        kind @ (FailureKind::ConnectionFailed | FailureKind::UnknownName) => {
+            let worker_target = target.clone();
+            let unknown = gio::spawn_blocking(move || {
+                let config = core_ssh::effective_config(&worker_target);
+                core_ssh::name_not_found(
+                    kind,
+                    &worker_target,
+                    config.as_ref(),
+                    BasicPlatform.capabilities().flatpak_sandbox,
+                    core_ssh::system_looks_up,
+                )
+            })
+            .await
+            .unwrap_or(false);
+            if unknown {
+                return Some(Explained::Unreached(
+                    lcmd_core::network::name_lookup_failed(),
+                ));
+            }
+            // Through a proxy, `GVfs`'s own words are all that is known.
+            if kind == FailureKind::UnknownName {
+                return None;
+            }
             let facts = login_facts(Some(target), plan.ssh.explicit_key.clone()).await;
             let problems = core_ssh::local_problems(core_ssh::diagnose_refused_login(&facts));
             (!problems.is_empty())

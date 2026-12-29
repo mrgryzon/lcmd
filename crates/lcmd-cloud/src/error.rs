@@ -393,23 +393,30 @@ pub(crate) fn missing_container(uri: &CloudUri) -> String {
     }
 }
 
-/// "Could not connect": for an Azure account whose host name does not resolve,
-/// with the hint that the account name may be wrong.
+/// "Could not connect", saying so when the host name does not resolve (for an
+/// Azure account with the hint that the account name may be wrong).
 fn could_not_connect(uri: &CloudUri, detail: &str) -> String {
     let lower = detail.to_ascii_lowercase();
     let no_such_host = lower.contains("dns error")
         || lower.contains("failed to lookup address")
         || lower.contains("name or service not known")
+        || lower.contains("temporary failure in name resolution")
         || lower.contains("no such host");
     if uri.provider.has_account() && no_such_host {
         // Translators: {detail} is a technical explanation in English.
         gettext(
-            "Could not connect to the server: {detail}\nNo server was found for this storage account name: check that it is spelled correctly.",
+            "Could not connect to the server: {detail}\nNo server was found for this storage account name: check that it is spelled correctly, and that there is a network connection.",
         )
         .fill(&[("detail", &detail)])
     } else {
-        // Translators: {detail} is a technical explanation in English.
-        gettext("Could not connect to the server: {detail}").fill(&[("detail", &detail)])
+        let failed =
+            // Translators: {detail} is a technical explanation in English.
+            gettext("Could not connect to the server: {detail}").fill(&[("detail", &detail)]);
+        if no_such_host {
+            format!("{failed}\n{}", lcmd_core::network::name_lookup_failed())
+        } else {
+            failed
+        }
     }
 }
 
@@ -617,6 +624,28 @@ mod tests {
 
     fn boxed(text: &str) -> Box<dyn std::error::Error + Send + Sync> {
         text.into()
+    }
+
+    #[test]
+    fn a_name_that_cannot_be_looked_up_is_said() {
+        let detail = "dns error: failed to lookup address information: \
+                      Temporary failure in name resolution";
+        let s3 = could_not_connect(&uri(), detail);
+        assert!(
+            s3.ends_with(&lcmd_core::network::name_lookup_failed()),
+            "{s3}"
+        );
+        let azure = CloudUri::parse("azure://account/container/").unwrap();
+        let azure = could_not_connect(&azure, detail);
+        assert!(
+            azure.contains("that there is a network connection"),
+            "{azure}"
+        );
+        let refused = could_not_connect(&uri(), "Connection refused");
+        assert_eq!(
+            refused,
+            "Could not connect to the server: Connection refused"
+        );
     }
 
     #[test]

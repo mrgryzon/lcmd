@@ -3850,11 +3850,11 @@ msgstr "Nie można połączyć się z serwerem: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Nie można połączyć się z serwerem: {detail}\n"
 "Nie znaleziono serwera dla tej nazwy konta magazynu: sprawdź, czy jest "
-"poprawnie napisana."
+"poprawnie napisana i czy jest połączenie z siecią."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16570,6 +16570,14 @@ msgstr "Klucz hosta serwera jest unieważniony ({path}, wiersz {line})."
 msgid "The server's host key was not trusted."
 msgstr "Klucza hosta serwera nie uznano za zaufany."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Nie można ustalić adresu serwera na podstawie jego nazwy. Nazwa może być "
+"błędna lub nie ma połączenia z siecią."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Udział „{name}” nie istnieje na koncie magazynu „{account}”."
@@ -19860,7 +19868,8 @@ msgstr "brakuje kontenera magazynu chunków zdeduplikowanego pliku NTFS"
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "w tym miejscu kopia nie może różnić się od oryginału tylko wielkością liter"
+msgstr ""
+"w tym miejscu kopia nie może różnić się od oryginału tylko wielkością liter"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -28325,6 +28334,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (uszkodzone)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Nie można połączyć się z serwerem: {detail}\n"
+#~ "Nie znaleziono serwera dla tej nazwy konta magazynu: sprawdź, czy jest "
+#~ "poprawnie napisana."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "nie można utworzyć katalogu docelowego"

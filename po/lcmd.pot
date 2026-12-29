@@ -3538,7 +3538,7 @@ msgstr ""
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled correctly."
+"No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
 msgstr ""
 
 #: crates/lcmd-app/src/archives/archive_open.rs
@@ -15350,6 +15350,10 @@ msgstr ""
 
 #: crates/lcmd-sftp/src/login.rs
 msgid "The server's host key was not trusted."
+msgstr ""
+
+#: crates/lcmd-core/src/network/mod.rs
+msgid "The server’s name could not be looked up. The name may be wrong, or there may be no network connection."
 msgstr ""
 
 #: crates/lcmd-cloud/src/error.rs

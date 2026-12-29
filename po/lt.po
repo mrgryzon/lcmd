@@ -3848,11 +3848,11 @@ msgstr "Nepavyko prisijungti prie serverio: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Nepavyko prisijungti prie serverio: {detail}\n"
 "Šiam saugyklos paskyros pavadinimui serveris nerastas: patikrinkite, ar jis "
-"parašytas teisingai."
+"parašytas teisingai ir ar yra tinklo ryšys."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16530,6 +16530,14 @@ msgstr "Serverio raktas atšauktas ({path}, {line} eilutė)."
 msgid "The server's host key was not trusted."
 msgstr "Serverio raktu nebuvo pasitikėta."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Nepavyko rasti serverio adreso pagal jo pavadinimą. Pavadinimas gali būti "
+"neteisingas arba nėra tinklo ryšio."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Viešinio „{name}“ saugyklos paskyroje „{account}“ nėra."
@@ -19817,7 +19825,9 @@ msgstr "trūksta dedubliuoto NTFS failo dalių saugyklos konteinerio"
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "čia kopija negali skirtis nuo originalo tik didžiosiomis ir mažosiomis raidėmis"
+msgstr ""
+"čia kopija negali skirtis nuo originalo tik didžiosiomis ir mažosiomis "
+"raidėmis"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -28273,6 +28283,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (sugadinta)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Nepavyko prisijungti prie serverio: {detail}\n"
+#~ "Šiam saugyklos paskyros pavadinimui serveris nerastas: patikrinkite, ar "
+#~ "jis parašytas teisingai."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "nepavyko sukurti paskirties aplanko"

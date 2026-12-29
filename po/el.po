@@ -3840,11 +3840,11 @@ msgstr "Δεν ήταν δυνατή η σύνδεση με τον διακομ�
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Δεν ήταν δυνατή η σύνδεση με τον διακομιστή: {detail}\n"
 "Δεν βρέθηκε διακομιστής για αυτό το όνομα λογαριασμού αποθήκευσης: ελέγξτε "
-"ότι έχει γραφτεί σωστά."
+"ότι έχει γραφτεί σωστά και ότι υπάρχει σύνδεση δικτύου."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16692,6 +16692,14 @@ msgstr ""
 msgid "The server's host key was not trusted."
 msgstr "Το κλειδί υπολογιστή του διακομιστή δεν έγινε έμπιστο."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Δεν ήταν δυνατή η εύρεση της διεύθυνσης από το όνομα του διακομιστή. Το "
+"όνομα μπορεί να είναι λανθασμένο ή να μην υπάρχει σύνδεση δικτύου."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr ""
@@ -20057,7 +20065,9 @@ msgstr ""
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "εδώ ένα αντίγραφο δεν μπορεί να διαφέρει από το πρωτότυπο μόνο σε πεζά και κεφαλαία"
+msgstr ""
+"εδώ ένα αντίγραφο δεν μπορεί να διαφέρει από το πρωτότυπο μόνο σε πεζά και "
+"κεφαλαία"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -28701,6 +28711,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (κατεστραμμένος)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Δεν ήταν δυνατή η σύνδεση με τον διακομιστή: {detail}\n"
+#~ "Δεν βρέθηκε διακομιστής για αυτό το όνομα λογαριασμού αποθήκευσης: "
+#~ "ελέγξτε ότι έχει γραφτεί σωστά."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "δεν ήταν δυνατή η δημιουργία του φακέλου προορισμού"

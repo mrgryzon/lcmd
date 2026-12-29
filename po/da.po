@@ -3784,11 +3784,11 @@ msgstr "Kunne ikke oprette forbindelse til serveren: {detail}"
 msgid ""
 "Could not connect to the server: {detail}\n"
 "No server was found for this storage account name: check that it is spelled "
-"correctly."
+"correctly, and that there is a network connection."
 msgstr ""
 "Kunne ikke oprette forbindelse til serveren: {detail}\n"
 "Der blev ikke fundet nogen server for dette navn på lagerkontoen: "
-"kontrollér, at det er stavet rigtigt."
+"kontrollér, at det er stavet rigtigt, og at der er en netværksforbindelse."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -16419,6 +16419,14 @@ msgstr "Serverens værtsnøgle er tilbagekaldt ({path}, linje {line})."
 msgid "The server's host key was not trusted."
 msgstr "Der var ikke tillid til serverens værtsnøgle."
 
+#: crates/lcmd-core/src/network/mod.rs
+msgid ""
+"The server’s name could not be looked up. The name may be wrong, or there "
+"may be no network connection."
+msgstr ""
+"Serverens navn kunne ikke slås op. Navnet kan være forkert, eller der er "
+"måske ingen netværksforbindelse."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Sharet “{name}” findes ikke på lagerkontoen “{account}”."
@@ -19692,7 +19700,9 @@ msgstr "en container i chunklageret for en deduplikeret NTFS-fil mangler"
 #: crates/lcmd-core/src/fileops/ops/copy.rs
 msgid ""
 "a copy cannot differ from the original only in upper and lower case here"
-msgstr "her kan en kopi ikke kun adskille sig fra originalen ved store og små bogstaver"
+msgstr ""
+"her kan en kopi ikke kun adskille sig fra originalen ved store og små "
+"bogstaver"
 
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
@@ -28048,6 +28058,15 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (ødelagt)"
+
+#~ msgid ""
+#~ "Could not connect to the server: {detail}\n"
+#~ "No server was found for this storage account name: check that it is "
+#~ "spelled correctly."
+#~ msgstr ""
+#~ "Kunne ikke oprette forbindelse til serveren: {detail}\n"
+#~ "Der blev ikke fundet nogen server for dette navn på lagerkontoen: "
+#~ "kontrollér, at det er stavet rigtigt."
 
 #~ msgid "could not create destination folder"
 #~ msgstr "kunne ikke oprette destinationsmappen"

@@ -32,6 +32,16 @@ pub use location::{
     new_location_id, split_uri_user, uri_with_user, valid_server_uri,
 };
 
+/// What a connection says when the server's name gives no address: nothing
+/// was asked of any server.
+#[must_use]
+pub fn name_lookup_failed() -> String {
+    crate::i18n::gettext(
+        "The server’s name could not be looked up. The name may be wrong, or there may be \
+         no network connection.",
+    )
+}
+
 /// Whether a folder at the `Remote` location `uri` reports changes made
 /// through it (or by others) to a directory monitor, so that its panel
 /// refreshes by itself.

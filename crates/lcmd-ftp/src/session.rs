@@ -129,7 +129,7 @@ impl Attempt<'_> {
         )
         .await
         .map_err(|_| ConnectError::TimedOut)?
-        .map_err(|error| unreachable(error.to_string()))?
+        .map_err(|_| unreachable(lcmd_core::network::name_lookup_failed()))?
         .collect();
         // Every address gets its share of the time, so that one that does not
         // answer (IPv6 without a route) leaves some for the next.
