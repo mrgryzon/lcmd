@@ -152,6 +152,39 @@ fn a_member_stored_twice_still_replaces_the_file_of_the_first_copy() {
 }
 
 #[test]
+fn a_pack_replaces_no_file_that_appears() {
+    for format in [PackFormat::Tar, PackFormat::Zip] {
+        for late in LATE {
+            for plain in [false, true] {
+                let what = format!("{format:?} {late:?}, plain {plain}");
+                let dir = tempdir().unwrap();
+                let source = dir.path().join("source");
+                fs::write(&source, "1").unwrap();
+                let out = dir.path().join("out");
+                fs::create_dir(&out).unwrap();
+                let archive = out.join("archive");
+                // The archive is written and on the disk.
+                let _late = late_at(&archive, Point::Close, 1, late, archive.clone());
+                let _plain = plain.then(|| plain_renames(&out));
+                let options = PackOptions {
+                    format,
+                    ..PackOptions::default()
+                };
+                let pack = Pack::new(vec![Location::local(source)], &archive, options);
+                let outcome = run(pack, Reply::Abort);
+                assert!(
+                    matches!(&outcome, Outcome::Failed(text)
+                        if text.contains("destination already exists")),
+                    "{what}: {outcome:?}"
+                );
+                assert!(late.is_at(&archive), "{what}: replaced");
+                assert_eq!(names(&out), ["archive"], "{what}");
+            }
+        }
+    }
+}
+
+#[test]
 fn a_volume_whose_name_is_taken_leaves_none_of_them() {
     for late in LATE {
         for plain in [false, true] {

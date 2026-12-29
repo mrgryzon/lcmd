@@ -173,7 +173,11 @@ fn download_entry(vfs: &dyn Vfs, src: &Location, dst: &Path, ctx: &JobCtx) -> Re
 
 /// Creates the folder `folder` and its missing parents (an archive's own
 /// folder may be below a destination that does not exist yet).
-fn create_missing(ctx: &JobCtx, vfs: &dyn Vfs, folder: &Location) -> Result<(), VfsError> {
+pub(super) fn create_missing(
+    ctx: &JobCtx,
+    vfs: &dyn Vfs,
+    folder: &Location,
+) -> Result<(), VfsError> {
     if let Some(owners) = ctx.owners_at(folder) {
         return owners.make_missing(ctx, folder);
     }

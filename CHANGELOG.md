@@ -9,6 +9,8 @@
   only in case now says so.
 - After Copy here (Shift+F5), a new file or folder or a rename, the list could
   stay where it was with the new item just below the visible part.
+- Packing, also in administrator mode, no longer replaces a file that appeared
+  under the name of the archive or of one of its volumes while the job ran.
 
 ## 1.0.0-beta.2 - 2026-12-29
 

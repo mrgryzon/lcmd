@@ -11,7 +11,8 @@ use crate::jobs::{
 };
 use crate::policy::FsOperation;
 use crate::unfinished::{self, Unfinished};
-use crate::{EntryKind, Location, VfsError};
+use crate::{CancelToken, EntryKind, Location, VfsError};
+use lcmd_vfs::ReadOnlyFolders;
 use lcmd_vfs::temp::part_prefix;
 
 use super::super::in_place;
@@ -819,6 +820,18 @@ pub(super) fn commit_temp(
     ctx: &JobCtx,
     ready: impl FnOnce() -> Result<(), VfsError>,
 ) -> Result<(), VfsError> {
+    finish_temp(temporary, output, ctx, ready, true)
+}
+
+/// [`commit_temp`], or for a new archive (no `replace`): what is at `output` by
+/// now stays, and the temporary file is removed.
+fn finish_temp(
+    temporary: PartialFile,
+    output: &Path,
+    ctx: &JobCtx,
+    ready: impl FnOnce() -> Result<(), VfsError>,
+    replace: bool,
+) -> Result<(), VfsError> {
     if ctx.cancel.is_cancelled() {
         return Err(VfsError::Cancelled);
     }
@@ -838,16 +851,41 @@ pub(super) fn commit_temp(
     }
     ready()?;
     fault::hit(Point::Rename, output).map_err(|error| io_error(output, error))?;
-    temporary
-        .file
-        .persist(output)
-        .map_err(|error| io_error(output, error.error))?;
+    if replace {
+        temporary
+            .file
+            .persist(output)
+            .map_err(|error| io_error(output, error.error))?;
+    } else {
+        place_new(temporary, output)?;
+    }
     if let Some(parent) = output.parent()
         && let Ok(directory) = File::open(parent)
     {
         let _ = directory.sync_all();
     }
     Ok(())
+}
+
+/// Gives `temporary` the name `output`, where nothing is to be.
+fn place_new(temporary: PartialFile, output: &Path) -> Result<(), VfsError> {
+    let PartialFile {
+        file,
+        unfinished: _unfinished,
+    } = temporary;
+    // Closed, and on Windows no longer marked as temporary.
+    let path = file
+        .into_temp_path()
+        .keep()
+        .map_err(|error| io_error(output, error.error))?;
+    in_place::rename_new(&path, output).map_err(|error| {
+        let _ = fs::remove_file(&path);
+        if error.kind() == io::ErrorKind::AlreadyExists {
+            invalid(output, "destination already exists")
+        } else {
+            io_error(output, error)
+        }
+    })
 }
 
 /// The permissions for the archive about to be put at `output`: those of the
@@ -1137,7 +1175,7 @@ impl Operation for Pack {
             }) {
                 return Ok(());
             }
-            commit_temp(temporary, &self.output, ctx, || Ok(()))
+            finish_temp(temporary, &self.output, ctx, || Ok(()), false)
         })();
         match result {
             Ok(()) => Outcome::from_results(left_out, Vec::new()),
@@ -1280,13 +1318,11 @@ impl Pack {
             .parent()
             .filter(|parent| !parent.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
-        if self.plugin.is_none()
-            && self.options.uses_seven_zip()
-            && let Err(error) = refuse_existing(&out, parent, ctx)
-        {
+        // Before the archive is copied for nothing.
+        if let Err(error) = refuse_existing(&out, parent, ctx) {
             return Outcome::Failed(FailureText::of(&error));
         }
-        match elevated::upload(&out, parent, ConflictPolicy::Overwrite, ctx) {
+        match upload_new(&out, parent, ctx) {
             Outcome::Ok => packed,
             failed => failed,
         }
@@ -1303,6 +1339,87 @@ fn refuse_existing(out: &Path, parent: &Path, ctx: &JobCtx) -> Result<(), VfsErr
         let vfs = ctx.registry.resolve(&location);
         if vfs.stat_with_cancel(&location, &ctx.cancel).is_ok() {
             return Err(invalid(&target, "destination already exists"));
+        }
+    }
+    Ok(())
+}
+
+/// Copies the files of the staging folder `out` (an archive or its volumes) into
+/// `parent`, all of them or none, and replaces nothing there: they are copied
+/// into a new folder first and get their names by a rename that never replaces,
+/// which the helper has too.
+fn upload_new(out: &Path, parent: &Path, ctx: &mut JobCtx) -> Outcome {
+    let mut names = Vec::new();
+    let listed = fs::read_dir(out).and_then(|entries| {
+        for entry in entries {
+            names.push(entry?.file_name());
+        }
+        Ok(())
+    });
+    if let Err(error) = listed {
+        return Outcome::Failed(FailureText::of(&io_error(out, error)));
+    }
+    names.sort();
+    // Nothing was written: every item was skipped.
+    if names.is_empty() {
+        return Outcome::Ok;
+    }
+    let vfs = ctx.registry.resolve(&Location::local(parent));
+    // An archive's own folder may be below one that does not exist yet.
+    let made = elevated::create_missing(ctx, vfs.as_ref(), &Location::local(parent))
+        .and_then(|()| new_scratch(parent, vfs.as_ref(), ctx));
+    let scratch = match made {
+        Ok(scratch) => scratch,
+        Err(error) => return Outcome::Failed(FailureText::of(&error)),
+    };
+    let _unfinished = unfinished::part_folder(&scratch);
+    let copied = elevated::upload(out, &scratch, ConflictPolicy::Overwrite, ctx);
+    let outcome = match copied {
+        Outcome::Ok if ctx.cancel.is_cancelled() => Outcome::Cancelled,
+        Outcome::Ok => match give_names(&scratch, parent, &names, vfs.as_ref()) {
+            Ok(()) => Outcome::Ok,
+            Err(error) => Outcome::Failed(FailureText::of(&error)),
+        },
+        failed => failed,
+    };
+    // Empty when all got their names. Removed also after a cancel.
+    let _ = vfs.remove_tree(
+        &Location::local(&scratch),
+        ReadOnlyFolders::MakeWritable,
+        &CancelToken::default(),
+    );
+    outcome
+}
+
+/// A folder in `parent` that only this job writes into.
+fn new_scratch(parent: &Path, vfs: &dyn crate::Vfs, ctx: &JobCtx) -> Result<PathBuf, VfsError> {
+    let mut last = VfsError::already_exists(&Location::local(parent));
+    for number in 0..100 {
+        let scratch = parent.join(format!("{}{}-{number}", part_prefix(), ctx.id));
+        match vfs.create_dir(&Location::local(&scratch)) {
+            Ok(()) => return Ok(scratch),
+            Err(error) if error.is_already_exists() => last = error,
+            Err(error) => return Err(error),
+        }
+    }
+    Err(last)
+}
+
+/// [`place_volumes`] through the backend `vfs`.
+fn give_names(
+    scratch: &Path,
+    parent: &Path,
+    names: &[std::ffi::OsString],
+    vfs: &dyn crate::Vfs,
+) -> Result<(), VfsError> {
+    let at = |folder: &Path, name: &std::ffi::OsString| Location::local(folder.join(name));
+    for (number, name) in names.iter().enumerate() {
+        if let Err(error) = vfs.rename_new(&at(scratch, name), &at(parent, name)) {
+            // Back into the scratch folder, which is removed.
+            for name in &names[..number] {
+                let _ = vfs.rename(&at(parent, name), &at(scratch, name));
+            }
+            return Err(error);
         }
     }
     Ok(())

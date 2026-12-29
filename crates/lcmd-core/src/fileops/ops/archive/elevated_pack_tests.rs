@@ -6,6 +6,7 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::fileops::fault::{Action, Point, arm};
 use crate::jobs::{Answer, JobEvent, JobState, Outcome};
 use crate::vfs::VfsRegistry;
 use crate::{BasicPlatform, JobManager, Location};
@@ -197,6 +198,56 @@ fn volumes_are_put_in_place_and_replace_nothing() {
     );
     assert_eq!(fs::read(place.path("v.7z.002")).unwrap(), b"mine");
     assert_eq!(volumes(), ["v.7z.002"]);
+}
+
+/// A file that appears under a name of the archive while it is copied into
+/// place is kept, and no other volume stays.
+#[test]
+fn a_file_that_appears_late_is_not_replaced() {
+    let mut state = 1_u32;
+    let noise: String = (0..200_000)
+        .map(|_| {
+            state = state.wrapping_mul(1_103_515_245).wrapping_add(12345);
+            char::from(b'!' + u8::try_from((state >> 16) % 90).unwrap())
+        })
+        .collect();
+    let mut cases = vec![(PackFormat::Tar, "a.tar", None, "a.tar")];
+    if have("7z") {
+        cases.push((PackFormat::SevenZip, "a.7z", None, "a.7z"));
+        cases.push((PackFormat::SevenZip, "v.7z", Some(65_536), "v.7z.002"));
+    }
+    for (format, archive, volume_size, taken) in cases {
+        let place = Place::new();
+        place.sources(&[("one/big", &noise)]);
+        let sources = locations(&place, &["one/big"]);
+        let options = PackOptions {
+            volume_size,
+            ..PackOptions::for_format(format)
+        };
+        let theirs = place.path(taken);
+        // At the first write below the target: the check of the names is done.
+        let _armed = arm(
+            &place.path(""),
+            Point::Write,
+            1,
+            Action::Call(Arc::new(move |_| {
+                fs::write(&theirs, "of someone else").unwrap();
+            })),
+        );
+        let outcome = pack_staged(&place, archive, &sources, options);
+        assert!(
+            matches!(&outcome, Outcome::Failed(text) if text.contains(taken)),
+            "{archive}: {outcome:?}"
+        );
+        assert_eq!(fs::read(place.path(taken)).unwrap(), b"of someone else");
+        let mut left: Vec<_> = fs::read_dir(place.path(""))
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .filter(|name| name != "src")
+            .collect();
+        left.sort();
+        assert_eq!(left, [taken], "{archive}");
+    }
 }
 
 #[test]
