@@ -240,6 +240,64 @@ fn unmount(uri: &str) {
     wait_for("mount gone", Duration::from_secs(20), &|| !mounted(uri));
 }
 
+/// The option with which `GVfs` runs `ssh`: the mounts of one server and
+/// user, under any host name, share one connection through this socket.
+fn control_path() -> String {
+    let runtime = std::env::var("XDG_RUNTIME_DIR").unwrap();
+    format!("-oControlPath={runtime}/gvfsd-sftp/%C")
+}
+
+/// The host of the URI of an SFTP share.
+fn host(uri: &str) -> &str {
+    uri.trim_start_matches("sftp://")
+        .split('/')
+        .next()
+        .unwrap_or_default()
+}
+
+/// [`unmount`], then waits until the shared connection is gone: `GVfs`'s
+/// `ssh` can outlive the mount, and the next mount of that server would get
+/// in through it without a login. Not while another share of the server is
+/// mounted.
+fn unmount_and_log_out(uri: &str) {
+    unmount(uri);
+    wait_for(
+        "the ssh connection to end",
+        Duration::from_secs(20),
+        &|| {
+            !Command::new("ssh")
+                .arg(control_path())
+                .args(["-O", "check", host(uri)])
+                .stderr(Stdio::null())
+                .status()
+                .unwrap()
+                .success()
+        },
+    );
+}
+
+/// Keeps the shared connection to the mounted `uri` open for a moment after
+/// this returns, as an `ssh` of `GVfs` that is slow to end does.
+fn keep_connection_for_a_moment(uri: &str) {
+    let mut holder = Command::new("ssh")
+        .arg(control_path())
+        .args(["-oControlMaster=no", "-s", host(uri), "sftp"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // SFTP's greeting: an answer means the session is open.
+    let greeting = [0, 0, 0, 5, 1, 0, 0, 0, 3];
+    holder.stdin.as_mut().unwrap().write_all(&greeting).unwrap();
+    let answer = holder.stdout.as_mut().unwrap();
+    std::io::Read::read_exact(answer, &mut [0; 4]).unwrap();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(500));
+        drop(holder.stdin.take());
+        let _ = holder.wait();
+    });
+}
+
 fn widgets(root: &gtk::Widget, found: &mut Vec<gtk::Widget>) {
     found.push(root.clone());
     let mut child = root.first_child();
@@ -830,7 +888,7 @@ fn sftp_auth_key_passphrase_prompt_names_the_key_and_remembers_it_per_key() {
     assert!(!saved[0].in_keyring);
 
     // The next connection answers with the remembered passphrase.
-    unmount(&uri);
+    unmount_and_log_out(&uri);
     let before = asked().0;
     assert_eq!(harness.mount_location(&location), Ok(()));
     assert_eq!(asked().0, before + 1, "ssh asked once and lcmd answered");
@@ -863,7 +921,7 @@ fn sftp_auth_agent_key_connects_again_and_again_without_prompts() {
     );
     // Reconnect: the share is gone (the panel leaves it), the panel is sent
     // back there and its Retry mounts it again.
-    unmount(&uri);
+    unmount_and_log_out(&uri);
     harness
         .window
         .dispatch(lcmd_core::Msg::SwitchActiveTo(Side::Left));
@@ -934,8 +992,9 @@ fn sftp_auth_typed_passphrase_goes_to_the_agent_when_the_check_is_ticked() {
     assert_eq!(core_ssh::agent_key_count(), Some(0));
     assert!(!network().add_key_to_agent);
     // GVfs's `ssh` shares one connection per server and user, which would let
-    // the next share in without a login.
-    unmount(&ssh.uri("a"));
+    // the next share in without a login, also while it is still ending.
+    keep_connection_for_a_moment(&ssh.uri("a"));
+    unmount_and_log_out(&ssh.uri("a"));
 
     // Ticked with a wrong passphrase: nothing is added, and the box that asks
     // again keeps the choice. Cancelling it adds nothing either.
@@ -981,11 +1040,11 @@ fn sftp_auth_typed_passphrase_goes_to_the_agent_when_the_check_is_ticked() {
     assert!(crate::network::credentials::test_key_passphrase(&ssh.key("encrypted_key")).is_none());
 
     // The next connection is silent.
-    unmount(&ssh.uri("c"));
+    unmount_and_log_out(&ssh.uri("c"));
     let before = asked();
     assert_eq!(harness.mount(&ssh.uri("d")), Ok(()));
     assert_eq!(asked(), before);
-    unmount(&ssh.uri("d"));
+    unmount_and_log_out(&ssh.uri("d"));
 
     // Unticked again: remembered so, and nothing is added.
     clear_agent();
@@ -998,7 +1057,7 @@ fn sftp_auth_typed_passphrase_goes_to_the_agent_when_the_check_is_ticked() {
     assert!(!network().add_key_to_agent);
 
     // An agent that refuses: said, and the connection stays.
-    unmount(&ssh.uri("e"));
+    unmount_and_log_out(&ssh.uri("e"));
     lock_agent(&ssh.dir);
     let result = connect("f");
     let dialog = harness.wait_question("Key passphrase");
@@ -1146,7 +1205,7 @@ fn sftp_auth_gnomes_agent_is_not_offered_to_confirm_each_use() {
     assert_eq!(harness.wait_result(&result), Ok(()));
     wait_toast(&harness, "The key was added to the SSH agent.");
     // Added without the order to ask, and the setting is left alone.
-    unmount(&ssh.uri("a"));
+    unmount_and_log_out(&ssh.uri("a"));
     let before = asked();
     assert_eq!(harness.mount(&ssh.uri("b")), Ok(()));
     assert_eq!(asked(), before);
@@ -1652,7 +1711,7 @@ fn sftp_auth_unknown_host_key_without_keyscan_asks_gvfs_question() {
             .unwrap()
             .contains(&format!("{}-host", ssh.prefix))
     );
-    unmount(&uri);
+    unmount_and_log_out(&uri);
     let questions = asked().1;
     assert_eq!(harness.mount(&uri), Ok(()));
     assert_eq!(asked().1, questions, "known now: no question");
@@ -2133,7 +2192,7 @@ fn sftp_auth_host_keys_from_keyscan_are_shown_and_trusted_only_on_request() {
         "one GVfs question per mount, none after trusting"
     );
     assert!(harness.question().is_none());
-    unmount(&uri);
+    unmount_and_log_out(&uri);
     assert_eq!(harness.mount(&uri), Ok(()));
     assert_eq!(asked().1, 2, "known now: no question");
 }
@@ -2167,7 +2226,7 @@ fn sftp_auth_trusted_host_keys_are_hashed_like_ssh_would() {
         found.status.success(),
         "ssh-keygen -F finds the hashed name"
     );
-    unmount(&uri);
+    unmount_and_log_out(&uri);
     let questions = asked().1;
     assert_eq!(harness.mount(&uri), Ok(()));
     assert_eq!(asked().1, questions);
@@ -2293,7 +2352,7 @@ fn sftp_auth_key_file_location_asks_before_the_include_and_shows_the_real_host()
     );
 
     // Next time: no question.
-    unmount(&lcmd_core::network::ssh_alias::location_mount_uri(
+    unmount_and_log_out(&lcmd_core::network::ssh_alias::location_mount_uri(
         &location,
     ));
     assert_eq!(harness.mount_location(&location), Ok(()));
@@ -2538,7 +2597,7 @@ fn sftp_auth_key_file_location_adds_the_key_to_the_agent_only_when_told() {
         assert!(harness.question().is_none());
         assert_eq!(core_ssh::agent_key_count(), Some(0), "round {round}");
         assert_eq!(asked(), (round, 0));
-        unmount(&uri);
+        unmount_and_log_out(&uri);
     }
     let generated =
         std::fs::read_to_string(lcmd_core::network::ssh_alias::generated_config_path(&home))
@@ -2550,11 +2609,11 @@ fn sftp_auth_key_file_location_adds_the_key_to_the_agent_only_when_told() {
     harness.wait("key in the agent", &|| {
         core_ssh::agent_key_count() == Some(1)
     });
-    unmount(&uri);
+    unmount_and_log_out(&uri);
     let before = asked();
     assert_eq!(harness.mount_location(&location), Ok(()));
     assert_eq!(asked(), before);
-    unmount(&uri);
+    unmount_and_log_out(&uri);
 
     // The user's own AddKeysToAgent applies to the location too.
     clear_agent();
@@ -2650,7 +2709,7 @@ fn sftp_auth_bookmarks_and_session_of_a_key_file_location_save_the_real_host() {
     assert!(saved.contains(&real_folder), "{saved}");
 
     // Restart: the session's folder and the bookmark go through the alias.
-    unmount(&alias_root);
+    unmount_and_log_out(&alias_root);
     let restored = lcmd_core::SessionStore::open_at(&session_file).unwrap();
     let tab = &restored.session().windows[0].panels[0].tabs[0];
     assert_eq!(
