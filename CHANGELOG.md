@@ -4,6 +4,9 @@
 
 - Windows: `cd C:\Windows` in the command line works; a backslash separates
   folders there and no longer escapes, and a path with spaces needs no quotes.
+- Windows: the panel follows the embedded terminal to folders on drive letters
+  only. Text printed in the terminal could make lcmd open a folder on another
+  computer, which sends your Windows sign-in there.
 - Windows: a folder or file can be renamed to another upper or lower case with
   Move (F6) too, not only with F2. A copy that would differ from its original
   only in case now says so.

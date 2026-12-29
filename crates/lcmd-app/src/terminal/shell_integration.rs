@@ -665,9 +665,15 @@ pub fn directory_report(uri: &str, local_hosts: &[String]) -> Option<(PathBuf, O
 }
 
 /// Local directory from an OSC 7 `file://host/path` URI, if `host` is this
-/// machine (empty, `localhost` or one of `local_hosts`).
+/// machine (empty, `localhost` or one of `local_hosts`). On Windows only a
+/// folder on a drive letter: a report is terminal output, which anything can
+/// write, and looking at a path that names a server would contact it.
 #[must_use]
 pub fn directory_from_uri(uri: &str, local_hosts: &[String]) -> Option<PathBuf> {
+    directory_from_uri_on(uri, local_hosts, cfg!(windows))
+}
+
+fn directory_from_uri_on(uri: &str, local_hosts: &[String], windows: bool) -> Option<PathBuf> {
     // The host is compared here and kept away from GLib, which rejects names a
     // machine can have, such as ones starting with a digit or containing `_`.
     let authority = uri
@@ -694,7 +700,11 @@ pub fn directory_from_uri(uri: &str, local_hosts: &[String]) -> Option<PathBuf> 
         .and_then(percent_decode)
         .and_then(|path| windows_drive_path(&path))
     {
-        return cfg!(windows).then(|| PathBuf::from(path));
+        return windows.then(|| PathBuf::from(path));
+    }
+    // `\\host\share`, `\\.\pipe` and the like. No integration reports one.
+    if windows {
+        return None;
     }
     let (path, _) = glib::filename_from_uri(&uri).ok()?;
     path.is_absolute().then_some(path)
@@ -1271,6 +1281,48 @@ mod tests {
                 .as_deref(),
             Some("E:\\a&b\\#c")
         );
+    }
+
+    #[test]
+    fn only_drive_paths_are_followed_on_windows() {
+        let hosts = vec!["machine".to_owned()];
+        let followed = |uri: &str| directory_from_uri_on(uri, &hosts, true);
+        for uri in [
+            "file:////server.invalid/share",
+            "file://///server.invalid/share",
+            "file:////server.invalid/share/sub",
+            "file:///%5Cserver.invalid%5Cshare",
+            "file:///%5C%5Cserver.invalid%5Cshare",
+            "file:///%2F%2Fserver.invalid/share",
+            "file:///%5C/server.invalid/share",
+            "file:////%5Cserver.invalid/share",
+            "file://localhost//server.invalid/share",
+            "file://machine//server.invalid/share",
+            "file:////?/UNC/server.invalid/share",
+            "file://///%3F/UNC/server.invalid/share",
+            "file:////./pipe/name",
+            "file://///./pipe/name",
+            "file:/%2Fserver.invalid/share",
+            "file:////localhost/C$",
+            "file://server.invalid/share",
+            "file://server.invalid/C:/x",
+            "file:///x",
+        ] {
+            assert_eq!(followed(uri), None, "{uri}");
+        }
+        for (uri, path) in [
+            ("file:///C:/x%20y", "C:\\x y"),
+            ("file://localhost/d:", "D:\\"),
+            ("file://machine/C%3A/x", "C:\\x"),
+            // Still on the drive, whatever follows its letter.
+            (
+                "file:///C://server.invalid/share",
+                "C:\\\\server.invalid\\share",
+            ),
+            ("file:///C:/../..", "C:\\..\\.."),
+        ] {
+            assert_eq!(followed(uri), Some(PathBuf::from(path)), "{uri}");
+        }
     }
 
     #[test]
