@@ -24220,6 +24220,12 @@ msgstr ""
 msgid "the archive has no plugin state"
 msgstr "o arquivo não tem estado de plugin"
 
+#. Translators: why a TAR archive cannot be changed. A sparse file has long runs of zeros that are not stored.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_extract.rs
+msgid "the archive holds a sparse file in many pieces, which is not supported"
+msgstr ""
+"o arquivo contém um ficheiro esparso em muitas partes, o que não é suportado"
+
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "the archive is encrypted, and files cannot be encrypted for it"
 msgstr "o arquivo está cifrado e não é possível cifrar ficheiros para ele"

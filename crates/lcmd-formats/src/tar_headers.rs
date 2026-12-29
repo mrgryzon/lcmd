@@ -6,12 +6,20 @@
 //! it allocate gigabytes. Here every extension header is limited to
 //! [`MAX_HEADER_BYTES`] before anything is read.
 
+use std::cell::Cell;
 use std::io::{self, Read};
+use std::rc::Rc;
 
 use tar::{Entry, EntryType, Header};
 
 /// The largest GNU long-name/long-link or PAX header accepted.
 pub const MAX_HEADER_BYTES: u64 = 64 * 1024;
+
+/// The largest map of a sparse file behind its header that is stepped over
+/// (GNU tar has no limit; this is one of some 680,000 pieces).
+const MAX_SPARSE_MAP: u64 = 16 * 1024 * 1024;
+
+const BLOCK: usize = 512;
 
 fn bad(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, crate::i18n::gettext(message))
@@ -62,6 +70,137 @@ fn is_extension(kind: EntryType) -> bool {
 /// member.
 pub fn is_extension_header(header: &Header) -> bool {
     is_extension(header.entry_type())
+}
+
+/// Whether blocks with more of the map of a sparse file follow `header`. Its
+/// size does not count them, so a reader of raw entries looks for the next
+/// member too early: at data of this one ([`WithoutSparseMaps`]).
+pub fn has_sparse_blocks(header: &Header) -> bool {
+    const IS_EXTENDED: usize = 482;
+    header.entry_type().is_gnu_sparse() && header.as_bytes()[IS_EXTENDED] != 0
+}
+
+/// A TAR stream without the blocks that go on with the map of a sparse file
+/// ([`has_sparse_blocks`]), so that `tar::Entries::raw(true)` finds the members
+/// after it. The data of the sparse file is then not to be used, and the
+/// stream not to be copied into another archive.
+pub struct WithoutSparseMaps<R> {
+    inner: R,
+    at: At,
+    block: [u8; BLOCK],
+    left_out: Rc<Cell<u64>>,
+}
+
+/// What a [`WithoutSparseMaps`] reads next.
+#[derive(Clone, Copy)]
+enum At {
+    /// A header, of which this much is in `block`.
+    Header(usize),
+    /// The rest of `block`, from here to there; then the data of the member,
+    /// or the [`At::End`].
+    Block(usize, usize, Option<u64>),
+    /// Data of a member and its padding.
+    Data(u64),
+    /// What follows the last member.
+    End,
+}
+
+impl<R: Read> WithoutSparseMaps<R> {
+    pub fn new(inner: R) -> Self {
+        Self {
+            inner,
+            at: At::Header(0),
+            block: [0; BLOCK],
+            left_out: Rc::default(),
+        }
+    }
+
+    /// The bytes left out so far: the data of the member just read starts this
+    /// much later in the real stream than `tar` says.
+    pub fn left_out(&self) -> Rc<Cell<u64>> {
+        self.left_out.clone()
+    }
+
+    /// The size of the data after `header`, with its padding, counted as
+    /// `tar` counts it. `None` where `tar` stops: at the end of the archive, or
+    /// at a size it refuses.
+    fn data_size(header: &Header) -> Option<u64> {
+        if header.as_bytes().iter().all(|byte| *byte == 0) {
+            return None;
+        }
+        let size = header.entry_size().ok()?;
+        size.checked_next_multiple_of(BLOCK as u64)
+    }
+
+    fn skip_map(&mut self) -> io::Result<()> {
+        const IS_EXTENDED: usize = 504;
+        let mut map = [0; BLOCK];
+        let mut size = 0;
+        loop {
+            size += BLOCK as u64;
+            if size > MAX_SPARSE_MAP {
+                return Err(bad(crate::n_!("archive metadata is too large")));
+            }
+            self.inner.read_exact(&mut map).map_err(|error| {
+                if error.kind() == io::ErrorKind::UnexpectedEof {
+                    bad(crate::n_!("truncated archive metadata"))
+                } else {
+                    error
+                }
+            })?;
+            self.left_out.set(self.left_out.get() + BLOCK as u64);
+            if map[IS_EXTENDED] == 0 {
+                return Ok(());
+            }
+        }
+    }
+}
+
+impl<R: Read> Read for WithoutSparseMaps<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if buffer.is_empty() {
+            return Ok(0);
+        }
+        loop {
+            match self.at {
+                At::Header(BLOCK) => {
+                    let header = Header::from_byte_slice(&self.block);
+                    let size = Self::data_size(header);
+                    if size.is_some() && has_sparse_blocks(header) {
+                        self.skip_map()?;
+                    }
+                    self.at = At::Block(0, BLOCK, size);
+                }
+                At::Header(filled) => {
+                    let count = self.inner.read(&mut self.block[filled..])?;
+                    self.at = if count == 0 {
+                        At::Block(0, filled, None)
+                    } else {
+                        At::Header(filled + count)
+                    };
+                }
+                At::Block(from, to, size) if from == to => {
+                    self.at = size.map_or(At::End, At::Data);
+                }
+                At::Block(from, to, size) => {
+                    let count = buffer.len().min(to - from);
+                    buffer[..count].copy_from_slice(&self.block[from..from + count]);
+                    self.at = At::Block(from + count, to, size);
+                    return Ok(count);
+                }
+                At::Data(0) => self.at = At::Header(0),
+                At::Data(left) => {
+                    let wanted = buffer
+                        .len()
+                        .min(usize::try_from(left).unwrap_or(usize::MAX));
+                    let count = self.inner.read(&mut buffer[..wanted])?;
+                    self.at = At::Data(left - count as u64);
+                    return Ok(count);
+                }
+                At::End => return self.inner.read(buffer),
+            }
+        }
+    }
 }
 
 fn trim_nul(mut bytes: Vec<u8>) -> Vec<u8> {
@@ -203,6 +342,7 @@ fn parse_pax(mut data: &[u8]) -> io::Result<Pax> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
 
     fn record(key: &str, value: &str) -> Vec<u8> {
         let body = format!(" {key}={value}\n");
@@ -211,6 +351,84 @@ mod tests {
             len += 1;
         }
         format!("{len}{body}").into_bytes()
+    }
+
+    /// A member with this much data after a map of `maps` blocks.
+    fn member(kind: u8, maps: usize, size: usize) -> [Vec<u8>; 3] {
+        let mut header = Header::new_gnu();
+        header.set_path("member").unwrap();
+        header.set_entry_type(EntryType::new(kind));
+        header.set_size(size as u64);
+        header.as_gnu_mut().unwrap().set_is_extended(maps > 0);
+        header.set_cksum();
+        let mut map = vec![b'7'; maps * BLOCK];
+        if maps > 0 {
+            map[(maps - 1) * BLOCK + 504] = 0;
+        }
+        let padded = size.next_multiple_of(BLOCK);
+        [header.as_bytes().to_vec(), map, vec![b'S'; padded]]
+    }
+
+    /// Reads `stream`, this many bytes at a time.
+    fn without_maps(stream: &[u8], step: usize) -> (Vec<u8>, io::Result<()>) {
+        let mut reader = WithoutSparseMaps::new(stream);
+        let mut read = Vec::new();
+        let mut buffer = vec![0; step];
+        loop {
+            match reader.read(&mut buffer) {
+                Ok(0) => return (read, Ok(())),
+                Ok(count) => read.extend(&buffer[..count]),
+                Err(error) => return (read, Err(error)),
+            }
+        }
+    }
+
+    proptest! {
+        #[test]
+        fn only_the_maps_of_sparse_files_are_left_out(
+            members in proptest::collection::vec(
+                (prop_oneof![Just(b'0'), Just(b'S'), Just(b'L')], 0_usize..4, 0_usize..1500), 0..6),
+            tail in proptest::collection::vec(any::<u8>(), 0..700),
+            step in 1_usize..1200,
+            cut in any::<proptest::sample::Index>(),
+        ) {
+            let (mut stream, mut expected) = (Vec::new(), Vec::new());
+            for (kind, maps, size) in members {
+                let maps = if kind == b'S' { maps } else { 0 };
+                let [header, map, data] = member(kind, maps, size);
+                stream.extend([&header[..], &map, &data].concat());
+                expected.extend([header, data].concat());
+            }
+            // The end of the archive, and anything after it.
+            for whole in [&mut stream, &mut expected] {
+                whole.extend([0; BLOCK]);
+                whole.extend(&tail);
+            }
+            let (read, result) = without_maps(&stream, step);
+            prop_assert!(result.is_ok() && read == expected);
+            let (read, _) = without_maps(&stream[..cut.index(stream.len())], step);
+            prop_assert!(expected.starts_with(&read));
+        }
+
+        #[test]
+        fn any_bytes_are_read_to_the_end(
+            stream in proptest::collection::vec(any::<u8>(), 0..3000),
+            step in 1_usize..1200,
+        ) {
+            let (read, _) = without_maps(&stream, step);
+            prop_assert!(read.len() <= stream.len());
+        }
+    }
+
+    #[test]
+    fn a_map_that_is_cut_or_has_no_end_is_refused() {
+        let [header, map, _] = member(b'S', 2, 0);
+        let (read, result) = without_maps(&[&header[..], &map[..700]].concat(), 512);
+        assert!(read.is_empty() && result.is_err());
+        let mut endless = WithoutSparseMaps::new(header.as_slice().chain(io::repeat(1)));
+        let left_out = endless.left_out();
+        assert!(endless.read(&mut [0; 512]).is_err());
+        assert_eq!(left_out.get(), MAX_SPARSE_MAP);
     }
 
     #[test]

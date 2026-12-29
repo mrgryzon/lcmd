@@ -24075,6 +24075,11 @@ msgstr "arkistossa on tämänniminen kansio, jota tiedosto ei voi korvata"
 msgid "the archive has no plugin state"
 msgstr "arkistolla ei ole liitännäisen tilatietoja"
 
+#. Translators: why a TAR archive cannot be changed. A sparse file has long runs of zeros that are not stored.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_extract.rs
+msgid "the archive holds a sparse file in many pieces, which is not supported"
+msgstr "arkistossa on monessa osassa oleva harva tiedosto, jota ei tueta"
+
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "the archive is encrypted, and files cannot be encrypted for it"
 msgstr "arkisto on salattu, eikä tiedostoja voi salata sitä varten"

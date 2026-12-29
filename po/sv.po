@@ -23959,6 +23959,11 @@ msgstr "arkivet har en mapp med det här namnet, som en fil inte kan ersätta"
 msgid "the archive has no plugin state"
 msgstr "arkivet har inget tillstånd från insticksmodulen"
 
+#. Translators: why a TAR archive cannot be changed. A sparse file has long runs of zeros that are not stored.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_extract.rs
+msgid "the archive holds a sparse file in many pieces, which is not supported"
+msgstr "arkivet innehåller en gles fil i många delar, vilket inte stöds"
+
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "the archive is encrypted, and files cannot be encrypted for it"
 msgstr "arkivet är krypterat, och filer kan inte krypteras för det"

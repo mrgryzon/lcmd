@@ -26,6 +26,10 @@ tabs stay when you update.
 - Moving a folder with something mounted inside to another disk is refused before
   anything is copied.
 - Decoding a damaged file no longer replaces a good file of the same name.
+- TAR archives with a sparse file in many pieces (`tar -S`): the files stored after
+  it could be missing without a word when you browsed, unpacked or tested the
+  archive, and adding a file lost them. Now they are all there, "Test archive" lists
+  the sparse file as left out, and adding to such an archive is refused.
 - File comments stay when `descript.ion` cannot be written, such as on a full
   disk, and lcmd says so. After a cancelled job, the comments of the files that
   were already moved are with them.

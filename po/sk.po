@@ -24115,6 +24115,11 @@ msgstr "archív má priečinok s týmto názvom, ktorý súbor nemôže nahradi�
 msgid "the archive has no plugin state"
 msgstr "archív nemá stav zásuvného modulu"
 
+#. Translators: why a TAR archive cannot be changed. A sparse file has long runs of zeros that are not stored.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_extract.rs
+msgid "the archive holds a sparse file in many pieces, which is not supported"
+msgstr "archív obsahuje riedky súbor v mnohých častiach, čo nie je podporované"
+
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "the archive is encrypted, and files cannot be encrypted for it"
 msgstr "archív je zašifrovaný a súbory preň nemožno zašifrovať"

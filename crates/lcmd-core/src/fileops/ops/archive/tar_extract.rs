@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
 use crate::fileops::left_out_links::{leads_outside, target_not_unpacked, target_unusable};
+use crate::i18n::gettext;
 use crate::jobs::{JobCtx, Plan};
+use crate::tar_headers::{WithoutSparseMaps, has_sparse_blocks};
 use crate::{Location, VfsError};
 
 use super::PackFormat;
@@ -199,7 +201,11 @@ pub(super) fn decode_tar<R: Read>(
                 &mut entry, copy, earlier, root, path, conflicts, ctx, progress, skipped,
             )?;
         } else {
-            // FIFOs, devices, sockets and unknown types are never created.
+            // FIFOs, devices, sockets and unknown types are never created, and
+            // sparse files are not supported.
+            if entry_type.is_gnu_sparse() {
+                conflicts.sparse.insert(target.clone());
+            }
             copies.skip(member, &target, earlier, skipped);
         }
     }
@@ -268,17 +274,19 @@ pub(super) fn tar_stream(
 }
 
 /// Runs `decode` on the TAR stream of the archive file `path`, which may
-/// decompress to no more than the [`Limits`] budget of the file's size.
+/// decompress to no more than the [`Limits`] budget of the file's size. The
+/// maps of sparse files in many pieces are left out, so members can be read
+/// from it but not copied into another archive.
 pub(super) fn with_tar_stream<T>(
     path: &Path,
     format: PackFormat,
     limits: Limits,
-    decode: impl FnOnce(Budgeted<Box<dyn Read + Send>>) -> Result<T, VfsError>,
+    decode: impl FnOnce(WithoutSparseMaps<Budgeted<Box<dyn Read + Send>>>) -> Result<T, VfsError>,
 ) -> Result<T, VfsError> {
     let (file, compressed_size) = open_archive_input(path)?;
     let stream = tar_stream(path, format, file)?;
     let (reader, exceeded) = Budgeted::new(stream, limits.budget(compressed_size));
-    decode(reader).map_err(|error| {
+    decode(WithoutSparseMaps::new(reader)).map_err(|error| {
         if exceeded.get() {
             ratio_exceeded(path)
         } else {
@@ -386,6 +394,20 @@ pub(super) fn plan_tar(
     })
 }
 
+/// Fails for a sparse file whose map goes on in blocks behind its header
+/// ([`has_sparse_blocks`]): copying the raw entries of its archive would lose
+/// what comes after it.
+pub(super) fn refuse_sparse_blocks(header: &tar::Header, archive: &Path) -> Result<(), VfsError> {
+    if has_sparse_blocks(header) {
+        return Err(invalid(
+            archive,
+            // Translators: why a TAR archive cannot be changed. A sparse file has long runs of zeros that are not stored.
+            gettext("the archive holds a sparse file in many pieces, which is not supported"),
+        ));
+    }
+    Ok(())
+}
+
 /// The members of a TAR archive (extension headers do not count) and their
 /// sizes, and what the archive browser shows of them.
 fn scan_tar<R: Read>(path: &Path, reader: R, ctx: &JobCtx) -> Result<(Plan, Members), VfsError> {
@@ -417,6 +439,7 @@ fn scan_tar<R: Read>(path: &Path, reader: R, ctx: &JobCtx) -> Result<(Plan, Memb
         let resolved = extensions
             .resolve(&entry)
             .map_err(|error| invalid(path, error.to_string()))?;
+        refuse_sparse_blocks(entry.header(), path)?;
         plan.files = plan.files.saturating_add(1);
         plan.bytes = plan.bytes.saturating_add(entry.size());
         let header = entry.header();

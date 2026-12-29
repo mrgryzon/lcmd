@@ -56,6 +56,8 @@ mod tar_extract;
 #[cfg(test)]
 mod tar_replace_tests;
 #[cfg(test)]
+mod tar_sparse_tests;
+#[cfg(test)]
 mod tar_streams_tests;
 #[cfg(test)]
 pub(super) mod tests;

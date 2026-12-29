@@ -466,8 +466,10 @@ file's path is open to you alone until unpacking is done.
 
 **Other limits of the formats.** ZIP is read with the "stored" and "deflate"
 methods (and encryption as above), with a central directory of at most
-256 MiB. Global PAX headers and sparse files in TAR are not supported.
-Extension metadata of a file is limited to 64 KiB.
+256 MiB. Global PAX headers and sparse files in TAR are not supported. Sparse
+files that GNU tar stored in its own format are left out; Unpack and **Test
+archive** list them, and nothing can be added to a TAR archive that holds one in
+many pieces. Extension metadata of a file is limited to 64 KiB.
 
 ## Limits
 

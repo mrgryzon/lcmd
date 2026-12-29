@@ -24055,6 +24055,11 @@ msgstr "arhīvā ir mape ar šādu nosaukumu, ko fails nevar aizstāt"
 msgid "the archive has no plugin state"
 msgstr "arhīvam nav spraudņa stāvokļa"
 
+#. Translators: why a TAR archive cannot be changed. A sparse file has long runs of zeros that are not stored.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_extract.rs
+msgid "the archive holds a sparse file in many pieces, which is not supported"
+msgstr "arhīvā ir retināts fails daudzās daļās, un tas netiek atbalstīts"
+
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "the archive is encrypted, and files cannot be encrypted for it"
 msgstr "arhīvs ir šifrēts, un failus tam nevar šifrēt"

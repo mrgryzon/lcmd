@@ -363,7 +363,8 @@ impl Operation for TestArchive {
     }
 
     fn run(&mut self, ctx: &mut JobCtx) -> Outcome {
-        // Entries of a disk image that an unpack would skip (`test_fat`).
+        // Entries of a disk image that an unpack would skip (`test_fat`), and
+        // the sparse files of a TAR archive, which cannot be read.
         let mut skipped = Vec::new();
         let mut links = LinksLeftOut::default();
         let result = (|| {
@@ -451,18 +452,30 @@ impl Operation for TestArchive {
             } else {
                 let root = lcmd_vfs::temp::staging("lcmd-test-")
                     .map_err(|error| io_error(&archive, error))?;
-                let mut skipped = Vec::new();
+                // Names that meet in the scratch folder are no fault.
+                let mut conflicts = Conflicts::new(ConflictPolicy::Overwrite, Folding::Real);
+                let mut not_unpacked = Vec::new();
                 extract_tar(
                     &archive,
                     format,
                     root.path(),
                     None,
-                    // Names that meet in the scratch folder are no fault.
-                    &mut Conflicts::new(ConflictPolicy::Overwrite, Folding::Real),
+                    &mut conflicts,
                     Limits::DEFAULT,
                     ctx,
-                    &mut skipped,
+                    &mut not_unpacked,
                 )?;
+                // One that a later member of its name replaces is not missed.
+                skipped = not_unpacked
+                    .iter()
+                    .filter_map(|location| match location {
+                        Location::Local(path) => Some(path),
+                        _ => None,
+                    })
+                    .filter(|target| conflicts.sparse.contains(*target))
+                    .filter_map(|target| target.strip_prefix(root.path()).ok())
+                    .map(|member| fat_image::skipped_location(&self.archive, member))
+                    .collect();
             }
             Ok::<(), VfsError>(())
         })();

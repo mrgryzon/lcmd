@@ -229,6 +229,8 @@ pub(super) struct Conflicts {
     pub(super) errors: Vec<JobError>,
     /// The links that are not made, as they lead outside.
     pub(super) links: LinksLeftOut,
+    /// Where the sparse files of a TAR would be, which are skipped.
+    pub(super) sparse: HashSet<PathBuf>,
     /// The file system of the target folder, once looked up.
     info: Option<crate::FsInfo>,
     folders: MadeFolders,
@@ -245,6 +247,7 @@ impl Conflicts {
             own: HashSet::new(),
             errors: Vec::new(),
             links: LinksLeftOut::default(),
+            sparse: HashSet::new(),
             info: None,
             folders: MadeFolders::default(),
             undated: HashSet::new(),

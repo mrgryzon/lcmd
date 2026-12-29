@@ -9,6 +9,7 @@ use crate::VfsError;
 use crate::n_;
 use crate::property::{PropertyDescriptor, keys as standard_keys};
 use crate::rar;
+use crate::tar_headers::WithoutSparseMaps;
 use crate::vfs::info::{FsKind, FsTraits, PermissionModel};
 use crate::vfs::{CancelToken, ReadSeek};
 
@@ -326,6 +327,9 @@ impl ArchiveFormat for TarFormat {
     ) -> Result<(), VfsError> {
         let reader = reader_only(input).map_err(|e| builder.read_error(e))?;
         let decoder = bounded_decoder(reader, self.codec, builder)?;
+        let decoder = WithoutSparseMaps::new(decoder);
+        // `open_member` reads the stream as it is.
+        let left_out = decoder.left_out();
         let mut tar = tar::Archive::new(decoder);
         let entries = tar.entries().map_err(|e| builder.parse_error(e))?.raw(true);
         let compressed = builder.archive_size();
@@ -382,7 +386,7 @@ impl ArchiveFormat for TarFormat {
                 }
             } else if kind.is_file() {
                 Member {
-                    offset: entry.raw_file_position(),
+                    offset: entry.raw_file_position() + left_out.get(),
                     mode: permissions.map(|mode| mode | 0o100_000),
                     owner: builder.owner(owner),
                     modified,

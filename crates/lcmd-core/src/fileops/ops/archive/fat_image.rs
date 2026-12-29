@@ -505,8 +505,8 @@ fn selected_member(path: &Path, selected: &Path) -> Result<PathBuf, VfsError> {
     Ok(member)
 }
 
-/// The location reported for a skipped member of the image at `path`.
-fn skipped_location(path: &Path, member: &Path) -> Location {
+/// The location reported for a skipped member of the image or archive at `path`.
+pub(super) fn skipped_location(path: &Path, member: &Path) -> Location {
     Location::Archive {
         container: Box::new(Location::local(path)),
         inner: ArchivePath(member.to_path_buf()),

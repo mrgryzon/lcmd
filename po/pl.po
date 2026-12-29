@@ -24213,6 +24213,12 @@ msgstr "w archiwum jest katalog o tej nazwie, którego plik nie może zastąpić
 msgid "the archive has no plugin state"
 msgstr "archiwum nie ma stanu wtyczki"
 
+#. Translators: why a TAR archive cannot be changed. A sparse file has long runs of zeros that are not stored.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_extract.rs
+msgid "the archive holds a sparse file in many pieces, which is not supported"
+msgstr ""
+"archiwum zawiera plik rzadki w wielu kawałkach, co nie jest obsługiwane"
+
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "the archive is encrypted, and files cannot be encrypted for it"
 msgstr "archiwum jest zaszyfrowane, a plików nie można dla niego zaszyfrować"

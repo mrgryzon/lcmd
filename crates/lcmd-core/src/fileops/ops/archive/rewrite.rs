@@ -21,7 +21,7 @@ use super::pack::{
     refuse_disc_write, refuse_rar_write, refuse_volume_write, tar_entry, walk_sources,
 };
 use super::plugin_write;
-use super::tar_extract::{finish_stream, scan_archive, tar_stream};
+use super::tar_extract::{finish_stream, refuse_sparse_blocks, scan_archive, tar_stream};
 use super::time::zip_timestamp;
 use super::unpack::CancellableFile;
 use super::zip_extract::{ZipItem, with_utc_mtime};
@@ -210,6 +210,7 @@ pub(super) fn rewrite_tar_body<R: Read, W: Write>(
         let resolved = extensions
             .resolve(&entry)
             .map_err(|error| invalid(archive_path, error.to_string()))?;
+        refuse_sparse_blocks(entry.header(), archive_path)?;
         // Members stay whatever their names are, the folder of the archive
         // itself (`./`) and names that are not shown as well: nothing is
         // written under them here.
