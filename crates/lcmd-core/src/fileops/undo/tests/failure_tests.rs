@@ -117,11 +117,12 @@ fn an_undo_of_a_move_that_fails_half_way_says_what_stays() {
 fn an_undo_that_is_stopped_at_an_error_can_be_taken_up_again() {
     let (f, mut journal) = moved();
     let dir = f.path("dir");
-    let root = f.path("");
     let other_drive: Vec<_> = (1..=3)
         .map(|n| arm(&dir, Point::Rename, n, Fault::Fail(EXDEV)))
         .collect();
-    let full = arm(&root, Point::Write, 2, Fault::Fail(ENOSPC));
+    // The second file to go back. (Not the second write below the folder: how
+    // many a file needs depends on the file system.)
+    let full = arm(&f.path("two"), Point::Write, 1, Fault::Fail(ENOSPC));
     let (outcome, states) = f.undo(&mut journal, |_| Answer::Abort);
     assert_eq!(outcome, Outcome::Cancelled);
     all_there(&f, "stopped");
