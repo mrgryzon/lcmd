@@ -299,6 +299,8 @@ fn cancelling_stops_a_long_copy_and_leaves_nothing_behind() {
 }
 
 #[test]
+// One field of `Tuning` is there on Linux only.
+#[allow(clippy::needless_update)]
 fn a_copy_to_a_free_name_keeps_what_appears_while_it_runs() {
     let running = Running::start(Tuning {
         copy_chunk: Some(4096),

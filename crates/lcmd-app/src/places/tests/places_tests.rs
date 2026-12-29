@@ -1948,6 +1948,10 @@ fn path_bar_file_paths_put_the_cursor_on_the_file() {
     for name in ["c.txt", "d.txt", "it's.txt", ".hidden"] {
         std::fs::write(dir.join(name), "x").unwrap();
     }
+    // Before the folder is listed: a listing kept from a visit before would show
+    // the file until the folder is read again, and the cursor would go to it.
+    #[cfg(windows)]
+    hide_by_attribute(&dir.join(".hidden"));
     // Windows lets a test create links only with a privilege (or Developer
     // Mode), so the two link cases are Unix only.
     #[cfg(unix)]
@@ -2041,8 +2045,6 @@ fn path_bar_file_paths_put_the_cursor_on_the_file() {
     harness
         .window
         .dispatch(Msg::Navigate(Location::local(&work)));
-    #[cfg(windows)]
-    hide_by_attribute(&dir.join(".hidden"));
     harness.enter_path(&format!("{}/.hidden", dir.display()));
     harness.wait("folder of the hidden file", &|| {
         harness.window.location(Side::Left) == folder
