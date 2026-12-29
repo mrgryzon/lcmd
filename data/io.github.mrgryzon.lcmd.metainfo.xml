@@ -70,6 +70,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.0.0~beta.2" date="2026-12-29" type="development">
+      <description>
+        <p>Fixes for the first beta, above all for cases where a file could be lost or replaced when something went wrong.</p>
+      </description>
+    </release>
     <release version="1.0.0~beta.1" date="2026-12-28" type="development">
       <description>
         <p>The first public version of lcmd. It is a beta: keep backups of anything important.</p>

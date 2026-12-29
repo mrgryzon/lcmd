@@ -18,10 +18,10 @@ servers. It is written in Rust with GTK4 and libadwaita.
 
 | Your system | Download | How to install |
 |---|---|---|
-| Windows 10 or later, 64-bit | [**Installer** (`.msi`)](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd-1.0.0-beta.1-x86_64.msi) or [portable zip](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd-1.0.0-beta.1-x86_64-windows-portable.zip) | [Windows](docs/guide/installing.md#windows) |
-| Debian 13 or newer, Ubuntu 25.04 or newer | [**`.deb`**](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd_1.0.0-beta.1-1_amd64.deb) | [Debian and Ubuntu](docs/guide/installing.md#debian-and-ubuntu) |
-| Another x86_64 Linux with glibc 2.41 or newer | [**AppImage**](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd-1.0.0-beta.1-x86_64.AppImage) or [tarball](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd-1.0.0-beta.1-x86_64-linux.tar.gz) | [AppImage](docs/guide/installing.md#appimage), [tarball](docs/guide/installing.md#binary-tarball) |
-| Ubuntu 24.04 LTS or another older system | [**Flatpak**](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.1/lcmd-1.0.0-beta.1.flatpak) | [Flatpak](docs/guide/installing.md#flatpak) |
+| Windows 10 or later, 64-bit | [**Installer** (`.msi`)](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.2/lcmd-1.0.0-beta.2-x86_64.msi) or [portable zip](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.2/lcmd-1.0.0-beta.2-x86_64-windows-portable.zip) | [Windows](docs/guide/installing.md#windows) |
+| Debian 13 or newer, Ubuntu 25.04 or newer | [**`.deb`**](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.2/lcmd_1.0.0-beta.2-1_amd64.deb) | [Debian and Ubuntu](docs/guide/installing.md#debian-and-ubuntu) |
+| Another x86_64 Linux with glibc 2.41 or newer | [**AppImage**](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.2/lcmd-1.0.0-beta.2-x86_64.AppImage) or [tarball](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.2/lcmd-1.0.0-beta.2-x86_64-linux.tar.gz) | [AppImage](docs/guide/installing.md#appimage), [tarball](docs/guide/installing.md#binary-tarball) |
+| Ubuntu 24.04 LTS or another older system | [**Flatpak**](https://github.com/mrgryzon/lcmd/releases/download/v1.0.0-beta.2/lcmd-1.0.0-beta.2.flatpak) | [Flatpak](docs/guide/installing.md#flatpak) |
 | Arch Linux | build it with the PKGBUILD | [Arch Linux](docs/guide/installing.md#arch-linux) |
 
 Plugins, checksums and older versions are on the

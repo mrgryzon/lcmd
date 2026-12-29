@@ -2,94 +2,65 @@
 
 ## Unreleased
 
-- Fixed: in administrator mode, a folder that only the administrator may open
-  could not be copied or moved to another folder or disk: each file was reported
-  with "source and destination are the same". A file that would really be written
-  over itself, through a link or a mounted folder, is now also found there.
-- Fixed: in administrator mode, renaming a file to a name that was taken replaced
-  the file that had it. It is now kept and the rename is reported as failed. A
-  file that appears under a name while something is copied, moved, downloaded or
-  renamed to it is no longer replaced unasked either; the usual question comes.
-- Fixed: saving replaced a settings file that was a symbolic link, as dotfile
-  managers make them, by a plain file. The file it leads to is now written.
-- Fixed: restoring from the trash reported that an item could not be restored
-  although it was back, when only its record in the trash could not be removed.
-- Fixed: undoing a new folder made with several levels (`a/b/c`) left the upper
-  ones, and a failed one could leave some of them behind. Both now take away all
-  that was made. Undo no longer offers to remove a folder that was there already.
-- Fixed: a paste of text or an image as a new file that was interrupted left a
-  temporary file that stayed. The next start now removes it.
-- Fixed: when a rename that only changes the case of a name failed half way on a
-  drive such as a FAT stick, the message did not say that the item was left under
-  a temporary name. It now does, and the next start gives the name back.
-- Fixed: on Windows, a folder could not be renamed, moved or deleted while a
-  panel showed a folder inside it through a junction or a symbolic link.
-- Fixed: on leaving an archive or a folder, the focus frame, or the cursor
-  itself, could show on the ".." row for a moment before it was back on the
-  item just left; on a busy computer this was easy to see.
-- Fixed: a panel scrolled with the wheel or the scroll bar jumped back to the
-  cursor when files changed in the folder, and lost a turn of the wheel made
-  right after an arrow key. It now stays where you scrolled it.
-- Fixed: the cursor jumped to a new or renamed item that was listed late, also
-  when you had moved the cursor in the meantime.
-- Fixed: decoding a damaged file replaced a good file of the same name. The
-  existing file now stays, and lcmd says so.
-- Fixed: deleting a folder permanently also deleted what was in another folder
-  mounted inside it (a bind mount). A folder with anything mounted in it is now
-  left alone, and lcmd names the mount point. On btrfs, subvolumes inside a folder
-  no longer stop its deletion.
-- Fixed: a login to an SFTP server waited for ever when the SSH agent accepted
-  the connection but never answered. lcmd now goes on without the agent after a
-  few seconds, or after a minute and a half when the agent was to sign, as it may
-  be asking you to confirm.
-- Fixed: a copy or move replaced, without asking, a file that another program had
-  made under the same name while the job ran. It is now a conflict like any
-  other.
-- Fixed: when the destination folder was unmounted, removed or replaced by a link
-  during a copy or move, the rest of the files went to the wrong place. The job
-  now stops and says so, and a move keeps its sources.
-- Fixed: a font size changed in Preferences was lost while the font said "From
-  the skin" or "System default". The size is now kept and applies to that font.
-- Fixed: the menu of a tab, such as of a locked one, could be cut with a scroll
-  bar when it was opened again.
-- Fixed on Windows: "Save as type" was empty when saving a crash report or a
-  file list.
-- Fixed: a long message at the bottom of the window was cut off; it now wraps
-  onto several lines.
-- Fixed: a damaged session file replaced the copy kept of an earlier damaged one,
-  and was written over when no copy could be made. Every copy now stays, and the
-  file is left alone until there is one.
-- Fixed: when the disk was full while settings of an older version were split
-  into the new files, some settings were lost at the next start. The old file now
-  counts until all the new ones are written.
-- Fixed: file comments could be lost when something failed: all comments of a
-  folder when `descript.ion` could not be replaced on a full or failing disk, and
-  the comment of a moved file when it could not be written in the new folder. The
-  old comments now stay, and lcmd says so. Cancelling a job no longer leaves the
-  comments of the files already moved behind.
-- Fixed: when restoring an item from the trash failed, an empty file or folder
-  could be left in its old place, so that a second try found the name taken. A
-  read-only folder could not be restored at all. Both now work as expected.
-- Fixed: unpacking an archive, or packing into 7z volumes, replaced a file that
-  another program had made under the same name while the job ran. That file now
-  stays, and lcmd says so.
-- Fixed: splitting and combining files replaced a file that another program had
-  made under the same name in the meantime.
-- Fixed: a multi-rename replaced a file that another program had made under one of
-  the new names at that moment. It now stops and takes back what it renamed.
-- Fixed: in administrator mode, a move to another disk removed the sources before
-  the copies were on that disk, so a power cut could lose both. It now waits for
-  them, as other moves do, and keeps a source that changed while it was moved.
-- Fixed: on Windows, a move to another drive removed the sources before the copies
-  were on that drive, so a power cut could lose both. It now waits for the data to
-  be written.
-- Fixed: a move to another disk of a folder with something mounted inside copied
-  everything and then left the folder in place. It is now refused before anything
-  is copied.
-- Fixed on Windows: a folder could not be renamed when only the case of its name
-  changed, such as `docs` to `Docs`.
-- Fixed: moving thousands of selected files to another disk took minutes, while
-  moving the folder they are in took seconds.
+## 1.0.0-beta.2 - 2026-12-29
+
+Fixes for the first beta, above all for cases where a file could be lost or
+replaced when something went wrong. There are no new features. Your settings and
+tabs stay when you update.
+
+### No file lost or replaced
+
+- A copy, move, unpacking, split, combine or multi-rename no longer replaces a
+  file that another program made under the same name while the job ran. A copy or
+  move asks what to do; the others stop and say so.
+- In administrator mode, a rename never replaces another file without asking.
+- When the destination folder is unmounted, removed or replaced by a link during a
+  copy or move, the job stops. The rest of the files used to go to the wrong
+  place.
+- A move to another drive on Windows, or to another disk in administrator mode,
+  removes the originals only when the copies are on the disk. A power cut could
+  lose both.
+- Deleting a folder permanently leaves it alone when anything is mounted inside
+  it, and names the mount point. It used to delete what was in there too. On btrfs,
+  subvolumes inside a folder no longer stop its deletion.
+- Moving a folder with something mounted inside to another disk is refused before
+  anything is copied.
+- Decoding a damaged file no longer replaces a good file of the same name.
+- File comments stay when `descript.ion` cannot be written, such as on a full
+  disk, and lcmd says so. After a cancelled job, the comments of the files that
+  were already moved are with them.
+- Restoring from the trash: a failed try leaves no empty file or folder in the old
+  place, read-only folders can be restored, and an item that is back is no longer
+  reported as failed.
+- Undo of a new folder with several levels (`a/b/c`) removes all of them, and
+  never a folder that was there before.
+- Settings: a file that is a symbolic link stays one, a full disk while older
+  settings are converted loses nothing, and every damaged session file is kept as
+  a copy.
+- What an interrupted paste, or a failed change of upper and lower case on a
+  drive such as a FAT stick, leaves behind is put right at the next start.
+
+### Other fixes
+
+- Administrator mode copies and moves folders that only the administrator may
+  open. Each file in them used to be reported with "source and destination are the
+  same".
+- Moving thousands of selected files to another disk took minutes; now it takes
+  seconds.
+- A panel stays where you scrolled it when files change in the folder, and the
+  cursor no longer jumps to an item that is listed late.
+- On leaving an archive or a folder, the cursor no longer shows on ".." for a
+  moment.
+- A login to an SFTP server no longer waits for ever for an SSH agent that does
+  not answer.
+- A font size chosen in Preferences applies also with "From the skin" and "System
+  default".
+- Long messages wrap instead of being cut off, and the menu of a tab has no
+  needless scroll bar.
+- Windows: F2 can change only the case of a folder's name (`docs` to `Docs`), and a
+  folder can be renamed also while a panel shows a folder inside it through a junction.
+- Windows: "Save as type" is no longer empty when you save a file list or a crash
+  report.
 
 ## 1.0.0-beta.1 - 2026-12-28
 

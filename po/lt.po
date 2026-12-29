@@ -6287,6 +6287,15 @@ msgstr "Fiksuoto dydžio"
 msgid "Fixed VM shared library"
 msgstr "Fiksuotoji VM bendroji biblioteka"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"Fixes for the first beta, above all for cases where a file could be lost or "
+"replaced when something went wrong."
+msgstr ""
+"Pirmosios beta versijos pataisymai, visų pirma atvejams, kai kas nors "
+"nepavykus failas galėjo būti prarastas arba pakeistas."
+
 #: crates/lcmd-core/src/tools/metadata/disc.rs
 #: crates/lcmd-formats/src/archive/squashfs/superblock.rs
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs

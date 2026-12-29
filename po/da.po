@@ -6218,6 +6218,15 @@ msgstr "Fast"
 msgid "Fixed VM shared library"
 msgstr "Delt bibliotek til fast VM"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"Fixes for the first beta, above all for cases where a file could be lost or "
+"replaced when something went wrong."
+msgstr ""
+"Rettelser til den første beta, især for tilfælde, hvor en fil kunne gå tabt "
+"eller blive erstattet, når noget gik galt."
+
 #: crates/lcmd-core/src/tools/metadata/disc.rs
 #: crates/lcmd-formats/src/archive/squashfs/superblock.rs
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs

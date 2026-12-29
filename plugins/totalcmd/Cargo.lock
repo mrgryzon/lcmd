@@ -1057,7 +1057,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-core"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "base64",
  "blake3",
@@ -1113,7 +1113,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-formats"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "aes",
  "argon2",
@@ -1155,7 +1155,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-plugin"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "base64",
  "lcmd-plugin-protocol",
@@ -1165,7 +1165,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-plugin-host"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "lcmd-plugin-protocol",
  "lcmd-vfs",
@@ -1175,7 +1175,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-plugin-protocol"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -1200,7 +1200,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-vfs"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "bitflags",
  "serde",

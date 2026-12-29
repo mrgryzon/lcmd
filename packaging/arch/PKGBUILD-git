@@ -1,7 +1,7 @@
 # Maintainer: lcmd contributors
 pkgbase=lcmd-git
 pkgname=lcmd
-pkgver=1.0.0beta.1.r0.g0000000
+pkgver=1.0.0beta.2.r0.g0000000
 pkgrel=1
 pkgdesc='Development snapshot of the dual-pane GTK4 file manager'
 arch=('x86_64' 'aarch64')
