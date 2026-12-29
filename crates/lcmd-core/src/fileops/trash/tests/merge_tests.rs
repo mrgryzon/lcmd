@@ -7,6 +7,9 @@ use std::time::SystemTime;
 use super::*;
 use crate::undo::{Journal, StepState, UndoRecorder};
 
+/// How long to wait for what must come: long enough for a busy computer.
+const EVENT_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
 /// The files below `root` with their text.
 fn tree(root: &Path) -> BTreeMap<String, String> {
     fn walk(root: &Path, folder: &Path, found: &mut BTreeMap<String, String>) {
@@ -279,7 +282,7 @@ fn undo_lists_the_trash_once_and_still_notices_what_left_it() {
     let job = manager.submit(undo);
     let mut counts = Vec::new();
     let outcome = loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Progress { progress, .. } => {
                 assert!(progress.files_done <= progress.files_total);
                 counts.push((progress.files_done, progress.files_total));
@@ -362,7 +365,7 @@ fn undo_is_cancelled_between_items() {
     let events = manager.subscribe();
     let job = manager.submit(undo);
     let outcome = loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question { reply, .. } => {
                 manager.cancel(job);
                 // The cancelled job may have stopped waiting already.

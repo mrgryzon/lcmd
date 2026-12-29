@@ -19648,6 +19648,11 @@ msgstr "en behållare i chunk-lagret för en deduplicerad NTFS-fil är skadad"
 msgid "a container of the chunk store of a deduplicated NTFS file is missing"
 msgstr "en behållare i chunk-lagret för en deduplicerad NTFS-fil saknas"
 
+#: crates/lcmd-core/src/fileops/ops/copy.rs
+msgid ""
+"a copy cannot differ from the original only in upper and lower case here"
+msgstr "här kan en kopia inte skilja sig från originalet bara i versaler och gemener"
+
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
 "a cue sheet inside another archive must be unpacked first, with its track "

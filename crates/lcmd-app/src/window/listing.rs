@@ -333,11 +333,9 @@ impl LcmdWindow {
                     window.dispatch(Msg::SwitchActiveTo(active));
                 }
                 window.panel(side).set_follow_target(None);
-                // Keep the focus ring on the cursor row, not on "..".
-                let panel = window.panel(side);
-                if panel.list_has_focus() {
-                    panel.focus_cursor_row();
-                }
+                // Bring the row into view, and keep the focus ring on it,
+                // not on "..".
+                window.panel(side).reveal_cursor_row();
                 return glib::ControlFlow::Break;
             }
             if window.is_filtered_out(side, &location) {

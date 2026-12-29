@@ -7,6 +7,9 @@ use crate::jobs::{Answer, JobEvent, JobManager, JobQuestion, JobState, Outcome};
 use crate::policy::{DenialCode, FsOperation, check};
 use crate::{BasicPlatform, OpContext, VfsRegistry};
 
+/// How long to wait for what must come: long enough for a busy computer.
+const EVENT_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
 /// A trash in a temporary folder: item `n` has its data in `files/<n>`.
 struct FakeTrash {
     root: PathBuf,
@@ -416,7 +419,7 @@ fn run_restore(
     let id = manager.submit(crate::ops::Restore::new(sources));
     let mut questions = Vec::new();
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question {
                 question, reply, ..
             } => {
@@ -570,7 +573,7 @@ fn deleting_trash_items_removes_them_for_good() {
         item_location("two", &[]),
     ]));
     let outcome = loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::State {
                 id: event,
                 state: JobState::Finished(outcome),

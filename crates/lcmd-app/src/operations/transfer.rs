@@ -753,7 +753,20 @@ impl Operations {
         let name = transfer_name(moving, options.verify);
         let locations: Vec<Location> = selected.iter().map(|e| e.location.clone()).collect();
         let keys = selected.iter().map(|e| e.key()).collect();
-        self.show_after(Some(ShowTarget::transfer(&locations, &target, is_dir)));
+        // `docs` moved to `Docs` where case is ignored is found as a folder,
+        // but is the item's new name: shown where it is, not from inside.
+        let renamed = moving
+            && locations.len() == 1
+            && self.window.upgrade().is_some_and(|window| {
+                window
+                    .panel_fs_info(side)
+                    .is_some_and(|info| differs_in_case_only(&locations[0], &target, &info))
+            });
+        self.show_after(Some(ShowTarget::transfer(
+            &locations,
+            &target,
+            is_dir && !renamed,
+        )));
         let directory_target = (selected.len() > 1 && matches!(target, Location::Remote { .. }))
             .then(|| target.clone());
         if moving {
@@ -1164,11 +1177,53 @@ impl Operations {
     }
 }
 
+/// Whether `target` is the path of `source` with another case of its name, on a
+/// file system that ignores case.
+fn differs_in_case_only(source: &Location, target: &Location, info: &lcmd_core::FsInfo) -> bool {
+    let (Location::Local(source), Location::Local(target)) = (source, target) else {
+        return false;
+    };
+    match (source.file_name(), target.file_name()) {
+        (Some(name), Some(new_name)) => {
+            name != new_name
+                && source.parent() == target.parent()
+                && lcmd_core::policy::same_name(name, new_name, info)
+        }
+        _ => false,
+    }
+}
+
 /// The folder a destination typed in the box is relative to.
 fn transfer_base(source: &Location, destination: &Location) -> Location {
     match (source, destination) {
         (_, Location::Remote { .. }) => destination.clone(),
         (Location::Local(base), _) => Location::Local(base.clone()),
         _ => destination.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use lcmd_core::{CaseSensitivity, Vfs};
+
+    use super::*;
+
+    #[test]
+    fn only_a_new_case_of_the_own_name_is_a_rename() {
+        let mut info = lcmd_core::LocalVfs.info(&Location::local("/"));
+        info.traits.case = CaseSensitivity::InsensitivePreserving;
+        let source = Location::local("/a/docs");
+        let renames = |target: &str, info: &lcmd_core::FsInfo| {
+            differs_in_case_only(&source, &Location::local(target), info)
+        };
+        assert!(renames("/a/Docs", &info));
+        assert!(!renames("/a/docs", &info), "the folder to move into");
+        assert!(!renames("/b/Docs", &info), "another folder");
+        assert!(!renames("/a/other", &info), "another name");
+        info.traits.case = CaseSensitivity::Sensitive;
+        assert!(
+            !renames("/a/Docs", &info),
+            "another folder where case counts"
+        );
     }
 }

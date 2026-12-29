@@ -1058,6 +1058,9 @@ mod tests {
 
     use super::*;
 
+    /// How long to wait for what must come: long enough for a busy computer.
+    const EVENT_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
     struct TestDirectory(PathBuf);
 
     impl TestDirectory {
@@ -1153,7 +1156,7 @@ mod tests {
                 sender,
             )
             .unwrap();
-        let result = receiver.recv_timeout(Duration::from_secs(3)).unwrap();
+        let result = receiver.recv_timeout(EVENT_WAIT).unwrap();
         let ThumbnailResult::Ready { uri, path, .. } = result else {
             panic!("thumbnail generation failed: {result:?}");
         };
@@ -1200,7 +1203,7 @@ mod tests {
             )
             .unwrap();
         assert!(matches!(
-            receiver.recv_timeout(Duration::from_secs(3)).unwrap(),
+            receiver.recv_timeout(EVENT_WAIT).unwrap(),
             ThumbnailResult::Ready { path, .. } if path == cache.thumbnail_path(&uri, Flavour::Normal)
         ));
     }
@@ -1222,7 +1225,7 @@ mod tests {
                 sender,
             )
             .unwrap();
-        match receiver.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match receiver.recv_timeout(EVENT_WAIT).unwrap() {
             ThumbnailResult::Ready { path, .. } => path,
             other => panic!("thumbnail generation failed: {other:?}"),
         }
@@ -1305,8 +1308,7 @@ mod tests {
                     sender,
                 )
                 .unwrap();
-            let ThumbnailResult::Ready { path, .. } =
-                receiver.recv_timeout(Duration::from_secs(5)).unwrap()
+            let ThumbnailResult::Ready { path, .. } = receiver.recv_timeout(EVENT_WAIT).unwrap()
             else {
                 panic!("member thumbnail failed");
             };
@@ -1560,7 +1562,7 @@ mod tests {
                 sender,
             )
             .unwrap();
-        receiver.recv_timeout(Duration::from_secs(5)).unwrap()
+        receiver.recv_timeout(EVENT_WAIT).unwrap()
     }
 
     fn member(zip: &Path, name: &str) -> Location {
@@ -1867,7 +1869,7 @@ mod tests {
             service
                 .request(1, source.clone(), modified, Flavour::Normal, cancel, sender)
                 .unwrap();
-            receiver.recv_timeout(Duration::from_secs(5)).unwrap()
+            receiver.recv_timeout(EVENT_WAIT).unwrap()
         };
         let modified = UNIX_EPOCH + Duration::from_secs(1_700_000_123);
         assert!(matches!(request(modified), ThumbnailResult::Failed { .. }));

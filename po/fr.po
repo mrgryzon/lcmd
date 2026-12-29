@@ -20026,6 +20026,11 @@ msgstr ""
 "un conteneur du magasin de fragments d’un fichier NTFS dédupliqué est "
 "manquant"
 
+#: crates/lcmd-core/src/fileops/ops/copy.rs
+msgid ""
+"a copy cannot differ from the original only in upper and lower case here"
+msgstr "ici, une copie ne peut pas différer de l’original seulement par les majuscules et les minuscules"
+
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
 "a cue sheet inside another archive must be unpacked first, with its track "

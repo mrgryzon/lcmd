@@ -19814,6 +19814,11 @@ msgstr "dedubliuoto NTFS failo dalių saugyklos konteineris sugadintas"
 msgid "a container of the chunk store of a deduplicated NTFS file is missing"
 msgstr "trūksta dedubliuoto NTFS failo dalių saugyklos konteinerio"
 
+#: crates/lcmd-core/src/fileops/ops/copy.rs
+msgid ""
+"a copy cannot differ from the original only in upper and lower case here"
+msgstr "čia kopija negali skirtis nuo originalo tik didžiosiomis ir mažosiomis raidėmis"
+
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
 "a cue sheet inside another archive must be unpacked first, with its track "

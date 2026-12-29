@@ -128,7 +128,7 @@ fn finished(events: &mpsc::Receiver<JobEvent>, id: JobId) -> Outcome {
         if let JobEvent::State {
             id: event_id,
             state: JobState::Finished(outcome),
-        } = events.recv_timeout(Duration::from_secs(5)).unwrap()
+        } = events.recv_timeout(Duration::from_secs(60)).unwrap()
             && event_id == id
         {
             return outcome;

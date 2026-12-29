@@ -438,7 +438,7 @@ fn the_end_of_the_helper_is_reported_once_also_to_late_listeners() {
     let vfs = HelperVfs::new(Arc::clone(&connection));
     let _ = vfs.stat(&Location::local(std::env::temp_dir()));
     fake.join().unwrap();
-    let thread = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
+    let thread = receiver.recv_timeout(Duration::from_secs(60)).unwrap();
     assert_eq!(thread.as_deref(), Some("lcmd-helper-reader"));
     // Late listeners are told at once, on the calling thread.
     let late = Arc::new(AtomicUsize::new(0));

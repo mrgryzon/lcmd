@@ -374,6 +374,80 @@ fn a_mask_that_changes_nothing_is_refused_and_one_that_collides_asks() {
     assert_eq!(read(&h.left.join("x.txt")), "a.txt");
 }
 
+/// Whether the row showing `name` lies completely in the view of the left list.
+fn row_visible(h: &Harness, name: &str) -> bool {
+    let panel = h.window.panel(Side::Left);
+    let list: gtk::Widget = panel.view().upcast();
+    let scroll = list
+        .ancestor(gtk::ScrolledWindow::static_type())
+        .expect("a scrolled list");
+    let mut widgets = vec![list];
+    while let Some(widget) = widgets.pop() {
+        if widget
+            .downcast_ref::<gtk::Label>()
+            .is_some_and(|label| label.text() == name && label.is_mapped())
+            && let Some(bounds) = widget.compute_bounds(&scroll)
+        {
+            let bottom = f64::from(bounds.y()) + f64::from(bounds.height());
+            return bounds.y() >= 0.0 && bottom <= f64::from(scroll.height()) + 0.5;
+        }
+        let mut child = widget.first_child();
+        while let Some(current) = child {
+            child = current.next_sibling();
+            widgets.push(current);
+        }
+    }
+    false
+}
+
+#[test]
+#[ignore = "requires a graphical display and a dedicated GTK thread"]
+fn a_copy_listed_just_below_the_view_is_scrolled_to() {
+    check_copy_below_the_view("copyhere-below", 100);
+}
+
+/// The same in a folder little higher than the view.
+#[test]
+#[ignore = "requires a graphical display and a dedicated GTK thread"]
+fn a_copy_listed_below_a_short_folder_is_scrolled_to() {
+    check_copy_below_the_view("copyhere-short", 8);
+}
+
+fn check_copy_below_the_view(id: &str, files: usize) {
+    let h = Harness::new(id);
+    let names: Vec<_> = (0..files).map(|index| format!("f{index:03}.txt")).collect();
+    for name in &names {
+        std::fs::write(h.left.join(name), name).unwrap();
+    }
+    assert!(h.wait(&|| {
+        h.names(Side::Left)
+            .is_some_and(|listed| listed.len() == files + 4)
+    }));
+    assert!(h.wait(&|| row_visible(&h, "f000.txt")));
+    pump(1, &|| false);
+    // The last row that is wholly in view: its copy sorts right below it.
+    let last = names
+        .iter()
+        .take_while(|name| row_visible(&h, name))
+        .last()
+        .expect("rows in view");
+    assert!(
+        !row_visible(&h, &names[files - 1]),
+        "the folder does not scroll"
+    );
+    let copy = last.replace(".txt", "a.txt");
+    h.select(Side::Left, last);
+    h.open();
+    h.type_name(&copy);
+    h.button("Copy").emit_clicked();
+    assert!(h.wait(&|| h.cursor().as_deref() == Some(copy.as_str()) && h.jobs_idle()));
+    pump(1, &|| false);
+    assert!(
+        h.wait(&|| row_visible(&h, &copy)),
+        "{copy} is not wholly in view"
+    );
+}
+
 fn screenshot(name: &str) {
     let (Some(dir), Some(display)) = (
         std::env::var_os("LCMD_SHOT_DIR"),

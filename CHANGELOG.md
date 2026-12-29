@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Windows: `cd C:\Windows` in the command line works; a backslash separates
+  folders there and no longer escapes, and a path with spaces needs no quotes.
+- Windows: a folder or file can be renamed to another upper or lower case with
+  Move (F6) too, not only with F2. A copy that would differ from its original
+  only in case now says so.
+- After Copy here (Shift+F5), a new file or folder or a rename, the list could
+  stay where it was with the new item just below the visible part.
+
 ## 1.0.0-beta.2 - 2026-12-29
 
 Fixes for the first beta, above all for cases where a file could be lost or

@@ -137,25 +137,29 @@ fn to_unpack(root: &Path, format: PackFormat) -> (PathBuf, PathBuf) {
 
 /// Runs `operation` and cancels it when it reaches `point` below `root`.
 fn cancelled_at(operation: impl Operation + 'static, root: &Path, point: Point) -> Outcome {
-    cancelled_at_nth(operation, root, point, 1)
+    cancelled_at_nth(operation, root, point, 1).0
 }
 
-/// [`cancelled_at`] the `nth` time the point is reached.
+/// [`cancelled_at`] the `nth` time the point is reached; also returns the path
+/// it was reached for then.
 fn cancelled_at_nth(
     operation: impl Operation + 'static,
     root: &Path,
     point: Point,
     nth: usize,
-) -> Outcome {
+) -> (Outcome, PathBuf) {
     let manager = Arc::new(JobManager::new(1));
     let events = manager.subscribe();
     let id = Arc::new(std::sync::OnceLock::new());
     let (known, jobs) = (id.clone(), Arc::downgrade(&manager));
+    let reached = Arc::new(std::sync::OnceLock::new());
+    let at = reached.clone();
     let fault = arm(
         root,
         point,
         nth,
-        Action::Call(Arc::new(move |_| {
+        Action::Call(Arc::new(move |path| {
+            let _ = at.set(path.to_path_buf());
             if let Some(jobs) = jobs.upgrade() {
                 jobs.cancel(*known.wait());
             }
@@ -169,7 +173,7 @@ fn cancelled_at_nth(
         } = events.recv_timeout(Duration::from_secs(60)).unwrap()
         {
             assert!(hits(&fault) > 0, "{point:?} was never reached");
-            return outcome;
+            return (outcome, reached.get().cloned().unwrap_or_default());
         }
     }
 }
@@ -507,15 +511,27 @@ fn a_cancel_at_the_last_step_of_an_unpack_ends_it_as_cancelled() {
             let (archive, target) = to_unpack(dir.path(), format);
             let operation =
                 Unpack::new(&archive, &target).with_conflict_policy(ConflictPolicy::Overwrite);
-            // The second file is the last one.
-            let outcome = cancelled_at_nth(operation, &target, point, 2);
-            let what = format!("{format:?} {point:?}");
+            // The second file to reach the point is the last one; which of
+            // the two that is goes by the order of the file system.
+            let (outcome, last) = cancelled_at_nth(operation, &target, point, 2);
+            let what = format!("{format:?} {point:?} {}", last.display());
             assert_eq!(outcome, Outcome::Cancelled, "{what}");
             assert_eq!(names(&target), ["first", "second"], "{what}");
+            let first = (target.join("first"), vec![b'f'; 3000], "old first");
+            let second = (target.join("second"), b"second".to_vec(), "old second");
+            let (done, stopped) = if last == first.0 {
+                (second, first)
+            } else {
+                assert_eq!(last, second.0, "{what}");
+                (first, second)
+            };
             // Each file is the old or the new one, never part of one.
-            assert_eq!(fs::read(target.join("first")).unwrap(), vec![b'f'; 3000]);
-            let second = fs::read(target.join("second")).unwrap();
-            assert!(second == b"second" || second == b"old second", "{what}");
+            assert_eq!(fs::read(&done.0).unwrap(), done.1, "{what}");
+            let found = fs::read(&stopped.0).unwrap();
+            assert!(
+                found == stopped.1 || found == stopped.2.as_bytes(),
+                "{what}"
+            );
         }
     }
 }

@@ -19785,6 +19785,11 @@ msgstr "kontajner úložiska chunkov deduplikovaného súboru NTFS je poškoden�
 msgid "a container of the chunk store of a deduplicated NTFS file is missing"
 msgstr "kontajner úložiska chunkov deduplikovaného súboru NTFS chýba"
 
+#: crates/lcmd-core/src/fileops/ops/copy.rs
+msgid ""
+"a copy cannot differ from the original only in upper and lower case here"
+msgstr "kópia sa tu nemôže od originálu líšiť iba veľkosťou písmen"
+
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
 "a cue sheet inside another archive must be unpacked first, with its track "

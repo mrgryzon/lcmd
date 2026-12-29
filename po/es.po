@@ -19917,6 +19917,11 @@ msgstr ""
 "falta un contenedor del almacén de fragmentos de un archivo deduplicado de "
 "NTFS"
 
+#: crates/lcmd-core/src/fileops/ops/copy.rs
+msgid ""
+"a copy cannot differ from the original only in upper and lower case here"
+msgstr "aquí una copia no puede diferenciarse del original solo en mayúsculas y minúsculas"
+
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
 "a cue sheet inside another archive must be unpacked first, with its track "

@@ -399,22 +399,49 @@ impl PanelView {
     /// repeated whenever the row is not whole, until it stayed whole for a few
     /// frames. It ends early when the cursor moves.
     pub(super) fn settle_reveal(&self, position: u32) {
-        /// Frames in a row the row has to stay where it is.
-        const STABLE_FRAMES: u8 = 6;
-        /// Frames the grid may take to lay its tiles out (about half a second).
-        const MAX_FRAMES: u8 = 30;
         // The first row is the top of the list, which GTK reaches as asked;
         // the parent row also has no name cell to measure, and repeating the
         // scroll to it would undo the user's own.
         if !self.imp().brief_mode.get() || position == 0 {
             return;
         }
+        self.settle_row(position);
+    }
+
+    /// Brings the cursor row, just put on a new item (the result of a job),
+    /// into view; the keyboard focus moves with it where the list has it. A
+    /// scroll asked for before the list laid the new row out can stop short of
+    /// it, so it is repeated until the row stays whole.
+    pub(crate) fn reveal_cursor_row(&self) {
+        let active = self.active_content();
+        if active != *self {
+            return active.reveal_cursor_row();
+        }
+        let position = self.imp().selection.get().unwrap().selected();
+        if position == gtk::INVALID_LIST_POSITION {
+            return;
+        }
+        self.imp().revealed_position.set(position);
+        self.scroll_to_position(position);
+        if position > 0 {
+            self.settle_row(position);
+        }
+    }
+
+    /// Repeats the scroll to the cursor row at `position` over the next frames
+    /// until it stayed whole for a few of them (see [`Self::settle_reveal`]).
+    fn settle_row(&self, position: u32) {
+        /// Frames in a row the row has to stay where it is.
+        const STABLE_FRAMES: u8 = 6;
+        /// Frames the list may take to lay its rows out (about half a second).
+        const MAX_FRAMES: u8 = 30;
+        let brief = self.imp().brief_mode.get();
         let frames = Cell::new(0_u8);
         let stable = Cell::new(0_u8);
         let last = Cell::new(f64::NAN);
         self.add_tick_callback(move |panel, _| {
             let imp = panel.imp();
-            if !imp.brief_mode.get()
+            if imp.brief_mode.get() != brief
                 || imp.revealed_position.get() != position
                 || imp.selection.get().unwrap().selected() != position
                 || frames.get() >= MAX_FRAMES

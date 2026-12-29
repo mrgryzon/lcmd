@@ -20054,6 +20054,11 @@ msgstr ""
 "λείπει ένας περιέκτης του χώρου τμημάτων ενός αποδιπλοτυποποιημένου αρχείου "
 "NTFS"
 
+#: crates/lcmd-core/src/fileops/ops/copy.rs
+msgid ""
+"a copy cannot differ from the original only in upper and lower case here"
+msgstr "εδώ ένα αντίγραφο δεν μπορεί να διαφέρει από το πρωτότυπο μόνο σε πεζά και κεφαλαία"
+
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
 "a cue sheet inside another archive must be unpacked first, with its track "

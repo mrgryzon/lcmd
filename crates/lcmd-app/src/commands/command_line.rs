@@ -38,13 +38,20 @@ pub enum CdTarget {
 /// Parse a simple `cd` command.
 ///
 /// Supports no argument, `-`, `--`, `~` and `~/path`, single and double
-/// quotes and backslash escapes. Returns `None` for anything the application
+/// quotes and backslash escapes. On Windows a backslash separates folders and
+/// escapes nothing, and, as with `cmd`, a path with spaces needs no quotes.
+/// Returns `None` for anything the application
 /// cannot resolve itself (options, several arguments, `~user`, variables,
 /// command substitution, globbing, redirections or compound commands); such
 /// commands are left to the shell.
 #[must_use]
 pub fn parse_cd(command: &str) -> Option<CdTarget> {
-    let words = split_words(command)?;
+    parse_cd_with(command, cfg!(windows))
+}
+
+/// [`parse_cd`] by the rules of Windows (`windows`) or of a POSIX shell.
+fn parse_cd_with(command: &str, windows: bool) -> Option<CdTarget> {
+    let words = split_words(command, windows)?;
     let (first, arguments) = words.split_first()?;
     if first.text != "cd" || first.quoted {
         return None;
@@ -62,11 +69,23 @@ pub fn parse_cd(command: &str) -> Option<CdTarget> {
             if rest.is_empty() {
                 Some(CdTarget::Home)
             } else {
-                let rest = rest.strip_prefix('/')?.trim_start_matches('/');
+                let separators: &[char] = if windows { &['/', '\\'] } else { &['/'] };
+                let rest = rest.strip_prefix(separators)?;
+                let rest = rest.trim_start_matches(separators);
                 Some(CdTarget::HomeRelative(PathBuf::from(rest)))
             }
         }
         [word] => Some(CdTarget::Path(PathBuf::from(&word.text))),
+        // `cd C:\Program Files`, the spaces as typed. Not with a switch such
+        // as `/d`, nor where quotes or `~` say that these are several words.
+        [word, ..]
+            if windows
+                && !word.text.starts_with(['-', '/'])
+                && arguments.iter().all(|word| !word.quoted && !word.tilde) =>
+        {
+            let rest = command.trim().strip_prefix("cd")?.trim_start();
+            Some(CdTarget::Path(PathBuf::from(rest)))
+        }
         _ => None,
     }
 }
@@ -155,7 +174,7 @@ struct Word {
     tilde: bool,
 }
 
-fn split_words(command: &str) -> Option<Vec<Word>> {
+fn split_words(command: &str, windows: bool) -> Option<Vec<Word>> {
     let mut words = Vec::new();
     let mut word: Option<Word> = None;
     let mut chars = command.trim().chars();
@@ -183,7 +202,7 @@ fn split_words(command: &str) -> Option<Vec<Word>> {
                     match chars.next()? {
                         '"' => break,
                         '$' | '`' => return None,
-                        '\\' => match chars.next()? {
+                        '\\' if !windows => match chars.next()? {
                             escaped @ ('"' | '\\' | '$' | '`') => current.text.push(escaped),
                             other => {
                                 current.text.push('\\');
@@ -194,7 +213,7 @@ fn split_words(command: &str) -> Option<Vec<Word>> {
                     }
                 }
             }
-            '\\' => {
+            '\\' if !windows => {
                 let current = word.get_or_insert_with(Word::default);
                 current.quoted = true;
                 match chars.next()? {
@@ -778,6 +797,7 @@ mod tests {
     #[test]
     fn parses_simple_cd_commands() {
         let path = |text: &str| Some(CdTarget::Path(PathBuf::from(text)));
+        let parse_cd = |command: &str| parse_cd_with(command, false);
         assert_eq!(parse_cd("cd"), Some(CdTarget::Home));
         assert_eq!(parse_cd("  cd  "), Some(CdTarget::Home));
         assert_eq!(parse_cd("cd ~"), Some(CdTarget::Home));
@@ -826,6 +846,41 @@ mod tests {
     }
 
     #[test]
+    fn a_backslash_separates_folders_in_windows_cd_commands() {
+        let path = |text: &str| Some(CdTarget::Path(PathBuf::from(text)));
+        for (command, folder) in [
+            (r"cd C:\Windows", r"C:\Windows"),
+            (r"cd ..\x", r"..\x"),
+            (r"cd \\server\share", r"\\server\share"),
+            (r"cd \", r"\"),
+            (r"cd C:\Windows\", r"C:\Windows\"),
+            (r#"cd "C:\Program Files""#, r"C:\Program Files"),
+            (r#"cd "C:\Program Files\""#, r"C:\Program Files\"),
+            (r#"cd "\\server\share""#, r"\\server\share"),
+            (r"cd 'C:\a b\'", r"C:\a b\"),
+            (r"cd C:\Program Files", r"C:\Program Files"),
+            ("cd  two  spaces ", "two  spaces"),
+        ] {
+            assert_eq!(parse_cd_with(command, true), path(folder), "{command}");
+        }
+        assert_eq!(
+            parse_cd_with(r"cd ~\Music", true),
+            Some(CdTarget::HomeRelative(PathBuf::from("Music")))
+        );
+        for forwarded in [
+            r"cd /d D:\x",
+            r#"cd "a" b"#,
+            r"cd a & dir",
+            r#"cd "a\""#.trim_end_matches('"'),
+        ] {
+            assert_eq!(parse_cd_with(forwarded, true), None, "{forwarded}");
+        }
+        // Elsewhere it goes on escaping.
+        assert_eq!(parse_cd_with(r"cd C:\Windows", false), path("C:Windows"));
+        assert_eq!(parse_cd_with(r"cd a b", false), None);
+    }
+
+    #[test]
     fn resolves_cd_targets_against_local_directories() {
         let root = std::env::temp_dir().join(format!("lcmd-cd-resolve-{}", std::process::id()));
         let home = root.join("home");
@@ -835,7 +890,8 @@ mod tests {
         std::fs::write(root.join("file"), "").unwrap();
         let base = root.join("a b");
         let resolve = |command: &str, base: Option<&Path>| {
-            resolve_cd(&parse_cd(command).unwrap(), base, &home, Some(&root))
+            let target = parse_cd_with(command, false).unwrap();
+            resolve_cd(&target, base, &home, Some(&root))
         };
         assert_eq!(resolve("cd", Some(&base)).unwrap(), home);
         assert_eq!(resolve("cd -", Some(&base)).unwrap(), root);

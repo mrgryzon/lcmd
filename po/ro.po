@@ -19965,6 +19965,11 @@ msgstr ""
 "un container din depozitul de fragmente al unui fișier NTFS deduplicat "
 "lipsește"
 
+#: crates/lcmd-core/src/fileops/ops/copy.rs
+msgid ""
+"a copy cannot differ from the original only in upper and lower case here"
+msgstr "aici o copie nu poate diferi de original numai prin majuscule și minuscule"
+
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
 "a cue sheet inside another archive must be unpacked first, with its track "

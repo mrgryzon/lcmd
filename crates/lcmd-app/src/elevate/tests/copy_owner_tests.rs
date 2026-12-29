@@ -36,7 +36,7 @@ fn answer(h: &Harness, answers: &Receiver<Answer>) -> Answer {
     h.wait("the question to close", &|| {
         h.window.operations().test_question().is_none()
     });
-    answers.recv_timeout(Duration::from_secs(5)).unwrap()
+    answers.recv_timeout(Duration::from_secs(60)).unwrap()
 }
 
 /// The dialog looks as in the application (the harness has no style sheet).

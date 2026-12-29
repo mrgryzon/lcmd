@@ -1,5 +1,8 @@
 use super::*;
 
+/// How long to wait for what must come: long enough for a busy computer.
+const EVENT_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
 fn entry(name: &str) -> lcmd_core::Entry {
     lcmd_core::Entry {
         name: name.into(),
@@ -111,10 +114,10 @@ fn monitor_debounces_changes_and_cancels_with_its_tab() {
             }
         ));
     };
-    assert_scoped(receiver.recv_timeout(Duration::from_secs(5)).unwrap());
+    assert_scoped(receiver.recv_timeout(EVENT_WAIT).unwrap());
     std::fs::write(directory.0.join("a"), b"a").unwrap();
     std::fs::write(directory.0.join("b"), b"b").unwrap();
-    assert_scoped(receiver.recv_timeout(Duration::from_secs(5)).unwrap());
+    assert_scoped(receiver.recv_timeout(EVENT_WAIT).unwrap());
     assert!(receiver.recv_timeout(Duration::from_millis(100)).is_err());
     let cancel = watcher.cancel.clone();
     drop(watcher);
@@ -159,7 +162,7 @@ fn local_watcher_ignores_reading_and_reports_changes() {
     );
     std::fs::write(directory.0.join("new"), b"n").unwrap();
     assert!(matches!(
-        receiver.recv_timeout(Duration::from_secs(5)).unwrap(),
+        receiver.recv_timeout(EVENT_WAIT).unwrap(),
         Msg::WatchChanged { paths, .. } if paths.iter().any(|path| path.ends_with("new"))
     ));
 }

@@ -19895,6 +19895,11 @@ msgid "a container of the chunk store of a deduplicated NTFS file is missing"
 msgstr ""
 "manca un contenitore dell'archivio dei chunk di un file NTFS deduplicato"
 
+#: crates/lcmd-core/src/fileops/ops/copy.rs
+msgid ""
+"a copy cannot differ from the original only in upper and lower case here"
+msgstr "qui una copia non può differire dall’originale solo per maiuscole e minuscole"
+
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
 "a cue sheet inside another archive must be unpacked first, with its track "

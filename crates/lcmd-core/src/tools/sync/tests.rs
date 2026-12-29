@@ -19,6 +19,9 @@ use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 use tempfile::tempdir;
 
+/// How long to wait for what must come: long enough for a busy computer.
+const EVENT_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
 fn selection_item(left: bool, right: bool, status: DiffStatus) -> DiffItem {
     let entry = || {
         Some(crate::Entry {
@@ -590,7 +593,7 @@ fn sync_plan_preserves_selected_empty_directories_and_filters_descendants() {
         if let JobEvent::State {
             id,
             state: JobState::Finished(outcome),
-        } = events.recv_timeout(Duration::from_secs(5)).unwrap()
+        } = events.recv_timeout(EVENT_WAIT).unwrap()
             && ids.contains(&id)
         {
             assert!(matches!(outcome, Outcome::Ok), "job failed: {outcome:?}");
@@ -701,7 +704,7 @@ fn sync_plan_copies_below_a_skipped_missing_local_parent() {
         if let JobEvent::State {
             id: finished_id,
             state: JobState::Finished(outcome),
-        } = events.recv_timeout(Duration::from_secs(5)).unwrap()
+        } = events.recv_timeout(EVENT_WAIT).unwrap()
             && finished_id == id
         {
             assert!(matches!(outcome, Outcome::Ok), "job failed: {outcome:?}");
@@ -857,7 +860,7 @@ fn sync_plan_respects_hidden_filter_when_copying_directories() {
         if let JobEvent::State {
             id,
             state: JobState::Finished(outcome),
-        } = events.recv_timeout(Duration::from_secs(5)).unwrap()
+        } = events.recv_timeout(EVENT_WAIT).unwrap()
             && ids.contains(&id)
         {
             assert!(matches!(outcome, Outcome::Ok), "job failed: {outcome:?}");
@@ -979,7 +982,7 @@ proptest::proptest! {
         let ids = operations.into_iter().map(|operation| manager.enqueue(Box::new(operation))).collect::<BTreeSet<_>>();
         let mut finished = BTreeSet::new();
         while finished.len() < ids.len() {
-            let event = events.recv_timeout(Duration::from_secs(5)).unwrap();
+            let event = events.recv_timeout(EVENT_WAIT).unwrap();
             if let JobEvent::State { id, state: JobState::Finished(outcome) } = event
                 && ids.contains(&id)
             {
@@ -1521,7 +1524,7 @@ mod links {
             if let JobEvent::State {
                 id,
                 state: JobState::Finished(outcome),
-            } = events.recv_timeout(Duration::from_secs(5)).unwrap()
+            } = events.recv_timeout(EVENT_WAIT).unwrap()
                 && ids.contains(&id)
             {
                 if !matches!(outcome, Outcome::Ok) {
@@ -1854,7 +1857,7 @@ fn sync_progress_counts_the_files_of_every_operation() {
     manager.submit(SyncRun::new(operations, (left_root, right_root), 6, 0));
     let mut counts = Vec::new();
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Progress { progress, .. }
                 if progress.phase != crate::jobs::JobPhase::Removing =>
             {

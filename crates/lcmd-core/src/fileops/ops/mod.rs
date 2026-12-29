@@ -188,6 +188,8 @@ mod read_only_delete_tests;
 
 #[cfg(test)]
 mod blocked_tests;
+#[cfg(test)]
+mod case_move_tests;
 
 #[cfg(test)]
 mod comment_sync_tests;

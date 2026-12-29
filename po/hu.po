@@ -19781,6 +19781,11 @@ msgstr "egy deduplikált NTFS-fájl darabtárának egyik tárolója sérült"
 msgid "a container of the chunk store of a deduplicated NTFS file is missing"
 msgstr "egy deduplikált NTFS-fájl darabtárának egyik tárolója hiányzik"
 
+#: crates/lcmd-core/src/fileops/ops/copy.rs
+msgid ""
+"a copy cannot differ from the original only in upper and lower case here"
+msgstr "itt a másolat nem térhet el az eredetitől csak a kis- és nagybetűkben"
+
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
 "a cue sheet inside another archive must be unpacked first, with its track "

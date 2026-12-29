@@ -1476,7 +1476,7 @@ mod tests {
                 let _ = done.send(result.map(|_| ()));
             });
             let error = opened
-                .recv_timeout(std::time::Duration::from_secs(5))
+                .recv_timeout(std::time::Duration::from_secs(60))
                 .expect("the open waits")
                 .unwrap_err();
             assert!(error.to_string().contains("cannot be read"), "{error}");

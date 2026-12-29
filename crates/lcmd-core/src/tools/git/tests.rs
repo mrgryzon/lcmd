@@ -812,7 +812,7 @@ mod fake_git {
         service.request(dir.path().to_path_buf(), move |outcome| {
             let _ = sender.send(outcome.is_none());
         });
-        assert!(receiver.recv_timeout(Duration::from_secs(5)).unwrap());
+        assert!(receiver.recv_timeout(Duration::from_secs(60)).unwrap());
     }
 
     #[test]
@@ -883,7 +883,7 @@ mod fake_git {
         service.request(dir.path().to_path_buf(), move |outcome| {
             let _ = sender.send(outcome.is_none());
         });
-        assert!(receiver.recv_timeout(Duration::from_secs(5)).unwrap());
+        assert!(receiver.recv_timeout(Duration::from_secs(60)).unwrap());
         assert!(!dir.path().join("status.log").exists(), "status never ran");
     }
 

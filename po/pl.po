@@ -19857,6 +19857,11 @@ msgstr "kontener magazynu chunków zdeduplikowanego pliku NTFS jest uszkodzony"
 msgid "a container of the chunk store of a deduplicated NTFS file is missing"
 msgstr "brakuje kontenera magazynu chunków zdeduplikowanego pliku NTFS"
 
+#: crates/lcmd-core/src/fileops/ops/copy.rs
+msgid ""
+"a copy cannot differ from the original only in upper and lower case here"
+msgstr "w tym miejscu kopia nie może różnić się od oryginału tylko wielkością liter"
+
 #: crates/lcmd-formats/src/archive/cue_format.rs
 msgid ""
 "a cue sheet inside another archive must be unpacked first, with its track "

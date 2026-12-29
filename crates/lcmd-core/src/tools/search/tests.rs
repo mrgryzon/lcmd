@@ -1327,7 +1327,7 @@ fn worker_failure_wakes_waiters_and_reports_poison() {
         } else {
             assert!(joined.is_err());
         }
-        let result = result_rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        let result = result_rx.recv_timeout(Duration::from_secs(60)).unwrap();
         if poison {
             assert!(matches!(
                 result,

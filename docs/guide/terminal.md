@@ -70,7 +70,9 @@ another folder.
 `cd` typed in the command line changes the folder of the **active panel**, not
 just of the shell. Relative paths, `..`, `~`, `~/dir`, `-`, no argument (your
 home folder) and quoted names work. A folder that does not exist is reported and
-nothing changes.
+nothing changes. On Windows, type paths as they are (`cd C:\Windows`,
+`cd \\server\share`): a backslash escapes nothing there, and a path with spaces
+needs no quotes.
 
 The other way round works too:
 

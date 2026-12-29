@@ -174,8 +174,21 @@ fn volumes_are_put_in_place_and_replace_nothing() {
             ("two/small", "2"),
         ])
     );
-    // As without staging, volumes that are there are not replaced.
-    fs::remove_file(place.path("v.7z.001")).unwrap();
+    // As without staging, volumes that are there are not replaced. Only the
+    // second is left in the way: of several, the one named would be whichever
+    // the file system lists first.
+    let volumes = || -> Vec<_> {
+        let mut volumes: Vec<_> = fs::read_dir(place.path(""))
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .filter(|name| name.starts_with("v.7z."))
+            .collect();
+        volumes.sort();
+        volumes
+    };
+    for name in volumes() {
+        fs::remove_file(place.path(&name)).unwrap();
+    }
     fs::write(place.path("v.7z.002"), "mine").unwrap();
     let outcome = pack_staged(&place, "v.7z", &sources, options);
     assert!(
@@ -183,7 +196,7 @@ fn volumes_are_put_in_place_and_replace_nothing() {
         "{outcome:?}"
     );
     assert_eq!(fs::read(place.path("v.7z.002")).unwrap(), b"mine");
-    assert!(!place.path("v.7z.001").exists());
+    assert_eq!(volumes(), ["v.7z.002"]);
 }
 
 #[test]

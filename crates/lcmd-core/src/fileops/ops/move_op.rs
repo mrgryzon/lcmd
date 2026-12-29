@@ -132,6 +132,21 @@ impl Operation for Move {
                 true,
             );
         }
+        // `docs` moved to `Docs` where case is ignored: the new name leads to
+        // the folder itself, not to a folder to move it into (F2 says the same
+        // with an exact destination).
+        if let [source] = self.sources.as_slice()
+            && self.options.copy_options.rename_mask.is_none()
+            && let Some(renamed) = own_name_in_another_case(
+                ctx,
+                source,
+                &self.target,
+                &ctx.registry.info(&self.target),
+            )
+        {
+            self.target = renamed;
+            self.options.copy_options.exact_destination = true;
+        }
         let mut plan = Plan::default();
         let limit = space::size_limit(ctx, &self.target);
         let mut incoming = Incoming::default();
@@ -1233,6 +1248,47 @@ pub(super) fn remove_moved_source(
 /// another case of its name. A link to it is not.
 fn renames_itself(ctx: &JobCtx, src: &Location, dst: &Location, info: &FsInfo) -> bool {
     is_case_only_rename(src, dst, info) && Sources::is_entry(ctx, src, dst)
+}
+
+/// Where `target` is `src` under another case of its name, as a new name typed
+/// for it: that name in the folder of `src`, however `target` spells the folder.
+/// `None` for any other target, also an existing folder of that name elsewhere.
+pub(super) fn own_name_in_another_case(
+    ctx: &JobCtx,
+    src: &Location,
+    target: &Location,
+    info: &FsInfo,
+) -> Option<Location> {
+    let (name, new_name) = (source_name(src), source_name(target));
+    if name == new_name || !policy::same_name(&name, &new_name, info) {
+        return None;
+    }
+    let (folder, new_folder) = (
+        crate::parent_location(src)?,
+        crate::parent_location(target)?,
+    );
+    match (src, &folder) {
+        (Location::Local(_), Location::Local(path)) => (Sources::is_entry(ctx, src, target)
+            && (folder == new_folder
+                // In administrator mode a folder that cannot be looked at
+                // counts as the same one, which is not safe here.
+                || (ctx.registry.native_path(src).is_some()
+                    && Sources::is_entry(ctx, &folder, &new_folder))))
+        .then(|| Location::local(path.join(&new_name))),
+        // Elsewhere only the listing tells: a server said to ignore case may
+        // still hold both names.
+        _ if folder == new_folder => {
+            let mut listed = false;
+            ctx.registry
+                .resolve(&folder)
+                .read_dir(&folder, &ctx.cancel, &mut |entries| {
+                    listed |= entries.iter().any(|entry| entry.name == new_name);
+                })
+                .ok()?;
+            (!listed).then(|| target.clone())
+        }
+        _ => None,
+    }
 }
 
 /// Whether moving `src` to `dst` only changes the case of its name in the same

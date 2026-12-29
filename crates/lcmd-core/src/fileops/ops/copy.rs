@@ -11,6 +11,7 @@ use super::follow;
 use super::late::Destination;
 use super::locations::{destination_name, location_is_within, reservation_target};
 use super::merge;
+use super::move_op::own_name_in_another_case;
 use super::owner;
 use super::same::Sources;
 use super::space::{self, Incoming};
@@ -174,6 +175,20 @@ impl Operation for Copy {
             let destination = destination_name(src, &self.target, &self.options, ctx)?;
             // Copied into its own folder: a new name, chosen when it runs.
             let in_place = self.duplicates(src);
+            // Where case is ignored, `Docs` is `docs` itself: no second folder
+            // can have that name.
+            if metadata.is_dir()
+                && self.sources.len() == 1
+                && self.options.rename_mask.is_none()
+                && own_name_in_another_case(ctx, src, &self.target, &target_info).is_some()
+            {
+                return Err(VfsError::Io {
+                    location: destination.to_string(),
+                    source: std::io::Error::other(gettext(
+                        "a copy cannot differ from the original only in upper and lower case here",
+                    )),
+                });
+            }
             if !in_place
                 && metadata.is_dir()
                 && destination != *src

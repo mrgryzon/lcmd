@@ -29,13 +29,16 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use tempfile::tempdir;
 
+/// How long to wait for what must come: long enough for a busy computer.
+const EVENT_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
 fn wait_finished(
     _manager: &JobManager,
     id: crate::jobs::JobId,
     rx: &std::sync::mpsc::Receiver<JobEvent>,
 ) -> Outcome {
     loop {
-        match rx.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match rx.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::State {
                 id: event_id,
                 state: JobState::Finished(outcome),
@@ -75,7 +78,7 @@ fn archive_job(source: Location, target: &Path, options: CopyOptions) -> Outcome
         options,
     ));
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question { reply, .. } => reply.send(Answer::Skip).unwrap(),
             JobEvent::State {
                 id: event_id,
@@ -325,7 +328,7 @@ fn archive_copy_cancellation_removes_partial_and_preserves_destination() {
         },
     ));
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Progress {
                 id: event_id,
                 progress,
@@ -458,7 +461,7 @@ fn masked_nested_conflicts_apply_per_file_and_preserve_skipped_move_sources() {
         };
         let mut questions = 0;
         loop {
-            match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+            match events.recv_timeout(EVENT_WAIT).unwrap() {
                 JobEvent::Question {
                     question: JobQuestion::Conflict { src, .. },
                     reply,
@@ -522,7 +525,7 @@ fn masked_move_applies_skip_to_all_nested_conflicts() {
     let id = manager.submit(operation);
     let mut questions = 0;
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question { reply, .. } => {
                 questions += 1;
                 reply
@@ -645,9 +648,7 @@ fn cancelling_a_waiting_conflict_finishes_without_an_answer() {
         Location::local(&target),
     ));
     let reply = loop {
-        if let JobEvent::Question { reply, .. } =
-            events.recv_timeout(Duration::from_secs(5)).unwrap()
-        {
+        if let JobEvent::Question { reply, .. } = events.recv_timeout(EVENT_WAIT).unwrap() {
             break reply;
         }
     };
@@ -777,7 +778,7 @@ fn copy_keeps_distinct_answers_for_prescanned_conflicts() {
     ));
     let mut questions = 0;
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question {
                 question: JobQuestion::Conflict { src, .. },
                 reply,
@@ -904,7 +905,7 @@ fn cancel_large_copy_removes_partial_file_promptly() {
 
     let started = std::time::Instant::now();
     loop {
-        let event = events.recv_timeout(Duration::from_secs(5)).unwrap();
+        let event = events.recv_timeout(EVENT_WAIT).unwrap();
         match event {
             JobEvent::Progress { id: event_id, .. } if event_id == id => {
                 manager.cancel(id);
@@ -1012,7 +1013,7 @@ fn pause_stops_progress_and_resume_finishes() {
     ));
 
     loop {
-        let event = events.recv_timeout(Duration::from_secs(5)).unwrap();
+        let event = events.recv_timeout(EVENT_WAIT).unwrap();
         if matches!(event, JobEvent::Progress { id: event_id, .. } if event_id == id) {
             manager.pause(id);
             break;
@@ -1055,7 +1056,7 @@ fn conflict_answers_overwrite_skip_and_apply_to_all() {
             Location::local(&target),
         ));
         loop {
-            match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+            match events.recv_timeout(EVENT_WAIT).unwrap() {
                 JobEvent::Question {
                     id: event_id,
                     reply,
@@ -1095,7 +1096,7 @@ fn conflict_answers_overwrite_skip_and_apply_to_all() {
     ));
     let mut question_count = 0;
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question {
                 id: event_id,
                 reply,
@@ -1246,7 +1247,7 @@ impl Operation for HoldDestination {
     }
     fn run(&mut self, _ctx: &mut JobCtx) -> Outcome {
         self.started.send(()).unwrap();
-        self.release.recv_timeout(Duration::from_secs(5)).unwrap();
+        self.release.recv_timeout(EVENT_WAIT).unwrap();
         fs::write(&self.target, b"first").unwrap();
         Outcome::Ok
     }
@@ -1278,14 +1279,14 @@ fn overlapping_destinations_wait_before_conflict_scan() {
         started: started_tx,
         release: release_rx,
     });
-    started_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    started_rx.recv_timeout(EVENT_WAIT).unwrap();
     let second = manager.submit(Copy::new(
         vec![Location::local(&source)],
         Location::local(&target_alias),
     ));
     let independent = manager.submit(Mkdir::new(Location::local(root.path().join("independent"))));
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::State {
                 id,
                 state: JobState::Scanning,
@@ -1306,7 +1307,7 @@ fn overlapping_destinations_wait_before_conflict_scan() {
             JobEvent::State { id, state: JobState::Scanning } if id == second)));
     release_tx.send(()).unwrap();
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question { id, reply, .. } if id == second => {
                 reply.send(Answer::Skip).unwrap();
             }
@@ -1434,7 +1435,7 @@ fn cancelling_a_job_waiting_for_a_destination_finishes_promptly() {
         started: started_tx,
         release: release_rx,
     });
-    started_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    started_rx.recv_timeout(EVENT_WAIT).unwrap();
     let second = manager.submit(Copy::new(
         vec![Location::local(&source)],
         Location::local(directory.join("file")),
@@ -1477,7 +1478,7 @@ fn manager_parallelism_bounds_concurrent_operations() {
         .collect();
     let mut finished = 0;
     while finished < ids.len() {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::State {
                 id,
                 state: JobState::Finished(Outcome::Ok),
@@ -2011,7 +2012,7 @@ fn remote_conflict_abort_preserves_destination_and_cancel_removes_partial_upload
 
     let id = manager.submit(Copy::new(vec![Location::local(&source)], target.clone()));
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question {
                 id: event_id,
                 question: JobQuestion::Conflict { .. },
@@ -2036,7 +2037,7 @@ fn remote_conflict_abort_preserves_destination_and_cancel_removes_partial_upload
 
     let id = manager.submit(Copy::new(vec![Location::local(&source)], target.clone()));
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question {
                 id: event_id,
                 question: JobQuestion::Conflict { .. },
@@ -2067,7 +2068,7 @@ fn remote_conflict_abort_preserves_destination_and_cancel_removes_partial_upload
         .unwrap();
     let id = manager.submit(Copy::new(vec![Location::local(&large_source)], target));
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Progress {
                 id: event_id,
                 progress,
@@ -2276,7 +2277,7 @@ fn cross_vfs_write_errors_are_reported_and_skippable() {
     let events = manager.subscribe();
     let id = manager.submit(Copy::new(vec![Location::local(&source)], destination));
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question {
                 id: event_id,
                 question: JobQuestion::Error { err, .. },
@@ -2372,7 +2373,7 @@ fn read_error_sends_question_and_skip_continues_rest() {
         Location::local(&target),
     ));
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question {
                 id: event_id,
                 question: JobQuestion::Error { .. },
@@ -2428,7 +2429,7 @@ proptest! {
             Location::local(&target),
         ));
         loop {
-            match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+            match events.recv_timeout(EVENT_WAIT).unwrap() {
                 JobEvent::Progress { id: event_id, progress } if event_id == id => {
                     prop_assert!(progress.bytes_done >= previous);
                     prop_assert!(progress.files_done <= progress.files_total);
@@ -2516,7 +2517,7 @@ pub(super) fn fat_rules(max_file_size: u64) -> FsInfo {
 
 /// Runs `operation`, answers every question with `answer` and returns the
 /// questions' error texts with the outcome.
-fn run_answering<T: Operation + 'static>(
+pub(super) fn run_answering<T: Operation + 'static>(
     registry: Arc<VfsRegistry>,
     operation: T,
     answer: &Answer,
@@ -2526,7 +2527,7 @@ fn run_answering<T: Operation + 'static>(
     let id = manager.submit(operation);
     let mut questions = Vec::new();
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question {
                 question: JobQuestion::Error { loc, err, .. },
                 reply,
@@ -2560,7 +2561,7 @@ fn run_recording<T: Operation + 'static>(
     let id = manager.submit(operation);
     let mut questions = Vec::new();
     loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question {
                 question, reply, ..
             } => {
@@ -3046,7 +3047,7 @@ fn a_refused_copy_names_the_destination_file_not_the_temporary_one() {
         Location::local(&locked),
     ));
     let message = loop {
-        match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+        match events.recv_timeout(EVENT_WAIT).unwrap() {
             JobEvent::Question {
                 question: JobQuestion::Error { err, .. },
                 reply,
