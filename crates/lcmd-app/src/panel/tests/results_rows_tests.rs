@@ -4,6 +4,7 @@
 //! Each test is ignored and runs in its own process on an isolated X11 display,
 //! with `XDG_DATA_HOME` isolated (the trash is never the user's).
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -94,7 +95,7 @@ impl Harness {
 
     #[allow(clippy::unused_self)]
     pub(super) fn wait(&self, what: &str, done: &dyn Fn() -> bool) {
-        assert!(pump(15, done), "timed out waiting for {what}");
+        assert!(pump(PATIENCE_SECS, done), "timed out waiting for {what}");
     }
 
     fn loaded(&self, side: Side) -> bool {
@@ -216,7 +217,8 @@ impl Harness {
     fn cursor_is(&self, path: &str) {
         let path = self.left.join(path);
         assert!(
-            pump(15, &|| self.cursor(Side::Left).as_ref() == Some(&path)),
+            pump(PATIENCE_SECS, &|| self.cursor(Side::Left).as_ref()
+                == Some(&path)),
             "cursor on {:?}, not {path:?}",
             self.cursor(Side::Left)
         );

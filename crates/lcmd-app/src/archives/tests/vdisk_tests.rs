@@ -38,6 +38,7 @@ mod vdisk_builder;
 #[path = "../../../../lcmd-formats/tests/support/vhdx_vmdk_builder.rs"]
 mod vhdx_vmdk_builder;
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     io::Read,
@@ -164,7 +165,7 @@ impl Harness {
     /// image synced to the disk (`sync_data`) two to four times: milliseconds
     /// each, but several seconds while other programs write a lot.
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
-        self.wait_for(what, Duration::from_secs(60), condition);
+        self.wait_for(what, condition);
     }
 
     /// Waits for the verdict on a password or certificate. The dialog checks
@@ -174,14 +175,14 @@ impl Harness {
     /// when the host is busy, once for the wrong password and once for the
     /// right one. The UI stays responsive meanwhile; only the test waits.
     fn wait_unlock(&self, what: &str, condition: &dyn Fn() -> bool) {
-        self.wait_for(what, Duration::from_secs(60), condition);
+        self.wait_for(what, condition);
     }
 
     /// The condition may stop holding again (an image cannot be read while a
     /// job writes it), so it is not evaluated again once it has held.
-    fn wait_for(&self, what: &str, timeout: Duration, condition: &dyn Fn() -> bool) {
+    fn wait_for(&self, what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + timeout;
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             while context.pending() {

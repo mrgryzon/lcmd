@@ -4,6 +4,7 @@
 //! desktop, e.g. `XDG_CURRENT_DESKTOP=KDE` and `XDG_CURRENT_DESKTOP=GNOME`:
 //! `tools/test-in-container.sh --ignored --filter desktop_compat`.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     collections::BTreeSet,
@@ -136,13 +137,13 @@ fn desktop_compat_icons_theme_and_logs() {
     );
     window.set_default_size(1100, 800);
     window.present();
-    let deadline = Instant::now() + Duration::from_secs(8);
-    while !(window.is_mapped() && window.panel(Side::Left).entries().len() >= 2)
-        && Instant::now() < deadline
-    {
+    let deadline = Instant::now() + PATIENCE;
+    let listed = || !window.panel(Side::Left).entries().is_empty();
+    while !(window.is_mapped() && listed()) && Instant::now() < deadline {
         pump(Duration::from_millis(50));
     }
     assert!(window.is_mapped(), "window did not start");
+    assert!(listed(), "the folder was not listed");
     pump(Duration::from_millis(500));
 
     assert!(

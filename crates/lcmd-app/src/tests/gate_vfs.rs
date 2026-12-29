@@ -1,14 +1,12 @@
 //! A `Vfs` for GUI tests that does not answer until the test lets it.
 
+use crate::tests::patience::PATIENCE;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use lcmd_core::{CancelToken, Entry, FsInfo, LocalVfs, Location, Vfs, VfsCaps, VfsError};
-
-/// The longest it holds something up, so that a failed test ends.
-const LIMIT: Duration = Duration::from_secs(60);
 
 /// The local files, where each rename waits for [`GateVfs::allow`].
 #[derive(Default)]
@@ -21,7 +19,7 @@ pub(crate) struct GateVfs {
 
 fn wait_until(open: impl Fn() -> bool) {
     let start = Instant::now();
-    while !open() && start.elapsed() < LIMIT {
+    while !open() && start.elapsed() < PATIENCE {
         std::thread::sleep(Duration::from_millis(5));
     }
 }

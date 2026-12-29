@@ -1,6 +1,7 @@
 //! GUI tests of the Owner column.
 //! Ignored: each must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     os::unix::fs::MetadataExt,
@@ -28,7 +29,7 @@ fn pump(duration: Duration) {
 }
 
 fn wait(what: &str, condition: &dyn Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(20);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         pump(Duration::from_millis(20));

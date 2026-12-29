@@ -1,6 +1,7 @@
 //! Tests of the interface icons taken under another name.
 //! The ignored one must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -84,7 +85,7 @@ fn only_a_full_colour_icon_is_replaced_by_adwaitas() {
 
 fn pump_until(what: &str, condition: impl Fn() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         while context.pending() {

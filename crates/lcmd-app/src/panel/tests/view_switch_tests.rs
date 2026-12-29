@@ -3,6 +3,7 @@
 //! the user makes afterwards stays.
 //! Ignored: each must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -31,7 +32,7 @@ fn pump(duration: Duration) {
 }
 
 fn pump_until(what: &str, predicate: &dyn Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + PATIENCE;
     while !predicate() && Instant::now() < deadline {
         pump(Duration::from_millis(5));
     }

@@ -1220,6 +1220,7 @@ fn query(builder: &gtk::Builder) -> Result<lcmd_core::SearchQuery, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tests::patience::PATIENCE;
     use lcmd_core::{AppState, Side};
 
     struct Fixture(std::path::PathBuf);
@@ -1264,15 +1265,12 @@ mod tests {
         );
     }
 
-    /// How long a wait may take on a host busy with other tests.
-    const LIMIT: Duration = Duration::from_secs(60);
-
     /// Looks after every main loop iteration, not after draining the loop:
     /// listing and sorting tens of thousands of files keeps it busy long after
     /// the condition holds, for more than the limit when the host is busy.
     fn wait(mut ready: impl FnMut() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + LIMIT;
+        let deadline = Instant::now() + PATIENCE;
         while !ready() {
             assert!(Instant::now() < deadline, "timed out waiting for search UI");
             if !context.iteration(false) {
@@ -1361,7 +1359,7 @@ mod tests {
         // queue holds `QUEUE_CAPACITY`, so when the first ones show, the
         // search over more files than both cannot have finished.
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + LIMIT;
+        let deadline = Instant::now() + PATIENCE;
         while hits(&builder) == 0 {
             assert!(Instant::now() < deadline, "no search results");
             if !context.iteration(false) {

@@ -11,6 +11,7 @@
 //! display: `tools/test-in-container.sh --ignored --filter sftp_auth`.
 #![allow(clippy::unused_self)]
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     fmt::Write as _,
@@ -97,7 +98,7 @@ impl Harness {
     }
 
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
-        wait_for(what, Duration::from_secs(30), condition);
+        wait_for(what, condition);
     }
 
     fn pump(duration: Duration) {
@@ -203,9 +204,9 @@ fn remote(uri: &str) -> Location {
     }
 }
 
-fn wait_for(what: &str, timeout: Duration, condition: &dyn Fn() -> bool) {
+fn wait_for(what: &str, condition: &dyn Fn() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + timeout;
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         while context.pending() {
@@ -236,8 +237,8 @@ fn unmount(uri: &str) {
         None::<&gio::Cancellable>,
         move |_| *flag.borrow_mut() = true,
     );
-    wait_for("unmounted", Duration::from_secs(20), &|| *done.borrow());
-    wait_for("mount gone", Duration::from_secs(20), &|| !mounted(uri));
+    wait_for("unmounted", &|| *done.borrow());
+    wait_for("mount gone", &|| !mounted(uri));
 }
 
 /// The option with which `GVfs` runs `ssh`: the mounts of one server and
@@ -261,19 +262,15 @@ fn host(uri: &str) -> &str {
 /// mounted.
 fn unmount_and_log_out(uri: &str) {
     unmount(uri);
-    wait_for(
-        "the ssh connection to end",
-        Duration::from_secs(20),
-        &|| {
-            !Command::new("ssh")
-                .arg(control_path())
-                .args(["-O", "check", host(uri)])
-                .stderr(Stdio::null())
-                .status()
-                .unwrap()
-                .success()
-        },
-    );
+    wait_for("the ssh connection to end", &|| {
+        !Command::new("ssh")
+            .arg(control_path())
+            .args(["-O", "check", host(uri)])
+            .stderr(Stdio::null())
+            .status()
+            .unwrap()
+            .success()
+    });
 }
 
 /// Keeps the shared connection to the mounted `uri` open for a moment after
@@ -496,7 +493,7 @@ fn spawn_sshd(dir: &Path, port: u16, host_keys: &[&str]) -> Child {
         .stderr(log)
         .spawn()
         .unwrap();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     while std::net::TcpStream::connect(("127.0.0.1", port)).is_err() {
         assert!(Instant::now() < deadline, "sshd did not start");
         std::thread::sleep(Duration::from_millis(50));
@@ -620,7 +617,7 @@ impl Ssh {
     fn restart(&mut self, host_keys: &[&str]) {
         let _ = self.sshd.kill();
         let _ = self.sshd.wait();
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + PATIENCE;
         while std::net::TcpStream::connect(("127.0.0.1", self.port)).is_ok() {
             assert!(Instant::now() < deadline, "sshd did not stop");
             std::thread::sleep(Duration::from_millis(50));
@@ -755,7 +752,7 @@ impl Ssh {
             .spawn()
             .unwrap();
         self.agent = Some(agent);
-        wait_for("agent", Duration::from_secs(10), &|| {
+        wait_for("agent", &|| {
             core_ssh::agent_reachable(&socket.display().to_string())
         });
     }

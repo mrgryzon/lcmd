@@ -4,6 +4,7 @@
 //! message, or crashes. Ignored: run in its own process
 //! (`tools\test-windows.ps1 -Ignored`).
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
@@ -16,7 +17,7 @@ thread_local! {
 }
 
 fn wait(what: &str, condition: &dyn Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         while glib::MainContext::default().pending() {

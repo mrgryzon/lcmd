@@ -1,6 +1,7 @@
 //! The watcher of a shown folder's parent, which Windows needs to notice the
 //! folder being renamed. It runs on any system.
 
+use crate::tests::patience::PATIENCE;
 use std::time::{Duration, Instant};
 
 use lcmd_core::{Msg, Side};
@@ -34,7 +35,7 @@ fn renaming_the_folder_is_reported_and_its_neighbours_are_not() {
 
     std::fs::rename(&folder, root.join("renamed")).unwrap();
     assert!(matches!(
-        report(Duration::from_secs(8)),
+        report(PATIENCE),
         Some(Msg::WatchChanged {
             side: Side::Left,
             tab_id: 1,

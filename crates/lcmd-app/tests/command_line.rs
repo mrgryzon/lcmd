@@ -1,3 +1,7 @@
+#[path = "../src/tests/patience.rs"]
+mod patience;
+
+use patience::PATIENCE;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -59,7 +63,7 @@ fn widget_executes_using_current_location_and_reports_errors() {
     component.entry().emit_activate();
     assert_eq!(component.entry().text(), "");
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     while results.borrow().is_empty() && Instant::now() < deadline {
         while context.pending() {
             context.iteration(false);

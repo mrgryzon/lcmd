@@ -5,6 +5,7 @@
 //! With `LCMD_SHOT_DIR` set, pictures of the toasts are saved there, in the
 //! light and the dark style and at 360 pixels.
 
+use crate::tests::patience::PATIENCE;
 use std::{cell::RefCell, path::PathBuf, rc::Rc, time::Duration};
 
 use gtk::prelude::*;
@@ -30,7 +31,7 @@ fn pump(duration: Duration) {
 }
 
 fn wait(what: &str, predicate: &dyn Fn() -> bool) {
-    let deadline = std::time::Instant::now() + Duration::from_secs(8);
+    let deadline = std::time::Instant::now() + PATIENCE;
     while !predicate() && std::time::Instant::now() < deadline {
         pump(Duration::from_millis(20));
     }

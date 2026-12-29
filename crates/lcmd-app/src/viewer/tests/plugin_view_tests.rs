@@ -1,6 +1,7 @@
 //! The views of viewer plugins in the viewer, in Quick View and as thumbnails,
 //! with the Python test viewer of `crates/lcmd-plugin`.
 
+use crate::tests::patience::PATIENCE;
 use lcmd_core::PluginsConfig;
 use lcmd_core::plugins::{Origin, find_plugins, standard_folders};
 
@@ -184,7 +185,7 @@ fn plugin_text_and_tables_are_copied_whole() {
         h.window.clipboard().set_text("-");
         h.press(&["Control_L+a"]);
         h.press(&["Control_L+c"]);
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + PATIENCE;
         loop {
             let found: Rc<RefCell<Option<String>>> = Rc::default();
             let slot = found.clone();

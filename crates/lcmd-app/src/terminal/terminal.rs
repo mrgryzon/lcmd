@@ -1271,6 +1271,7 @@ fn cd_command(
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    use crate::patience::PATIENCE;
     use std::os::unix::ffi::OsStringExt;
     use std::process::Command;
     use std::time::{Duration, Instant};
@@ -1619,7 +1620,7 @@ mod tests {
 
     fn wait_until(mut done: impl FnMut() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + PATIENCE;
         while !done() {
             assert!(Instant::now() < deadline, "terminal smoke timed out");
             while context.pending() {

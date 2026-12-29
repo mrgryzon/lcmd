@@ -140,6 +140,7 @@ pub(crate) fn prime() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tests::patience::PATIENCE;
 
     #[test]
     fn the_home_folder_and_a_repeated_path_are_left_out() {
@@ -177,7 +178,7 @@ mod tests {
         let gone = directory.join("gone");
         assert!(!missing(&gone), "not asked yet");
         check([gone.clone(), directory.clone()]);
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        let deadline = std::time::Instant::now() + PATIENCE;
         while asking(&gone) || asking(&directory) {
             assert!(std::time::Instant::now() < deadline);
             std::thread::yield_now();

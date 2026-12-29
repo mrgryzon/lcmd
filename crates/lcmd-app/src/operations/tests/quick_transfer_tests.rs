@@ -4,6 +4,7 @@
 //! Each test is ignored and must run in its own process on an isolated X11
 //! display.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -105,7 +106,7 @@ impl Harness {
             left,
             right,
         };
-        assert!(pump(10, &|| harness.listed(Side::Left, "d.txt")));
+        assert!(pump(PATIENCE_SECS, &|| harness.listed(Side::Left, "d.txt")));
         harness
     }
 
@@ -129,7 +130,10 @@ impl Harness {
                     .is_some_and(|object| object.name() == name)
             })
         };
-        assert!(pump(5, &|| index().is_some()), "{name} is not listed");
+        assert!(
+            pump(PATIENCE_SECS, &|| index().is_some()),
+            "{name} is not listed"
+        );
         selection.set_selected(index().unwrap());
         panel.focus_list();
         settle();
@@ -173,17 +177,20 @@ impl Harness {
             .expect("button")
             .emit_clicked();
         drop(form);
-        assert!(pump(5, &|| !self.box_open()), "the box stays open");
+        assert!(
+            pump(PATIENCE_SECS, &|| !self.box_open()),
+            "the box stays open"
+        );
     }
 
     fn close_box(&self) {
         self.window.operations().close_form_for_test();
-        assert!(pump(5, &|| !self.box_open()));
+        assert!(pump(PATIENCE_SECS, &|| !self.box_open()));
     }
 
     fn finished(&self, path: &std::path::Path) {
         assert!(
-            pump(10, &|| path.exists()
+            pump(PATIENCE_SECS, &|| path.exists()
                 && self.window.operations().test_jobs_idle()),
             "{} was not made",
             path.display()
@@ -248,7 +255,7 @@ fn the_check_saves_on_confirm_only_and_f5_then_copies_at_once() {
     assert!(h.left.join("b.txt").exists());
     // Undo works as after the box.
     h.activate("undo");
-    assert!(pump(10, &|| !h.right.join("b.txt").exists()
+    assert!(pump(PATIENCE_SECS, &|| !h.right.join("b.txt").exists()
         || h.window.visible_dialog().is_some()));
 
     // Move still asks.
@@ -334,7 +341,7 @@ fn an_existing_file_is_still_asked_about() {
     std::fs::write(h.right.join("a.txt"), "other").unwrap();
     h.select("a.txt");
     h.press(&["F5"]);
-    assert!(pump(10, &|| h
+    assert!(pump(PATIENCE_SECS, &|| h
         .window
         .visible_dialog()
         .is_some_and(|dialog| dialog.is::<QuestionDialog>())));
@@ -378,7 +385,7 @@ fn what_cannot_go_at_once_still_opens_the_box() {
     // Both panels in the same folder.
     h.window.dispatch(Msg::SwitchActiveTo(Side::Right));
     h.window.dispatch(Msg::Navigate(Location::local(&h.left)));
-    assert!(pump(10, &|| h.listed(Side::Right, "a.txt")));
+    assert!(pump(PATIENCE_SECS, &|| h.listed(Side::Right, "a.txt")));
     h.select("a.txt");
     opens("same folder", "F5");
     opens("same folder", "F6");
@@ -389,7 +396,7 @@ fn what_cannot_go_at_once_still_opens_the_box() {
     settle();
     h.select("z.zip");
     h.press(&["Return"]);
-    assert!(pump(10, &|| h.listed(Side::Left, "member.txt")));
+    assert!(pump(PATIENCE_SECS, &|| h.listed(Side::Left, "member.txt")));
     h.select("member.txt");
     opens("out of an archive", "F5");
 }

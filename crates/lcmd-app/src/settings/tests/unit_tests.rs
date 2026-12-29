@@ -1,3 +1,4 @@
+use crate::tests::patience::PATIENCE;
 use lcmd_core::shells::Shell;
 use lcmd_core::{InputContext, Keymap, SettingKind};
 
@@ -196,7 +197,7 @@ pub(super) fn test_window(name: &str) -> (LcmdWindow, std::path::PathBuf) {
 /// (the spinner of a loading panel): every frame makes several sources ready,
 /// and the messages of worker threads, at idle priority, never get a turn.
 pub(super) fn pump(done: impl Fn() -> bool) -> bool {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + PATIENCE;
     let context = glib::MainContext::default();
     // Wakes the loop, so that `done` and the deadline are looked at.
     let tick = glib::timeout_add_local(std::time::Duration::from_millis(5), || {

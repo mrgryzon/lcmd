@@ -4,6 +4,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -87,7 +88,7 @@ impl Harness {
 
     #[allow(clippy::unused_self)]
     fn wait(&self, done: &dyn Fn() -> bool) -> bool {
-        pump(10, done)
+        pump(PATIENCE_SECS, done)
     }
 
     /// The names listed by the panel of `side` (None until its listing arrived).
@@ -114,7 +115,7 @@ impl Harness {
         self.window.dispatch(Msg::SwitchActiveTo(side));
         let panel = self.window.panel(side);
         let selection = panel.selection();
-        let found = pump(5, &|| {
+        let found = pump(PATIENCE_SECS, &|| {
             (0..selection.n_items()).any(|index| self.object_name(side, index) == name)
         });
         assert!(found, "{name} is not listed");
@@ -664,14 +665,14 @@ fn trash_empty_message_counts_the_items() {
         h.trash(name);
     }
     // The messages of those moves leave first: a new one waits behind them.
-    assert!(pump(60, &|| !shows_toast(h.window.upcast_ref())));
+    assert!(pump(PATIENCE_SECS, &|| !shows_toast(h.window.upcast_ref())));
     h.window.dispatch(Msg::SwitchActiveTo(Side::Left));
     h.activate("show-trash");
     assert!(h.listed(Side::Left, &["a.txt", "b.txt", "c.txt"]));
     h.activate("empty-trash");
     h.answer("empty");
     assert!(
-        pump(30, &|| says(
+        pump(PATIENCE_SECS, &|| says(
             h.window.upcast_ref(),
             "Emptied the trash · 3 items"
         )),
@@ -699,7 +700,7 @@ fn trash_enter_on_a_link_says_how_to_open_it() {
     for name in ["to-folder", "dangling"] {
         h.trash(name);
     }
-    assert!(pump(60, &|| !shows_toast(h.window.upcast_ref())));
+    assert!(pump(PATIENCE_SECS, &|| !shows_toast(h.window.upcast_ref())));
     h.window.dispatch(Msg::SwitchActiveTo(Side::Left));
     h.activate("show-trash");
     assert!(h.listed(Side::Left, &["dangling", "to-folder"]));
@@ -709,7 +710,7 @@ fn trash_enter_on_a_link_says_how_to_open_it() {
         let message =
             format!("{name} is a link. Restore it or copy it out of the trash to open it.");
         assert!(
-            pump(30, &|| says(h.window.upcast_ref(), &message)),
+            pump(PATIENCE_SECS, &|| says(h.window.upcast_ref(), &message)),
             "{:?}",
             all_texts(h.window.upcast_ref())
         );
@@ -778,11 +779,11 @@ fn trash_enter_where_items_do_not_open_says_to_restore_first() {
             ("Right", &|| h.window.enter_archive()),
         ];
         for (way, open) in ways {
-            assert!(pump(60, &|| !shows_toast(h.window.upcast_ref())));
+            assert!(pump(PATIENCE_SECS, &|| !shows_toast(h.window.upcast_ref())));
             h.select(Side::Left, name);
             open();
             assert!(
-                pump(30, &|| says(h.window.upcast_ref(), message)),
+                pump(PATIENCE_SECS, &|| says(h.window.upcast_ref(), message)),
                 "{name} {way}: {:?}",
                 all_texts(h.window.upcast_ref())
             );
@@ -893,15 +894,15 @@ fn trash_undo_after_a_restore_or_move_out_says_why_it_cannot() {
     assert!(h.listed(Side::Left, &["a.txt", "b.txt"]));
     h.trash("a.txt");
     h.trash("b.txt");
-    assert!(pump(60, &|| !shows_toast(h.window.upcast_ref())));
+    assert!(pump(PATIENCE_SECS, &|| !shows_toast(h.window.upcast_ref())));
     h.window.dispatch(Msg::SwitchActiveTo(Side::Left));
     h.activate("show-trash");
     assert!(h.listed(Side::Left, &["a.txt", "b.txt"]));
     let says_and_keeps = |restored: &str, message: &str| {
-        assert!(pump(60, &|| !shows_toast(h.window.upcast_ref())));
+        assert!(pump(PATIENCE_SECS, &|| !shows_toast(h.window.upcast_ref())));
         h.activate("undo");
         assert!(
-            pump(30, &|| says(h.window.upcast_ref(), message)),
+            pump(PATIENCE_SECS, &|| says(h.window.upcast_ref(), message)),
             "{:?}",
             all_texts(h.window.upcast_ref())
         );
@@ -977,7 +978,7 @@ fn without_a_trash_f8_asks_before_anything_is_deleted() {
             // Nothing was moved, and the message says so.
             let message = "Nothing moved to the trash · 1 skipped (folder)";
             assert!(
-                pump(30, &|| says(h.window.upcast_ref(), message)),
+                pump(PATIENCE_SECS, &|| says(h.window.upcast_ref(), message)),
                 "{:?}",
                 all_texts(h.window.upcast_ref())
             );

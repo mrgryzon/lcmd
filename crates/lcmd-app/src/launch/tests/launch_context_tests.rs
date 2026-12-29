@@ -4,6 +4,7 @@
 //! Ignored: GTK is initialised once per process (see `places_tests`). No
 //! program is started: the launchers record the context they would have got.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -20,7 +21,7 @@ use crate::window::{LcmdWindow, WindowOptions};
 
 fn pump_until(what: &str, condition: &dyn Fn() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         while context.pending() {

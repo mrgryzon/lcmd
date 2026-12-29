@@ -4,6 +4,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::{PATIENCE, PATIENCE_SECS};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -97,7 +98,10 @@ impl Harness {
                     .is_some_and(|entry| entry.name.to_string_lossy() == name)
             })
         };
-        assert!(pump(10, &|| index_of().is_some()), "{name} is not listed");
+        assert!(
+            pump(PATIENCE_SECS, &|| index_of().is_some()),
+            "{name} is not listed"
+        );
         selection.set_selected(index_of().unwrap());
         window.panel(Side::Left).focus_list();
         settle();
@@ -147,7 +151,9 @@ fn the_new_window_command_opens_a_second_window_with_its_own_panels_and_tabs() {
             .is_some_and(|accels| accels.iter().any(|accel| accel == "<Control>n"))
     );
     gio::prelude::ActionGroupExt::activate_action(&a, "new-window", None);
-    assert!(pump(10, &|| session_windows::open_windows().len() == 2));
+    assert!(pump(PATIENCE_SECS, &|| session_windows::open_windows()
+        .len()
+        == 2));
     let b = session_windows::open_windows()
         .into_iter()
         .find(|window| *window != a)
@@ -190,7 +196,10 @@ fn the_only_tab_of_a_panel_does_not_move_to_a_new_window() {
     Harness::select(&a, "one.txt");
     gio::prelude::ActionGroupExt::activate_action(&a, "move-tab-new-window", None);
     let why = "This is the only tab of the panel. Use “New window” for a second window.";
-    assert!(pump(10, &|| toast_shown(&a, why)), "no reason shown");
+    assert!(
+        pump(PATIENCE_SECS, &|| toast_shown(&a, why)),
+        "no reason shown"
+    );
     assert_eq!(session_windows::open_windows().len(), 1);
     assert_eq!(Harness::tab_folders(&a, Side::Left).len(), 1);
 }
@@ -204,10 +213,10 @@ fn f5_copies_to_the_other_panel_of_the_window_and_a_drop_copies_between_windows(
     // F5 in b: the target is b's own other panel, not a panel of the other window.
     Harness::select(&b, "two.txt");
     gio::prelude::ActionGroupExt::activate_action(&b, "copy", None);
-    assert!(pump(10, &|| b.operations().test_has_form()));
+    assert!(pump(PATIENCE_SECS, &|| b.operations().test_has_form()));
     b.operations().test_submit_form("Copy");
-    assert!(pump(10, &|| exists(&h.root, "b/right/two.txt")));
-    assert!(pump(10, &|| b.operations().test_jobs_idle()));
+    assert!(pump(PATIENCE_SECS, &|| exists(&h.root, "b/right/two.txt")));
+    assert!(pump(PATIENCE_SECS, &|| b.operations().test_jobs_idle()));
     assert!(!exists(&h.root, "a/right/two.txt"));
     assert!(!exists(&h.root, "a/left/two.txt"));
 
@@ -218,8 +227,8 @@ fn f5_copies_to_the_other_panel_of_the_window_and_a_drop_copies_between_windows(
     assert_eq!(dragged, vec![h.root.join("a/left/one.txt")]);
     b.interactions()
         .test_drop_paths(Side::Right, dragged, gtk::gdk::ModifierType::CONTROL_MASK);
-    assert!(pump(10, &|| exists(&h.root, "b/right/one.txt")));
-    assert!(pump(10, &|| b.operations().test_jobs_idle()));
+    assert!(pump(PATIENCE_SECS, &|| exists(&h.root, "b/right/one.txt")));
+    assert!(pump(PATIENCE_SECS, &|| b.operations().test_jobs_idle()));
     // A copy: the source stays; and nothing went to window a's own panels.
     assert!(exists(&h.root, "a/left/one.txt"));
     assert!(!exists(&h.root, "a/right/one.txt"));
@@ -231,7 +240,7 @@ fn f5_copies_to_the_other_panel_of_the_window_and_a_drop_copies_between_windows(
 fn with_tab(h: &Harness, window: &LcmdWindow, folder: &str) {
     window.dispatch(Msg::SwitchActiveTo(Side::Left));
     window.dispatch(Msg::OpenTabAt(h.folder(folder)));
-    assert!(pump(10, &|| !window.is_loading()));
+    assert!(pump(PATIENCE_SECS, &|| !window.is_loading()));
 }
 
 /// What the next start restores from `h`'s session file: `all` windows or the
@@ -394,11 +403,18 @@ fn new_window_forwarded_to_a_running_instance_opens_the_folder_in_a_new_window()
         |folder: &str| Initial::assign(Some(Target::dir(h.root.join(folder))), None, vec![]);
     // Without the flag: a new tab in the active window.
     application::open_request(h.app.upcast_ref(), initial("b/left"), false, &pending);
-    assert!(pump(10, &|| Harness::tab_folders(&a, Side::Left).len() == 2));
+    assert!(pump(PATIENCE_SECS, &|| Harness::tab_folders(
+        &a,
+        Side::Left
+    )
+    .len()
+        == 2));
     assert_eq!(session_windows::open_windows().len(), 1);
     // With it: a new window showing the folder in its left panel.
     application::open_request(h.app.upcast_ref(), initial("b/right"), true, &pending);
-    assert!(pump(10, &|| session_windows::open_windows().len() == 2));
+    assert!(pump(PATIENCE_SECS, &|| session_windows::open_windows()
+        .len()
+        == 2));
     let b = session_windows::open_windows()
         .into_iter()
         .find(|window| *window != a)
@@ -412,7 +428,9 @@ fn new_window_forwarded_to_a_running_instance_opens_the_folder_in_a_new_window()
     assert!(pending.borrow().is_none());
     // With the flag and no folder: a new window like the command makes.
     application::open_request(h.app.upcast_ref(), Initial::default(), true, &pending);
-    assert!(pump(10, &|| session_windows::open_windows().len() == 3));
+    assert!(pump(PATIENCE_SECS, &|| session_windows::open_windows()
+        .len()
+        == 3));
 }
 
 fn password_question(h: &Harness) -> JobQuestion {
@@ -430,10 +448,16 @@ fn a_password_prompt_moves_to_another_window_when_its_window_is_closed() {
     let a = h.window("a");
     let b = h.window("b");
     let answers = b.operations().test_ask(7, &password_question(&h));
-    assert!(pump(10, &|| b.operations().test_prompt_over(&b).is_some()));
+    assert!(pump(PATIENCE_SECS, &|| b
+        .operations()
+        .test_prompt_over(&b)
+        .is_some()));
     b.close();
     // The same prompt, shown again over the remaining window; the job still waits.
-    assert!(pump(10, &|| a.operations().test_prompt_over(&a).is_some()));
+    assert!(pump(PATIENCE_SECS, &|| a
+        .operations()
+        .test_prompt_over(&a)
+        .is_some()));
     assert!(answers.try_recv().is_err(), "nothing was answered");
     // Answering it reaches the job.
     let dialog = a.operations().test_prompt_over(&a).unwrap();
@@ -443,7 +467,7 @@ fn a_password_prompt_moves_to_another_window_when_its_window_is_closed() {
     unlock.emit_clicked();
     // The check runs on a worker thread; the main loop must go on.
     let answer = RefCell::new(None);
-    pump(10, &|| {
+    pump(PATIENCE_SECS, &|| {
         if answer.borrow().is_none() {
             *answer.borrow_mut() = answers.try_recv().ok();
         }
@@ -468,18 +492,21 @@ fn a_certificate_prompt_moves_to_another_window_too() {
         again: false,
     };
     let answers = b.operations().test_ask(8, &question);
-    assert!(pump(10, &|| b.operations().test_prompt_over(&b).is_some()));
+    assert!(pump(PATIENCE_SECS, &|| b
+        .operations()
+        .test_prompt_over(&b)
+        .is_some()));
     b.close();
-    assert!(pump(10, &|| a.operations().test_prompt_over(&a).is_some()));
+    assert!(pump(PATIENCE_SECS, &|| a
+        .operations()
+        .test_prompt_over(&a)
+        .is_some()));
     assert!(answers.try_recv().is_err());
     let dialog = a.operations().test_prompt_over(&a).unwrap();
     assert_eq!(dialog.widget_name(), "efs-certificate-dialog");
     // Closing the dialog is a cancel.
     dialog.force_close();
-    assert!(matches!(
-        answers.recv_timeout(Duration::from_secs(10)),
-        Ok(Answer::Abort)
-    ));
+    assert!(matches!(answers.recv_timeout(PATIENCE), Ok(Answer::Abort)));
 }
 
 #[test]
@@ -488,12 +515,12 @@ fn a_password_prompt_of_the_only_window_is_cancelled_when_it_closes() {
     let h = Harness::new("newwindow-password-last");
     let a = h.window("a");
     let answers = a.operations().test_ask(9, &password_question(&h));
-    assert!(pump(10, &|| a.operations().test_prompt_over(&a).is_some()));
+    assert!(pump(PATIENCE_SECS, &|| a
+        .operations()
+        .test_prompt_over(&a)
+        .is_some()));
     a.close();
-    assert!(matches!(
-        answers.recv_timeout(Duration::from_secs(10)),
-        Ok(Answer::Abort)
-    ));
+    assert!(matches!(answers.recv_timeout(PATIENCE), Ok(Answer::Abort)));
 }
 
 fn find_named<T: IsA<gtk::Widget>>(root: &impl IsA<gtk::Widget>, name: &str) -> Option<T> {

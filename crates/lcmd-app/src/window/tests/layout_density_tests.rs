@@ -1,9 +1,10 @@
 use super::*;
+use crate::tests::patience::PATIENCE;
 use std::time::Instant;
 
 fn wait_until(predicate: impl Fn() -> bool, what: &str) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + PATIENCE;
     while !predicate() && Instant::now() < deadline {
         while context.pending() {
             context.iteration(false);

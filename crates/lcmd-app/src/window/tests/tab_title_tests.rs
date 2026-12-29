@@ -1,6 +1,7 @@
 //! GUI test: a tab's label is the name of its folder after every navigation.
 //! Ignored: each must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     path::PathBuf,
@@ -15,7 +16,7 @@ use crate::window::{LcmdWindow, WindowOptions};
 
 fn pump_until(what: &str, condition: &dyn Fn() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         while context.pending() {
@@ -37,7 +38,7 @@ fn titles(window: &LcmdWindow, side: Side) -> Vec<String> {
 fn expect_titles(window: &LcmdWindow, side: Side, what: &str, expected: &[&str]) {
     let want: Vec<String> = expected.iter().map(ToString::to_string).collect();
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + PATIENCE;
     while titles(window, side) != want && Instant::now() < deadline {
         while context.pending() {
             context.iteration(false);

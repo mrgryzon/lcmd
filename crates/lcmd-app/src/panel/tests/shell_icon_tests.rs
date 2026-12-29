@@ -1,6 +1,7 @@
 //! GUI test of the shell icons of a big folder of programs, with a slow stand-in
 //! for the Windows shell, so that it runs everywhere.
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -52,7 +53,7 @@ fn icons_on_screen(root: &gtk::Widget) -> (usize, usize) {
 
 fn wait(what: &str, condition: &dyn Fn() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         while context.pending() {

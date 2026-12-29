@@ -11,6 +11,7 @@
 )]
 #![allow(clippy::unused_self)]
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     collections::HashSet,
@@ -133,7 +134,7 @@ impl Harness {
 
     pub(crate) fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(8);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             while context.pending() {
@@ -453,7 +454,7 @@ fn a11y_audit_administrator_mode_banner() {
     let h = Harness::new("a11yelev", &[]);
     gio::prelude::ActionGroupExt::activate_action(&h.window, "open-as-administrator", None);
     let banner = h.window.elevation_banner();
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = Instant::now() + PATIENCE;
     while !banner.is_revealed() && Instant::now() < deadline {
         Harness::pump(Duration::from_millis(20));
     }

@@ -1,6 +1,7 @@
 //! Tests of the kept icons (a race in GTK's icon cache).
 //! The ignored ones must run in their own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -65,7 +66,7 @@ impl Harness {
 
     fn wait(what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(8);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             while context.pending() {

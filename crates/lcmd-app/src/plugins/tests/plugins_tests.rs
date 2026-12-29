@@ -6,6 +6,7 @@
 // dependency to name.
 #![allow(clippy::default_trait_access)]
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -41,7 +42,7 @@ pub(super) fn pump(duration: Duration) {
 
 #[track_caller]
 pub(super) fn pump_until(what: &str, predicate: impl Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(20);
+    let deadline = Instant::now() + PATIENCE;
     while !predicate() && Instant::now() < deadline {
         pump(Duration::from_millis(20));
     }

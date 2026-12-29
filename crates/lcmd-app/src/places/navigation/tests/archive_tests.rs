@@ -17,6 +17,7 @@ fn archive(container: Location, inner: &str) -> Location {
 
 mod path_control_tests {
     use super::*;
+    use crate::tests::patience::PATIENCE;
     use lcmd_core::{AppState, Config};
     use std::collections::BTreeMap;
     use std::time::Instant;
@@ -56,7 +57,7 @@ mod path_control_tests {
         window.present();
         let wait = |condition: &dyn Fn() -> bool| {
             let context = glib::MainContext::default();
-            let deadline = Instant::now() + Duration::from_secs(5);
+            let deadline = Instant::now() + PATIENCE;
             while !condition() {
                 assert!(
                     Instant::now() < deadline,
@@ -140,7 +141,7 @@ mod path_control_tests {
                 bounds.center().y()
             );
             let context = glib::MainContext::default();
-            let deadline = Instant::now() + Duration::from_secs(5);
+            let deadline = Instant::now() + PATIENCE;
             while (right.selection_bounds() != Some((0, right.text_length().into()))
                 || window.active() != Side::Right)
                 && Instant::now() < deadline
@@ -404,7 +405,7 @@ mod path_control_tests {
         };
         let wait = |condition: &dyn Fn() -> bool| {
             let context = glib::MainContext::default();
-            let deadline = Instant::now() + Duration::from_secs(5);
+            let deadline = Instant::now() + PATIENCE;
             while !condition() {
                 assert!(Instant::now() < deadline, "timed out waiting for popup");
                 while context.pending() {
@@ -583,7 +584,7 @@ mod path_control_tests {
         };
         let wait = |condition: &dyn Fn() -> bool| {
             let context = glib::MainContext::default();
-            let deadline = Instant::now() + Duration::from_secs(5);
+            let deadline = Instant::now() + PATIENCE;
             while !condition() {
                 assert!(
                     Instant::now() < deadline,

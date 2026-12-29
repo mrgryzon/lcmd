@@ -9,6 +9,7 @@ mod fat_builder;
 #[allow(clippy::duplicate_mod, dead_code)]
 mod vdisk_builder;
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
@@ -114,12 +115,12 @@ impl Harness {
     }
 
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
-        self.wait_for(what, Duration::from_secs(10), condition);
+        self.wait_for(what, condition);
     }
 
-    fn wait_for(&self, what: &str, timeout: Duration, condition: &dyn Fn() -> bool) {
+    fn wait_for(&self, what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + timeout;
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             while context.pending() {
@@ -382,7 +383,7 @@ fn disk_usage_shows_progress_and_cancels_with_the_button_and_escape() {
 
     // Left alone, the scan finishes and opens the result.
     start();
-    h.wait_for("the usage panel", Duration::from_secs(30), &|| {
+    h.wait_for("the usage panel", &|| {
         usage_view::is_usage(&h.location()) && !h.rows().is_empty()
     });
     assert_eq!(usage_view::cache().len(), 1);
@@ -772,7 +773,7 @@ fn disk_usage_follows_a_symbolic_link_loop_to_the_end() {
     h.widget::<libadwaita::ComboRow>("usage-dialog-mounts")
         .set_selected(2);
     h.widget::<gtk::Button>("usage-dialog-start").emit_clicked();
-    h.wait_for("the usage panel", Duration::from_secs(20), &|| {
+    h.wait_for("the usage panel", &|| {
         usage_view::is_usage(&h.location()) && !h.rows().is_empty()
     });
     assert!(!usage_view::scanning(&h.window, Side::Left));
@@ -851,7 +852,7 @@ fn disk_usage_escape_cancels_a_rescan_first_and_the_second_leaves() {
     let h = Harness::new("diskusageescapescan");
     let slow = h.slow_root();
     usage_view::start_usage(&h.window, Side::Left, h.options(&slow));
-    h.wait_for("the usage panel", Duration::from_secs(30), &|| {
+    h.wait_for("the usage panel", &|| {
         usage_view::is_usage(&h.location()) && !h.rows().is_empty()
     });
     let view = h.location();

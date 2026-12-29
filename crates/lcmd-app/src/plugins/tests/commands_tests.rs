@@ -4,6 +4,7 @@
 //! plugin off. Ignored: each runs in its own process on an isolated X11 display,
 //! with its own data folder.
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -34,7 +35,7 @@ fn pump(duration: Duration) {
 
 #[track_caller]
 fn pump_until(what: &str, predicate: impl Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(20);
+    let deadline = Instant::now() + PATIENCE;
     while !predicate() && Instant::now() < deadline {
         pump(Duration::from_millis(20));
     }

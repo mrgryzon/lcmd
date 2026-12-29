@@ -5,6 +5,7 @@
 
 #![allow(clippy::unused_self)]
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::{Cell, RefCell},
     path::PathBuf,
@@ -90,7 +91,7 @@ impl Harness {
 
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(20);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             while context.pending() {

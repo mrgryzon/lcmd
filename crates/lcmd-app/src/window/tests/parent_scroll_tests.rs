@@ -1,9 +1,10 @@
 use super::*;
+use crate::tests::patience::PATIENCE;
 use std::time::Instant;
 
 fn pump_until(what: &str, predicate: &dyn Fn() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + PATIENCE;
     while !predicate() && Instant::now() < deadline {
         while context.pending() {
             context.iteration(false);
@@ -216,7 +217,7 @@ fn a_jump_right_after_returning_to_the_parent_keeps_the_row_in_view() {
     // No waiting once the list is back in place: the jump comes before the
     // next frame.
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + PATIENCE;
     while !(loaded(&parent) && adjustment.value() > 1.0) && Instant::now() < deadline {
         context.iteration(false);
     }

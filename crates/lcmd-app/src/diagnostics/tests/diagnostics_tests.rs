@@ -1,6 +1,7 @@
 //! GUI tests of the diagnostic log and of the option to turn off the system
 //! input method. Ignored: each must run in its own process (GTK starts once).
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -25,7 +26,7 @@ fn pump(duration: Duration) {
 
 fn wait(what: &str, condition: &dyn Fn() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         while context.pending() {

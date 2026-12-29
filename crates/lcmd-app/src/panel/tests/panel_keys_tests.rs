@@ -8,6 +8,7 @@
 //! runs in its own process on an isolated X11 display.
 #![allow(clippy::unused_self)]
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -99,7 +100,7 @@ impl Harness {
     }
 
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             Self::pump(Duration::from_millis(20));
@@ -178,7 +179,7 @@ impl Harness {
     /// Waits until the list of `side` has the focus; names the focus widget
     /// on failure.
     fn wait_list_focus(&self, what: &str, side: Side) {
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + PATIENCE;
         while !self.list_focused(side) && Instant::now() < deadline {
             Self::pump(Duration::from_millis(20));
         }

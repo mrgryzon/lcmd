@@ -3,6 +3,7 @@
 //! of those folders must let go of.
 //! Ignored: each must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     path::Path,
@@ -30,8 +31,6 @@ fn pump_until(limit: Duration, condition: &dyn Fn() -> bool) -> bool {
     true
 }
 
-const LIMIT: Duration = Duration::from_secs(10);
-
 fn listed(window: &LcmdWindow, side: Side, name: &str) -> bool {
     window
         .panel(side)
@@ -41,7 +40,7 @@ fn listed(window: &LcmdWindow, side: Side, name: &str) -> bool {
 }
 
 fn entry(window: &LcmdWindow, name: &str) -> std::sync::Arc<lcmd_core::Entry> {
-    assert!(pump_until(LIMIT, &|| listed(window, Side::Left, name)));
+    assert!(pump_until(PATIENCE, &|| listed(window, Side::Left, name)));
     window
         .panel(Side::Left)
         .entries()
@@ -54,7 +53,11 @@ fn entry(window: &LcmdWindow, name: &str) -> std::sync::Arc<lcmd_core::Entry> {
 /// one, and waits until both are watched.
 fn show_inside(window: &LcmdWindow, root: &Path, folder: &Path, tab: &Path) {
     window.dispatch(Msg::OpenTabAt(Location::local(tab)));
-    assert!(pump_until(LIMIT, &|| listed(window, Side::Left, "tab.txt")));
+    assert!(pump_until(PATIENCE, &|| listed(
+        window,
+        Side::Left,
+        "tab.txt"
+    )));
     window.dispatch(Msg::SelectTab {
         side: Side::Left,
         index: 0,
@@ -72,7 +75,7 @@ fn show_inside(window: &LcmdWindow, root: &Path, folder: &Path, tab: &Path) {
         tab_id,
         location: Location::local(folder),
     });
-    assert!(pump_until(LIMIT, &|| listed(
+    assert!(pump_until(PATIENCE, &|| listed(
         window,
         Side::Right,
         "deep.txt"
@@ -118,7 +121,9 @@ fn a_folder_above_shown_folders_is_renamed_moved_and_trashed() {
     );
     window.present();
     let at = |side: Side, folder: &Path| {
-        pump_until(LIMIT, &|| window.location(side) == Location::local(folder))
+        pump_until(PATIENCE, &|| {
+            window.location(side) == Location::local(folder)
+        })
     };
 
     // Rename, and the right panel leaves the old path.
@@ -128,7 +133,7 @@ fn a_folder_above_shown_folders_is_renamed_moved_and_trashed() {
         .rename_entry(Side::Left, &entry(&window, "outer"), "renamed", false);
     let renamed = root.join("renamed");
     assert!(
-        pump_until(LIMIT, &|| renamed.is_dir() && !outer.exists()),
+        pump_until(PATIENCE, &|| renamed.is_dir() && !outer.exists()),
         "rename"
     );
     assert!(at(Side::Right, &root), "{:?}", window.location(Side::Right));
@@ -144,7 +149,7 @@ fn a_folder_above_shown_folders_is_renamed_moved_and_trashed() {
     );
     let moved = target.join("outer");
     assert!(
-        pump_until(LIMIT, &|| moved.is_dir() && !outer.exists()),
+        pump_until(PATIENCE, &|| moved.is_dir() && !outer.exists()),
         "move"
     );
     assert!(at(Side::Right, &root), "{:?}", window.location(Side::Right));
@@ -170,7 +175,7 @@ fn a_folder_above_shown_folders_is_renamed_moved_and_trashed() {
         }
         pump_until(Duration::from_secs(1), &|| false);
         std::fs::write(deep.join("after.txt"), "x").unwrap();
-        assert!(pump_until(LIMIT, &|| listed(
+        assert!(pump_until(PATIENCE, &|| listed(
             &window,
             Side::Right,
             "after.txt"
@@ -193,7 +198,7 @@ fn a_folder_above_shown_folders_is_renamed_moved_and_trashed() {
             .operations()
             .rename_entry(Side::Left, &entry(&window, "outer"), "renamed", false);
         assert!(
-            pump_until(LIMIT, &|| renamed.is_dir() && !outer.exists()),
+            pump_until(PATIENCE, &|| renamed.is_dir() && !outer.exists()),
             "rename below a junction"
         );
         std::fs::rename(&renamed, &outer).unwrap();
@@ -206,7 +211,7 @@ fn a_folder_above_shown_folders_is_renamed_moved_and_trashed() {
         .delete_entries(Side::Left, vec![entry(&window, "outer")], false);
     pump_until(Duration::from_millis(500), &|| false);
     window.operations().test_confirm_delete();
-    assert!(pump_until(LIMIT, &|| !outer.exists()), "trash");
+    assert!(pump_until(PATIENCE, &|| !outer.exists()), "trash");
     assert!(at(Side::Right, &root), "{:?}", window.location(Side::Right));
 
     window.close();

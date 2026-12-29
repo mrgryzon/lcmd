@@ -6,6 +6,7 @@
 //! its own process on an isolated X11 display.
 #![allow(clippy::unused_self)]
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     io::{Read, Write},
@@ -98,7 +99,7 @@ impl Harness {
 
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(20);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             while context.pending() {
@@ -721,7 +722,7 @@ fn assert_fully_visible(root: &gtk::Widget, label: &gtk::Label) {
                 b.y() >= 0.0 && f64::from(b.y() + b.height()) <= f64::from(visible)
             })
     };
-    let end = std::time::Instant::now() + Duration::from_secs(5);
+    let end = std::time::Instant::now() + PATIENCE;
     while !fits() && std::time::Instant::now() < end {
         Harness::pump(Duration::from_millis(100));
     }

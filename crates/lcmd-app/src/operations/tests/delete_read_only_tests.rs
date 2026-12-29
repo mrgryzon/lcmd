@@ -4,6 +4,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -93,7 +94,7 @@ impl Harness {
 
     #[allow(clippy::unused_self)]
     fn wait(&self, done: &dyn Fn() -> bool) -> bool {
-        pump(10, done)
+        pump(PATIENCE_SECS, done)
     }
 
     fn listed(&self, expected: &[&str]) -> bool {

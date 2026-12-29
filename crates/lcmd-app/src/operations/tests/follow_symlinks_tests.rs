@@ -3,6 +3,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -70,7 +71,7 @@ impl Harness {
             root,
             right,
         };
-        assert!(pump(10, &|| {
+        assert!(pump(PATIENCE_SECS, &|| {
             let state = harness.window.state_snapshot();
             let tab = state.panel(Side::Left).active_tab();
             matches!(tab.load, lcmd_core::LoadState::Loaded { .. })
@@ -97,7 +98,10 @@ impl Harness {
         }
         pump(1, &|| false);
         gio::prelude::ActionGroupExt::activate_action(&self.window, "copy", None);
-        assert!(pump(5, &|| self.window.operations().test_has_form()));
+        assert!(pump(PATIENCE_SECS, &|| self
+            .window
+            .operations()
+            .test_has_form()));
     }
 
     fn find(&self, name: &str) -> Option<gtk::Widget> {
@@ -143,8 +147,14 @@ impl Harness {
     /// Clicks Copy and waits until the job has finished.
     fn copy_now(&self) {
         self.button("Copy").emit_clicked();
-        assert!(pump(10, &|| self.window.operations().test_jobs_idle()));
-        assert!(pump(5, &|| !self.window.operations().test_has_form()));
+        assert!(pump(PATIENCE_SECS, &|| self
+            .window
+            .operations()
+            .test_jobs_idle()));
+        assert!(pump(PATIENCE_SECS, &|| !self
+            .window
+            .operations()
+            .test_has_form()));
     }
 }
 

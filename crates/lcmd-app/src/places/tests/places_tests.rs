@@ -2,6 +2,7 @@
 //! test is ignored and must run in its own process on an isolated X11 display.
 #![allow(clippy::unused_self)]
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -165,7 +166,7 @@ impl Harness {
 
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(8);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             while context.pending() {
@@ -251,7 +252,7 @@ impl Harness {
             .spawn()
             .expect("python3");
         // The main loop must keep running while the click is delivered.
-        let deadline = Instant::now() + Duration::from_secs(20);
+        let deadline = Instant::now() + PATIENCE;
         loop {
             Self::pump(Duration::from_millis(20));
             match child.try_wait().expect("click script") {
@@ -277,7 +278,7 @@ impl Harness {
         };
         let mut seen = place();
         let mut since = Instant::now();
-        let deadline = Instant::now() + Duration::from_secs(8);
+        let deadline = Instant::now() + PATIENCE;
         while since.elapsed() < Duration::from_millis(400) && Instant::now() < deadline {
             Self::pump(Duration::from_millis(50));
             let now = place();
@@ -2099,7 +2100,7 @@ fn path_bar_archive_member_paths_put_the_cursor_on_the_member() {
 /// Runs the main loop until `condition` holds.
 #[cfg(not(windows))]
 fn settle(what: &str, condition: impl Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     loop {
         Harness::pump(Duration::from_millis(20));
         if condition() {

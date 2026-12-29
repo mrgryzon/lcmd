@@ -1,3 +1,4 @@
+use crate::tests::patience::PATIENCE;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -108,7 +109,7 @@ fn scroll_100k_smoke() {
                     && adjustment.upper() > adjustment.page_size()
                     && adjustment.page_size() > 0.0
             },
-            Duration::from_secs(10),
+            PATIENCE,
         );
         assert!(
             f64::from(widget.height()) <= adjustment.page_size() + 100.0,
@@ -168,7 +169,7 @@ fn scroll_100k_smoke() {
             frame_after_jump_cb.set(true);
             glib::ControlFlow::Break
         });
-        pump_until(|| frame_after_jump.get(), Duration::from_secs(10));
+        pump_until(|| frame_after_jump.get(), PATIENCE);
         assert!(adjustment.value() > 0.99 * (adjustment.upper() - adjustment.page_size()));
         assert_eq!(panel.selection().n_items(), u32::try_from(COUNT).unwrap());
     }

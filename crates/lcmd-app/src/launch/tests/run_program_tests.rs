@@ -3,6 +3,7 @@
 //! process and the document route; the built-in terminal is never used.
 //! Ignored: each GUI test runs in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
@@ -29,7 +30,7 @@ fn pump(duration: Duration) {
 }
 
 fn pump_until(what: &str, predicate: &dyn Fn() -> bool) {
-    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + PATIENCE;
     while !predicate() && std::time::Instant::now() < deadline {
         pump(Duration::from_millis(20));
     }

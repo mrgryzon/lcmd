@@ -1,6 +1,7 @@
 //! GUI tests of the message and the dialog after a crash. Ignored: each must
 //! run in its own process (GTK starts once).
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -27,7 +28,7 @@ fn pump(duration: Duration) {
 
 fn wait(what: &str, condition: &dyn Fn() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         while context.pending() {
@@ -281,7 +282,7 @@ fn the_crash_dialog_at_360_pixels() {
                 })
         })
     };
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + PATIENCE;
     while !whole_button() {
         assert!(
             Instant::now() < deadline,

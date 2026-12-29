@@ -1,6 +1,7 @@
 //! GUI test of the error page in a low and narrow panel. Ignored: it must run
 //! in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     os::unix::fs::PermissionsExt,
@@ -15,7 +16,7 @@ use crate::window::{LcmdWindow, WindowOptions};
 
 fn wait(what: &str, condition: &dyn Fn() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         while context.pending() {

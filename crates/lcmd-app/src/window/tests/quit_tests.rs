@@ -3,6 +3,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -18,7 +19,7 @@ use crate::window::{LcmdWindow, session_windows};
 
 pub(super) fn pump(done: &dyn Fn() -> bool) -> bool {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     while !done() && Instant::now() < deadline {
         while context.pending() {
             context.iteration(false);
@@ -61,7 +62,7 @@ pub(crate) fn start(root: &Path, mut drive: impl FnMut(&[LcmdWindow]) -> bool + 
         let timed_out = timed_out.clone();
         move || {
             let windows = session_windows::open_windows();
-            if began.elapsed() > Duration::from_secs(30) {
+            if began.elapsed() > PATIENCE {
                 timed_out.set(true);
                 for window in windows {
                     window.close();

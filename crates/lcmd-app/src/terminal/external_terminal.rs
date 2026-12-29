@@ -300,6 +300,9 @@ fn platform_commands(_directory: &Path, _desktop: &str) -> Vec<LaunchCommand> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "linux")]
+    use crate::patience::PATIENCE;
+
     #[test]
     fn a_sandbox_has_no_terminal_window_unless_one_is_configured() {
         let mut config = TerminalConfig::default();
@@ -415,7 +418,7 @@ mod tests {
             ..TerminalConfig::default()
         };
         open(&Location::local(&directory), &config).unwrap();
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + PATIENCE;
         while !result.exists() || std::fs::metadata(&result).unwrap().len() == 0 {
             assert!(Instant::now() < deadline, "terminal launch timed out");
             std::thread::sleep(Duration::from_millis(10));

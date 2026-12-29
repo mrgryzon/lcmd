@@ -1,4 +1,5 @@
 use super::*;
+use crate::tests::patience::{PATIENCE, PATIENCE_SECS};
 use lcmd_core::JobEvent;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -128,7 +129,7 @@ fn finished(events: &mpsc::Receiver<JobEvent>, id: JobId) -> Outcome {
         if let JobEvent::State {
             id: event_id,
             state: JobState::Finished(outcome),
-        } = events.recv_timeout(Duration::from_secs(60)).unwrap()
+        } = events.recv_timeout(PATIENCE).unwrap()
             && event_id == id
         {
             return outcome;
@@ -227,7 +228,7 @@ fn f2_inline_rename_moves_between_items_cancels_and_commits() {
     );
     window.set_default_size(1000, 700);
     window.present();
-    assert!(pump(10, &|| contains(
+    assert!(pump(PATIENCE_SECS, &|| contains(
         &window,
         Side::Left,
         &left.join("f.txt")
@@ -294,14 +295,17 @@ fn f2_inline_rename_moves_between_items_cancels_and_commits() {
 
     // F2 on the first item (a folder): the whole name is selected, and the
     // editor shows the real name.
-    assert!(pump(5, &|| select(
+    assert!(pump(PATIENCE_SECS, &|| select(
         &window,
         Side::Left,
         &left.join("folder.d")
     )));
     focus_list();
     press(&["F2"]);
-    assert!(pump(5, &|| editor_text().is_some()), "F2 opened no editor");
+    assert!(
+        pump(PATIENCE_SECS, &|| editor_text().is_some()),
+        "F2 opened no editor"
+    );
     assert_eq!(editor_text().as_deref(), Some("folder.d"));
     assert_eq!(
         panel.editing_name_cell().unwrap().selection_bounds(),
@@ -333,11 +337,11 @@ fn f2_inline_rename_moves_between_items_cancels_and_commits() {
     nothing_else_reacted();
     press(&["Down"]);
     assert!(
-        pump(10, &|| left.join("x y.txt").exists()
+        pump(PATIENCE_SECS, &|| left.join("x y.txt").exists()
             && !left.join("a.txt").exists()),
         "Down did not rename"
     );
-    assert!(pump(5, &|| cursor_name().as_deref() == Some("b.txt")));
+    assert!(pump(PATIENCE_SECS, &|| cursor_name().as_deref() == Some("b.txt")));
     // The refresh after the rename must not close the next item's editor.
     pump(2, &|| false);
     assert_eq!(cursor_name().as_deref(), Some("b.txt"));
@@ -362,7 +366,7 @@ fn f2_inline_rename_moves_between_items_cancels_and_commits() {
 
     // Enter commits, the cursor follows the renamed item.
     press(&["F2", "z"]);
-    assert!(pump(5, &|| editor_text().as_deref() == Some("z.txt")));
+    assert!(pump(PATIENCE_SECS, &|| editor_text().as_deref() == Some("z.txt")));
     // Sample the focused row all along: it must never be "..".
     let flashed = std::cell::Cell::new(false);
     let selection_flashed = std::cell::Cell::new(false);
@@ -378,7 +382,7 @@ fn f2_inline_rename_moves_between_items_cancels_and_commits() {
     press(&["Return"]);
     watch();
     assert!(
-        pump(10, &|| {
+        pump(PATIENCE_SECS, &|| {
             watch();
             left.join("z.txt").exists() && !left.join("b.txt").exists()
         }),
@@ -393,7 +397,7 @@ fn f2_inline_rename_moves_between_items_cancels_and_commits() {
         !selection_flashed.get(),
         "the selection visited the \"..\" row"
     );
-    assert!(pump(5, &|| cursor_name().as_deref() == Some("z.txt")));
+    assert!(pump(PATIENCE_SECS, &|| cursor_name().as_deref() == Some("z.txt")));
     assert!(editor_text().is_none());
     // The focus ring must not visit the ".." row, right after the commit
     // and once the refresh has settled.
@@ -406,18 +410,18 @@ fn f2_inline_rename_moves_between_items_cancels_and_commits() {
     // Brief view edits in place as well.
     window.dispatch(lcmd_core::Msg::SetViewMode("brief".into()));
     pump(2, &|| false);
-    assert!(pump(5, &|| select(
+    assert!(pump(PATIENCE_SECS, &|| select(
         &window,
         Side::Left,
         &left.join("c.txt")
     )));
     focus_list();
     press(&["F2"]);
-    assert!(pump(5, &|| editor_text().as_deref() == Some("c.txt")));
+    assert!(pump(PATIENCE_SECS, &|| editor_text().as_deref() == Some("c.txt")));
     press(&["w"]);
     press(&["Return"]);
     assert!(
-        pump(10, &|| left.join("w.txt").exists()
+        pump(PATIENCE_SECS, &|| left.join("w.txt").exists()
             && !left.join("c.txt").exists()),
         "brief view did not rename"
     );
@@ -466,7 +470,7 @@ fn toast_show_navigates_to_the_copied_item() {
     window.set_default_size(1000, 700);
     window.present();
     let ops = window.operations().clone();
-    assert!(pump(10, &|| contains(
+    assert!(pump(PATIENCE_SECS, &|| contains(
         &window,
         Side::Left,
         &left.join("c.txt")
@@ -487,27 +491,30 @@ fn toast_show_navigates_to_the_copied_item() {
             .map(|entry| entry.location.clone())
     };
 
-    assert!(pump(5, &|| select(
+    assert!(pump(PATIENCE_SECS, &|| select(
         &window,
         Side::Left,
         &left.join("c.txt")
     )));
     gio::prelude::ActionGroupExt::activate_action(&window, "copy", None);
-    assert!(pump(5, &|| ops.form.upgrade().is_some()));
+    assert!(pump(PATIENCE_SECS, &|| ops.form.upgrade().is_some()));
     ops.test_submit_copy();
-    assert!(pump(10, &|| right.join("c.txt").exists()));
-    assert!(pump(10, &|| show_button().is_some()), "toast has Show");
+    assert!(pump(PATIENCE_SECS, &|| right.join("c.txt").exists()));
+    assert!(
+        pump(PATIENCE_SECS, &|| show_button().is_some()),
+        "toast has Show"
+    );
 
     // Move the target panel away: Show has to bring it back.
     window.dispatch(Msg::SwitchActiveTo(Side::Right));
     window.dispatch(Msg::Navigate(Location::local(&elsewhere)));
-    assert!(pump(10, &|| window.location(Side::Right)
+    assert!(pump(PATIENCE_SECS, &|| window.location(Side::Right)
         == Location::local(&elsewhere)));
     window.dispatch(Msg::SwitchActiveTo(Side::Left));
     assert!(show_button().is_some(), "toast still up");
     show_button().unwrap().emit_clicked();
     assert!(
-        pump(10, &|| {
+        pump(PATIENCE_SECS, &|| {
             window.location(Side::Right) == Location::local(&right)
                 && cursor(Side::Right) == Some(Location::local(right.join("c.txt")))
         }),
@@ -566,19 +573,26 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
     window.set_default_size(1000, 700);
     window.present();
     let ops = window.operations().clone();
-    assert!(pump(10, &|| contains(
+    assert!(pump(PATIENCE_SECS, &|| contains(
         &window,
         Side::Left,
         &left.join("a.txt")
     )));
     let open = |action: &str, file: &str| {
-        assert!(pump(5, &|| select(&window, Side::Left, &left.join(file))));
+        assert!(pump(PATIENCE_SECS, &|| select(
+            &window,
+            Side::Left,
+            &left.join(file)
+        )));
         gio::prelude::ActionGroupExt::activate_action(&window, action, None);
-        assert!(pump(5, &|| ops.form.upgrade().is_some()), "{action} dialog");
+        assert!(
+            pump(PATIENCE_SECS, &|| ops.form.upgrade().is_some()),
+            "{action} dialog"
+        );
         ops.form.upgrade().unwrap()
     };
     let closed = || {
-        pump(5, &|| {
+        pump(PATIENCE_SECS, &|| {
             ops.form.upgrade().is_none_or(|form| !form.is_mapped())
         })
     };
@@ -589,7 +603,7 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
     pump(1, &|| false);
     press(&["Return"]);
     assert!(
-        pump(10, &|| right.join("a.txt").exists()),
+        pump(PATIENCE_SECS, &|| right.join("a.txt").exists()),
         "copy from entry"
     );
     assert!(closed());
@@ -605,7 +619,7 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
     pump(1, &|| false);
     press(&["Return"]);
     assert!(
-        pump(10, &|| right.join("b.txt").exists()),
+        pump(PATIENCE_SECS, &|| right.join("b.txt").exists()),
         "copy from checkbox"
     );
     assert!(closed());
@@ -615,13 +629,13 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
     find_entry(&form, "Destination path").grab_focus();
     pump(1, &|| false);
     press(&["Return"]);
-    assert!(pump(10, &|| right.join("c.txt").exists()
+    assert!(pump(PATIENCE_SECS, &|| right.join("c.txt").exists()
         && !left.join("c.txt").exists()));
     assert!(closed());
 
     // F7: empty name is rejected, a typed name is created, Escape cancels.
     gio::prelude::ActionGroupExt::activate_action(&window, "mkdir", None);
-    assert!(pump(5, &|| ops.form.upgrade().is_some()));
+    assert!(pump(PATIENCE_SECS, &|| ops.form.upgrade().is_some()));
     let form = ops.form.upgrade().unwrap();
     let name = find_named_entry(&form, "mkdir-name");
     name.grab_focus();
@@ -633,10 +647,10 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
     );
     name.set_text("made");
     press(&["Return"]);
-    assert!(pump(10, &|| left.join("made").is_dir()), "mkdir");
+    assert!(pump(PATIENCE_SECS, &|| left.join("made").is_dir()), "mkdir");
     assert!(closed());
     gio::prelude::ActionGroupExt::activate_action(&window, "mkdir", None);
-    assert!(pump(5, &|| ops.form.upgrade().is_some()));
+    assert!(pump(PATIENCE_SECS, &|| ops.form.upgrade().is_some()));
     let form = ops.form.upgrade().unwrap();
     let name = find_named_entry(&form, "mkdir-name");
     name.set_text("cancelled");
@@ -656,7 +670,10 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
     field.grab_focus();
     pump(1, &|| false);
     press(&["Return"]);
-    assert!(pump(10, &|| left.join("renamed.txt").exists()), "rename");
+    assert!(
+        pump(PATIENCE_SECS, &|| left.join("renamed.txt").exists()),
+        "rename"
+    );
     assert!(closed());
 
     // verify_after_copy seeds the dialog checkbox; a toggle applies to that copy only.
@@ -679,7 +696,7 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
     assert!(check.is_active(), "setting ON checks the box");
     check.set_active(false);
     click(&descendants(&form), "Copy").unwrap();
-    assert!(pump(10, &|| right.join("f.txt").exists()));
+    assert!(pump(PATIENCE_SECS, &|| right.join("f.txt").exists()));
     assert_eq!(ops.last_verify.get(), Some(false), "toggle used");
     assert!(
         window.config_snapshot().file_ops.verify_after_copy,
@@ -689,7 +706,7 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
     let form = open("copy", "g.txt");
     assert!(verify_check(&form).is_active(), "still seeded from setting");
     click(&descendants(&form), "Copy").unwrap();
-    assert!(pump(10, &|| right.join("g.txt").exists()));
+    assert!(pump(PATIENCE_SECS, &|| right.join("g.txt").exists()));
     assert_eq!(ops.last_verify.get(), Some(true));
     assert!(closed());
     window
@@ -700,7 +717,7 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
     assert!(!check.is_active(), "setting OFF leaves the box clear");
     check.set_active(true);
     click(&descendants(&form), "Copy").unwrap();
-    assert!(pump(10, &|| right.join("h.txt").exists()));
+    assert!(pump(PATIENCE_SECS, &|| right.join("h.txt").exists()));
     assert_eq!(ops.last_verify.get(), Some(true), "toggle used");
     assert!(closed());
     let form = open("copy", "i.txt");
@@ -708,14 +725,14 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
     cancel_form(&form);
 
     // confirm_delete ON: F8 asks, Cancel keeps the file.
-    assert!(pump(5, &|| select(
+    assert!(pump(PATIENCE_SECS, &|| select(
         &window,
         Side::Left,
         &left.join("i.txt")
     )));
     gio::prelude::ActionGroupExt::activate_action(&window, "delete", None);
     assert!(
-        pump(5, &|| ops.alert.upgrade().is_some()),
+        pump(PATIENCE_SECS, &|| ops.alert.upgrade().is_some()),
         "F8 asks when ON"
     );
     let alert = ops.alert.upgrade().unwrap();
@@ -735,7 +752,7 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
     pump(2, &|| false);
     gio::prelude::ActionGroupExt::activate_action(&window, "delete", None);
     assert!(
-        pump(10, &|| !left.join("i.txt").exists()),
+        pump(PATIENCE_SECS, &|| !left.join("i.txt").exists()),
         "F8 trashes without a dialog"
     );
     assert!(
@@ -746,15 +763,15 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
         in_isolated_trash(&data_home, "i.txt"),
         "file is in the isolated trash"
     );
-    assert!(pump(10, &|| ops.test_jobs_idle()));
-    assert!(pump(5, &|| select(
+    assert!(pump(PATIENCE_SECS, &|| ops.test_jobs_idle()));
+    assert!(pump(PATIENCE_SECS, &|| select(
         &window,
         Side::Left,
         &left.join("e.txt")
     )));
     gio::prelude::ActionGroupExt::activate_action(&window, "delete-permanent", None);
     assert!(
-        pump(5, &|| ops
+        pump(PATIENCE_SECS, &|| ops
             .alert
             .upgrade()
             .is_some_and(|alert| alert.is_mapped())),
@@ -768,18 +785,21 @@ fn enter_activates_default_and_escape_cancels_form_dialogs() {
         .unwrap();
 
     // Permanent delete confirm: the default response is the destructive one.
-    assert!(pump(5, &|| select(
+    assert!(pump(PATIENCE_SECS, &|| select(
         &window,
         Side::Left,
         &left.join("e.txt")
     )));
     gio::prelude::ActionGroupExt::activate_action(&window, "delete-permanent", None);
-    assert!(pump(5, &|| ops.alert.upgrade().is_some()));
+    assert!(pump(PATIENCE_SECS, &|| ops.alert.upgrade().is_some()));
     let alert = ops.alert.upgrade().unwrap();
     assert_eq!(alert.default_response().as_deref(), Some("delete"));
     pump(1, &|| false);
     press(&["Return"]);
-    assert!(pump(10, &|| !left.join("e.txt").exists()), "delete");
+    assert!(
+        pump(PATIENCE_SECS, &|| !left.join("e.txt").exists()),
+        "delete"
+    );
     std::fs::remove_dir_all(root).unwrap();
 }
 
@@ -835,8 +855,12 @@ fn settings_audit_window(
     );
     window.set_default_size(1000, 700);
     window.present();
-    assert!(pump(10, &|| contains(&window, Side::Left, &left)
-        || window.location(Side::Left) == Location::local(&left)));
+    assert!(pump(PATIENCE_SECS, &|| contains(
+        &window,
+        Side::Left,
+        &left
+    ) || window.location(Side::Left)
+        == Location::local(&left)));
     (window, root, left, right)
 }
 
@@ -851,7 +875,7 @@ fn use_trash_setting_decides_between_trash_and_permanent_delete() {
     for name in ["a.txt", "b.txt", "c.txt", "d.txt"] {
         std::fs::write(left.join(name), name).unwrap();
     }
-    assert!(pump(10, &|| contains(
+    assert!(pump(PATIENCE_SECS, &|| contains(
         &window,
         Side::Left,
         &left.join("d.txt")
@@ -861,13 +885,13 @@ fn use_trash_setting_decides_between_trash_and_permanent_delete() {
         .unwrap();
 
     // On: the dialog offers the trash and says so.
-    assert!(pump(5, &|| select(
+    assert!(pump(PATIENCE_SECS, &|| select(
         &window,
         Side::Left,
         &left.join("a.txt")
     )));
     gio::prelude::ActionGroupExt::activate_action(&window, "delete", None);
-    assert!(pump(5, &|| ops.alert.upgrade().is_some()));
+    assert!(pump(PATIENCE_SECS, &|| ops.alert.upgrade().is_some()));
     let alert = ops.alert.upgrade().unwrap();
     assert_eq!(
         alert.heading().as_deref(),
@@ -879,9 +903,9 @@ fn use_trash_setting_decides_between_trash_and_permanent_delete() {
     );
     assert!(alert.has_response("trash"));
     alert.emit_by_name::<()>("response", &[&"trash"]);
-    assert!(pump(10, &|| !left.join("a.txt").exists()));
+    assert!(pump(PATIENCE_SECS, &|| !left.join("a.txt").exists()));
     assert!(in_isolated_trash(&data_home, "a.txt"));
-    assert!(pump(10, &|| ops.test_jobs_idle()));
+    assert!(pump(PATIENCE_SECS, &|| ops.test_jobs_idle()));
 
     // Off: F8 asks about a permanent delete, whatever confirm_delete says.
     window
@@ -892,10 +916,17 @@ fn use_trash_setting_decides_between_trash_and_permanent_delete() {
             .save_config_setting("general.confirm_delete", &confirm)
             .unwrap();
         let name = if confirm { "b.txt" } else { "c.txt" };
-        assert!(pump(5, &|| select(&window, Side::Left, &left.join(name))));
+        assert!(pump(PATIENCE_SECS, &|| select(
+            &window,
+            Side::Left,
+            &left.join(name)
+        )));
         gio::prelude::ActionGroupExt::activate_action(&window, "delete", None);
         assert!(
-            pump(5, &|| ops.alert.upgrade().is_some_and(|a| a.is_mapped())),
+            pump(PATIENCE_SECS, &|| ops
+                .alert
+                .upgrade()
+                .is_some_and(|a| a.is_mapped())),
             "permanent delete asks (confirm_delete = {confirm})"
         );
         let alert = ops.alert.upgrade().unwrap();
@@ -906,7 +937,7 @@ fn use_trash_setting_decides_between_trash_and_permanent_delete() {
         assert!(!alert.has_response("trash"), "no trash button");
         assert_eq!(alert.default_response().as_deref(), Some("delete"));
         alert.emit_by_name::<()>("response", &[&"delete"]);
-        assert!(pump(10, &|| !left.join(name).exists()));
+        assert!(pump(PATIENCE_SECS, &|| !left.join(name).exists()));
         assert!(
             !Path::new(&data_home)
                 .join("Trash/files")
@@ -914,20 +945,20 @@ fn use_trash_setting_decides_between_trash_and_permanent_delete() {
                 .exists(),
             "{name} was deleted permanently, not trashed"
         );
-        assert!(pump(10, &|| ops.test_jobs_idle()));
+        assert!(pump(PATIENCE_SECS, &|| ops.test_jobs_idle()));
     }
 
     // Back on: with confirmation off the trash takes the file at once.
     window
         .save_config_setting("general.use_trash", &true)
         .unwrap();
-    assert!(pump(5, &|| select(
+    assert!(pump(PATIENCE_SECS, &|| select(
         &window,
         Side::Left,
         &left.join("d.txt")
     )));
     gio::prelude::ActionGroupExt::activate_action(&window, "delete", None);
-    assert!(pump(10, &|| !left.join("d.txt").exists()));
+    assert!(pump(PATIENCE_SECS, &|| !left.join("d.txt").exists()));
     assert!(in_isolated_trash(&data_home, "d.txt"));
     std::fs::remove_dir_all(root).unwrap();
 }
@@ -946,16 +977,20 @@ fn the_trash_question_can_switch_itself_off() {
         std::fs::write(left.join(name), name).unwrap();
     }
     crate::tests::test_input::write_zip(&left.join("z.zip"), &[("in.txt", "x")]);
-    assert!(pump(10, &|| contains(
+    assert!(pump(PATIENCE_SECS, &|| contains(
         &window,
         Side::Left,
         &left.join("z.zip")
     )));
     window.dispatch(lcmd_core::Msg::SwitchActiveTo(Side::Left));
     let asks = |action: &str, name: &str| {
-        assert!(pump(5, &|| select(&window, Side::Left, &left.join(name))));
+        assert!(pump(PATIENCE_SECS, &|| select(
+            &window,
+            Side::Left,
+            &left.join(name)
+        )));
         gio::prelude::ActionGroupExt::activate_action(&window, action, None);
-        assert!(pump(5, &|| ops
+        assert!(pump(PATIENCE_SECS, &|| ops
             .alert
             .upgrade()
             .is_some_and(|alert| alert.is_mapped())));
@@ -966,7 +1001,7 @@ fn the_trash_question_can_switch_itself_off() {
     };
     let confirms = || window.config_snapshot().general.confirm_delete;
     let closed = || {
-        assert!(pump(5, &|| ops
+        assert!(pump(PATIENCE_SECS, &|| ops
             .alert
             .upgrade()
             .is_none_or(|alert| !alert.is_mapped())));
@@ -988,9 +1023,9 @@ fn the_trash_question_can_switch_itself_off() {
         })
     );
     alert.respond("trash");
-    assert!(pump(10, &|| !left.join("a.txt").exists()));
+    assert!(pump(PATIENCE_SECS, &|| !left.join("a.txt").exists()));
     assert!(confirms(), "not ticked");
-    assert!(pump(10, &|| ops.test_jobs_idle()));
+    assert!(pump(PATIENCE_SECS, &|| ops.test_jobs_idle()));
     closed();
 
     // Ticked and cancelled, or answered with the other button: no change.
@@ -1003,28 +1038,31 @@ fn the_trash_question_can_switch_itself_off() {
     let alert = asks("delete", "b.txt");
     check(&alert).unwrap().set_active(true);
     alert.respond("delete");
-    assert!(pump(10, &|| !left.join("b.txt").exists()));
+    assert!(pump(PATIENCE_SECS, &|| !left.join("b.txt").exists()));
     assert!(confirms(), "deleted for good");
-    assert!(pump(10, &|| ops.test_jobs_idle()));
+    assert!(pump(PATIENCE_SECS, &|| ops.test_jobs_idle()));
     closed();
 
     // Ticked and moved to the trash: the next Delete does not ask.
     let alert = asks("delete", "c.txt");
     check(&alert).unwrap().set_active(true);
     alert.respond("trash");
-    assert!(pump(10, &|| !left.join("c.txt").exists()));
+    assert!(pump(PATIENCE_SECS, &|| !left.join("c.txt").exists()));
     assert!(!confirms());
-    assert!(pump(10, &|| ops.test_jobs_idle()));
+    assert!(pump(PATIENCE_SECS, &|| ops.test_jobs_idle()));
     closed();
-    assert!(pump(5, &|| select(
+    assert!(pump(PATIENCE_SECS, &|| select(
         &window,
         Side::Left,
         &left.join("d.txt")
     )));
     gio::prelude::ActionGroupExt::activate_action(&window, "delete", None);
-    assert!(pump(10, &|| !left.join("d.txt").exists()), "no question");
+    assert!(
+        pump(PATIENCE_SECS, &|| !left.join("d.txt").exists()),
+        "no question"
+    );
     assert!(in_isolated_trash(&data_home, "d.txt"));
-    assert!(pump(10, &|| ops.test_jobs_idle()));
+    assert!(pump(PATIENCE_SECS, &|| ops.test_jobs_idle()));
 
     // Deleting for good still asks, without the check.
     let alert = asks("delete-permanent", "e.txt");
@@ -1049,12 +1087,12 @@ fn the_trash_question_can_switch_itself_off() {
         container: Box::new(Location::local(left.join("z.zip"))),
         inner: lcmd_core::location::ArchivePath(std::path::PathBuf::new()),
     }));
-    assert!(pump(10, &|| window
+    assert!(pump(PATIENCE_SECS, &|| window
         .panel(Side::Left)
         .entries()
         .iter()
         .any(|entry| entry.name == "in.txt")));
-    assert!(pump(5, &|| {
+    assert!(pump(PATIENCE_SECS, &|| {
         gio::prelude::ActionGroupExt::activate_action(&window, "mark-all", None);
         !window
             .state_snapshot()
@@ -1064,7 +1102,7 @@ fn the_trash_question_can_switch_itself_off() {
             .is_empty()
     }));
     gio::prelude::ActionGroupExt::activate_action(&window, "delete", None);
-    assert!(pump(5, &|| ops
+    assert!(pump(PATIENCE_SECS, &|| ops
         .alert
         .upgrade()
         .is_some_and(|alert| alert.is_mapped())));
@@ -1085,16 +1123,20 @@ fn file_operation_settings_apply_to_the_next_operation() {
     std::fs::write(left.join("a.txt"), "a").unwrap();
     std::fs::write(left.join("b.txt"), "b").unwrap();
     std::fs::write(left.join("c.txt"), "c").unwrap();
-    assert!(pump(10, &|| contains(
+    assert!(pump(PATIENCE_SECS, &|| contains(
         &window,
         Side::Left,
         &left.join("c.txt")
     )));
 
     let open_copy = |file: &str| {
-        assert!(pump(5, &|| select(&window, Side::Left, &left.join(file))));
+        assert!(pump(PATIENCE_SECS, &|| select(
+            &window,
+            Side::Left,
+            &left.join(file)
+        )));
         gio::prelude::ActionGroupExt::activate_action(&window, "copy", None);
-        assert!(pump(5, &|| ops
+        assert!(pump(PATIENCE_SECS, &|| ops
             .form
             .upgrade()
             .is_some_and(|form| form.is_mapped())));
@@ -1118,9 +1160,9 @@ fn file_operation_settings_apply_to_the_next_operation() {
     let form = open_copy("a.txt");
     assert_eq!(policy_of(&form), 1, "Skip is preselected");
     ops.test_submit_copy();
-    assert!(pump(10, &|| right.join("a.txt").exists()));
+    assert!(pump(PATIENCE_SECS, &|| right.join("a.txt").exists()));
     assert_eq!(ops.last_buffer_size.get(), 256 * 1024);
-    assert!(pump(5, &|| ops
+    assert!(pump(PATIENCE_SECS, &|| ops
         .form
         .upgrade()
         .is_none_or(|form| !form.is_mapped())));
@@ -1134,7 +1176,7 @@ fn file_operation_settings_apply_to_the_next_operation() {
     let form = open_copy("b.txt");
     assert_eq!(policy_of(&form), 2, "Overwrite is preselected");
     ops.test_submit_copy();
-    assert!(pump(10, &|| right.join("b.txt").exists()));
+    assert!(pump(PATIENCE_SECS, &|| right.join("b.txt").exists()));
     assert_eq!(ops.last_buffer_size.get(), 64 * 1024);
 
     // The rules added later are preselected too; the values written before
@@ -1152,7 +1194,7 @@ fn file_operation_settings_apply_to_the_next_operation() {
         let form = open_copy("c.txt");
         assert_eq!(policy_of(&form), index, "{value} is preselected");
         form.force_close();
-        assert!(pump(5, &|| ops
+        assert!(pump(PATIENCE_SECS, &|| ops
             .form
             .upgrade()
             .is_none_or(|form| !form.is_mapped())));
@@ -1488,7 +1530,7 @@ fn show_only_one_panel_keeps_target_focus_and_survives_restart() {
             .is_some_and(|focus| focus.is_ancestor(window.panel(side)))
     };
     let window = make_window();
-    assert!(pump(10, &|| {
+    assert!(pump(PATIENCE_SECS, &|| {
         contains(&window, Side::Left, &left.join("l.txt"))
             && contains(&window, Side::Right, &right.join("r.txt"))
     }));
@@ -1499,9 +1541,9 @@ fn show_only_one_panel_keeps_target_focus_and_survives_restart() {
     let ops = window.operations().clone();
     // F5 from `side` must offer the other (possibly hidden) panel's directory.
     let check_target = |window: &LcmdWindow, side: Side, file: &Path, target: &Path| {
-        assert!(pump(5, &|| select(window, side, file)));
+        assert!(pump(PATIENCE_SECS, &|| select(window, side, file)));
         gio::prelude::ActionGroupExt::activate_action(window, "copy", None);
-        assert!(pump(5, &|| ops.form.upgrade().is_some()));
+        assert!(pump(PATIENCE_SECS, &|| ops.form.upgrade().is_some()));
         let form = ops.form.upgrade().unwrap();
         let text = find_entry(&form, "Destination path").text();
         assert!(
@@ -1509,7 +1551,7 @@ fn show_only_one_panel_keeps_target_focus_and_survives_restart() {
             "F5 destination {text:?}, expected {target:?}"
         );
         form.close();
-        assert!(pump(5, &|| ops
+        assert!(pump(PATIENCE_SECS, &|| ops
             .form
             .upgrade()
             .is_none_or(|form| !form.is_mapped())));
@@ -1522,11 +1564,14 @@ fn show_only_one_panel_keeps_target_focus_and_survives_restart() {
         window.dispatch(Msg::SwitchActiveTo(hidden));
         window.panel(hidden).view().grab_focus();
         gio::prelude::ActionGroupExt::activate_action(&window, action, None);
-        assert!(pump(5, &|| !window.panel(hidden).is_visible()));
+        assert!(pump(PATIENCE_SECS, &|| !window.panel(hidden).is_visible()));
         assert!(window.panel(shown).is_visible(), "{action}: shown");
         assert!(!window.panel(hidden).is_mapped(), "{action}: hidden");
         assert_eq!(window.active(), shown, "{action}: active panel");
-        assert!(pump(5, &|| focus_in(&window, shown)), "{action}: focus");
+        assert!(
+            pump(PATIENCE_SECS, &|| focus_in(&window, shown)),
+            "{action}: focus"
+        );
         assert!(state(&window, action), "{action}: checked");
         assert!(
             !state(
@@ -1552,7 +1597,7 @@ fn show_only_one_panel_keeps_target_focus_and_survives_restart() {
     // Restart: a new window comes up showing only the right panel.
     window.close();
     let window = make_window();
-    assert!(pump(10, &|| contains(
+    assert!(pump(PATIENCE_SECS, &|| contains(
         &window,
         Side::Right,
         &right.join("r.txt")
@@ -1563,7 +1608,9 @@ fn show_only_one_panel_keeps_target_focus_and_survives_restart() {
     assert!(state(&window, "show-only-right") && !state(&window, "show-only-left"));
     // Back to both with the checked item.
     gio::prelude::ActionGroupExt::activate_action(&window, "show-only-right", None);
-    assert!(pump(5, &|| window.panel(Side::Left).is_visible()));
+    assert!(pump(PATIENCE_SECS, &|| window
+        .panel(Side::Left)
+        .is_visible()));
     assert!(window.panel(Side::Right).is_visible());
     assert!(!state(&window, "show-only-right") && !state(&window, "show-only-left"));
     let saved = lcmd_core::ConfigStore::open(Some(&config_dir)).unwrap();
@@ -1623,19 +1670,19 @@ fn a11y_audit_the_trash_question() {
     let (window, root, left, _right) = settings_audit_window("trasha11y");
     let ops = window.operations().clone();
     std::fs::write(left.join("a.txt"), "a").unwrap();
-    assert!(pump(10, &|| contains(
+    assert!(pump(PATIENCE_SECS, &|| contains(
         &window,
         Side::Left,
         &left.join("a.txt")
     )));
     window.dispatch(lcmd_core::Msg::SwitchActiveTo(Side::Left));
-    assert!(pump(5, &|| select(
+    assert!(pump(PATIENCE_SECS, &|| select(
         &window,
         Side::Left,
         &left.join("a.txt")
     )));
     gio::prelude::ActionGroupExt::activate_action(&window, "delete", None);
-    assert!(pump(5, &|| ops
+    assert!(pump(PATIENCE_SECS, &|| ops
         .alert
         .upgrade()
         .is_some_and(|alert| alert.is_mapped())));

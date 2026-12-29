@@ -3,6 +3,7 @@
 //! They use the Python test plugin of `crates/lcmd-plugin`, whose places are
 //! local folders. Ignored: each GUI test runs in its own process.
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -128,7 +129,7 @@ fn pump(duration: Duration) {
 
 #[track_caller]
 fn pump_until(what: &str, predicate: impl Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(20);
+    let deadline = Instant::now() + PATIENCE;
     while !predicate() && Instant::now() < deadline {
         pump(Duration::from_millis(20));
     }
@@ -381,7 +382,7 @@ fn wait_listed(window: &LcmdWindow, side: Side, location: &Location, name: &str)
             && !window.is_loading()
             && names(window, side).iter().any(|entry| entry == name)
     };
-    let deadline = Instant::now() + Duration::from_secs(20);
+    let deadline = Instant::now() + PATIENCE;
     while !listed() && Instant::now() < deadline {
         pump(Duration::from_millis(20));
     }

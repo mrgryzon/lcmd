@@ -1,4 +1,5 @@
 use super::*;
+use crate::tests::patience::PATIENCE;
 use lcmd_core::AppState;
 use std::time::Instant;
 
@@ -112,7 +113,7 @@ fn confirmation() -> Option<crate::dialogs::question_dialog::QuestionDialog> {
 #[track_caller]
 fn wait(mut ready: impl FnMut() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     while !ready() {
         while context.pending() {
             context.iteration(false);

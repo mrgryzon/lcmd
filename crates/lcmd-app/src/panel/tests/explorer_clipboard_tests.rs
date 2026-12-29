@@ -4,6 +4,7 @@
 //! interactive desktop.
 #![allow(clippy::unused_self)]
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     ffi::OsString,
@@ -90,7 +91,7 @@ impl Harness {
     }
 
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
-        let deadline = Instant::now() + Duration::from_secs(15);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(
                 Instant::now() < deadline,

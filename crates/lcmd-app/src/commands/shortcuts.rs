@@ -989,6 +989,7 @@ fn command_id(action: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::{command_id, shortcut_groups, triggers_for};
+    use crate::tests::patience::PATIENCE;
     use lcmd_app::command_surfaces::effective_accels;
     use std::collections::BTreeMap;
 
@@ -1302,7 +1303,7 @@ mod tests {
         window.present();
         let wait = |what: &str, condition: &dyn Fn() -> bool| {
             let context = glib::MainContext::default();
-            let deadline = Instant::now() + Duration::from_secs(5);
+            let deadline = Instant::now() + PATIENCE;
             // Evaluated once per round: it may stop holding again.
             while !condition() {
                 if Instant::now() < deadline {

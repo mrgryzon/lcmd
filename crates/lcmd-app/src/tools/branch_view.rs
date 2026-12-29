@@ -107,6 +107,7 @@ pub fn open(window: &LcmdWindow) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tests::patience::PATIENCE;
     use lcmd_core::{CancelToken, Entry};
 
     fn read(registry: &VfsRegistry, location: &Location) -> Vec<Entry> {
@@ -355,7 +356,7 @@ mod tests {
         window.present();
         let wait = |what: &str, condition: &dyn Fn() -> bool| {
             let context = glib::MainContext::default();
-            let deadline = Instant::now() + Duration::from_secs(10);
+            let deadline = Instant::now() + PATIENCE;
             while !condition() {
                 assert!(Instant::now() < deadline, "timed out waiting for {what}");
                 while context.pending() {

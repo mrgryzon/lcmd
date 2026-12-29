@@ -1,5 +1,6 @@
 use super::*;
 use crate::panel::EntryObject;
+use crate::tests::patience::PATIENCE;
 use std::time::Instant;
 
 fn pump(duration: Duration) {
@@ -14,7 +15,7 @@ fn pump(duration: Duration) {
 }
 
 fn pump_until(what: &str, predicate: &dyn Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     while !predicate() && Instant::now() < deadline {
         pump(Duration::from_millis(20));
     }

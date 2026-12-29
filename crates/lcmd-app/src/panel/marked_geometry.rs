@@ -1,3 +1,4 @@
+use crate::tests::patience::PATIENCE;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant, UNIX_EPOCH};
@@ -62,7 +63,7 @@ fn snapshot(
     expected: usize,
 ) -> BTreeMap<String, (Geometry, gtk::gdk::RGBA)> {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     loop {
         while context.pending() {
             context.iteration(false);

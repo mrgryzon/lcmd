@@ -240,6 +240,8 @@ fn program_text(program: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    use crate::patience::PATIENCE;
 
     #[test]
     fn programs_with_spaces_are_quoted_for_windows_only() {
@@ -273,7 +275,7 @@ mod tests {
         };
         let emulator = Emulator::spawn(&request, 100, size(), listener).unwrap();
         let mut events = Vec::new();
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let deadline = std::time::Instant::now() + PATIENCE;
         loop {
             if let Ok(event) = receiver.try_recv() {
                 let exited = matches!(event, Event::Exit);
@@ -347,7 +349,7 @@ mod tests {
         let emulator = Emulator::spawn(&request, 100, size(), listener).unwrap();
         let titles = |wanted: usize| {
             let mut titles = Vec::new();
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+            let deadline = std::time::Instant::now() + PATIENCE;
             while titles.len() < wanted {
                 assert!(std::time::Instant::now() < deadline, "titles: {titles:?}");
                 while let Ok(event) = receiver.try_recv() {

@@ -3,6 +3,7 @@
 //! the start up. Each test is ignored and runs in its own process on an
 //! isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::atomic::Ordering;
@@ -235,7 +236,7 @@ fn a_shell_that_hangs_does_not_block_the_window_and_its_error_is_shown() {
     let (release, held) = std::sync::mpsc::channel::<()>();
     launch_seam::hang_shell(move || {
         // Ends by itself so that a failure cannot hang the run.
-        let _ = held.recv_timeout(Duration::from_secs(20));
+        let _ = held.recv_timeout(PATIENCE);
         Err(std::io::Error::other("no such share"))
     });
     window.interactions().activate("context-open");

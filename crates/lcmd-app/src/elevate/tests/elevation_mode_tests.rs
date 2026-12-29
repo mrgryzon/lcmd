@@ -7,6 +7,7 @@
 //! Each test is ignored and runs in its own process on an isolated X11 display.
 #![allow(clippy::unused_self, dead_code)]
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -123,7 +124,7 @@ impl Harness {
     }
 
     pub(crate) fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
-        let deadline = Instant::now() + Duration::from_secs(15);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             Self::pump(Duration::from_millis(20));

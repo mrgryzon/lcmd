@@ -3,6 +3,7 @@
 //! folder, and the job ends without waiting for the walk. Ignored: each test must
 //! run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -84,7 +85,7 @@ impl Harness {
         window.set_default_size(1100, 700);
         window.present();
         let harness = Self { window, root };
-        assert!(pump(10, &|| harness.listed()));
+        assert!(pump(PATIENCE_SECS, &|| harness.listed()));
         harness
     }
 
@@ -110,13 +111,15 @@ fn cancel_in_the_progress_window_stops_a_big_delete_at_once() {
     gio::prelude::ActionGroupExt::activate_action(&h.window, "mark-all", None);
     gio::prelude::ActionGroupExt::activate_action(&h.window, "delete-permanent", None);
     let ops = h.window.operations().clone();
-    assert!(pump(10, &|| ops.test_has_alert()));
+    assert!(pump(PATIENCE_SECS, &|| ops.test_has_alert()));
     ops.test_confirm_delete();
     // The progress window opens with the job, which is still looking at the folder.
-    assert!(pump(10, &|| ops.test_progress_window().is_some()));
+    assert!(pump(PATIENCE_SECS, &|| ops
+        .test_progress_window()
+        .is_some()));
     let asked = Instant::now();
     ops.test_click_progress_cancel();
-    assert!(pump(10, &|| ops.test_jobs_idle()));
+    assert!(pump(PATIENCE_SECS, &|| ops.test_jobs_idle()));
     let took = asked.elapsed();
     assert!(
         took < Duration::from_millis(900),

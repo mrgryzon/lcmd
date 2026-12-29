@@ -1,4 +1,5 @@
 use super::*;
+use crate::tests::patience::PATIENCE;
 use std::time::Instant;
 
 /// `terminal.color_scheme` picks the terminal's colours live, whatever the
@@ -178,7 +179,7 @@ fn terminal_window_keeps_shell_and_follows_settings() {
         .clone();
     let context = glib::MainContext::default();
     let wait_until = |predicate: &dyn Fn() -> bool| {
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + PATIENCE;
         while !predicate() && Instant::now() < deadline {
             while context.pending() {
                 context.iteration(false);
@@ -281,9 +282,9 @@ fn terminal_window_keeps_shell_and_follows_settings() {
     std::fs::remove_dir_all(directory).unwrap();
 }
 
-fn wait_for(what: &str, seconds: u64, predicate: &dyn Fn() -> bool) {
+fn wait_for(what: &str, predicate: &dyn Fn() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(seconds);
+    let deadline = Instant::now() + PATIENCE;
     while !predicate() && Instant::now() < deadline {
         while context.pending() {
             context.iteration(false);
@@ -400,9 +401,7 @@ fn insert_name_and_path_into_command_line() {
     );
     window.set_default_size(1000, 700);
     window.present();
-    wait_for("entries", 10, &|| {
-        window.panel(Side::Left).entries().len() >= 2
-    });
+    wait_for("entries", &|| window.panel(Side::Left).entries().len() >= 2);
     let select = |name: &str| {
         let selection = window.panel(Side::Left).selection();
         let position = (0..selection.n_items())
@@ -417,9 +416,7 @@ fn insert_name_and_path_into_command_line() {
         selection.set_selected(position);
     };
     window.focus_active_panel();
-    wait_for("panel focus", 5, &|| {
-        panel_list_has_focus(&window, Side::Left)
-    });
+    wait_for("panel focus", &|| panel_list_has_focus(&window, Side::Left));
     let line = window.command_line().unwrap().entry().clone();
     line.set_text("ls");
     select("alpha.txt");
@@ -488,7 +485,7 @@ fn busy_shell_gets_no_directory_changes() {
     );
     window.set_default_size(1000, 700);
     window.present();
-    wait_for("window", 5, &|| window.imp().panels.height() > 0);
+    wait_for("window", &|| window.imp().panels.height() > 0);
     let with_terminal = |action: &dyn Fn(&lcmd_app::terminal::Terminal) -> bool| {
         window.imp().terminal.borrow().as_ref().is_some_and(action)
     };
@@ -510,20 +507,18 @@ fn busy_shell_gets_no_directory_changes() {
     // Let the panel directory settle for `seconds` while the main loop runs.
     let settle = |seconds: u64| {
         let until = Instant::now() + Duration::from_secs(seconds);
-        wait_for("settling", seconds + 2, &|| Instant::now() >= until);
+        wait_for("settling", &|| Instant::now() >= until);
     };
 
     run("echo lcmd-ready");
-    wait_for("first prompt", 15, &|| {
+    wait_for("first prompt", &|| {
         terminal_text(&window).contains("lcmd-ready") && idle()
     });
-    wait_for("shell in left", 5, &|| {
-        shell_cwd().as_deref() == Some(&*left)
-    });
+    wait_for("shell in left", &|| shell_cwd().as_deref() == Some(&*left));
 
     // A foreground program that reads stdin stands in for ssh.
     run("cat");
-    wait_for("cat to start", 5, &|| !idle());
+    wait_for("cat to start", &|| !idle());
     window.dispatch(Msg::Navigate(Location::local(&first)));
     window.dispatch(Msg::Navigate(Location::local(&second)));
     settle(2);
@@ -582,7 +577,7 @@ fn busy_shell_gets_no_directory_changes() {
     // End cat: the shell goes to the latest directory, once, never via the first.
     let seen = Rc::new(RefCell::new(Vec::<PathBuf>::new()));
     send_raw(b"\x04");
-    wait_for("shell to follow", 10, &|| {
+    wait_for("shell to follow", &|| {
         let cwd = shell_cwd();
         if let Some(cwd) = cwd.clone()
             && seen.borrow().last() != Some(&cwd)
@@ -604,7 +599,7 @@ fn busy_shell_gets_no_directory_changes() {
     // `exec` keeps the shell's pid and process group; the integration
     // reports the running command.
     run("exec cat");
-    wait_for("exec cat", 5, &|| !idle());
+    wait_for("exec cat", &|| !idle());
     window.dispatch(Msg::Navigate(Location::local(&first)));
     settle(2);
     assert_eq!(
@@ -615,7 +610,7 @@ fn busy_shell_gets_no_directory_changes() {
     assert!(!terminal_text(&window).contains("__lcmd_cd"));
     // The program exits, taking the shell with it: nothing is pending.
     send_raw(b"\x04");
-    wait_for("shell exit", 10, &|| {
+    wait_for("shell exit", &|| {
         with_terminal(&lcmd_app::terminal::Terminal::is_stopped)
     });
     window.close();
@@ -662,13 +657,13 @@ fn command_line_shell_and_panels_stay_in_sync() {
     );
     window.set_default_size(1000, 700);
     window.present();
-    wait_for("window", 5, &|| window.imp().panels.height() > 0);
+    wait_for("window", &|| window.imp().panels.height() > 0);
     let marker = directory.join("pwd-result");
     let shell_pwd = |line: &gtk::Entry| {
         let _ = std::fs::remove_file(&marker);
         line.set_text(&format!("pwd > '{}'", marker.display()));
         line.emit_activate();
-        wait_for("pwd", 15, &|| {
+        wait_for("pwd", &|| {
             std::fs::read_to_string(&marker).is_ok_and(|text| text.ends_with('\n'))
         });
         PathBuf::from(std::fs::read_to_string(&marker).unwrap().trim_end())
@@ -687,7 +682,7 @@ fn command_line_shell_and_panels_stay_in_sync() {
         line.tooltip_text().as_deref(),
         Some(format!("Runs in {}", left.display()).as_str())
     );
-    wait_for("entry focus", 5, &|| {
+    wait_for("entry focus", &|| {
         gtk::prelude::GtkWindowExt::focus(&window).is_some_and(|focus| focus.is_ancestor(&line))
     });
 
@@ -696,12 +691,12 @@ fn command_line_shell_and_panels_stay_in_sync() {
     line.set_text("keep me");
     line.set_position(4);
     press_keys(&["Escape"]);
-    wait_for("panel focus after Escape", 5, &|| {
+    wait_for("panel focus after Escape", &|| {
         panel_list_has_focus(&window, Side::Left)
     });
     assert_eq!(line.text(), "keep me");
     press_keys(&["Control_L+e"]);
-    wait_for("entry focus after Ctrl+E", 5, &|| {
+    wait_for("entry focus after Ctrl+E", &|| {
         entry_has_focus(&window, &line)
     });
     assert_eq!(line.text(), "keep me");
@@ -720,13 +715,13 @@ fn command_line_shell_and_panels_stay_in_sync() {
     line.set_text("printf 'lcmd-%s\\n' first-output; ls");
     line.emit_activate();
     assert_eq!(line.text(), "");
-    wait_for("panel focus after a command", 5, &|| {
+    wait_for("panel focus after a command", &|| {
         panel_list_has_focus(&window, Side::Left)
     });
-    wait_for("ls output", 15, &|| {
+    wait_for("ls output", &|| {
         terminal_text(&window).contains("lcmd-first-output")
     });
-    wait_for("ls output", 5, &|| {
+    wait_for("ls output", &|| {
         terminal_text(&window).contains("listed-by-ls.txt")
     });
     assert!(!window.imp().terminal_slot.is_visible());
@@ -735,7 +730,7 @@ fn command_line_shell_and_panels_stay_in_sync() {
 
     // `cd` in the entry navigates the active panel; the shell follows.
     window.focus_command_line();
-    wait_for("entry focus", 5, &|| entry_has_focus(&window, &line));
+    wait_for("entry focus", &|| entry_has_focus(&window, &line));
     line.set_text("cd \"sub 'dir'\"");
     line.emit_activate();
     assert_eq!(window.location(Side::Left), Location::local(&spaced));
@@ -743,7 +738,7 @@ fn command_line_shell_and_panels_stay_in_sync() {
         line.tooltip_text().as_deref(),
         Some(format!("Runs in {}", spaced.display()).as_str())
     );
-    wait_for("panel focus after cd", 5, &|| {
+    wait_for("panel focus after cd", &|| {
         panel_list_has_focus(&window, Side::Left)
     });
     assert_eq!(shell_pwd(&line), spaced);
@@ -756,7 +751,7 @@ fn command_line_shell_and_panels_stay_in_sync() {
     // An invalid directory is reported, changes nothing and keeps focus
     // in the entry for correction.
     window.focus_command_line();
-    wait_for("entry focus", 5, &|| entry_has_focus(&window, &line));
+    wait_for("entry focus", &|| entry_has_focus(&window, &line));
     line.set_text("cd missing-directory");
     line.emit_activate();
     assert_eq!(line.text(), "cd missing-directory");
@@ -778,7 +773,7 @@ fn command_line_shell_and_panels_stay_in_sync() {
     line.set_text("printf 'lcmd-%s\\n' kept-focus");
     line.emit_activate();
     assert_eq!(line.text(), "");
-    wait_for("kept output", 15, &|| {
+    wait_for("kept output", &|| {
         terminal_text(&window).contains("lcmd-kept-focus")
     });
     assert!(entry_has_focus(&window, &line));
@@ -800,7 +795,7 @@ fn command_line_shell_and_panels_stay_in_sync() {
     // Switching back to the default applies to the next command too.
     line.set_text("true");
     line.emit_activate();
-    wait_for("panel focus after switching back", 5, &|| {
+    wait_for("panel focus after switching back", &|| {
         panel_list_has_focus(&window, Side::Left)
     });
 
@@ -825,8 +820,8 @@ fn command_line_shell_and_panels_stay_in_sync() {
             .as_ref()
             .is_some_and(lcmd_app::terminal::Terminal::is_idle)
     };
-    wait_for("sleep to start", 5, &|| !shell_idle());
-    wait_for("sleep to end", 10, &shell_idle);
+    wait_for("sleep to start", &|| !shell_idle());
+    wait_for("sleep to end", &shell_idle);
     assert_eq!(shell_pwd(&line), right);
     assert_eq!(
         line.tooltip_text().as_deref(),
@@ -843,7 +838,7 @@ fn command_line_shell_and_panels_stay_in_sync() {
         )
     ));
     line.emit_activate();
-    wait_for("panel following the shell", 15, &|| {
+    wait_for("panel following the shell", &|| {
         window.location(Side::Left) == Location::local(&spaced)
     });
 
@@ -852,14 +847,14 @@ fn command_line_shell_and_panels_stay_in_sync() {
     window.focus_active_panel();
     assert!(activate_trigger(&window, "<Control>o"));
     assert!(window.shell_fullscreen());
-    wait_for("full-size shell", 5, &|| {
+    wait_for("full-size shell", &|| {
         window.imp().terminal_slot.height() > panels_height
     });
     assert!(!window.imp().panels.is_visible());
     assert!(!window.imp().command_slot.is_visible());
     assert!(!window.imp().button_slot.is_visible());
     assert!(window.imp().main_menu_button.is_mapped());
-    wait_for("terminal focus", 5, &|| window.terminal_has_focus());
+    wait_for("terminal focus", &|| window.terminal_has_focus());
     let text = terminal_text(&window);
     assert!(text.contains("lcmd-first-output"), "{text}");
     assert!(text.contains("lcmd-moved"), "{text}");
@@ -870,7 +865,7 @@ fn command_line_shell_and_panels_stay_in_sync() {
     assert!(window.imp().panels.is_visible());
     assert!(window.imp().command_slot.is_visible());
     assert!(!window.imp().terminal_slot.is_visible());
-    wait_for("panel focus", 5, &|| {
+    wait_for("panel focus", &|| {
         gtk::prelude::GtkWindowExt::focus(&window)
             .is_some_and(|focus| focus.is_ancestor(window.panel(Side::Left)))
     });
@@ -916,7 +911,7 @@ fn the_quit_key_works_in_the_terminal() {
     );
     window.present();
     window.toggle_terminal();
-    wait_for("terminal focus", 5, &|| window.terminal_has_focus());
+    wait_for("terminal focus", &|| window.terminal_has_focus());
     assert!(!activate_trigger(&window, "<Control>t"));
     assert!(activate_trigger(&window, "<Control><Shift>q"));
     std::fs::remove_dir_all(directory).unwrap();
@@ -966,10 +961,10 @@ fn command_line_output_shows_the_terminal_as_configured() {
     );
     window.set_default_size(1000, 700);
     window.present();
-    wait_for("window", 5, &|| window.imp().panels.height() > 0);
+    wait_for("window", &|| window.imp().panels.height() > 0);
     assert!(activate_trigger(&window, "<Control>e"));
     let line = window.command_line().unwrap().entry().clone();
-    wait_for("entry focus", 5, &|| entry_has_focus(&window, &line));
+    wait_for("entry focus", &|| entry_has_focus(&window, &line));
     // Runs `command` and waits until the shell is at its prompt again plus a moment for the
     // end report to be handled.
     let run = |command: &str| {
@@ -977,7 +972,7 @@ fn command_line_output_shows_the_terminal_as_configured() {
         line.set_text(command);
         line.emit_activate();
         assert_eq!(line.text(), "");
-        wait_for("command start", 15, &|| {
+        wait_for("command start", &|| {
             window.imp().terminal.borrow().is_some()
         });
         let idle = || {
@@ -989,7 +984,7 @@ fn command_line_output_shows_the_terminal_as_configured() {
                 .is_some_and(lcmd_app::terminal::Terminal::is_idle)
         };
         std::thread::sleep(Duration::from_millis(200));
-        wait_for("shell idle", 15, &idle);
+        wait_for("shell idle", &idle);
         let until = Instant::now() + Duration::from_millis(500);
         while Instant::now() < until {
             while glib::MainContext::default().pending() {
@@ -1015,7 +1010,7 @@ fn command_line_output_shows_the_terminal_as_configured() {
     run("true");
     assert!(!window.imp().terminal_slot.is_visible());
     run("false");
-    wait_for("terminal after a failure", 5, &|| {
+    wait_for("terminal after a failure", &|| {
         window.imp().terminal_slot.is_visible()
     });
     assert!(!window.terminal_has_focus());
@@ -1023,12 +1018,12 @@ fn command_line_output_shows_the_terminal_as_configured() {
     hide();
     // The same failure again: reports that repeat are still seen.
     run("false");
-    wait_for("terminal after a repeated failure", 5, &|| {
+    wait_for("terminal after a repeated failure", &|| {
         window.imp().terminal_slot.is_visible()
     });
     hide();
     run("sh -c 'exit 3'");
-    wait_for("terminal after exit 3", 5, &|| {
+    wait_for("terminal after exit 3", &|| {
         window.imp().terminal_slot.is_visible()
     });
     hide();
@@ -1036,7 +1031,7 @@ fn command_line_output_shows_the_terminal_as_configured() {
     // Always: also after a success; applied without restarting.
     set("always");
     run("true");
-    wait_for("terminal after success", 5, &|| {
+    wait_for("terminal after success", &|| {
         window.imp().terminal_slot.is_visible()
     });
     hide();
@@ -1051,7 +1046,7 @@ fn command_line_output_shows_the_terminal_as_configured() {
     run("true");
     assert!(!window.imp().terminal_slot.is_visible());
     run("false");
-    wait_for("terminal after a failure again", 5, &|| {
+    wait_for("terminal after a failure again", &|| {
         window.imp().terminal_slot.is_visible()
     });
     // A command typed in the terminal itself does not count.

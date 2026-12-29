@@ -4,6 +4,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -78,7 +79,7 @@ impl Harness {
             left,
             right,
         };
-        assert!(pump(10.0, &|| {
+        assert!(pump(PATIENCE.as_secs_f64(), &|| {
             let state = harness.window.state_snapshot();
             state.panel(Side::Left).active_tab().listing.entries.len() == 2
         }));
@@ -106,7 +107,10 @@ impl Harness {
 
     fn open(&self, action: &str) {
         gio::prelude::ActionGroupExt::activate_action(&self.window, action, None);
-        assert!(pump(5.0, &|| self.window.operations().test_has_form()));
+        assert!(pump(PATIENCE.as_secs_f64(), &|| self
+            .window
+            .operations()
+            .test_has_form()));
         settle();
     }
 
@@ -187,7 +191,7 @@ fn a_slow_destination_is_waited_for_and_one_job_starts() {
     let ticked = Rc::new(Cell::new(false));
     let tick = Rc::clone(&ticked);
     glib::timeout_add_local_once(Duration::from_millis(50), move || tick.set(true));
-    assert!(pump(5.0, &|| ticked.get()));
+    assert!(pump(PATIENCE.as_secs_f64(), &|| ticked.get()));
     // Confirming again, however it is done, starts nothing more.
     copy.emit_clicked();
     queue.emit_clicked();
@@ -196,11 +200,14 @@ fn a_slow_destination_is_waited_for_and_one_job_starts() {
     assert_eq!(harness.jobs(), 0);
 
     HOLD.store(false, Ordering::Relaxed);
-    assert!(pump(10.0, &|| !harness.form_open()));
+    assert!(pump(PATIENCE.as_secs_f64(), &|| !harness.form_open()));
     settle();
     assert_eq!(harness.jobs(), 1);
     harness.window.operations().test_release_jobs();
-    assert!(pump(10.0, &|| harness.window.operations().test_jobs_idle()));
+    assert!(pump(PATIENCE.as_secs_f64(), &|| harness
+        .window
+        .operations()
+        .test_jobs_idle()));
     assert!(harness.right.join("a.txt").exists() && harness.right.join("b.txt").exists());
 }
 
@@ -213,7 +220,7 @@ fn escape_while_the_destination_is_waited_for_starts_nothing() {
     harness.button("Move").emit_clicked();
     assert!(harness.form_open());
     press_escape();
-    assert!(pump(5.0, &|| !harness.form_open()));
+    assert!(pump(PATIENCE.as_secs_f64(), &|| !harness.form_open()));
     HOLD.store(false, Ordering::Relaxed);
     settle();
     assert_eq!(harness.jobs(), 0);
@@ -253,7 +260,7 @@ fn a_slow_mask_folder_that_is_missing_is_reported_when_known() {
     // Not known yet: nothing is claimed.
     assert!(copy.is_sensitive());
     HOLD.store(false, Ordering::Relaxed);
-    assert!(pump(5.0, &|| !copy.is_sensitive()));
+    assert!(pump(PATIENCE.as_secs_f64(), &|| !copy.is_sensitive()));
     assert!(
         harness.widgets().iter().any(|widget| {
             widget.widget_name() == "transfer-target-error" && widget.is_visible()
@@ -284,10 +291,10 @@ fn packing_to_a_slow_folder_waits_and_packs_once() {
     assert_eq!(harness.jobs(), 0);
     harness.window.operations().test_hold_jobs();
     HOLD.store(false, Ordering::Relaxed);
-    assert!(pump(10.0, &|| !harness.form_open()));
+    assert!(pump(PATIENCE.as_secs_f64(), &|| !harness.form_open()));
     assert_eq!(harness.jobs(), 1);
     harness.window.operations().test_release_jobs();
-    assert!(pump(10.0, &|| archive.exists()));
+    assert!(pump(PATIENCE.as_secs_f64(), &|| archive.exists()));
 }
 
 #[test]
@@ -295,7 +302,7 @@ fn packing_to_a_slow_folder_waits_and_packs_once() {
 fn unpacking_to_a_slow_folder_waits_and_unpacks_once() {
     let harness = Harness::new("destination-slow-unpack");
     crate::tests::test_input::write_zip(&harness.left.join("c.zip"), &[("in.txt", "x")]);
-    assert!(pump(10.0, &|| {
+    assert!(pump(PATIENCE.as_secs_f64(), &|| {
         let state = harness.window.state_snapshot();
         state.panel(Side::Left).active_tab().listing.entries.len() == 3
     }));
@@ -317,10 +324,13 @@ fn unpacking_to_a_slow_folder_waits_and_unpacks_once() {
     assert_eq!(harness.jobs(), 0);
     harness.window.operations().test_hold_jobs();
     HOLD.store(false, Ordering::Relaxed);
-    assert!(pump(10.0, &|| !harness.form_open()));
+    assert!(pump(PATIENCE.as_secs_f64(), &|| !harness.form_open()));
     assert_eq!(harness.jobs(), 1);
     harness.window.operations().test_release_jobs();
-    assert!(pump(10.0, &|| harness.right.join("c/in.txt").exists()));
+    assert!(pump(PATIENCE.as_secs_f64(), &|| harness
+        .right
+        .join("c/in.txt")
+        .exists()));
 }
 
 /// Splitting and encoding look whether the typed folder is there.
@@ -347,10 +357,16 @@ fn a_slow_folder_for_parts_is_waited_for_and_one_job_starts() {
         assert!(harness.form_open() && !submit.is_sensitive(), "{action}");
         assert_eq!(harness.jobs(), jobs, "{action}");
         HOLD.store(false, Ordering::Relaxed);
-        assert!(pump(10.0, &|| !harness.form_open()), "{action}");
+        assert!(
+            pump(PATIENCE.as_secs_f64(), &|| !harness.form_open()),
+            "{action}"
+        );
         assert_eq!(harness.jobs(), jobs + 1, "{action}");
         harness.window.operations().test_release_jobs();
-        assert!(pump(10.0, &|| harness.window.operations().test_jobs_idle()));
+        assert!(pump(PATIENCE.as_secs_f64(), &|| harness
+            .window
+            .operations()
+            .test_jobs_idle()));
     }
 }
 
@@ -367,7 +383,7 @@ fn pasting_into_a_slow_archive_waits_and_adds_once() {
     };
     harness.window.dispatch(Msg::SwitchActiveTo(Side::Right));
     harness.window.dispatch(Msg::Navigate(inside.clone()));
-    assert!(pump(10.0, &|| {
+    assert!(pump(PATIENCE.as_secs_f64(), &|| {
         harness.window.location(Side::Right) == inside
             && harness.window.panel_fs_info(Side::Right).is_some()
     }));
@@ -387,7 +403,7 @@ fn pasting_into_a_slow_archive_waits_and_adds_once() {
     settle();
     assert_eq!(harness.jobs(), 0);
     HOLD.store(false, Ordering::Relaxed);
-    assert!(pump(10.0, &|| harness.jobs() > 0));
+    assert!(pump(PATIENCE.as_secs_f64(), &|| harness.jobs() > 0));
     settle();
     assert_eq!(harness.jobs(), 1);
     harness.window.operations().test_release_jobs();

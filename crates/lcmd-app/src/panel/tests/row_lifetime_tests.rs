@@ -2,6 +2,7 @@
 //! rows kept by a forgotten reference made the memory grow with every visit.
 //! Ignored: each must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
@@ -35,7 +36,7 @@ fn pump(duration: Duration) {
 }
 
 fn wait(what: &str, condition: &dyn Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         pump(Duration::from_millis(10));

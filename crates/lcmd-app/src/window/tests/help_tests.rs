@@ -3,6 +3,7 @@
 //! Ignored: each must run in its own process on an isolated X11 display.
 #![allow(clippy::unused_self)]
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -66,7 +67,7 @@ impl Harness {
     }
 
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
-        let deadline = Instant::now() + Duration::from_secs(8);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             Self::pump(Duration::from_millis(10));

@@ -4,6 +4,8 @@ pub(crate) mod a11y_bus;
 pub(crate) mod gate_vfs;
 #[cfg(test)]
 pub(crate) mod i18n_tests;
+#[cfg(test)]
+pub(crate) mod patience;
 pub(crate) mod slow_vfs;
 #[cfg(test)]
 pub(crate) mod test_input;

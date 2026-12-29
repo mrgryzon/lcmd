@@ -121,6 +121,7 @@ impl LcmdWindow {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tests::patience::PATIENCE;
     use glib::subclass::prelude::*;
     use gtk::prelude::*;
     use lcmd_core::{AppState, Config, ConfigStore, Location};
@@ -180,7 +181,7 @@ mod tests {
 
     fn wait_until(predicate: impl Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + PATIENCE;
         while !predicate() && Instant::now() < deadline {
             while context.pending() {
                 context.iteration(false);

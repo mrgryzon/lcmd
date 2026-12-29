@@ -5,6 +5,10 @@
 
 #![cfg(unix)]
 
+#[path = "../src/tests/patience.rs"]
+mod patience;
+
+use patience::PATIENCE;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::time::{Duration, Instant};
@@ -44,7 +48,7 @@ fn folder(name: &str) -> PathBuf {
 }
 
 fn wait_for(what: &str, condition: impl Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         std::thread::sleep(Duration::from_millis(50));

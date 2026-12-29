@@ -4,6 +4,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -79,7 +80,7 @@ impl Harness {
         let window = application::build_window(&self.app, &self.store, state);
         window.set_default_size(1000, 700);
         window.present();
-        assert!(pump(10, &|| !window.is_loading()));
+        assert!(pump(PATIENCE_SECS, &|| !window.is_loading()));
         window.dispatch(Msg::SwitchActiveTo(Side::Left));
         window
     }
@@ -103,7 +104,7 @@ fn action(window: &LcmdWindow, name: &str) {
 }
 
 fn settled(window: &LcmdWindow) {
-    assert!(pump(10, &|| !window.is_loading()));
+    assert!(pump(PATIENCE_SECS, &|| !window.is_loading()));
 }
 
 fn tabs(window: &LcmdWindow) -> Vec<(Location, TabLock)> {
@@ -286,7 +287,7 @@ fn ctrl_w_refuses_to_close_a_locked_tab_until_it_is_unlocked() {
     action(&w, "lock-tab");
     action(&w, "close-tab");
     assert_eq!(tabs(&w).len(), 1);
-    assert!(pump(5, &|| pages(&w) == 1));
+    assert!(pump(PATIENCE_SECS, &|| pages(&w) == 1));
 }
 
 /// Saves the windows as the application does at the end of a run.
@@ -355,7 +356,7 @@ fn the_move_commands_take_a_tab_with_its_folder_history_and_lock_to_another_wind
     let moved = a.state_snapshot().panel(Side::Left).tabs[0].clone();
     assert_eq!(moved.location, h.folder("a/left/sub"));
     action(&a, "move-tab-other-window");
-    assert!(pump(10, &|| tabs(&b).len() == 2));
+    assert!(pump(PATIENCE_SECS, &|| tabs(&b).len() == 2));
     settled(&b);
     // It is in b (at the end of the same panel), unchanged; a lost it.
     let in_b = b.state_snapshot().panel(Side::Left).tabs[1].clone();
@@ -371,12 +372,14 @@ fn the_move_commands_take_a_tab_with_its_folder_history_and_lock_to_another_wind
     // To a new window (the active tab of b is the one that arrived).
     let before = session_windows::open_windows().len();
     action(&b, "move-tab-new-window");
-    assert!(pump(10, &|| session_windows::open_windows().len() == before + 1));
+    assert!(pump(PATIENCE_SECS, &|| session_windows::open_windows()
+        .len()
+        == before + 1));
     let c = session_windows::open_windows()
         .into_iter()
         .find(|window| *window != a && *window != b)
         .unwrap();
-    assert!(pump(10, &|| tabs(&c).len() == 1 && pages(&c) == 1));
+    assert!(pump(PATIENCE_SECS, &|| tabs(&c).len() == 1 && pages(&c) == 1));
     assert_eq!(
         tabs(&c)[0],
         (h.folder("a/left/sub"), TabLock::Fixed).clone()
@@ -404,7 +407,8 @@ fn a_tab_page_dropped_on_another_windows_tab_bar_moves_the_tab() {
     a.panel(Side::Left)
         .tab_view()
         .transfer_page(&page, b.panel(Side::Left).tab_view(), 0);
-    assert!(pump(10, &|| tabs(&b).len() == 2 && tabs(&a).len() == 1));
+    assert!(pump(PATIENCE_SECS, &|| tabs(&b).len() == 2
+        && tabs(&a).len() == 1));
     settled(&b);
     let in_b = b.state_snapshot().panel(Side::Left).tabs[0].clone();
     assert_eq!(in_b.location, moved.location);
@@ -448,14 +452,16 @@ fn a_tab_dropped_outside_every_window_opens_in_a_new_window() {
     let created: Option<adw::TabView> = view.emit_by_name("create-window", &[]);
     assert!(created.is_none(), "the move is made by state");
     dragged.transfer_page(&page, &view, 0);
-    assert!(pump(10, &|| session_windows::open_windows().len() == before + 1));
+    assert!(pump(PATIENCE_SECS, &|| session_windows::open_windows()
+        .len()
+        == before + 1));
     let c = session_windows::open_windows()
         .into_iter()
         .find(|window| *window != a)
         .unwrap();
-    assert!(pump(10, &|| tabs(&c).len() == 1 && pages(&c) == 1));
+    assert!(pump(PATIENCE_SECS, &|| tabs(&c).len() == 1 && pages(&c) == 1));
     assert_eq!(tabs(&c)[0].0, h.folder("a/left/sub"));
-    assert!(pump(10, &|| tabs(&a).len() == 1 && pages(&a) == 1));
+    assert!(pump(PATIENCE_SECS, &|| tabs(&a).len() == 1 && pages(&a) == 1));
     assert_eq!(tabs(&a)[0].0, h.folder("a/left/other"));
     let history = c.state_snapshot().panel(Side::Left).tabs[0]
         .history
@@ -502,9 +508,9 @@ fn the_context_menu_of_a_tab_opens() {
     // Twice: closing the menu must not take it away.
     for _ in 0..2 {
         tab_box.activate_action("menu.popup", None).unwrap();
-        assert!(pump(5, &|| open_menu().is_some()), "no menu");
+        assert!(pump(PATIENCE_SECS, &|| open_menu().is_some()), "no menu");
         open_menu().unwrap().popdown();
-        assert!(pump(5, &|| open_menu().is_none()));
+        assert!(pump(PATIENCE_SECS, &|| open_menu().is_none()));
     }
 }
 
@@ -524,7 +530,10 @@ fn open_tab_menu(window: &LcmdWindow) -> gtk::PopoverMenu {
             })
     };
     tab_box.activate_action("menu.popup", None).unwrap();
-    assert!(pump(5, &|| find().is_some()), "the tab menu opens");
+    assert!(
+        pump(PATIENCE_SECS, &|| find().is_some()),
+        "the tab menu opens"
+    );
     pump(1, &|| false);
     find().unwrap()
 }

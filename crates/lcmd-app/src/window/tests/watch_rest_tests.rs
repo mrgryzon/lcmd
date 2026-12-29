@@ -2,6 +2,7 @@
 //! reported meanwhile are shown when it is over, none is lost.
 //! Ignored: each must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -63,7 +64,7 @@ fn changes_during_the_rest_of_the_watcher_are_shown_after_it() {
             .iter()
             .any(|entry| entry.name == name)
     };
-    assert!(pump_until(Duration::from_secs(8), &|| listed("old.txt")));
+    assert!(pump_until(PATIENCE, &|| listed("old.txt")));
     // What the watcher finds between the listing and here is done with.
     pump_until(Duration::from_millis(600), &|| false);
     let (tab_id, generation) = {
@@ -77,6 +78,6 @@ fn changes_during_the_rest_of_the_watcher_are_shown_after_it() {
         !pump_until(Duration::from_millis(700), &|| listed("new.txt")),
         "shown before the rest was over"
     );
-    assert!(pump_until(Duration::from_secs(8), &|| listed("new.txt")));
+    assert!(pump_until(PATIENCE, &|| listed("new.txt")));
     std::fs::remove_dir_all(&directory).unwrap();
 }

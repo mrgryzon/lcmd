@@ -5,6 +5,7 @@
 //! Each test is ignored and must run in its own process on an isolated X11 display,
 //! with `XDG_DATA_HOME` isolated.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -76,7 +77,7 @@ impl Harness {
 
     #[allow(clippy::unused_self)]
     fn wait(&self, done: &dyn Fn() -> bool) -> bool {
-        pump(10, done)
+        pump(PATIENCE_SECS, done)
     }
 
     fn select(&self, name: &str) {
@@ -92,7 +93,7 @@ impl Harness {
                 .unwrap_or_default()
         };
         assert!(
-            pump(10, &|| (0..selection.n_items())
+            pump(PATIENCE_SECS, &|| (0..selection.n_items())
                 .any(|index| object_name(index) == name)),
             "{name} is not listed"
         );

@@ -3,6 +3,7 @@
 //! choice, a hostile member name and nested archives. Ignored: each GUI test
 //! runs in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::{cell::RefCell, path::PathBuf, rc::Rc, time::Duration};
 
 use gtk::prelude::*;
@@ -25,7 +26,7 @@ fn pump(duration: Duration) {
 }
 
 fn pump_until(what: &str, predicate: &dyn Fn() -> bool) {
-    let deadline = std::time::Instant::now() + Duration::from_secs(8);
+    let deadline = std::time::Instant::now() + PATIENCE;
     while !predicate() && std::time::Instant::now() < deadline {
         pump(Duration::from_millis(20));
     }

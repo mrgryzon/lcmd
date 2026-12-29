@@ -2,6 +2,7 @@
 //! terminal codes and as JSON lines.
 
 use super::*;
+use crate::tests::patience::PATIENCE;
 
 /// The text of the viewer's status line.
 fn status(h: &Harness) -> String {
@@ -14,7 +15,7 @@ fn status(h: &Harness) -> String {
 
 fn wait_status(h: &Harness, part: &str) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     while !status(h).contains(part) {
         assert!(
             Instant::now() < deadline,

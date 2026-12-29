@@ -5,6 +5,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -81,7 +82,7 @@ impl Harness {
 
     #[allow(clippy::unused_self)]
     fn wait(&self, done: &dyn Fn() -> bool) -> bool {
-        pump(10, done)
+        pump(PATIENCE_SECS, done)
     }
 
     /// Selects `name` in the left panel of `window` and waits until it is listed.

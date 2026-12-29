@@ -3,6 +3,7 @@
 //! Ignored: each must run in its own process on an isolated X11 display.
 #![allow(clippy::unused_self)]
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     io::Write as _,
@@ -130,7 +131,7 @@ impl Harness {
 
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(8);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             while context.pending() {
@@ -206,7 +207,7 @@ fn apply(tool: &Rc<Tool>) {
 }
 
 fn wait_idle(tool: &Tool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = Instant::now() + PATIENCE;
     while tool.is_busy() {
         assert!(Instant::now() < deadline, "the rename does not end");
         Harness::pump(Duration::from_millis(10));

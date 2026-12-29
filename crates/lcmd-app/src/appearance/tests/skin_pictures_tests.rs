@@ -2,6 +2,7 @@
 //! Ignored: each must run in its own process on an isolated X11 display.
 #![allow(clippy::assert_is_empty, deprecated)]
 
+use crate::tests::patience::PATIENCE;
 use std::{
     path::PathBuf,
     time::{Duration, Instant},
@@ -90,7 +91,7 @@ pub(super) fn render(widget: &gtk::Widget) -> (Vec<u8>, usize) {
     let (width, height) = (widget.width(), widget.height());
     // A widget whose style just changed has nothing to show until its next
     // frame.
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + PATIENCE;
     let node = loop {
         let paintable = gtk::WidgetPaintable::new(Some(widget));
         let snapshot = gtk::Snapshot::new();

@@ -4,6 +4,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -88,7 +89,7 @@ impl Harness {
         window.set_default_size(width, 640);
         window.present();
         let harness = Self { window, root };
-        assert!(pump(10, &|| harness.window.is_mapped()));
+        assert!(pump(PATIENCE_SECS, &|| harness.window.is_mapped()));
         settle();
         harness
     }
@@ -125,12 +126,18 @@ impl Harness {
                     .is_some_and(|button| button.label().as_deref() == Some("Details"))
             })
         };
-        assert!(pump(5, &|| has_button().is_some()), "no Details button");
+        assert!(
+            pump(PATIENCE_SECS, &|| has_button().is_some()),
+            "no Details button"
+        );
         has_button()
             .and_downcast::<gtk::Button>()
             .unwrap()
             .emit_clicked();
-        assert!(pump(5, &|| self.window.visible_dialog().is_some()));
+        assert!(pump(PATIENCE_SECS, &|| self
+            .window
+            .visible_dialog()
+            .is_some()));
         settle();
         self.window.visible_dialog().unwrap()
     }
@@ -211,7 +218,10 @@ fn long_path_case(id: &str, width: i32, dark: bool) {
     let message = "Copy incomplete: permission denied: report.txt; 1 more error; \
                    1 skipped (kept.txt)";
     assert!(
-        pump(5, &|| h.toast_texts().iter().any(|text| text == message)),
+        pump(PATIENCE_SECS, &|| h
+            .toast_texts()
+            .iter()
+            .any(|text| text == message)),
         "{:?}",
         h.toast_texts()
     );
@@ -242,7 +252,7 @@ fn long_path_case(id: &str, width: i32, dark: bool) {
         assert!(reached.iter().any(|at| at == name), "{reached:?}");
     }
     h.press(&["Escape"]);
-    assert!(pump(5, &|| h.window.visible_dialog().is_none()));
+    assert!(pump(PATIENCE_SECS, &|| h.window.visible_dialog().is_none()));
 }
 
 #[test]
@@ -308,7 +318,7 @@ fn twenty_thousand_errors_open_quickly_and_copy_gives_all_of_them() {
         .read_text_async(gio::Cancellable::NONE, move |text| {
             *into.borrow_mut() = text.ok().flatten().map(|text| text.to_string());
         });
-    assert!(pump(10, &|| copied.borrow().is_some()));
+    assert!(pump(PATIENCE_SECS, &|| copied.borrow().is_some()));
     let copied = copied.borrow().clone().unwrap();
     assert!(copied.contains("/file-19999.txt\n"));
     assert_eq!(copied.lines().count(), 40_000);
@@ -321,7 +331,7 @@ fn a_job_that_fails_as_a_whole_has_its_full_error_in_the_details() {
     let error = format!("permission denied: {}", long_path("disk.img"));
     h.finish("Unpack", Outcome::Failed(error.clone().into()));
     assert!(
-        pump(5, &|| h.toast_texts().iter().any(
+        pump(PATIENCE_SECS, &|| h.toast_texts().iter().any(
             |text| text == "Unpack failed: permission denied: disk.img"
         )),
         "{:?}",
@@ -358,7 +368,7 @@ fn a_system_notification_is_short_and_offers_the_details() {
     assert_eq!(sent[0].button.as_deref(), Some("Details"));
     assert!(sent[0].high);
     h.window.run_notice_action(1);
-    assert!(pump(5, &|| h.window.visible_dialog().is_some()));
+    assert!(pump(PATIENCE_SECS, &|| h.window.visible_dialog().is_some()));
     let dialog = h.window.visible_dialog().unwrap();
     assert!(list_text(&dialog).contains(&long_path("report.txt")));
 }
@@ -410,7 +420,7 @@ fn unsafe_links_case(id: &str, width: i32, dark: bool) {
             && text.contains("shadow")
     };
     assert!(
-        pump(10, &|| h.toast_texts().iter().any(said)),
+        pump(PATIENCE_SECS, &|| h.toast_texts().iter().any(said)),
         "{:?}",
         h.toast_texts()
     );
@@ -437,7 +447,7 @@ fn unsafe_links_case(id: &str, width: i32, dark: bool) {
         b"hosts"
     );
     h.press(&["Escape"]);
-    assert!(pump(5, &|| h.window.visible_dialog().is_none()));
+    assert!(pump(PATIENCE_SECS, &|| h.window.visible_dialog().is_none()));
 }
 
 #[cfg(unix)]

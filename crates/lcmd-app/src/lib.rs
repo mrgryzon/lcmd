@@ -15,6 +15,9 @@ pub mod i18n;
 pub mod palette_match;
 #[path = "commands/palette_terms.rs"]
 pub mod palette_terms;
+#[cfg(all(test, unix))]
+#[path = "tests/patience.rs"]
+mod patience;
 #[path = "terminal/shell_integration.rs"]
 pub mod shell_integration;
 #[cfg(embedded_terminal)]

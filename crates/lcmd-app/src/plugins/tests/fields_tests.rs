@@ -3,6 +3,7 @@
 //! test plugin of `crates/lcmd-plugin`. Ignored: each GUI test runs in its own
 //! process.
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -70,7 +71,7 @@ fn pump(duration: Duration) {
 
 #[track_caller]
 fn wait(what: &str, condition: impl Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(20);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         pump(Duration::from_millis(20));

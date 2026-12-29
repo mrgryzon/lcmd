@@ -4,6 +4,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -115,8 +116,8 @@ impl Harness {
             left,
             right,
         };
-        assert!(pump(10, &|| harness.window.is_mapped()));
-        assert!(pump(10, &|| {
+        assert!(pump(PATIENCE_SECS, &|| harness.window.is_mapped()));
+        assert!(pump(PATIENCE_SECS, &|| {
             harness.window.panel(Side::Left).selection().n_items() == ITEMS
         }));
         settle();
@@ -161,11 +162,17 @@ fn route_case(id: &str, width: i32, dark: bool) {
     operations.test_hold_jobs();
     h.activate("mark-all");
     h.activate("copy");
-    assert!(pump(10, &|| operations.test_has_form()));
+    assert!(pump(PATIENCE_SECS, &|| operations.test_has_form()));
     operations.test_submit_copy();
-    assert!(pump(10, &|| operations.test_progress_window().is_some()));
+    assert!(pump(PATIENCE_SECS, &|| operations
+        .test_progress_window()
+        .is_some()));
     operations.hide_progress();
-    assert!(pump(5, &|| h.routes().len() == 2), "{:?}", h.routes());
+    assert!(
+        pump(PATIENCE_SECS, &|| h.routes().len() == 2),
+        "{:?}",
+        h.routes()
+    );
     h.window.operation_widgets().1.popup();
     settle();
     let separator = std::path::MAIN_SEPARATOR;
@@ -212,7 +219,7 @@ fn route_case(id: &str, width: i32, dark: bool) {
     let mode = if dark { "dark" } else { "light" };
     screenshot(&format!("job-list-{width}-{mode}"));
     operations.test_release_jobs();
-    assert!(pump(10, &|| operations.test_jobs_idle()));
+    assert!(pump(PATIENCE_SECS, &|| operations.test_jobs_idle()));
 }
 
 #[test]
@@ -279,7 +286,8 @@ fn problems_case(id: &str, width: i32, dark: bool) {
         fail(&h, number);
     }
     h.activate("show-problems");
-    assert!(pump(10, &|| named(&h.window, "failure-list").is_some()));
+    assert!(pump(PATIENCE_SECS, &|| named(&h.window, "failure-list")
+        .is_some()));
     settle();
     let position = || {
         named(&h.window, "failure-position")

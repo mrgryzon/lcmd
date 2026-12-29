@@ -2440,6 +2440,7 @@ fn populate_saved_locations(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tests::patience::{PATIENCE, PATIENCE_SECS};
 
     #[test]
     fn the_user_of_a_mount_picks_the_saved_location() {
@@ -2637,7 +2638,7 @@ mod tests {
         connect.emit_clicked();
         assert!(!connect.is_sensitive() && !uri.is_sensitive() && !types.is_sensitive());
         let start = std::time::Instant::now();
-        wait_for(|| error.text() == "Connection timed out.", 5);
+        wait_for(|| error.text() == "Connection timed out.", PATIENCE_SECS);
         let elapsed = start.elapsed();
         assert!(elapsed >= Duration::from_millis(900));
         assert!(connect.is_sensitive() && uri.is_sensitive() && types.is_sensitive());
@@ -2655,7 +2656,7 @@ mod tests {
             TEST_PENDING_MOUNT.with_borrow_mut(|pending| pending.take().unwrap());
         TEST_HOLD_MOUNT.set(false);
         cancel_button.emit_clicked();
-        wait_for(|| window.visible_dialog().is_none(), 3);
+        wait_for(|| window.visible_dialog().is_none(), PATIENCE_SECS);
         assert!(retry_cancel.is_cancelled());
         retry_callback(Err(glib::Error::new(
             gio::IOErrorEnum::Cancelled,
@@ -2749,7 +2750,10 @@ mod tests {
         let cancel = mount_location(&window, &window, &location, move |outcome| {
             *done.borrow_mut() = Some(outcome);
         });
-        wait_for(|| TEST_PENDING_OPERATION.with_borrow(Option::is_some), 10);
+        wait_for(
+            || TEST_PENDING_OPERATION.with_borrow(Option::is_some),
+            PATIENCE_SECS,
+        );
         let operation = TEST_PENDING_OPERATION.with_borrow_mut(|o| o.take().unwrap());
         operation.emit_by_name::<()>(
             "ask-password",
@@ -2763,20 +2767,23 @@ mod tests {
         let question = window.visible_dialog().expect("password question");
         let pass = |millis| {
             let start = std::time::Instant::now();
-            wait_for(|| start.elapsed() >= Duration::from_millis(millis), 30);
+            wait_for(
+                || start.elapsed() >= Duration::from_millis(millis),
+                PATIENCE_SECS,
+            );
         };
         pass(2000);
         assert!(!cancel.is_cancelled(), "timed out while asking");
         assert_eq!(window.visible_dialog(), Some(question));
         operation.reply(gio::MountOperationResult::Handled);
         let answered = std::time::Instant::now();
-        wait_for(|| cancel.is_cancelled(), 10);
+        wait_for(|| cancel.is_cancelled(), PATIENCE_SECS);
         assert!(answered.elapsed() >= Duration::from_millis(900));
         assert!(finish_held_mount_for_test(Err(glib::Error::new(
             gio::IOErrorEnum::Cancelled,
             "cancelled",
         ))));
-        wait_for(|| result.borrow().is_some(), 10);
+        wait_for(|| result.borrow().is_some(), PATIENCE_SECS);
         assert_eq!(*result.borrow(), Some(Err(MountFailure::TimedOut)));
         window.close();
     }
@@ -3117,7 +3124,7 @@ mod tests {
         // Cancelled the moment the dialog appeared: it must still go away.
         cancel.cancel();
         let main_loop = glib::MainContext::default();
-        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        let deadline = std::time::Instant::now() + PATIENCE;
         while window.visible_dialog() != Some(parent.clone())
             && std::time::Instant::now() < deadline
         {

@@ -1,6 +1,7 @@
 //! GUI tests of the message about files an earlier run left unfinished.
 //! Ignored: each must run in its own process (GTK starts once).
 
+use crate::tests::patience::PATIENCE;
 use std::cell::Cell;
 use std::fmt::Write as _;
 use std::os::unix::ffi::OsStrExt as _;
@@ -20,7 +21,7 @@ use crate::window::gui_tests::quit_tests::{act, folders, start};
 
 fn pump(done: &dyn Fn() -> bool) -> bool {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + PATIENCE;
     while !done() && Instant::now() < deadline {
         while context.pending() {
             context.iteration(false);

@@ -3,6 +3,7 @@
 //! Ignored: each must run in its own process (GTK initialises once).
 #![allow(clippy::unused_self)]
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -70,7 +71,7 @@ impl Harness {
 
     fn wait(&self, what: &str, predicate: impl Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + PATIENCE;
         while !predicate() && Instant::now() < deadline {
             while context.pending() {
                 context.iteration(false);
@@ -189,7 +190,7 @@ fn selection_copies_text_and_paste_types_it() {
     h.wait("pasted text", || h.text().contains("echo pasted-$((1+1))"));
     h.backend.feed_child(b"\r");
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + PATIENCE;
     while !h.text().contains("\npasted-2") && Instant::now() < deadline {
         while context.pending() {
             context.iteration(false);

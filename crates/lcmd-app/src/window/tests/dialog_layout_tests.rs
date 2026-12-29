@@ -4,6 +4,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -91,7 +92,7 @@ impl Harness {
         window.set_default_size(width, height);
         window.present();
         let harness = Self { window, root };
-        assert!(pump(10, &|| {
+        assert!(pump(PATIENCE_SECS, &|| {
             let state = harness.window.state_snapshot();
             let tab = state.panel(Side::Left).active_tab();
             matches!(tab.load, lcmd_core::LoadState::Loaded { .. })
@@ -151,20 +152,24 @@ fn conflict_question_is_as_wide_as_the_copy_form_and_its_answers_form_a_row() {
     let h = Harness::new("dialoglayout");
     let ops = h.window.operations();
     h.activate("copy");
-    assert!(pump(5, &|| ops
+    assert!(pump(PATIENCE_SECS, &|| ops
         .test_form()
         .is_some_and(|form| form.is_mapped())));
     let form = ops.test_form().unwrap();
-    assert!(pump(5, &|| form.child().is_some_and(|c| c.width() > 0)));
+    assert!(pump(PATIENCE_SECS, &|| form
+        .child()
+        .is_some_and(|c| c.width() > 0)));
     let form_width = form.child().unwrap().width();
     h.shot("shot-copy-form");
     ops.test_submit_copy();
 
-    assert!(pump(10, &|| ops
+    assert!(pump(PATIENCE_SECS, &|| ops
         .test_question()
         .is_some_and(|q| q.is_mapped())));
     let question = ops.test_question().unwrap();
-    assert!(pump(5, &|| question.child().is_some_and(|c| c.width() > 0)));
+    assert!(pump(PATIENCE_SECS, &|| question
+        .child()
+        .is_some_and(|c| c.width() > 0)));
     let content = question.child().unwrap();
     assert!(
         content.width() >= form_width,
@@ -244,7 +249,9 @@ fn question_screenshots() {
     let h = Harness::new("dialogshots");
     let ops = h.window.operations();
     h.activate("delete");
-    assert!(pump(5, &|| ops.test_alert().is_some_and(|a| a.is_mapped())));
+    assert!(pump(PATIENCE_SECS, &|| ops
+        .test_alert()
+        .is_some_and(|a| a.is_mapped())));
     pump(1, &|| false);
     h.shot("shot-delete-question");
     let alert = ops.test_alert().unwrap();
@@ -256,9 +263,11 @@ fn question_screenshots() {
     std::fs::set_permissions(&left, std::fs::Permissions::from_mode(0o555)).unwrap();
     h.select("b.txt");
     h.activate("delete");
-    assert!(pump(5, &|| ops.test_alert().is_some_and(|a| a.is_mapped())));
+    assert!(pump(PATIENCE_SECS, &|| ops
+        .test_alert()
+        .is_some_and(|a| a.is_mapped())));
     ops.test_confirm_delete();
-    assert!(pump(10, &|| ops
+    assert!(pump(PATIENCE_SECS, &|| ops
         .test_question()
         .is_some_and(|q| q.is_mapped())));
     pump(1, &|| false);
@@ -294,7 +303,7 @@ fn preferences_page_does_not_demand_more_than_a_narrow_window_gives() {
     let h = Harness::sized("prefsnarrow", 900, 700);
     h.activate("preferences");
     let window: gtk::Widget = h.window.clone().upcast();
-    assert!(pump(10, &|| find(&window, &|widget| widget
+    assert!(pump(PATIENCE_SECS, &|| find(&window, &|widget| widget
         .has_css_class("preferences-content"))
     .is_some_and(|content| content.is_mapped())));
     let content = find(&window, &|widget| {
@@ -321,7 +330,8 @@ fn find_duplicates_buttons_stay_in_a_short_window() {
             widget.widget_name() == "duplicates-dialog-start"
         })
     };
-    assert!(pump(10, &|| start(&window).is_some_and(|b| b.is_mapped())));
+    assert!(pump(PATIENCE_SECS, &|| start(&window)
+        .is_some_and(|b| b.is_mapped())));
     pump(1, &|| false);
     let button = start(&window).unwrap();
     let rect = bounds(&button, &window);
@@ -341,7 +351,9 @@ fn delete_question_in_a_narrow_window_shows_all_answers() {
     let h = Harness::sized("deletenarrow", 400, 700);
     let ops = h.window.operations();
     h.activate("delete");
-    assert!(pump(5, &|| ops.test_alert().is_some_and(|a| a.is_mapped())));
+    assert!(pump(PATIENCE_SECS, &|| ops
+        .test_alert()
+        .is_some_and(|a| a.is_mapped())));
     pump(1, &|| false);
     let alert = ops.test_alert().unwrap();
     let content = alert.child().unwrap();
@@ -389,12 +401,12 @@ fn conflict_question_in_a_small_window(id: &str, width: i32, height: i32) {
     std::fs::write(h.root.join("right/a.txt"), "ne").unwrap();
     let ops = h.window.operations();
     h.activate("copy");
-    assert!(pump(5, &|| ops
+    assert!(pump(PATIENCE_SECS, &|| ops
         .test_form()
         .is_some_and(|form| form.is_mapped())));
     pump(1, &|| false);
     ops.test_submit_copy();
-    assert!(pump(10, &|| ops
+    assert!(pump(PATIENCE_SECS, &|| ops
         .test_question()
         .is_some_and(|q| q.is_mapped())));
     pump(1, &|| false);
@@ -481,7 +493,7 @@ fn check_forms(h: &Harness, width: i32, suffix: &str) -> Vec<String> {
         h.select(case.cursor);
         h.activate(case.action);
         let dialog = || adw::prelude::AdwApplicationWindowExt::visible_dialog(&h.window);
-        if !pump(10, &|| dialog().is_some_and(|d| d.is_mapped())) {
+        if !pump(PATIENCE_SECS, &|| dialog().is_some_and(|d| d.is_mapped())) {
             problems.push(format!("{}: did not open", case.name));
             continue;
         }
@@ -567,7 +579,7 @@ fn check_forms(h: &Harness, width: i32, suffix: &str) -> Vec<String> {
         h.shot(&format!("form-{}-{suffix}", case.name));
         form.force_close();
         assert!(
-            pump(10, &|| dialog().is_none()),
+            pump(PATIENCE_SECS, &|| dialog().is_none()),
             "{} did not close",
             case.name
         );
@@ -591,7 +603,7 @@ fn form_files(h: &Harness) {
     )
     .unwrap();
     h.window.dispatch(Msg::Refresh);
-    assert!(pump(10, &|| {
+    assert!(pump(PATIENCE_SECS, &|| {
         let state = h.window.state_snapshot();
         let tab = state.panel(Side::Left).active_tab();
         tab.listing.entries.iter().any(|e| e.name == "sums.sha256")
@@ -629,7 +641,7 @@ fn progress_window_screenshots() {
     let ops = h.window.operations();
     ops.test_progress_update(Side::Left, &Location::local(h.root.join("left/a.txt")));
     let progress = ops.test_progress_window().expect("progress window");
-    assert!(pump(5, &|| progress.is_mapped()));
+    assert!(pump(PATIENCE_SECS, &|| progress.is_mapped()));
     let Some(dir) = std::env::var_os("LCMD_SHOT_DIR") else {
         return;
     };
@@ -661,7 +673,7 @@ fn a_question_with_an_answer_field_starts_in_the_field() {
     question.set_default_response(Some("save"));
     question.set_close_response("cancel");
     question.present(Some(&h.window));
-    assert!(pump(5, &|| entry.is_mapped()));
+    assert!(pump(PATIENCE_SECS, &|| entry.is_mapped()));
     pump(1, &|| false);
     let focus = gtk::prelude::GtkWindowExt::focus(&h.window).expect("focus");
     assert!(
@@ -687,7 +699,7 @@ fn properties_start_in_the_name_field() {
         })
     };
     assert!(
-        pump(10, &in_name),
+        pump(PATIENCE_SECS, &in_name),
         "focus on {:?}",
         gtk::prelude::GtkWindowExt::focus(&h.window).map(|f| f.widget_name())
     );
@@ -773,7 +785,7 @@ fn check_page(h: &Harness, width: i32, name: &str) -> Vec<String> {
 fn check_pages(h: &Harness, width: i32, suffix: &str) -> Vec<String> {
     std::fs::write(h.root.join("left/data.json"), r#"{"a": 1, "b": [true]}"#).unwrap();
     h.window.dispatch(Msg::Refresh);
-    assert!(pump(10, &|| {
+    assert!(pump(PATIENCE_SECS, &|| {
         let state = h.window.state_snapshot();
         let tab = state.panel(Side::Left).active_tab();
         tab.listing.entries.iter().any(|e| e.name == "data.json")
@@ -789,7 +801,7 @@ fn check_pages(h: &Harness, width: i32, suffix: &str) -> Vec<String> {
     ] {
         h.select(cursor);
         h.activate(action);
-        if !pump(10, &|| {
+        if !pump(PATIENCE_SECS, &|| {
             crate::window::inline_host::top_id(&h.window).is_some()
         }) {
             problems.push(format!("{name}: did not open"));
@@ -853,7 +865,7 @@ fn check_pages(h: &Harness, width: i32, suffix: &str) -> Vec<String> {
 /// The open dialog fits the window; it is closed afterwards.
 fn check_dialog(h: &Harness, width: i32, name: &str) -> Vec<String> {
     let dialog = || adw::prelude::AdwApplicationWindowExt::visible_dialog(&h.window);
-    if !pump(10, &|| dialog().is_some_and(|d| d.is_mapped())) {
+    if !pump(PATIENCE_SECS, &|| dialog().is_some_and(|d| d.is_mapped())) {
         return vec![format!("{name}: did not open")];
     }
     pump(1, &|| false);
@@ -1031,7 +1043,7 @@ fn check_page_widths(language: &str) {
         h.select("a.txt");
         h.activate(action);
         assert!(
-            pump(10, &|| {
+            pump(PATIENCE_SECS, &|| {
                 crate::window::inline_host::top_id(&h.window).is_some()
             }),
             "{name}: did not open"
@@ -1070,11 +1082,13 @@ fn copy_form_keeps_its_buttons_in_a_low_window() {
     let h = Harness::sized("dialoglow", 700, 420);
     let ops = h.window.operations();
     h.activate("copy");
-    assert!(pump(5, &|| ops
+    assert!(pump(PATIENCE_SECS, &|| ops
         .test_form()
         .is_some_and(|form| form.is_mapped())));
     let form = ops.test_form().unwrap();
-    assert!(pump(5, &|| form.child().is_some_and(|c| c.width() > 0)));
+    assert!(pump(PATIENCE_SECS, &|| form
+        .child()
+        .is_some_and(|c| c.width() > 0)));
     pump(1, &|| false);
     h.shot("shot-copy-form-low");
     let mut found = Vec::new();
@@ -1138,7 +1152,7 @@ fn check_freed(h: &Harness, tools: impl Iterator<Item = (&'static str, &'static 
     for (cursor, action) in tools {
         h.select(cursor);
         h.activate(action);
-        if !pump(5, &|| {
+        if !pump(PATIENCE_SECS, &|| {
             open_tools(h).iter().any(gtk::prelude::WidgetExt::is_mapped)
         }) {
             problems.push(format!("{action}: did not open"));
@@ -1161,7 +1175,7 @@ fn check_freed(h: &Harness, tools: impl Iterator<Item = (&'static str, &'static 
             });
         }
         close_tools(h);
-        pump(5, &|| {
+        pump(PATIENCE_SECS, &|| {
             open_tools(h).is_empty() && widgets.iter().all(|(_, widget)| widget.upgrade().is_none())
         });
         let mut kept: Vec<_> = widgets

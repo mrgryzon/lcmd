@@ -3,6 +3,7 @@
 //! SFTP (on Windows through the built-in client).
 //! Ignored: it must run in its own process on an isolated display.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -17,7 +18,7 @@ use crate::window::{LcmdWindow, WindowOptions};
 
 fn wait(what: &str, condition: &dyn Fn() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         while context.pending() {

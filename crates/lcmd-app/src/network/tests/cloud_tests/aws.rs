@@ -7,6 +7,7 @@
 //! Connect dialog like a user does and never printed.
 
 use super::*;
+use crate::tests::patience::PATIENCE_SECS;
 
 struct Aws {
     region: String,
@@ -115,7 +116,7 @@ fn connect(harness: &Harness, aws: &Aws, bucket: &str, secret: &str, region: &st
     Harness::pump(Duration::from_millis(300));
     // No screenshot of the form: it shows the access key id.
     button(&root, "Connect").emit_clicked();
-    wait_long(harness, "the connection", 60, &|| {
+    wait_long(harness, "the connection", PATIENCE_SECS, &|| {
         harness.window.visible_dialog().is_none()
     });
 }
@@ -147,7 +148,7 @@ impl Harness {
         name: &str,
         seconds: u64,
     ) {
-        wait_long(self, "the previous form to close", 20, &|| {
+        wait_long(self, "the previous form to close", PATIENCE_SECS, &|| {
             !self.form_open()
         });
         self.select(side, name);
@@ -174,7 +175,7 @@ impl Harness {
 
     /// Waits until the delete confirmation has counted, then confirms it.
     pub(super) fn confirm_delete(&self) {
-        wait_long(self, "the delete confirmation", 60, &|| {
+        wait_long(self, "the delete confirmation", PATIENCE_SECS, &|| {
             self.window
                 .operations()
                 .test_alert()
@@ -190,7 +191,7 @@ impl Harness {
         self.window.dispatch(Msg::SwitchActiveTo(side));
         self.window.dispatch(Msg::Navigate(location));
         Harness::pump(Duration::from_millis(300));
-        wait_long(self, "the folder", 60, &|| self.loaded(side));
+        wait_long(self, "the folder", PATIENCE_SECS, &|| self.loaded(side));
     }
 }
 
@@ -230,7 +231,7 @@ fn real_s3_bucket_operations_account_level_and_failures() {
 
     // Connect with a region and no endpoint; the bucket lists.
     connect(&harness, &aws, &aws.bucket, &aws.secret, &aws.region);
-    wait_long(&harness, "the bucket listing", 60, &|| {
+    wait_long(&harness, "the bucket listing", PATIENCE_SECS, &|| {
         harness.loaded(Side::Right) && harness.window.location(Side::Right) == remote(&bucket_uri)
     });
     crate::places::gui_tests::places_tests::screenshot("aws-bucket-listing");
@@ -246,7 +247,7 @@ fn real_s3_bucket_operations_account_level_and_failures() {
         .unwrap()
         .set_text(&run);
     button(&form, "Create").emit_clicked();
-    wait_long(&harness, "the new folder", 60, &|| {
+    wait_long(&harness, "the new folder", PATIENCE_SECS, &|| {
         harness.names(Side::Right).contains(&run)
     });
     harness.go(Side::Right, remote(&run_uri));
@@ -271,7 +272,7 @@ fn real_s3_bucket_operations_account_level_and_failures() {
     harness.window.dispatch(Msg::Refresh);
     let mut expected: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
     expected.sort();
-    wait_long(&harness, "uploaded names", 60, &|| {
+    wait_long(&harness, "uploaded names", PATIENCE_SECS, &|| {
         harness.names(Side::Right) == expected
     });
     let backend = crate::network::cloud::backend().expect("cloud backend");
@@ -305,7 +306,7 @@ fn real_s3_bucket_operations_account_level_and_failures() {
         .unwrap()
         .set_text("sub folder");
     button(&form, "Create").emit_clicked();
-    wait_long(&harness, "the sub folder", 60, &|| {
+    wait_long(&harness, "the sub folder", PATIENCE_SECS, &|| {
         harness
             .names(Side::Right)
             .contains(&"sub folder".to_owned())
@@ -328,7 +329,7 @@ fn real_s3_bucket_operations_account_level_and_failures() {
         .window
         .operations()
         .rename_entry(Side::Right, &entry, "日本 renamed.txt", false);
-    wait_long(&harness, "the rename", 60, &|| {
+    wait_long(&harness, "the rename", PATIENCE_SECS, &|| {
         harness.window.dispatch(Msg::Refresh);
         Harness::pump(Duration::from_millis(500));
         let names = harness.names(Side::Right);
@@ -342,7 +343,7 @@ fn real_s3_bucket_operations_account_level_and_failures() {
     assert!(!up.join("moveme.txt").exists(), "moved away from the disk");
     harness.window.dispatch(Msg::SwitchActiveTo(Side::Right));
     harness.window.dispatch(Msg::Refresh);
-    wait_long(&harness, "the moved object", 60, &|| {
+    wait_long(&harness, "the moved object", PATIENCE_SECS, &|| {
         harness
             .names(Side::Right)
             .contains(&"moveme.txt".to_owned())
@@ -370,7 +371,7 @@ fn real_s3_bucket_operations_account_level_and_failures() {
     eprintln!("upload of 150 MB took {:?}", started.elapsed());
     harness.window.dispatch(Msg::SwitchActiveTo(Side::Right));
     harness.window.dispatch(Msg::Refresh);
-    wait_long(&harness, "the big object", 60, &|| {
+    wait_long(&harness, "the big object", PATIENCE_SECS, &|| {
         harness
             .window
             .panel(Side::Right)
@@ -405,7 +406,7 @@ fn real_s3_bucket_operations_account_level_and_failures() {
 
     // Account level: no bucket configured.
     connect(&harness, &aws, "", &aws.secret, &aws.region);
-    wait_long(&harness, "the bucket list", 60, &|| {
+    wait_long(&harness, "the bucket list", PATIENCE_SECS, &|| {
         harness.loaded(Side::Right) && harness.names(Side::Right).contains(&aws.bucket)
     });
     crate::places::gui_tests::places_tests::screenshot("aws-account-buckets");
@@ -420,16 +421,16 @@ fn real_s3_bucket_operations_account_level_and_failures() {
         .unwrap()
         .set_text(&new_bucket);
     button(&form, "Create").emit_clicked();
-    wait_long(&harness, "the new bucket", 60, &|| {
+    wait_long(&harness, "the new bucket", PATIENCE_SECS, &|| {
         harness.names(Side::Right).contains(&new_bucket)
     });
     harness.select(Side::Right, &new_bucket);
     harness.activate("delete");
     harness.confirm_delete();
-    wait_long(&harness, "the bucket to be deleted", 60, &|| {
+    wait_long(&harness, "the bucket to be deleted", PATIENCE_SECS, &|| {
         !harness.names(Side::Right).contains(&new_bucket)
     });
-    wait_long(&harness, "the bucket list again", 60, &|| {
+    wait_long(&harness, "the bucket list again", PATIENCE_SECS, &|| {
         harness.window.dispatch(Msg::Refresh);
         Harness::pump(Duration::from_millis(500));
         harness.loaded(Side::Right) && harness.names(Side::Right).contains(&aws.bucket)

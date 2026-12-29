@@ -2,6 +2,7 @@
 //! technical text under "Details". It is ignored and must run in its own
 //! process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc;
@@ -16,7 +17,7 @@ use crate::window::{LcmdWindow, WindowOptions};
 
 fn wait(what: &str, mut done: impl FnMut() -> bool) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(20);
+    let deadline = Instant::now() + PATIENCE;
     while !done() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         while context.pending() {

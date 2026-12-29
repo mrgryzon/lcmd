@@ -1,9 +1,10 @@
 use super::*;
+use crate::tests::patience::PATIENCE;
 use std::time::Instant;
 
-fn wait_for(what: &str, seconds: u64, predicate: &dyn Fn() -> bool, detail: &dyn Fn() -> String) {
+fn wait_for(what: &str, predicate: &dyn Fn() -> bool, detail: &dyn Fn() -> String) {
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(seconds);
+    let deadline = Instant::now() + PATIENCE;
     while !predicate() && Instant::now() < deadline {
         while context.pending() {
             context.iteration(false);
@@ -75,12 +76,12 @@ fn scenario(
             .unwrap();
     }
     window.present();
-    let must = |what: &str, seconds: u64, predicate: &dyn Fn() -> bool| {
-        wait_for(what, seconds, predicate, &|| terminal_text(&window));
+    let must = |what: &str, predicate: &dyn Fn() -> bool| {
+        wait_for(what, predicate, &|| terminal_text(&window));
     };
     window.toggle_terminal();
     assert!(window.imp().terminal_slot.is_visible());
-    must("the prompt", 30, &|| terminal_text(&window).contains('>'));
+    must("the prompt", &|| terminal_text(&window).contains('>'));
 
     // Typing: the command goes through the entry into the shell.
     let line = window.command_line().unwrap().entry();
@@ -92,19 +93,17 @@ fn scenario(
             .as_ref()
             .is_some_and(lcmd_app::terminal::Terminal::is_idle)
     };
-    must("idle shell", 30, &idle);
+    must("idle shell", &idle);
     line.set_text(echo.0);
     line.emit_activate();
-    must("echo output", 30, &|| {
-        terminal_text(&window).contains(echo.1)
-    });
+    must("echo output", &|| terminal_text(&window).contains(echo.1));
 
     // A running command keeps the shell busy: panel changes wait for it,
     // and Ctrl+C ends it.
-    must("idle shell", 30, &idle);
+    must("idle shell", &idle);
     line.set_text("ping -t 127.0.0.1");
     line.emit_activate();
-    must("ping output", 30, &|| {
+    must("ping output", &|| {
         terminal_text(&window).contains("Reply from")
     });
     assert!(
@@ -114,7 +113,7 @@ fn scenario(
     );
     window.dispatch(Msg::SwitchActiveTo(Side::Right));
     let until = Instant::now() + Duration::from_millis(1500);
-    must("a quiet moment", 5, &|| Instant::now() > until);
+    must("a quiet moment", &|| Instant::now() > until);
     let text = terminal_text(&window);
     assert!(
         !text.contains("Set-Location") && !text.contains("cd /d") && !text.contains("__lcmd_cd"),
@@ -127,27 +126,27 @@ fn scenario(
         .as_ref()
         .unwrap()
         .send_raw(b"\x03");
-    must("the interrupted command to finish", 30, &idle);
+    must("the interrupted command to finish", &idle);
 
     // Following the active panel, and the directory the shell reports.
     let marker = directory.join("pwd-result");
     let marker_text = marker.to_string_lossy().into_owned();
     let finished = || std::fs::metadata(&marker).is_ok_and(|metadata| metadata.len() > 0) && idle();
     window.dispatch(Msg::SwitchActiveTo(Side::Right));
-    must("idle shell", 30, &idle);
+    must("idle shell", &idle);
     line.set_text(&pwd_command(&marker_text));
     line.emit_activate();
-    must("pwd result", 30, &finished);
+    must("pwd result", &finished);
     let reported = String::from_utf8_lossy(&std::fs::read(&marker).unwrap()).into_owned();
     let reported = reported.trim_start_matches('\u{feff}').to_owned();
     assert_eq!(leaf(&reported), "right", "{reported:?}");
     std::fs::remove_file(&marker).unwrap();
 
     window.dispatch(Msg::SwitchActiveTo(Side::Left));
-    must("idle shell", 30, &idle);
+    must("idle shell", &idle);
     line.set_text(&pwd_command(&marker_text));
     line.emit_activate();
-    must("pwd result", 30, &finished);
+    must("pwd result", &finished);
     let reported = String::from_utf8_lossy(&std::fs::read(&marker).unwrap()).into_owned();
     assert_eq!(
         leaf(reported.trim_start_matches('\u{feff}')),
@@ -172,7 +171,7 @@ fn scenario(
         .unwrap()
         .feed("exit\n")
         .unwrap();
-    must("stopped shell", 30, &|| {
+    must("stopped shell", &|| {
         window
             .imp()
             .terminal
@@ -251,8 +250,8 @@ fn leave_scenario(id: &str, shell: Option<&str>) {
             .unwrap();
     }
     window.present();
-    let must = |what: &str, seconds: u64, predicate: &dyn Fn() -> bool| {
-        wait_for(what, seconds, predicate, &|| terminal_text(&window));
+    let must = |what: &str, predicate: &dyn Fn() -> bool| {
+        wait_for(what, predicate, &|| terminal_text(&window));
     };
     window.toggle_terminal();
     let terminal = || window.imp().terminal.borrow();
@@ -261,8 +260,8 @@ fn leave_scenario(id: &str, shell: Option<&str>) {
             .as_ref()
             .is_some_and(lcmd_app::terminal::Terminal::is_idle)
     };
-    must("the prompt", 30, &|| terminal_text(&window).contains('>'));
-    must("idle shell", 30, &idle);
+    must("the prompt", &|| terminal_text(&window).contains('>'));
+    must("idle shell", &idle);
     let is_drive = |folder: &std::path::Path| leaf(&folder.to_string_lossy()) == "drive";
     let held = |folder: &std::path::Path| folder.ancestors().any(is_drive);
     let leave = || terminal().as_ref().unwrap().leave_folders(&held, &away);
@@ -272,12 +271,12 @@ fn leave_scenario(id: &str, shell: Option<&str>) {
     let line = window.command_line().unwrap().entry();
     line.set_text("ping -t 127.0.0.1");
     line.emit_activate();
-    must("ping output", 30, &|| {
+    must("ping output", &|| {
         terminal_text(&window).contains("Reply from")
     });
     assert_eq!(leave(), Leave::Busy);
     terminal().as_ref().unwrap().send_raw(b"\x03");
-    must("the interrupted command to finish", 30, &idle);
+    must("the interrupted command to finish", &idle);
     assert!(std::fs::remove_dir(&inner).is_ok());
     if shell == Some("cmd.exe") {
         assert!(
@@ -297,7 +296,7 @@ fn leave_scenario(id: &str, shell: Option<&str>) {
         "{}",
         terminal_text(&window)
     );
-    must("the shell to leave", 30, &left);
+    must("the shell to leave", &left);
     std::fs::remove_dir(&drive)
         .unwrap_or_else(|error| panic!("still in use: {error}: {}", terminal_text(&window)));
     // Once away there is nothing to leave.
@@ -350,8 +349,8 @@ fn powershell_moved_elsewhere_does_not_hold_its_first_folder() {
         },
     );
     window.present();
-    let must = |what: &str, seconds: u64, predicate: &dyn Fn() -> bool| {
-        wait_for(what, seconds, predicate, &|| terminal_text(&window));
+    let must = |what: &str, predicate: &dyn Fn() -> bool| {
+        wait_for(what, predicate, &|| terminal_text(&window));
     };
     window.toggle_terminal();
     let idle = || {
@@ -362,8 +361,8 @@ fn powershell_moved_elsewhere_does_not_hold_its_first_folder() {
             .as_ref()
             .is_some_and(lcmd_app::terminal::Terminal::is_idle)
     };
-    must("the prompt", 30, &|| terminal_text(&window).contains('>'));
-    must("idle shell", 30, &idle);
+    must("the prompt", &|| terminal_text(&window).contains('>'));
+    must("idle shell", &idle);
 
     // The user leaves the drive by hand.
     let line = window.command_line().unwrap().entry();
@@ -372,7 +371,7 @@ fn powershell_moved_elsewhere_does_not_hold_its_first_folder() {
         other.to_string_lossy()
     ));
     line.emit_activate();
-    must("the panel to follow the shell", 30, &|| {
+    must("the panel to follow the shell", &|| {
         leaf(&window.location(Side::Left).to_string()) == "other" && idle()
     });
 
@@ -388,13 +387,13 @@ fn powershell_moved_elsewhere_does_not_hold_its_first_folder() {
     // The shell still follows the panels.
     window.dispatch(Msg::SwitchActiveTo(Side::Right));
     let marker = directory.join("pwd-result");
-    must("idle shell", 30, &idle);
+    must("idle shell", &idle);
     line.set_text(&format!(
         "(Get-Location).Path | Out-File -Encoding ascii -LiteralPath '{}'",
         marker.to_string_lossy()
     ));
     line.emit_activate();
-    must("pwd result", 30, &|| {
+    must("pwd result", &|| {
         std::fs::metadata(&marker).is_ok_and(|metadata| metadata.len() > 0) && idle()
     });
     let reported = String::from_utf8_lossy(&std::fs::read(&marker).unwrap()).into_owned();

@@ -2,6 +2,7 @@
 //! on a marked item (real keys). Ignored: each test must run in its own
 //! process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     path::PathBuf,
@@ -64,7 +65,7 @@ impl Harness {
             _app: app,
         };
         Self::pump(Duration::from_millis(200));
-        let deadline = Instant::now() + Duration::from_secs(8);
+        let deadline = Instant::now() + PATIENCE;
         while h.window.panel(Side::Left).entries().len() < NAMES.len() && Instant::now() < deadline
         {
             Self::pump(Duration::from_millis(50));

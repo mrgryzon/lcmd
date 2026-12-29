@@ -1,6 +1,7 @@
 //! Ctrl+A and Ctrl+C in the viewer: the whole document, in every view.
 
 use super::*;
+use crate::tests::patience::PATIENCE;
 
 /// Longer than a line is read as, so its row is cut.
 fn long_line() -> String {
@@ -55,7 +56,7 @@ pub(super) fn sentinel(h: &Harness) {
 
 /// Waits until the clipboard holds something else than the sentinel.
 pub(super) fn copied(h: &Harness) -> String {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     loop {
         let text = read_clipboard(h);
         if text != SENTINEL {

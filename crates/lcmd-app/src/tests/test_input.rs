@@ -114,10 +114,11 @@ impl Input {
     pub fn status(&mut self) -> std::io::Result<std::process::ExitStatus> {
         #[cfg(windows)]
         {
+            use crate::tests::patience::PATIENCE;
             use std::time::{Duration, Instant};
             let mut child = self.0.spawn()?;
             let context = gtk::glib::MainContext::default();
-            let deadline = Instant::now() + Duration::from_secs(60);
+            let deadline = Instant::now() + PATIENCE;
             loop {
                 while context.pending() {
                     context.iteration(false);

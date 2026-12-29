@@ -3,6 +3,7 @@
 //!
 //! The test is ignored and must run in its own process on an isolated display.
 
+use crate::tests::patience::PATIENCE;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -53,7 +54,7 @@ fn thousands_of_marks_change_at_once() {
     );
     window.present();
     let context = glib::MainContext::default();
-    let deadline = Instant::now() + Duration::from_secs(20);
+    let deadline = Instant::now() + PATIENCE;
     let listed = || {
         let state = window.state_snapshot();
         let tab = state.panel(Side::Left).active_tab();

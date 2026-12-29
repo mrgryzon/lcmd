@@ -5,6 +5,7 @@
 //! `helper/owner_tests.rs`). `LCMD_SHOT_DIR=DIR` also saves screenshots.
 //! Each test is ignored and runs in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
@@ -36,7 +37,7 @@ fn answer(h: &Harness, answers: &Receiver<Answer>) -> Answer {
     h.wait("the question to close", &|| {
         h.window.operations().test_question().is_none()
     });
-    answers.recv_timeout(Duration::from_secs(60)).unwrap()
+    answers.recv_timeout(PATIENCE).unwrap()
 }
 
 /// The dialog looks as in the application (the harness has no style sheet).

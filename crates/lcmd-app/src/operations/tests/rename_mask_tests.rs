@@ -2,6 +2,7 @@
 //!
 //! Each test is ignored and must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE_SECS;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -68,7 +69,7 @@ impl Harness {
             root,
             right,
         };
-        assert!(pump(10, &|| {
+        assert!(pump(PATIENCE_SECS, &|| {
             let state = harness.window.state_snapshot();
             let tab = state.panel(Side::Left).active_tab();
             matches!(tab.load, lcmd_core::LoadState::Loaded { .. })
@@ -95,7 +96,10 @@ impl Harness {
         }
         pump(1, &|| false);
         gio::prelude::ActionGroupExt::activate_action(&self.window, "copy", None);
-        assert!(pump(5, &|| self.window.operations().test_has_form()));
+        assert!(pump(PATIENCE_SECS, &|| self
+            .window
+            .operations()
+            .test_has_form()));
     }
 
     fn find(&self, name: &str) -> Option<gtk::Widget> {
@@ -158,7 +162,7 @@ fn copying_two_marked_files_with_a_mask_renames_them() {
     assert!(harness.button("Copy").is_sensitive());
     assert!(!harness.find("transfer-target-error").unwrap().is_visible());
     harness.button("Copy").emit_clicked();
-    let copied = pump(10, &|| {
+    let copied = pump(PATIENCE_SECS, &|| {
         harness.right.join("a.bak").exists() && harness.right.join("b.bak").exists()
     });
     assert!(
@@ -170,7 +174,10 @@ fn copying_two_marked_files_with_a_mask_renames_them() {
             .collect::<Vec<_>>(),
         harness.window.operations().test_has_form()
     );
-    assert!(pump(10, &|| harness.window.operations().test_jobs_idle()));
+    assert!(pump(PATIENCE_SECS, &|| harness
+        .window
+        .operations()
+        .test_jobs_idle()));
     assert_eq!(
         std::fs::read_to_string(harness.right.join("a.bak")).unwrap(),
         "a.txt"
@@ -216,7 +223,7 @@ fn a_missing_target_folder_is_named_in_the_dialog() {
             .find("transfer-target-error")
             .and_downcast::<gtk::Label>()
             .unwrap();
-        assert!(pump(5, &|| error.is_visible()), "{typed}");
+        assert!(pump(PATIENCE_SECS, &|| error.is_visible()), "{typed}");
         assert!(error.label().contains("nowhere does not exist"), "{typed}");
         assert!(!harness.right.join("nowhere").exists(), "{typed}");
         // Another target takes the reason away again.

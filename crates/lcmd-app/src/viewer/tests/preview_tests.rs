@@ -1,5 +1,6 @@
 //! The Preview mode, and the rendered view of Markdown.
 
+use crate::tests::patience::PATIENCE;
 use std::fmt::Write as _;
 
 use crate::viewer::document_view::OPENED;
@@ -279,7 +280,7 @@ fn preview_scenario(id: &str, open_in: ViewerOpenIn) {
     // quiet second is waited for; something that never stops draws about 55
     // frames in each.
     let clock = scroll.frame_clock().expect("frame clock");
-    let deadline = std::time::Instant::now() + Duration::from_secs(8);
+    let deadline = std::time::Instant::now() + PATIENCE;
     loop {
         let before = clock.frame_counter();
         Harness::pump(Duration::from_secs(1));

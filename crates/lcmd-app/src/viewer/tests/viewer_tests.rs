@@ -2,6 +2,7 @@
 //! its own process on an isolated X11 display (see `places_tests`).
 #![allow(clippy::unused_self)]
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -155,7 +156,7 @@ impl Harness {
 
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             while context.pending() {
@@ -4198,7 +4199,7 @@ fn an_empty_file_is_ready_at_once_and_says_so() {
         move || ready.set(true)
     });
     let context = glib::MainContext::default();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    let deadline = std::time::Instant::now() + PATIENCE;
     while !ready.get() && std::time::Instant::now() < deadline {
         while context.pending() {
             context.iteration(false);

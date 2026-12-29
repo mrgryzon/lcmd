@@ -10,6 +10,7 @@
 #[path = "../../../../lcmd-formats/tests/support/fat_builder.rs"]
 mod fat_builder;
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     path::PathBuf,
@@ -132,7 +133,7 @@ impl Harness {
 
     fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             while context.pending() {

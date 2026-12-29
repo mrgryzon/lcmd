@@ -1,6 +1,7 @@
 //! GUI tests of remembering the window size and maximized state.
 //! Ignored: each must run in its own process on an isolated X11 display.
 
+use crate::tests::patience::PATIENCE;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -47,7 +48,7 @@ fn open_window(id: &str, saved: &SessionWindow) -> (LcmdWindow, libadwaita::Appl
     );
     crate::window::window_state::apply(&window, saved);
     window.present();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     while !window.is_mapped() && Instant::now() < deadline {
         pump(Duration::from_millis(20));
     }

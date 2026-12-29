@@ -11,6 +11,7 @@
 
 use super::aws::{Cleanup, button, child_uri, random_suffix, remote, sha256, wait_long};
 use super::*;
+use crate::tests::patience::PATIENCE_SECS;
 
 struct Azure {
     account: String,
@@ -80,7 +81,7 @@ fn container_title(provider: CloudProvider) -> &'static str {
 fn connect(harness: &Harness, login: &Login) {
     let (_dialog, root) = fill_connect_in(harness, login);
     button(&root, "Connect").emit_clicked();
-    wait_long(harness, "the connection", 60, &|| {
+    wait_long(harness, "the connection", PATIENCE_SECS, &|| {
         harness.window.visible_dialog().is_none()
     });
 }
@@ -116,7 +117,7 @@ impl Harness {
             .unwrap()
             .set_text(name);
         button(&form, "Create").emit_clicked();
-        wait_long(self, "the new folder", 60, &|| {
+        wait_long(self, "the new folder", PATIENCE_SECS, &|| {
             self.names(Side::Right).contains(&name.to_owned())
         });
     }
@@ -137,7 +138,9 @@ impl Harness {
         self.window.dispatch(Msg::SwitchActiveTo(Side::Right));
         self.window.dispatch(Msg::Refresh);
         Harness::pump(Duration::from_millis(500));
-        wait_long(self, "the listing", 60, &|| self.loaded(Side::Right));
+        wait_long(self, "the listing", PATIENCE_SECS, &|| {
+            self.loaded(Side::Right)
+        });
     }
 }
 
@@ -181,7 +184,7 @@ fn operations(harness: &Harness, run_uri: &str, big_bytes: u64, label: &str) {
     harness.refresh_right();
     let mut expected: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
     expected.sort();
-    wait_long(harness, "uploaded names", 60, &|| {
+    wait_long(harness, "uploaded names", PATIENCE_SECS, &|| {
         harness.names(Side::Right) == expected
     });
     for (index, name) in names.iter().enumerate() {
@@ -241,7 +244,7 @@ fn operations(harness: &Harness, run_uri: &str, big_bytes: u64, label: &str) {
         _ => None,
     };
     let run_id = same(remote(run_uri));
-    wait_long(harness, "the parent", 60, &|| {
+    wait_long(harness, "the parent", PATIENCE_SECS, &|| {
         harness.loaded(Side::Right) && same(harness.window.location(Side::Right)) == run_id
     });
 
@@ -259,7 +262,7 @@ fn operations(harness: &Harness, run_uri: &str, big_bytes: u64, label: &str) {
             .window
             .operations()
             .rename_entry(Side::Right, &entry, new, false);
-        wait_long(harness, "the rename", 60, &|| {
+        wait_long(harness, "the rename", PATIENCE_SECS, &|| {
             harness.window.dispatch(Msg::Refresh);
             Harness::pump(Duration::from_millis(500));
             let names = harness.names(Side::Right);
@@ -284,7 +287,7 @@ fn operations(harness: &Harness, run_uri: &str, big_bytes: u64, label: &str) {
     harness.copy_or_move("move", "Move", Side::Left, "moveme.txt", 120);
     assert!(!up.join("moveme.txt").exists(), "moved away from the disk");
     harness.refresh_right();
-    wait_long(harness, "the moved object", 60, &|| {
+    wait_long(harness, "the moved object", PATIENCE_SECS, &|| {
         harness
             .names(Side::Right)
             .contains(&"moveme.txt".to_owned())
@@ -309,7 +312,7 @@ fn operations(harness: &Harness, run_uri: &str, big_bytes: u64, label: &str) {
         started.elapsed()
     );
     harness.refresh_right();
-    wait_long(harness, "the big object", 60, &|| {
+    wait_long(harness, "the big object", PATIENCE_SECS, &|| {
         harness
             .window
             .panel(Side::Right)
@@ -364,7 +367,7 @@ fn real_azure_blob_account_level_and_operations() {
     let harness = Harness::new("azblob", Location::local(std::env::temp_dir()));
     // Account level, default endpoint: the containers; F7 makes one.
     connect(&harness, &blob_login(&azure, "", ""));
-    wait_long(&harness, "the container list", 60, &|| {
+    wait_long(&harness, "the container list", PATIENCE_SECS, &|| {
         harness.loaded(Side::Right) && harness.window.location(Side::Right) == remote(&account_uri)
     });
     crate::places::gui_tests::places_tests::screenshot("azure-account-containers");
@@ -376,7 +379,7 @@ fn real_azure_blob_account_level_and_operations() {
     // it (with the trailing slash).
     let endpoint = azure.endpoint.clone().unwrap_or_default();
     connect(&harness, &blob_login(&azure, &container, &endpoint));
-    wait_long(&harness, "the container listing", 60, &|| {
+    wait_long(&harness, "the container listing", PATIENCE_SECS, &|| {
         harness.loaded(Side::Right)
             && harness.window.location(Side::Right) == remote(&container_uri)
     });
@@ -385,7 +388,7 @@ fn real_azure_blob_account_level_and_operations() {
 
     // Back at the account level: F8 deletes the container.
     connect(&harness, &blob_login(&azure, "", ""));
-    wait_long(&harness, "the container list again", 60, &|| {
+    wait_long(&harness, "the container list again", PATIENCE_SECS, &|| {
         harness.loaded(Side::Right) && harness.names(Side::Right).contains(&container)
     });
     harness.delete_entry(&container);
@@ -415,7 +418,7 @@ fn directories_service(provider: CloudProvider, prefix: &str, big_bytes: u64) {
         key: &azure.key,
     };
     connect(&harness, &login);
-    wait_long(&harness, "the share list", 60, &|| {
+    wait_long(&harness, "the share list", PATIENCE_SECS, &|| {
         harness.loaded(Side::Right) && harness.window.location(Side::Right) == remote(&account_uri)
     });
     crate::places::gui_tests::places_tests::screenshot(&format!("{prefix}-account"));

@@ -1,3 +1,4 @@
+use crate::tests::patience::PATIENCE;
 use std::io::BufRead;
 use std::process::{Child, Command, Stdio};
 use std::thread;
@@ -65,7 +66,7 @@ fn run_with_xvfb() {
 
 #[track_caller]
 fn wait(context: &glib::MainContext, condition: impl Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "viewer UI operation timed out");
         while context.pending() {
@@ -317,7 +318,7 @@ fn viewer_ui_load_search_encoding_image_and_cancel() {
         viewer.inner.status.text().starts_with("Cannot open file")
     });
     start_open(&viewer.inner, String::new(), false);
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     let queued = loop {
         if let Ok(event) = viewer.inner.receiver.borrow().try_recv()
             && matches!(event.1, Event::Open(Ok(_)))
