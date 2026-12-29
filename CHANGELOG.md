@@ -9,6 +9,8 @@
   only in case now says so.
 - After Copy here (Shift+F5), a new file or folder or a rename, the list could
   stay where it was with the new item just below the visible part.
+- **Browse inside** (Ctrl+Page Down) also works for files inside archives and on
+  SFTP and FTP servers, where the command was off.
 - Packing, also in administrator mode, no longer replaces a file that appeared
   under the name of the archive or of one of its volumes while the job ran.
 

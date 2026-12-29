@@ -540,9 +540,12 @@ pub(crate) fn decide(
                     .same_file_system(same_file_system(source, target_info)),
             )
         }
-        "context-open" | "open-with-other" | "open-as-document" | "enter-archive" => {
+        "context-open" | "open-with-other" | "open-as-document" => {
             on_sources(FsOperation::Open, source)
         }
+        // lcmd reads the file itself, so no application has to reach it: also on
+        // the servers of its own clients and inside archives.
+        "enter-archive" => on_sources(FsOperation::Browse, source),
         "context-trash" => on_sources(FsOperation::Trash, source),
         "context-change-attributes" => on_sources(
             FsOperation::SetAttributes(AttributeChange::Permissions),
@@ -989,7 +992,14 @@ mod tests {
                 )
                 .is_ok()
             };
-            for action in ["copy", "view", "unpack", "test-archive", "clipboard-copy"] {
+            for action in [
+                "copy",
+                "view",
+                "enter-archive",
+                "unpack",
+                "test-archive",
+                "clipboard-copy",
+            ] {
                 assert!(from_archive(action), "{action} in {kind}");
             }
             for action in ["delete", "delete-permanent"] {
@@ -1024,6 +1034,19 @@ mod tests {
                 "copy from {kind} into an archive"
             );
         }
+    }
+
+    /// "Browse inside" only reads: it works where no application could open the
+    /// file by a path or address, as on the servers of the built-in clients.
+    #[test]
+    fn browse_inside_needs_only_a_readable_file() {
+        let server = FsInfo::basic(VfsCaps::READ);
+        let here = Location::Remote {
+            uri: "sftp://example.invalid/".into(),
+        };
+        let parent = |_: &std::path::Path| None;
+        assert!(decide("enter-archive", &server, &here, None, &parent).is_ok());
+        assert!(decide("open-as-document", &server, &here, None, &parent).is_err());
     }
 
     #[test]
