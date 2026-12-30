@@ -6,6 +6,7 @@ use lcmd_core::{Entry, Location, Msg, Side, SortKey};
 use super::LcmdWindow;
 use super::archive_by_name;
 use super::forced_archive;
+use super::is_message_for_application;
 use super::needs_remote_probe;
 use super::opens_as_archive;
 use crate::i18n::{Fill, gettext};
@@ -463,7 +464,9 @@ impl LcmdWindow {
     /// is the answer of [`Self::look_for_folder`].
     fn activate_non_folder(&self, entry: &Arc<Entry>, is_dir: Option<bool>) {
         let archives = self.config_snapshot().archives;
-        let browse = archives.enabled && archives.enter_to_browse;
+        let browse = archives.enabled
+            && archives.enter_to_browse
+            && !is_message_for_application(&self.registry().archives(), entry);
         match is_dir {
             Some(true) => self.dispatch(Msg::Navigate(entry.location.clone())),
             // No answer: only the name tells, as reading the file would block.
@@ -511,8 +514,8 @@ impl LcmdWindow {
 
     /// Decides by content whether the remote file `entry` (a name that needs
     /// it: `.img`, …) is a disc or disk image, reading its first bytes through
-    /// GIO off the main thread, or whether one in an archive is a message, and then
-    /// browses it like a folder. Otherwise
+    /// GIO off the main thread, or whether a file on a server or in an archive is
+    /// a message (for Right), and then browses it like a folder. Otherwise
     /// `open_otherwise` has Enter go on as for any file (default application);
     /// a file that cannot be read is browsed, so that the panel says why.
     pub(crate) fn probe_remote_archive(

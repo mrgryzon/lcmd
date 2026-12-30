@@ -1469,9 +1469,17 @@ Browsing and unpacking archives have no such limit. GUI tests: `log_view_tests`.
 A message saved by Outlook (`.msg`, `.oft`, told by its content) is shown the same
 way: Text has the header, an empty line and the plain text, or the web page where there
 is no other text. The status line ends in "(text of the message)" or "(text of the
-message, first 10.0 MiB only)". Another file of that name shows what it did before. In
-an archive, Enter on such a file looks at its content first, as on a server
-(`needs_remote_probe`). GUI tests: `log_view_tests`, `message_tests`.
+message, first 10.0 MiB only)". Another file of that name shows what it did before.
+GUI tests: `log_view_tests`, `message_tests`.
+
+**Opening e-mail messages.** Enter and a double click give a message (by its name:
+`.eml`, `.msg`, `.oft`, the names of a Maildir; `is_message_name`) to the default
+application without reading it for that, whatever "Open archives and disk images with
+Enter" says; a member of an archive or message through a temporary copy. A name that
+an archive type of a plugin claims is browsed, as its other names. Ctrl+Page Down
+("Browse inside") opens a message like a folder, and so does Right in the Full view:
+for a `.msg` or a Maildir name in an archive or on a server it looks at the content
+first (`needs_remote_probe`) and does nothing when the file is no message.
 
 ### Formatted view (JSON, JSONC, XML)
 

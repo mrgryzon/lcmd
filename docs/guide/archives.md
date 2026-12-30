@@ -46,6 +46,8 @@ installed" or "RAR support needs unrar or 7-Zip installed".
 
 - **Enter** on an archive opens it. **Ctrl+Page Down** always does, and so
   does the **Right** arrow in the Full view.
+- [E-mail messages](#e-mail-messages) open with **Ctrl+Page Down** and
+  **Right** only: **Enter** gives them to their application.
 - **Ctrl+Page Up**, the `..` row and the **Left** arrow lead out again, to the
   folder that holds the archive, with the cursor on it.
 - Inside, the path reads `archive.zip!folder`.
@@ -376,8 +378,16 @@ reads them itself and cannot change them.
 
 ## E-mail messages
 
-**Enter** on an e-mail message opens it like a folder. Nothing in it can be
-changed, and the message stays as it is, also its "read" mark. Inside are:
+**Enter** (or a double click) on an e-mail message opens it in its application, as
+any file: your mail program, or what a [launch rule or file
+association](files.md#opening-a-file-in-another-application) says. A message
+inside an archive or another message opens as a
+[temporary copy](#opening-files-from-archives).
+
+**Ctrl+Page Down** opens a message like a folder, and so does the **Right** arrow in
+the Full view. The command is **Browse inside** (Files menu, command palette, and
+**Open with** in the context menu of a file on this computer). Nothing in it can be changed, and the message stays as it
+is, also its "read" mark. Inside are:
 
 | File | What it is |
 |---|---|
@@ -392,19 +402,21 @@ the search show the right letters. A second file of the same name gets a number:
 `photo (2).jpg`. Characters that a file name cannot have become `_`. The files
 have the date of the message. lcmd loads nothing from the internet for a message.
 
-**Which files open.** Files named `.eml`, and the files a mail server such as
+**Which files are messages.** Files named `.eml`, and the files a mail server such as
 Dovecot keeps in a Maildir, which have no extension:
 `1700000000.M1P2.host,S=1234:2,S`. A name without the size and marks at its end
-(`1700000000.M1P2.host`) counts only in a folder called `cur` or `new`; inside an
-archive, open such a file with **Ctrl+Page Down**. The file must also start like a
-message, so other texts open in their application as before. An archive or disk
-image named after a time (`1700000000.backup.tar.gz`) opens as what it is. To open `.eml` files
-in your mail program with Enter, turn off **Open archives and disk images with
-Enter** in Preferences > Archives.
+(`1700000000.M1P2.host`) counts only in a folder called `cur` or `new`
+(**Ctrl+Page Down** opens it anywhere). The file must also start like a message to
+open like a folder. An archive or disk image named after a time
+(`1700000000.backup.tar.gz`) is what it is, not a message.
+
+With a [plugin](plugins.md) turned on that has an archive type for one of these
+endings (the IMAP sample has one for `.eml`), **Enter** opens such files like a
+folder, as for its other types.
 
 **Messages saved by Outlook** are `.msg` files, and `.oft` for templates. They open
-the same way, also inside an archive. Other programs use these endings, too: a file
-that is no message opens in its application as before. A message that kept no header
+the same way, also inside an archive. Other programs use these endings, too: only a
+file that is a message opens like a folder. A message that kept no header
 gets a `headers.txt` with the sender, the recipients, the subject and the date. Some
 attachments are only links to a file on a server: `omitted.txt` then names the file
 and the link. **F3** on the message shows its header and text without opening it.

@@ -833,7 +833,7 @@ impl LcmdWindow {
     }
 }
 
-/// Whether Enter browses `entry` like a folder: an archive name, or a local file
+/// Whether `entry` is browsed like a folder: an archive name, or a local file
 /// whose name only says "image" (`.img`) and that is a disc image by content.
 /// An image name whose file cannot be read is opened, too: the panel then says
 /// why it cannot be browsed (and offers to open it as administrator) instead
@@ -851,6 +851,17 @@ fn opens_as_archive(archives: &lcmd_core::vfs::ArchiveVfs, entry: &lcmd_core::En
         || lcmd_core::vfs::archive::probe_archive_file(&name, local.as_deref()).unwrap_or(true)
 }
 
+/// Whether Enter gives `entry` to its default application, as any file, although
+/// lcmd can browse it: an e-mail message. Told by the name alone, so that nothing is
+/// read. The archive type of a plugin for such a name works as for its other names.
+fn is_message_for_application(
+    archives: &lcmd_core::vfs::ArchiveVfs,
+    entry: &lcmd_core::Entry,
+) -> bool {
+    let name = entry.name.to_string_lossy();
+    lcmd_core::vfs::archive::is_message_name(&name) && !archives.is_plugin_name(&name)
+}
+
 /// [`opens_as_archive`] for a local file that does not answer, without reading
 /// it: an archive by name, or a name only the content can tell about.
 fn archive_by_name(archives: &lcmd_core::vfs::ArchiveVfs, entry: &lcmd_core::Entry) -> bool {
@@ -864,8 +875,10 @@ fn archive_by_name(archives: &lcmd_core::vfs::ArchiveVfs, entry: &lcmd_core::Ent
 /// Whether `entry` is a file of a remote location (`GVfs`, not opened as
 /// administrator: those are read as local files) whose name needs its content
 /// to tell whether it is a disc or disk image ([`opens_as_archive`] cannot
-/// say), or a file in an archive that may be a message saved by Outlook, such as one
-/// attached to another: [`LcmdWindow::probe_remote_archive`] reads it.
+/// say), or a file in an archive that may be an e-mail message by a name that does not
+/// tell (`.msg`, such as one attached to another, or a file of a Maildir):
+/// [`LcmdWindow::probe_remote_archive`] reads it. Enter asks this only for files that
+/// are no messages ([`is_message_for_application`]).
 pub(crate) fn needs_remote_probe(entry: &lcmd_core::Entry) -> bool {
     let name = entry.name.to_string_lossy();
     matches!(
@@ -876,7 +889,14 @@ pub(crate) fn needs_remote_probe(entry: &lcmd_core::Entry) -> bool {
             lcmd_gio::admin::local_path(uri).is_none()
                 && lcmd_core::vfs::archive::needs_content_probe(&name)
         }
-        Location::Archive { .. } => lcmd_core::vfs::archive::is_outlook_name(&name),
+        Location::Archive { .. } => {
+            let folder = lcmd_core::parent_location(&entry.location)
+                .and_then(|folder| lcmd_core::location_name(&folder));
+            let folder = folder.as_ref().map(|folder| folder.to_string_lossy());
+            lcmd_core::vfs::archive::is_message_name(&name)
+                && lcmd_core::vfs::archive::needs_content_probe(&name)
+                && !lcmd_core::vfs::archive::is_outside_maildir(&name, folder.as_deref())
+        }
         _ => false,
     }
 }

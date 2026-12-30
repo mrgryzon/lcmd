@@ -767,7 +767,8 @@ indexes it.
 `vfs::is_archive_name` (the built-in formats' `suffixes()`), with
 `ArchiveVfs::is_plugin_name` for the types of [plugins](#plugins), is the
 test the app (Enter, Ctrl+Page Down) and search ("Search in archives") use
-to decide whether a file is an archive; `archive::is_archive_file` adds `.img`
+to decide whether a file is an archive (Enter leaves e-mail messages to their
+application, told by `archive::is_message_name`); `archive::is_archive_file` adds `.img`
 files that are disc images by content and floppy image names (`.img`, `.ima`,
 `.flp`, `.vfd`, `.dsk`) with a FAT boot sector, and disk image names (`.img`,
 `.raw`, `.vhd`, `.vdi`, `.qcow2`, `.qcow`, `.vhdx`, `.vmdk`) with a
@@ -803,10 +804,11 @@ is, and reading it ends with an error.
 Which files are messages is decided by name and content (`mail/names.rs`). A name with
 `.eml`, or with the size or flags of a Maildir, is an archive name everywhere (search,
 servers, archives in archives). A plain Maildir name counts only in `cur` or `new`, on
-Enter and in the search, where the first bytes are read; no list reads a file for it.
+Right and in the search, where the first bytes are read; no list reads a file for it.
 Names with `.msg` and `.oft` belong to other files, too, so they always need a look at the
-content (`needs_content_probe`): on Enter, for files in archives with
-`ArchiveVfs::is_message`, and in the search.
+content (`needs_content_probe`): on Ctrl+Page Down, on Right (for files in archives with
+`ArchiveVfs::is_message`), and in the search. Enter never reads a message: the app
+gives it to its default application by its name (`is_message_name`).
 A Maildir name is never one that another format or a plugin reads (`1700000000.backup.tar.gz`), and a
 compressed file with such a name counts only when a header starts in it
 (`holds_message`, which decompresses at most the first 1 MiB of the file).

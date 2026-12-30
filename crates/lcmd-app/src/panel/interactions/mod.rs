@@ -372,6 +372,7 @@ fn seam_launch(
         }));
         return;
     }
+    launch_seam::record_launched(name);
     crate::launch::launch_context::seam::record(context);
     completed(Ok(()));
 }
@@ -538,6 +539,17 @@ pub(crate) mod launch_seam {
         static HANGING: RefCell<Option<ShellCall>> = const { RefCell::new(None) };
         static SHELL_OPENED: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
         static UNHANDLED_SUFFIXES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+        static LAUNCHED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    }
+
+    pub(super) fn record_launched(name: &str) {
+        LAUNCHED.with(|list| list.borrow_mut().push(name.to_owned()));
+    }
+
+    /// The names of the files given to their default application since the last
+    /// call.
+    pub(crate) fn take_launched() -> Vec<String> {
+        LAUNCHED.with(|list| std::mem::take(&mut *list.borrow_mut()))
     }
 
     /// File names ending in one of these have no default application.

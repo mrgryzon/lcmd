@@ -247,7 +247,8 @@ own views and columns are in
   the folder you came from, and **Right** enters a folder. In Brief and
   Thumbnails they move in the grid instead; **Backspace** goes to the parent in
   every view. In Full view **Right** also opens an archive or disk image, even
-  when Enter does not, and **Left** leaves it.
+  when Enter does not, or an [e-mail message](archives.md#e-mail-messages), and
+  **Left** leaves it.
 - **Ctrl+Shift+F1** opens your first custom view and, while one is shown, the
   next one.
 
@@ -814,7 +815,9 @@ display differs: copying, renaming, deleting and "Copy names" keep the real name
 **Enter** (or double click) opens a file with your desktop's default
 application, or with what a launch rule or file association says (see
 [Opening a file in another application](#opening-a-file-in-another-application)).
-**Shift+Return** ("Open as document") always opens it as a document.
+**Shift+Return** ("Open as document") always opens it as a document. E-mail
+messages open in their application, too; **Ctrl+Page Down** looks
+[inside them](archives.md#e-mail-messages).
 
 **Files inside archives and disk images.** Enter unpacks the file to a temporary
 folder and opens that copy; changes are not saved back. Pictures, PDF, plain

@@ -35,6 +35,15 @@
   attachments and attached messages. View them with F3, copy them out with F5, or
   search them with "Search inside archives". F3 on a message of Outlook shows its
   header and text. Nothing is changed.
+- E-mail messages open like a folder with Ctrl+Page Down, and with Right in the
+  Full view: `.eml` files, messages saved by Outlook (`.msg`, `.oft`) and the files
+  of a mail server's Maildir, also those that Dovecot compressed. Inside are the
+  text with the right letters, the headers, the attachments and attached messages.
+  View them with F3, copy them out with F5, or search them with "Search inside
+  archives". F3 on a message of Outlook shows its header and text. Nothing is
+  changed. Enter opens a message in its application, as before.
+- **Browse inside** (Ctrl+Page Down) also works for files inside archives and on
+  SFTP and FTP servers, where the command was off.
 - Columns for the sender, subject and date of e-mail messages, off until you turn
   them on for a view in Preferences > Panels and layout > View modes. Only the
   messages in view are read, or all of them when you sort by one of the columns.

@@ -299,7 +299,7 @@ Most keys are the ones you know. Differences are in the last column.
 | Quick view | Ctrl+Q | Ctrl+X Q | **Ctrl+Q** | |
 | Branch view | Ctrl+B | | **Ctrl+B** | |
 | Hidden files | | Alt+. | **Ctrl+H** | |
-| Open an archive | Enter / Ctrl+PgDn | Enter | **Enter** / **Ctrl+Page Down** | **Ctrl+Page Up** leaves |
+| Open an archive | Enter / Ctrl+PgDn | Enter | **Enter** / **Ctrl+Page Down** | **Ctrl+Page Up** leaves; e-mail messages open with **Ctrl+Page Down** only |
 | Connect to FTP | Ctrl+N | | **Network** menu | [Network](network.md) (**Ctrl+N** in lcmd opens a new window) |
 
 Every key can be changed in Preferences > Keyboard (see

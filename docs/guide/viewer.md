@@ -208,7 +208,7 @@ shown. Compressed TAR files are archives.
 
 **Messages saved by Outlook** (`.msg`, `.oft`) show their header and text; Hex and
 Metadata show the file itself. For the attachments, open the message like a folder
-with **Enter** ([E-mail messages](archives.md#e-mail-messages)).
+with **Ctrl+Page Down** ([E-mail messages](archives.md#e-mail-messages)).
 
 ## Formatted JSON and XML
 

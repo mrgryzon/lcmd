@@ -830,6 +830,13 @@ pub fn is_unmarked_message(path: &Path) -> bool {
         && is_message_file(path)
 }
 
+/// Whether a file called `name` is an e-mail message, or may be one, by its name alone
+/// (`.eml`, `.msg`, `.oft`, the names of a Maildir), whatever folder it is in.
+#[must_use]
+pub fn is_message_name(name: &str) -> bool {
+    MessageName::of(name).is_some()
+}
+
 /// Whether a file called `name` may be a message saved by Outlook (`.msg`, `.oft`) and
 /// only its content tells: for a file inside an archive, [`ArchiveVfs::is_message`]
 /// looks.
