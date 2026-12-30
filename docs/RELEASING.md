@@ -11,12 +11,14 @@ The three workflows are in `.github/workflows/`. Every job has a time limit.
 | Workflow | When it runs | What it does |
 |---|---|---|
 | `ci.yml` | pushes to `master` and pull requests (not when only documents that no test reads change), or by hand | formatting, Clippy, generated files (UI, translations, licences, Flatpak sources), the normal tests on Arch Linux, the Total Commander plugin adapter, the desktop and AppStream files, a Windows type check of `lcmd-vfs`, `lcmd-formats` and `lcmd-core`, `cargo deny` |
-| `weekly.yml` | once a week if `master` has an unchecked commit, or by hand | a build on Debian 13 with Rust 1.95, the GUI tests on Debian 13, Clippy and tests on Windows (the Windows GUI tests do not block yet); `cargo deny` runs every week |
+| `weekly.yml` | once a week if `master` has an unchecked commit, or by hand | a build on Debian 13 with Rust 1.95, the GUI tests on Debian 13, Clippy, tests and GUI tests on Windows; `cargo deny` runs every week |
 | `release.yml` | when a `v*` tag is pushed | builds a release |
 
-The weekly Windows job caches the built GTK (key:
-`packaging/windows/gtk-stack.psd1`). Without the cache it first builds GTK,
-which takes over an hour.
+On Windows one job lints and builds; then the normal tests and the GUI tests, in
+four parts, run at the same time. It caches the built GTK (key:
+`packaging/windows/gtk-stack.psd1`). A whole run takes under an hour; without the
+cache the first job builds GTK, which adds half an hour to an hour. The summary
+of a GUI part names its failed tests.
 
 ## Making a release
 

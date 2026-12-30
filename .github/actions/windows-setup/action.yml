@@ -5,6 +5,13 @@ description: >
   The GTK tree, which takes about an hour to build with gvsbuild, is cached.
   Build steps then dot-source packaging\windows\env.ps1 themselves.
 
+inputs:
+  require-gtk-cache:
+    description: >
+      Fail if the GTK build is not in the cache: for a job that follows one
+      which saved it, so that it does not silently spend an hour building it.
+    default: "false"
+
 runs:
   using: composite
   steps:
@@ -15,6 +22,7 @@ runs:
         path: C:\gtk-build\gtk\x64\release
         # gtk-stack.psd1 holds the gvsbuild version and the project list.
         key: gtk-${{ runner.os }}-${{ hashFiles('packaging/windows/gtk-stack.psd1') }}
+        fail-on-cache-miss: ${{ inputs.require-gtk-cache }}
     - name: Install the toolchain
       shell: pwsh
       # Skips what the runner image has and the cached GTK tree.

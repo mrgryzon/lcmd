@@ -234,10 +234,14 @@ The same commands run on GitHub Actions, with no build logic in the workflows:
   `windows-2022` image has and the restored GTK tree), and saves the cache
   right after a GTK build;
 - the `windows` job in `weekly.yml` then runs, after `. packaging\windows\env.ps1`,
-  `cargo clippy --workspace --all-targets --locked -- -D warnings`,
-  `tools\test-windows.ps1` and `tools\test-windows.ps1 -Ignored -NoBuild`
-  (the GUI tests; the hosted runner's session is interactive. Non-blocking
-  until they are seen to be stable there);
+  `cargo clippy --workspace --all-targets --locked -- -D warnings` and
+  `tools\test-windows.ps1 -Handoff target\gui-handoff`, and uploads that folder;
+- after it, at the same time, `windows-tests` runs `tools\test-windows.ps1`
+  (building from the cargo cache) and the four `windows-gui` jobs each run a
+  part of the GUI tests of the uploaded programs, `tools\test-windows.ps1
+  -Ignored -NoBuild -TestList target\gui-test-binaries.txt -Part K/4` (the
+  hosted runner's session is interactive); these jobs fail when the GTK build is
+  not in the cache instead of building it again;
 - the `msi` job in `release.yml` runs `cargo xtask dist-msi --version X.Y.Z`
   and the MSI is attached to the draft of the GitHub release;
 - the `windows-sources` job in `release.yml` (on Ubuntu) runs

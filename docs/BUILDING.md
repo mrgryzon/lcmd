@@ -193,10 +193,24 @@ tools\test-windows.ps1 -Ignored -Filter viewer   # GUI tests whose name contains
 | `-Filter NAME` | only tests whose name contains `NAME` |
 | `-BuildEnv` | sets up the build shell (`packaging\windows\env.ps1`) first |
 | `-NoBuild -TestList FILE` | runs test programs built earlier, also by another user |
+| `-Part K/N` | with `-Ignored`: the K-th of N parts of the GUI tests, for N computers at the same time |
+| `-List` | with `-Ignored`: prints the names of the tests and runs none |
+| `-Handoff FOLDER` | builds, and copies what another computer needs for the GUI tests |
 
 The script first prints the free space of the build drive and warns below
 20 GB. Tests that lack what they need (the FAT32 tests without
-`LCMD_TEST_FAT32_DIR`) are listed as SKIP and counted apart.
+`LCMD_TEST_FAT32_DIR`) are listed as SKIP and counted apart. A run of the GUI
+tests shows the time of each test over 15 seconds and ends with the ten slowest.
+
+The GUI tests take well over an hour one after the other. Two at once on one
+desktop fight for the focus and the pointer, so they run at the same time only
+on computers of their own, as parts: `-Part 1/4` to `-Part 4/4` are the whole
+list together and share nothing. For computers that do not build themselves,
+`-Handoff target\gui-handoff` collects the test programs with GUI tests, the
+programs built beside them and the translations. Copy that folder over the
+`target` folder of a checkout of the same commit at the same path (the programs
+hold the paths of the build), then run
+`tools\test-windows.ps1 -Ignored -NoBuild -TestList target\gui-test-binaries.txt -Part 1/4`.
 
 The GUI tests need an interactive desktop session: GTK crashes in an ssh
 session. On a virtual machine, `tools\run-in-console.ps1` runs a command in the

@@ -95,43 +95,102 @@ jobs:
         run: tools/test-in-container.sh --minimum --ignored --jobs 4
 
   # Builds and tests the real Windows target: MSVC, GTK 4 and libadwaita from
-  # gvsbuild. The first run (or a change of packaging/windows/gtk-stack.psd1)
-  # builds GTK, about an hour; later runs restore it from the cache. Every
-  # step is a script a developer runs the same way (packaging/windows/README.md).
-  # windows-2022, not windows-latest: gvsbuild is told to use Visual Studio 2022.
+  # gvsbuild. Every step is a script a developer runs the same way
+  # (packaging/windows/README.md). windows-2022, not windows-latest: gvsbuild is
+  # told to use Visual Studio 2022.
+  #
+  # This job builds; then the tests and the GUI tests run at the same time, on
+  # machines of their own. The first run (or a change of
+  # packaging/windows/gtk-stack.psd1) builds GTK here, up to about an hour, and
+  # saves it to the cache; the jobs that follow only restore it.
   windows:
-    name: Lint and test (Windows)
+    name: Lint and build (Windows)
     needs: changed
     if: needs.changed.outputs.run == 'true'
     runs-on: windows-2022
-    timeout-minutes: 180
+    timeout-minutes: 150
     defaults:
       run:
         shell: pwsh
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/windows-setup
+      # The compiled dependencies, saved for the job of the tests too.
       - uses: Swatinem/rust-cache@v2
         with:
-          key: windows-${{ hashFiles('packaging/windows/gtk-stack.psd1') }}
+          shared-key: windows-${{ hashFiles('packaging/windows/gtk-stack.psd1') }}
       - name: Clippy
         run: |
           . packaging\windows\env.ps1
           cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Only the few test programs with GUI tests are handed on: all of them
+      # would be far more to upload than to build again from the cache.
+      - name: Build the tests and collect what the GUI tests need
+        run: |
+          . packaging\windows\env.ps1
+          tools\test-windows.ps1 -Handoff target\gui-handoff
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-gui-tests
+          path: target/gui-handoff
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+  windows-tests:
+    name: Tests (Windows)
+    needs: windows
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/windows-setup
+        with:
+          require-gtk-cache: true
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-${{ hashFiles('packaging/windows/gtk-stack.psd1') }}
+          save-if: false
       - name: Tests
         run: |
           . packaging\windows\env.ps1
           tools\test-windows.ps1
-      # The hosted runner's user session is interactive, so GTK windows should
-      # work; not verified on a hosted runner yet. Not blocking until the
-      # first runs show the GUI tests are stable there (then drop this line).
+
+  # GTK can be initialised only once in a process, so each GUI test is a process
+  # of its own, and two at once on one desktop fight for the focus and the
+  # pointer: each part has a machine of its own. The test programs hold the
+  # paths of the build, which are the same on every hosted runner.
+  windows-gui:
+    name: GUI tests (Windows, part ${{ matrix.part }} of 4)
+    needs: windows
+    runs-on: windows-2022
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        # As many as the number after the slash below.
+        part: [1, 2, 3, 4]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/windows-setup
+        with:
+          require-gtk-cache: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-gui-tests
+          path: target
       - name: GUI tests
-        continue-on-error: true
         run: |
           # The runner's screen is 1024x768, too small for the windows of some tests.
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           . packaging\windows\env.ps1
-          tools\test-windows.ps1 -Ignored -NoBuild
+          tools\test-windows.ps1 -Ignored -NoBuild -TestList target\gui-test-binaries.txt -Part ${{ matrix.part }}/4
 
   deny:
     name: Licenses and advisories

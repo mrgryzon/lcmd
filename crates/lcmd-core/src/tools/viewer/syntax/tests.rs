@@ -1962,11 +1962,15 @@ const BENCH_LINES: &[&str] = &[
 
 /// Lines per second of the log lexer. Run with a release build:
 /// `cargo test --release -p lcmd-core log_lexer_speed -- --ignored --nocapture`.
+/// A debug build, where the figures say nothing, lexes the same lines a
+/// hundredth as often.
 #[test]
 #[ignore = "benchmark, run by hand with a release build"]
 fn log_lexer_speed() {
     let highlighter = lang("log").highlighter();
+    let fraction = if cfg!(debug_assertions) { 100 } else { 1 };
     let run = |name: &str, lines: &[String], rounds: usize| {
+        let rounds = (rounds / fraction).max(1);
         let bytes: usize = lines.iter().map(|line| line.len() + 1).sum();
         let mut spans = Vec::new();
         let mut best = f64::MAX;

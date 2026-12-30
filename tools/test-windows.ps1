@@ -20,6 +20,26 @@
 .PARAMETER Filter
     Only tests whose name contains this text.
 
+.PARAMETER Part
+    With -Ignored: K/N runs the K-th of N parts of the GUI tests, to run the
+    parts at the same time on N computers (never on one desktop, where the
+    tests fight for the focus and the pointer). The tests are sorted by name
+    and every N-th belongs to a part, so tests with a common name, which tend
+    to take similarly long, are spread; -Filter applies first. An empty part
+    is an error.
+
+.PARAMETER List
+    With -Ignored: print the names of the tests that would run, one per line,
+    and run none. Lines that start with ">>" are not test names.
+
+.PARAMETER Handoff
+    Build, then copy into this folder what another computer needs to run the
+    GUI tests of this build, and run none: the test programs that have such
+    tests, the programs built beside them, the compiled translations and
+    gui-test-binaries.txt (the -TestList for them). The files keep their places
+    in the target folder: copy the folder over the target folder of a checkout
+    of the same commit at the same path, then use -NoBuild -TestList.
+
 .PARAMETER BuildEnv
     Dot-source packaging\windows\env.ps1 first (use on a host set up with
     packaging\windows\setup-build-env.ps1; not needed in a prepared shell).
@@ -40,6 +60,7 @@
     tools\test-windows.ps1
     tools\test-windows.ps1 -Filter mask
     tools\test-windows.ps1 -Ignored -Filter viewer
+    tools\test-windows.ps1 -Ignored -NoBuild -Part 2/4
 #>
 [CmdletBinding()]
 param(
@@ -48,17 +69,34 @@ param(
     [switch]$BuildEnv,
     [string]$TestList = '',
     [switch]$NoBuild,
-    [int]$TimeoutSeconds = 300
+    [int]$TimeoutSeconds = 300,
+    [string]$Part = '',
+    [switch]$List,
+    [string]$Handoff = ''
 )
 
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not $TestList) { $TestList = Join-Path $repo 'target\test-binaries.txt' }
 
+$partNumber = 1
+$partCount = 1
+if ($PSBoundParameters.ContainsKey('Part')) {
+    if (-not $Ignored) { throw '-Part needs -Ignored' }
+    if ($Part -notmatch '^([0-9]{1,4})/([0-9]{1,4})$') { throw "-Part must be K/N, such as 2/4, not '$Part'" }
+    $partNumber = [int]$Matches[1]
+    $partCount = [int]$Matches[2]
+    if ($partNumber -lt 1 -or $partNumber -gt $partCount) { throw "-Part $Part`: K must be from 1 to N" }
+}
+if ($List -and -not $Ignored) { throw '-List needs -Ignored' }
+if ($Handoff -and ($NoBuild -or $Ignored -or $Filter)) {
+    throw '-Handoff builds and copies only: it takes none of -NoBuild, -Ignored and -Filter'
+}
+
 if ($BuildEnv) { . (Join-Path $repo 'packaging\windows\env.ps1') }
 
 # A full drive fails builds and tests in ways that do not say so.
-try {
+if (-not $List) { try {
     $buildDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { $repo }
     $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot([IO.Path]::GetFullPath($buildDir)))
     $free = [math]::Round($drive.AvailableFreeSpace / 1GB, 1)
@@ -66,7 +104,7 @@ try {
     if ($free -lt 20) { Write-Warning "less than 20 GB free on the build drive $($drive.Name)" }
 } catch {
     Write-Host ">> Free space on the build drive: unknown ($_)"
-}
+} }
 
 if (-not $NoBuild) {
     Write-Host '>> Building test binaries'
@@ -110,11 +148,95 @@ function Move-PointerAway {
     } catch { }
 }
 
+# The names of the #[ignore] tests of one test program. A program that cannot say
+# (a DLL is missing, say) must not count as one without tests.
+function Get-IgnoredTests([string]$Exe) {
+    if (-not (Test-Path -LiteralPath $Exe)) { throw "test program $Exe not found (build first)" }
+    $ErrorActionPreference = 'Continue'
+    # The pipeline makes PowerShell wait and read the output: a release binary
+    # is a GUI program, and `$x = & it` captures nothing from one.
+    $listing = & $Exe --ignored --list --format terse 2>$null | ForEach-Object { $_ }
+    if ($LASTEXITCODE -ne 0) { throw "cannot list the tests of $Exe (exit status $LASTEXITCODE)" }
+    $listing | ForEach-Object { if ($_ -match '^(.+): test\r?$') { $Matches[1] } }
+}
+
+if ($Handoff) {
+    $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Handoff)
+    $gui = @($binaries | Where-Object { @(Get-IgnoredTests $_.Exe).Count -gt 0 })
+    if (-not $gui) { throw 'no test program has GUI tests' }
+    # target\debug, above the deps folder of the test programs.
+    $debug = Split-Path (Split-Path $gui[0].Exe)
+    $target = Split-Path $debug
+    $files = @($gui | ForEach-Object { $_.Exe })
+    # Programs that tests start, such as lcmd and its helpers.
+    $files += @(Get-ChildItem -LiteralPath $debug -File | Where-Object { $_.Name -like '*.exe' } |
+        ForEach-Object { $_.FullName })
+    # The translations: the test programs hold the path of this folder.
+    $locales = @(foreach ($line in $json) {
+        if (-not $line.StartsWith('{')) { continue }
+        $message = $line | ConvertFrom-Json
+        if ($message.reason -eq 'build-script-executed' -and $message.package_id -match 'lcmd-app[#@ ]') {
+            Join-Path $message.out_dir 'locale'
+        }
+    })
+    if (-not $locales) { throw 'the translations of lcmd-app were not found' }
+    foreach ($locale in $locales) {
+        $files += @(Get-ChildItem -LiteralPath $locale -Recurse -File | ForEach-Object { $_.FullName })
+    }
+    if (Test-Path -LiteralPath $destination) { Remove-Item -Recurse -Force $destination }
+    New-Item -ItemType Directory -Force $destination | Out-Null
+    $bytes = 0
+    foreach ($file in $files) {
+        if (-not $file.StartsWith($target, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "$file is not in the target folder $target"
+        }
+        $copy = Join-Path $destination $file.Substring($target.Length + 1)
+        New-Item -ItemType Directory -Force (Split-Path $copy) | Out-Null
+        Copy-Item -LiteralPath $file -Destination $copy
+        $bytes += (Get-Item -LiteralPath $file).Length
+    }
+    $gui | ForEach-Object { '{0}|{1}' -f $_.Dir, $_.Exe } |
+        Set-Content -Encoding ascii (Join-Path $destination 'gui-test-binaries.txt')
+    Write-Host ">> Copied $($files.Count) files, $([math]::Round($bytes / 1MB)) MB, to $destination"
+    exit 0
+}
+
+# The GUI tests to run, over all programs: sorted by name the same way on every
+# computer (by code points), then every N-th of them.
+if ($Ignored) {
+    $tests = @(foreach ($binary in $binaries) {
+        foreach ($test in Get-IgnoredTests $binary.Exe) {
+            if ($test.Contains($Filter)) {
+                [pscustomobject]@{ Test = $test; Binary = $binary }
+            }
+        }
+    })
+    $sorted = [Collections.Generic.SortedList[string, object]]::new([StringComparer]::Ordinal)
+    foreach ($item in $tests) {
+        $program = "$(Split-Path $item.Binary.Dir -Leaf)`t$(Split-Path $item.Binary.Exe -Leaf)"
+        # A tab sorts before every character of a name.
+        $sorted.Add("$($item.Test)`t$program", $item)
+    }
+    $tests = @($sorted.Values)
+    $total = $tests.Count
+    if ($PSBoundParameters.ContainsKey('Part')) {
+        $tests = @(for ($i = $partNumber - 1; $i -lt $total; $i += $partCount) { $tests[$i] })
+        if (-not $tests) { throw "part $Part is empty: there are $total tests" }
+        Write-Host ">> Part $Part`: $($tests.Count) of $total tests"
+    }
+    if ($List) {
+        $tests | ForEach-Object { Write-Output $_.Test }
+        exit 0
+    }
+}
+
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('lcmd-test-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $scratch | Out-Null
 $failed = $false
 $passed = 0
 $skipped = @()
+$failures = @()
+$durations = @()
 $originalTemp = @{ USERPROFILE = $env:USERPROFILE; APPDATA = $env:APPDATA; LOCALAPPDATA = $env:LOCALAPPDATA
     TEMP = $env:TEMP; TMP = $env:TMP; GTK_A11Y = $env:GTK_A11Y; ADW_DEBUG_HIGH_CONTRAST = $env:ADW_DEBUG_HIGH_CONTRAST }
 
@@ -140,66 +262,65 @@ function Invoke-Test([string]$Exe, [string[]]$Arguments, [string]$Dir, [string]$
 }
 
 try {
-    foreach ($binary in $binaries) {
-        $name = [IO.Path]::GetFileNameWithoutExtension($binary.Exe)
-        if ($Ignored) {
-            $ErrorActionPreference = 'Continue'
-            # The pipeline makes PowerShell wait and read the output: a release
-            # binary is a GUI program, and `$x = & it` captures nothing from one.
-            $listing = & $binary.Exe --ignored --list --format terse 2>$null |
-                ForEach-Object { $_ }
-            $ErrorActionPreference = 'Stop'
-            $tests = @($listing | ForEach-Object { if ($_ -match '^(.+): test$') { $Matches[1] } } |
-                Where-Object { $_.Contains($Filter) })
-            foreach ($test in $tests) {
-                # A fresh temporary directory and configuration per process.
-                $run = Join-Path $scratch ([Guid]::NewGuid().ToString('N'))
-                New-Item -ItemType Directory -Force "$run\tmp" | Out-Null
-                $env:TEMP = "$run\tmp"; $env:TMP = "$run\tmp"
-                $env:XDG_CONFIG_HOME = "$run\config"; $env:XDG_DATA_HOME = "$run\data"
-                $env:XDG_CACHE_HOME = "$run\cache"; $env:XDG_STATE_HOME = "$run\state"
-                # Windows takes no notice of those: the known folders for
-                # application data follow %USERPROFILE%. Without this the tests
-                # share the user's own (and put their plugins there).
-                New-Item -ItemType Directory -Force "$run\profile\AppData\Roaming", "$run\profile\AppData\Local" | Out-Null
-                # Windows reports a user folder only when it exists.
-                foreach ($folder in 'Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Videos') {
-                    New-Item -ItemType Directory -Force "$run\profile\$folder" | Out-Null
-                }
-                $env:USERPROFILE = "$run\profile"
-                $env:APPDATA = "$run\profile\AppData\Roaming"; $env:LOCALAPPDATA = "$run\profile\AppData\Local"
-                $log = Join-Path $run 'log.txt'
-                Move-PointerAway
-                # As tools/test-in-container.sh: the accessibility audits need GTK's
-                # test accessibility backend, the *_high_contrast_* tests
-                # libadwaita's high-contrast style.
-                $env:GTK_A11Y = if ($test -like '*a11y_audit*') { 'test' } else { $originalTemp.GTK_A11Y }
-                $env:ADW_DEBUG_HIGH_CONTRAST = if ($test -like '*high_contrast*') { '1' } else { $originalTemp.ADW_DEBUG_HIGH_CONTRAST }
-                $code = Invoke-Test $binary.Exe @($test, '--exact', '--ignored', '--test-threads=1') `
-                    $binary.Dir $log $TimeoutSeconds
-                # A test that lacks what it needs says so and returns.
-                $skip = Get-Content $log -ErrorAction SilentlyContinue |
-                    Where-Object { $_ -match '^SKIPPED: ' } | Select-Object -First 1
-                if ($code -eq 0 -and $skip) {
-                    Write-Host "SKIP $test ($($skip.Substring(9)))"
-                    $skipped += $test
-                } elseif ($code -eq 0) {
-                    $passed++
-                    Write-Host "PASS $test"
-                } else {
-                    $reason = if ($code -eq -1) { "timeout after $TimeoutSeconds s" } else { "exit code $code" }
-                    Write-Host "FAIL $test ($reason)"
-                    Get-Content $log -ErrorAction SilentlyContinue | Select-Object -Last 40 |
-                        ForEach-Object { Write-Host "     $_" }
-                    $failed = $true
-                }
-                $env:TEMP = $originalTemp.TEMP; $env:TMP = $originalTemp.TMP
-                $env:USERPROFILE = $originalTemp.USERPROFILE
-                $env:APPDATA = $originalTemp.APPDATA; $env:LOCALAPPDATA = $originalTemp.LOCALAPPDATA
-                $env:GTK_A11Y = $originalTemp.GTK_A11Y
-                $env:ADW_DEBUG_HIGH_CONTRAST = $originalTemp.ADW_DEBUG_HIGH_CONTRAST
+    if ($Ignored) {
+        foreach ($item in $tests) {
+            $test = $item.Test
+            $binary = $item.Binary
+            # A fresh temporary directory and configuration per process.
+            $run = Join-Path $scratch ([Guid]::NewGuid().ToString('N'))
+            New-Item -ItemType Directory -Force "$run\tmp" | Out-Null
+            $env:TEMP = "$run\tmp"; $env:TMP = "$run\tmp"
+            $env:XDG_CONFIG_HOME = "$run\config"; $env:XDG_DATA_HOME = "$run\data"
+            $env:XDG_CACHE_HOME = "$run\cache"; $env:XDG_STATE_HOME = "$run\state"
+            # Windows takes no notice of those: the known folders for
+            # application data follow %USERPROFILE%. Without this the tests
+            # share the user's own (and put their plugins there).
+            New-Item -ItemType Directory -Force "$run\profile\AppData\Roaming", "$run\profile\AppData\Local" | Out-Null
+            # Windows reports a user folder only when it exists.
+            foreach ($folder in 'Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Videos') {
+                New-Item -ItemType Directory -Force "$run\profile\$folder" | Out-Null
             }
-        } else {
+            $env:USERPROFILE = "$run\profile"
+            $env:APPDATA = "$run\profile\AppData\Roaming"; $env:LOCALAPPDATA = "$run\profile\AppData\Local"
+            $log = Join-Path $run 'log.txt'
+            Move-PointerAway
+            # As tools/test-in-container.sh: the accessibility audits need GTK's
+            # test accessibility backend, the *_high_contrast_* tests
+            # libadwaita's high-contrast style.
+            $env:GTK_A11Y = if ($test -like '*a11y_audit*') { 'test' } else { $originalTemp.GTK_A11Y }
+            $env:ADW_DEBUG_HIGH_CONTRAST = if ($test -like '*high_contrast*') { '1' } else { $originalTemp.ADW_DEBUG_HIGH_CONTRAST }
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            $code = Invoke-Test $binary.Exe @($test, '--exact', '--ignored', '--test-threads=1') `
+                $binary.Dir $log $TimeoutSeconds
+            $seconds = [math]::Round($watch.Elapsed.TotalSeconds, 1)
+            $durations += [pscustomobject]@{ Test = $test; Seconds = $seconds }
+            $long = if ($seconds -gt 15) { " [$seconds s]" } else { '' }
+            # A test that lacks what it needs says so and returns.
+            $skip = Get-Content $log -ErrorAction SilentlyContinue |
+                Where-Object { $_ -match '^SKIPPED: ' } | Select-Object -First 1
+            if ($code -eq 0 -and $skip) {
+                Write-Host "SKIP $test ($($skip.Substring(9)))$long"
+                $skipped += $test
+            } elseif ($code -eq 0) {
+                $passed++
+                Write-Host "PASS $test$long"
+            } else {
+                $reason = if ($code -eq -1) { "timeout after $TimeoutSeconds s" } else { "exit code $code" }
+                Write-Host "FAIL $test ($reason)$long"
+                $failures += "$test ($reason)"
+                Get-Content $log -ErrorAction SilentlyContinue | Select-Object -Last 40 |
+                    ForEach-Object { Write-Host "     $_" }
+                $failed = $true
+            }
+            $env:TEMP = $originalTemp.TEMP; $env:TMP = $originalTemp.TMP
+            $env:USERPROFILE = $originalTemp.USERPROFILE
+            $env:APPDATA = $originalTemp.APPDATA; $env:LOCALAPPDATA = $originalTemp.LOCALAPPDATA
+            $env:GTK_A11Y = $originalTemp.GTK_A11Y
+            $env:ADW_DEBUG_HIGH_CONTRAST = $originalTemp.ADW_DEBUG_HIGH_CONTRAST
+        }
+    } else {
+        foreach ($binary in $binaries) {
+            $name = [IO.Path]::GetFileNameWithoutExtension($binary.Exe)
             Write-Host "== $name"
             $arguments = @()
             if ($Filter) { $arguments += $Filter }
@@ -224,9 +345,26 @@ try {
     $env:APPDATA = $originalTemp.APPDATA; $env:LOCALAPPDATA = $originalTemp.LOCALAPPDATA
     Remove-Item -Recurse -Force $scratch -ErrorAction SilentlyContinue
 }
-if ($Ignored) { Write-Host ">> $passed tests passed, $($skipped.Count) skipped" }
+if ($Ignored) { Write-Host ">> $passed tests passed, $($failures.Count) failed, $($skipped.Count) skipped" }
 if ($skipped) {
     Write-Host '>> Skipped, not counted as passed:'
     $skipped | ForEach-Object { Write-Host "   $_" }
+}
+if ($Ignored) {
+    $slowest = @($durations | Sort-Object Seconds -Descending | Select-Object -First 10)
+    Write-Host '>> The slowest tests:'
+    $slowest | ForEach-Object { Write-Host "   $($_.Seconds) s  $($_.Test)" }
+    if ($failures) {
+        Write-Host '>> Failed:'
+        $failures | ForEach-Object { Write-Host "   $_" }
+    }
+    # A GitHub job shows this on the page of its run.
+    if ($env:GITHUB_STEP_SUMMARY) {
+        $title = if ($PSBoundParameters.ContainsKey('Part')) { "GUI tests, part $Part" } else { 'GUI tests' }
+        $summary = @("### $title", '', "$passed passed, $($failures.Count) failed, $($skipped.Count) skipped", '')
+        if ($failures) { $summary += @('Failed:', '') + @($failures | ForEach-Object { "- $_" }) + '' }
+        $summary += @('Slowest:', '') + @($slowest | ForEach-Object { "- $($_.Seconds) s $($_.Test)" })
+        $summary | Add-Content -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+    }
 }
 if ($failed) { exit 1 }

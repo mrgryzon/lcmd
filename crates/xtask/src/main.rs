@@ -14,6 +14,8 @@ mod licenses;
 mod msi;
 mod msi_licenses;
 mod windows_sources;
+#[cfg(test)]
+mod windows_test_runner_tests;
 
 fn run(command: &mut Command, description: &str) -> Result<ExitStatus> {
     command
