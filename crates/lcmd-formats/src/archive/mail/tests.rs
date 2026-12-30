@@ -318,6 +318,9 @@ fn names_of_files_that_are_messages() {
         ("eml", None),
         ("ż.em", None),
         ("1700000000.M1P2.host,S=1234:2,S", Some(Message)),
+        // As a member of an archive is named on Windows.
+        ("1700000000.M1P2.host,S=1234\u{FF1A}2,S", Some(Message)),
+        ("1700000000.M1P2.host\u{FF1A}2,S", Some(Message)),
         (
             "1256386342.M185761P70893.host.example.org,S=1574,W=1623:2,ST",
             Some(Message),

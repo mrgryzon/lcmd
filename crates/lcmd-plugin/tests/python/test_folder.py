@@ -154,6 +154,12 @@ class Changing(Base):
         # Another spelling of the same name is no other file, but a second name
         # that only differs in case is one.
         self.call("rename", "/a.txt", to="/A.txt")
+        if os.path.exists(os.path.join(self.root, "B.TXT")):
+            # A disk that ignores case (Windows) has one name for both, so
+            # this changes its spelling only.
+            self.call("rename", "/b.txt", to="/B.TXT")
+            self.assertEqual(self.names(), ["A.txt", "B.TXT", "sub"])
+            return
         os.link(os.path.join(self.root, "A.txt"), os.path.join(self.root, "B.TXT"))
         self.fails("already_exists", "rename", "/b.txt", to="/B.TXT")
         self.assertEqual(self.names(), ["A.txt", "B.TXT", "b.txt", "sub"])

@@ -62,15 +62,14 @@ impl MessageName {
             return None;
         }
         // The flags are letters. Where a name cannot have a colon, programs take another
-        // character.
-        let (rest, flags) = match rest.rsplit_once("2,") {
-            Some((before, flags))
-                if before.ends_with([':', ';', '!'])
-                    && flags.bytes().all(|b| b.is_ascii_alphabetic()) =>
-            {
-                (&before[..before.len() - 1], true)
-            }
-            _ => (rest, false),
+        // character, and a name from an archive is shown on Windows with a wide one.
+        let flagged = rest
+            .rsplit_once("2,")
+            .filter(|(_, flags)| flags.bytes().all(|b| b.is_ascii_alphabetic()))
+            .and_then(|(before, _)| before.strip_suffix([':', ';', '!', '\u{FF1A}']));
+        let (rest, flags) = match flagged {
+            Some(before) => (before, true),
+            None => (rest, false),
         };
         let mut fields = rest.split(',');
         let (unique, host) = fields.next()?.split_once('.')?;

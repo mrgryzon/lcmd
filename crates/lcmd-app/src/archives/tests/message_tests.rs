@@ -221,11 +221,11 @@ impl Harness {
     /// the panel stays where it is.
     pub(super) fn enter_launches(&self, name: &str) {
         let location = self.location();
-        launch_seam::take_launched();
+        given_away();
         self.enter(name);
         let launched = RefCell::new(Vec::new());
         self.wait(name, &|| {
-            launched.borrow_mut().extend(launch_seam::take_launched());
+            launched.borrow_mut().extend(given_away());
             !launched.borrow().is_empty()
         });
         assert_eq!(launched.into_inner(), [name]);
@@ -327,6 +327,22 @@ impl Harness {
             std::fs::read(&copied).is_ok_and(|data| data == expected)
         });
     }
+}
+
+/// The names of the files given to another program since the last call: on
+/// Windows local files go to the shell.
+fn given_away() -> Vec<String> {
+    let shell = launch_seam::take_shell_opened()
+        .into_iter()
+        .filter_map(|path| Some(path.file_name()?.to_string_lossy().into_owned()));
+    // A file of a server is given away by its URI, where `;` is escaped.
+    launch_seam::take_launched()
+        .into_iter()
+        .map(|name| {
+            glib::uri_unescape_string(&name, None::<&str>).map_or(name, |plain| plain.to_string())
+        })
+        .chain(shell)
+        .collect()
 }
 
 /// The text shown by the inline viewer.
@@ -446,8 +462,13 @@ fn messages_of_outlook_open_like_folders() {
     assert_eq!(std::fs::read(&harness.message).unwrap(), data);
 }
 
-/// A name only a message in a Maildir has, by its flags.
-const MARKED: &str = "1700000001.M2P3.host:2,S";
+/// A name only a message in a Maildir has, by its flags. A Windows name has no
+/// colon: programs there write another character.
+const MARKED: &str = if cfg!(windows) {
+    "1700000001.M2P3.host;2,S"
+} else {
+    "1700000001.M2P3.host:2,S"
+};
 
 /// One message of each kind, and `text.msg`, which is none, all in a folder `cur`.
 fn messages() -> Vec<(&'static str, Vec<u8>)> {

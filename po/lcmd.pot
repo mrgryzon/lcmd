@@ -15694,6 +15694,8 @@ msgstr ""
 
 #: crates/lcmd-core/src/network/mod.rs
 msgid "The server’s name could not be looked up. The name may be wrong, or there may be no network connection."
+msgstr ""
+
 #: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "The settings of this plugin are too long together."
 msgstr ""

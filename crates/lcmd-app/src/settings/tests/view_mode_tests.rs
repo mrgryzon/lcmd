@@ -895,7 +895,7 @@ fn a_column_without_room_says_so() {
     pump_until("no note", &|| group.without_room().is_empty());
 
     // The window gets narrow while Preferences is open, and wide again.
-    window.set_default_size(500, 800);
+    crate::tests::test_input::resize_shown_window(&window, 500, 800);
     pump_until("notes in a narrow window", &|| {
         group.without_room().contains(&"comment".to_owned())
     });
@@ -908,12 +908,14 @@ fn a_column_without_room_says_so() {
     attrs.set_active(false);
     pump(Duration::from_millis(500));
     assert!(!group.without_room().contains(&"attrs".to_owned()));
-    window.set_default_size(1900, 800);
+    // On again: with the narrower fonts of some platforms the rest would fit.
+    attrs.set_active(true);
+    crate::tests::test_input::resize_shown_window(&window, 1900, 800);
     pump_until("room again", &|| group.without_room().is_empty());
 
     // Added to a narrow panel, the column says so at once.
     group.remove_of("comment").unwrap().emit_clicked();
-    window.set_default_size(500, 800);
+    crate::tests::test_input::resize_shown_window(&window, 500, 800);
     pump(Duration::from_millis(800));
     group.add_column().emit_clicked();
     let chooser = Chooser::current(&window);

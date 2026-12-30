@@ -890,9 +890,10 @@ fn the_form_tells_of_changes_and_checks_the_chooser_paths() {
     assert_eq!(built.values().get("port"), None);
 
     assert!(crate::plugins::form::chosen(&lcmd_gio::file_for_uri("sftp://host/x")).is_err());
+    let local = if cfg!(windows) { r"C:\tmp\x" } else { "/tmp/x" };
     assert_eq!(
-        crate::plugins::form::chosen(&gio::File::for_path("/tmp/x")),
-        Ok("/tmp/x".to_owned())
+        crate::plugins::form::chosen(&gio::File::for_path(local)),
+        Ok(local.to_owned())
     );
     #[cfg(unix)]
     {
