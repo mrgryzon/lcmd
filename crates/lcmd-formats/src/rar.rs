@@ -1025,7 +1025,10 @@ fn parse_unrar_for(text: &str, windows: bool) -> Result<Vec<Listed>, ToolError> 
             "Size" => Record::set(&mut record.size, value.parse().map_err(|_| ambiguous())?)?,
             // Unix `unrar` prints `mtime`, the Windows one `Modified`.
             "mtime" | "Modified" => record.modified = parse_time(value),
-            "Flags" => record.encrypted |= value.contains("encrypted"),
+            "Flags" => {
+                record.encrypted |= value.contains("encrypted");
+                record.solid |= value.split_whitespace().any(|flag| flag == "solid");
+            }
             // Of the whole file only: the part of a split file in a volume that is continued
             // has a `Pack-CRC32`, encrypted data may have a `CRC32 MAC`.
             "CRC32" => Record::set(

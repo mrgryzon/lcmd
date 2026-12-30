@@ -279,10 +279,11 @@ fn index_with(
         }
         builder.add(item.name.as_bytes(), member, compressed)?;
     }
+    let solid = per_block.values().any(|&members| members > 1);
     builder.set_state(Arc::new(ListedWith {
         tool,
         switches,
-        passes: ToolPasses::new(files),
+        passes: ToolPasses::new(files).solid(solid),
     }));
     Ok(())
 }
@@ -398,6 +399,16 @@ impl ArchiveFormat for SevenZipFormat {
         cancel: &CancelToken,
     ) -> Option<Arc<dyn Any + Send + Sync>> {
         start_pass(state, files, true, cancel)
+    }
+
+    fn start_pass_in_any_order(
+        &self,
+        state: Option<&(dyn Any + Send + Sync)>,
+        files: &[&Member],
+        cancel: &CancelToken,
+    ) -> Option<Arc<dyn Any + Send + Sync>> {
+        let places = files.iter().map(|member| member.offset);
+        Some(listed_with(state)?.passes.start_keeping(places, cancel)?)
     }
 
     fn traits(&self) -> FsTraits {

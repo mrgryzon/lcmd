@@ -191,11 +191,12 @@ impl ArchiveFormat for RarFormat {
             }
             builder.add(item.name.as_bytes(), member, compressed)?;
         }
+        let solid = listing.entries.iter().any(|item| item.solid);
         builder.set_state(Arc::new(RarState {
             selections: Selections::new(&listing.tool, &listing.entries),
             tool: listing.tool,
             needs_unrar: listing.needs_unrar,
-            passes: ToolPasses::new(files),
+            passes: ToolPasses::new(files).solid(solid),
         }));
         Ok(())
     }
@@ -266,6 +267,21 @@ impl ArchiveFormat for RarFormat {
         }
         let places = files.iter().map(|member| member.offset);
         Some(state.passes.start(places, cancel)?)
+    }
+
+    /// With the same limits as [`ArchiveFormat::start_pass`].
+    fn start_pass_in_any_order(
+        &self,
+        state: Option<&(dyn Any + Send + Sync)>,
+        files: &[&Member],
+        cancel: &CancelToken,
+    ) -> Option<Arc<dyn Any + Send + Sync>> {
+        let state = state?.downcast_ref::<RarState>()?;
+        if state.needs_unrar || state.passes.encrypted() {
+            return None;
+        }
+        let places = files.iter().map(|member| member.offset);
+        Some(state.passes.start_keeping(places, cancel)?)
     }
 
     fn traits(&self) -> FsTraits {

@@ -41,6 +41,8 @@
 - **F8** deletes files and folders inside TAR archives, also compressed ones. The
   other files keep their names, times and owners, and hard links to a deleted
   file keep its content.
+- Copying several files out of a solid 7z or RAR archive (F5, drag, paste) is many
+  times faster: the archive is unpacked once, not once for every file.
 
 ## 1.0.0-beta.2 - 2026-12-29
 

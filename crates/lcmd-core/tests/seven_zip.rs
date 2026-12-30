@@ -8,6 +8,7 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::Arc;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use lcmd_core::location::ArchivePath;
@@ -16,7 +17,10 @@ use lcmd_core::vfs::archive::keys;
 use lcmd_core::vfs::archive::tool::ArchiveTool;
 use lcmd_core::vfs::archive::{SevenZipFormat, is_archive_name};
 use lcmd_core::vfs::{ArchiveVfs, VfsRegistry};
-use lcmd_core::{ArchivesConfig, CancelToken, Entry, FsKind, Location, Vfs, VfsError};
+use lcmd_core::{
+    Answer, ArchivesConfig, BasicPlatform, CancelToken, Copy, CopyOptions, Entry, FsKind, JobEvent,
+    JobManager, JobState, Location, Outcome, Vfs, VfsError,
+};
 
 fn seven_zip() -> Option<ArchiveTool> {
     let tool = SevenZipFormat::default().tools().into_iter().next();
@@ -774,4 +778,139 @@ fn a_pass_over_an_encrypted_archive_reports_the_password() {
     for (member, data) in read {
         assert!(data == member.repeat(5000).as_bytes(), "{member}");
     }
+}
+
+/// Runs `copy` with `registry`, overwriting on every conflict.
+fn run_copy(registry: VfsRegistry, copy: Copy) -> Outcome {
+    let manager = JobManager::with_services(1, Arc::new(registry), Arc::new(BasicPlatform));
+    let events = manager.subscribe();
+    let id = manager.submit(copy);
+    loop {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
+            JobEvent::Question { reply, .. } => {
+                let _ = reply.send(Answer::Overwrite);
+            }
+            JobEvent::State {
+                id: event_id,
+                state: JobState::Finished(outcome),
+            } if event_id == id => return outcome,
+            _ => {}
+        }
+    }
+}
+
+/// F5 reads in the order of the panel, not in that of the archive.
+#[test]
+fn files_of_a_solid_archive_are_copied_by_one_run_of_the_tool() {
+    let Some(tool) = seven_zip() else { return };
+    let dir = scratch();
+    let source = dir.path().join("src");
+    let members = [
+        "A.txt",
+        "a.txt",
+        "b.bin",
+        "empty",
+        "folder/c.txt",
+        "folder/d.dat",
+        "z.txt",
+    ];
+    for member in members {
+        let contents = if member == "empty" { "" } else { member };
+        write(&source.join(member), contents.repeat(5000).as_bytes());
+    }
+    for password in [None, Some("secret")] {
+        let archive = dir
+            .path()
+            .join(format!("{}.7z", password.unwrap_or("plain")));
+        let switch = password.map(|password| format!("-p{password}"));
+        let mut switches = vec!["-ms=on"];
+        switches.extend(switch.as_deref());
+        pack(&tool, &source, &archive, &switches, ALL);
+        let tools = scratch();
+        let runs = noting_tool(&tool, tools.path());
+        let registry = VfsRegistry::default();
+        registry.add_archive_format(Arc::new(SevenZipFormat::with_search_path(tools.path())));
+        let container = Location::local(&archive);
+        if let Some(password) = password {
+            registry
+                .archives()
+                .remember_password(&container, lcmd_core::Password::new(password));
+        }
+        let target = dir
+            .path()
+            .join(format!("out-{}", password.unwrap_or("plain")));
+        // In the way of one of them.
+        write(&target.join("b.bin"), b"old");
+        let sources = ["z.txt", "folder", "empty", "b.bin", "a.txt", "A.txt"]
+            .map(|member| at(&container, member));
+        let mut copy = Copy::new(sources.to_vec(), Location::local(&target));
+        // Reads every file a second time.
+        copy.options = CopyOptions {
+            verify: true,
+            ..CopyOptions::default()
+        };
+        assert_eq!(run_copy(registry, copy), Outcome::Ok);
+        for member in members {
+            let copied = fs::read(target.join(member)).unwrap();
+            assert!(copied == fs::read(source.join(member)).unwrap(), "{member}");
+        }
+        assert_eq!(fs::read_to_string(&runs).unwrap(), "l\ne\n", "{password:?}");
+    }
+}
+
+/// Cancel while the files before a wanted one are passed over.
+#[test]
+fn cancelling_a_copy_that_passes_over_files_ends_it_and_the_tool() {
+    let dir = scratch();
+    let Some(archive) = any_archive(dir.path()) else {
+        return;
+    };
+    let tools = scratch();
+    let pid_file = tools.path().join("pid");
+    // The tool prints the start of the first file and then nothing more.
+    fake_tool(
+        &tools.path().join("7z"),
+        &format!(
+            "#!/bin/sh\ncase \"$1\" in\n l) printf -- 'Path = a\\nSize = 100000\\nAttributes = A\\nCRC = 00000000\\nBlock = 0\\n\\nPath = b\\nSize = 3\\nAttributes = A\\nCRC = 00000000\\nBlock = 0\\n';;\n e) echo $$ > '{pid}'; printf abc; exec sleep 600;;\nesac\n",
+            pid = pid_file.display()
+        ),
+    );
+    let registry = VfsRegistry::default();
+    registry.add_archive_format(Arc::new(SevenZipFormat::with_search_path(tools.path())));
+    let container = Location::local(&archive);
+    let target = scratch();
+    let copy = Copy::new(
+        vec![at(&container, "b"), at(&container, "a")],
+        Location::local(target.path()),
+    );
+    let manager = JobManager::with_services(1, Arc::new(registry), Arc::new(BasicPlatform));
+    let events = manager.subscribe();
+    let id = manager.submit(copy);
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let pid: u32 = loop {
+        assert!(Instant::now() < deadline, "the tool did not start");
+        if let Ok(text) = fs::read_to_string(&pid_file)
+            && let Ok(pid) = text.trim().parse()
+        {
+            break pid;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    let started = Instant::now();
+    manager.cancel(id);
+    let outcome = loop {
+        if let JobEvent::State {
+            state: JobState::Finished(outcome),
+            ..
+        } = events.recv_timeout(Duration::from_secs(30)).unwrap()
+        {
+            break outcome;
+        }
+    };
+    assert!(matches!(outcome, Outcome::Cancelled), "{outcome:?}");
+    assert!(started.elapsed() < Duration::from_secs(10));
+    while !process_gone(pid) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(process_gone(pid), "the tool must be gone after cancel");
 }

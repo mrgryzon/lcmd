@@ -2051,6 +2051,16 @@ match its listed CRC-32 before its last bytes are handed out, and more or less
 data than listed is an error, so a listing that lies cannot shift one file into
 another.
 
+**Copying out of a solid archive.** A copy job (F5, drag, paste) reads the
+members itself, in the order of the panel. For a solid 7z or RAR it starts the
+same pass for any order (`start_pass_in_any_order`): what the job wants of the
+printed data, and has not read yet, goes into an unnamed temporary file, checked
+the same way, so the tool runs once. That keeps at most 1 GiB, or half of the
+free space of the temporary folder; data of encrypted files stays in memory, at
+most 64 MiB. What did not fit is read alone, by name. Encrypted RAR archives and
+old volume sets read without `unrar` are always read file by file, as their
+listed checksums cannot split the output.
+
 **Symbolic links of archives 7-Zip unpacks** (`external_links.rs`; 7z, RAR,
 ZIP in `.z01` parts). 7-Zip 25.01 and later refuse every link with a `..` that
 leaves the link's folder, also one that stays inside the archive, and fail. lcmd

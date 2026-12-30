@@ -673,6 +673,9 @@ pub struct Listed {
     pub size: u64,
     pub modified: Option<SystemTime>,
     pub encrypted: bool,
+    /// `Solid` (7-Zip) or `solid` among the `Flags` (`unrar`): RAR data that
+    /// is decoded after that of the files before.
+    pub solid: bool,
     /// A symbolic, hard or copy link, or an alternate data stream.
     pub link: bool,
     /// A symbolic link or a junction: one of the kinds of `link`.
@@ -720,6 +723,7 @@ pub(crate) struct Record {
     size_blank: bool,
     pub(crate) modified: Option<SystemTime>,
     pub(crate) encrypted: bool,
+    pub(crate) solid: bool,
     pub(crate) link: bool,
     link_target: Option<Option<String>>,
     hard_link_target: Option<String>,
@@ -788,6 +792,7 @@ impl Record {
             size,
             modified: self.modified,
             encrypted: self.encrypted,
+            solid: self.solid,
             link: self.link || attributes.link,
             symlink,
             link_target,
@@ -1030,6 +1035,8 @@ fn apply_slt_field(
         )?,
         "Block" => Record::set(&mut record.block, optional(value, |v| v.parse().ok())?)?,
         "Encrypted" => record.encrypted |= value == "+",
+        // RAR: the data continues that of the files before.
+        "Solid" => record.solid |= value == "+",
         "Symbolic Link" => {
             record.link |= !value.is_empty();
             Record::set(

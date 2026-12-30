@@ -765,3 +765,65 @@ fn all_files_come_from_one_run_of_either_tool() {
         check_pass("unrar", archive);
     }
 }
+
+/// A job reads in an order of its own: the files of a solid archive still come
+/// from one run of the tool.
+#[test]
+fn a_solid_archive_gives_files_in_any_order_from_one_run() {
+    let Some(real) = tool_dir(&["unrar"]) else {
+        return;
+    };
+    let tools = scratch();
+    let runs = tools.path().join("runs");
+    fake_tool(
+        &tools.path().join("unrar"),
+        &format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$1\" >> '{}'\nexec '{}' \"$@\"\n",
+            runs.display(),
+            real.path().join("unrar").display()
+        ),
+    );
+    let vfs = ArchiveVfs::default().with_rar_search_path(tools.path());
+    for archive in ["dos-solid.rar", "dos-plain.rar"] {
+        let container = Location::local(fixture(archive));
+        let mut files = Vec::new();
+        let mut folders = vec![at(&container, "")];
+        while let Some(folder) = folders.pop() {
+            for entry in list(&vfs, &folder).unwrap() {
+                if entry.is_dir() {
+                    folders.push(entry.location);
+                } else {
+                    files.push(entry.location);
+                }
+            }
+        }
+        let cancel = CancelToken::default();
+        let pass = vfs.start_pass_for(&files, &cancel);
+        // Nothing to gain where each file is packed on its own.
+        assert_eq!(pass.is_some(), archive == "dos-solid.rar", "{archive}");
+        if pass.is_none() {
+            continue;
+        }
+        files.reverse();
+        fs::write(&runs, "").unwrap();
+        let contents = |location: &Location| {
+            let mut data = Vec::new();
+            vfs.open_read_with_cancel(location, &cancel)
+                .unwrap()
+                .read_to_end(&mut data)
+                .unwrap();
+            data
+        };
+        // Twice: a job that verifies reads a file again.
+        let together: Vec<_> = files
+            .iter()
+            .map(|file| (contents(file), contents(file)))
+            .collect();
+        assert_eq!(fs::read_to_string(&runs).unwrap().lines().count(), 1);
+        drop(pass);
+        for (file, (first, second)) in files.iter().zip(together) {
+            let alone = read_all(&vfs, file).unwrap();
+            assert!(first == alone && second == alone, "{file}");
+        }
+    }
+}

@@ -555,6 +555,18 @@ pub trait ArchiveFormat: Send + Sync {
         let _ = (state, files, all, cancel);
         None
     }
+    /// As [`ArchiveFormat::start_pass`], for work that reads `files` in an
+    /// order of its own. Only for archives where that saves much, although each
+    /// member can be read alone (solid ones, read by a tool); `None` otherwise.
+    fn start_pass_in_any_order(
+        &self,
+        state: Option<&(dyn Any + Send + Sync)>,
+        files: &[&Member],
+        cancel: &CancelToken,
+    ) -> Option<Arc<dyn Any + Send + Sync>> {
+        let _ = (state, files, cancel);
+        None
+    }
     /// Traits of archives of this format.
     fn traits(&self) -> FsTraits {
         archive_traits(PermissionModel::None, Duration::from_secs(1))
@@ -1247,9 +1259,7 @@ impl ArchiveVfs {
         inner: impl IntoIterator<Item = &'a Path>,
         cancel: &CancelToken,
     ) -> Option<ArchivePass> {
-        self.pass_if(container, inner, cancel, |format| {
-            format.reads_in_order() || format.gains_from_order()
-        })
+        self.pass_if(container, inner, cancel, false)
     }
 
     fn pass_if<'a>(
@@ -1257,8 +1267,10 @@ impl ArchiveVfs {
         container: &Location,
         inner: impl IntoIterator<Item = &'a Path>,
         cancel: &CancelToken,
-        helps: impl Fn(&dyn ArchiveFormat) -> bool,
+        own_order: bool,
     ) -> Option<ArchivePass> {
+        let helps =
+            |format: &dyn ArchiveFormat| format.reads_in_order() || format.gains_from_order();
         if !self.formats.iter().any(|format| helps(format.as_ref())) {
             return None;
         }
@@ -1283,12 +1295,16 @@ impl ArchiveVfs {
         }
         files.sort_by_key(|(_, member)| member.offset);
         let members: Vec<&Member> = files.iter().map(|(_, member)| *member).collect();
-        let pass = index.format.start_pass(
-            index.state.as_deref(),
-            &members,
-            members.len() == count,
-            cancel,
-        )?;
+        let state = index.state.as_deref();
+        let pass = if own_order && !index.format.reads_in_order() {
+            index
+                .format
+                .start_pass_in_any_order(state, &members, cancel)?
+        } else {
+            index
+                .format
+                .start_pass(state, &members, members.len() == count, cancel)?
+        };
         Some(ArchivePass {
             places: files
                 .iter()
@@ -1300,8 +1316,9 @@ impl ArchiveVfs {
     }
 
     /// [`ArchiveVfs::start_pass`] for `sources`, the items a job reads, when they
-    /// are all in one archive. Only for formats that read members in order only:
-    /// the job reads them in an order of its own.
+    /// are all in one archive. The job reads them in an order of its own, so
+    /// only for formats that read members in order only, and for solid archives
+    /// ([`ArchiveFormat::start_pass_in_any_order`]).
     pub fn start_pass_for(
         &self,
         sources: &[Location],
@@ -1322,7 +1339,7 @@ impl ArchiveVfs {
             }
             paths.push(inner.0.as_path());
         }
-        self.pass_if(container?, paths, cancel, |format| format.reads_in_order())
+        self.pass_if(container?, paths, cancel, true)
     }
 
     /// The unlocked encrypted volumes and images of the running program (for

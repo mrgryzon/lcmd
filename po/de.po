@@ -20635,6 +20635,7 @@ msgstr "Archivpfad zu lang"
 #: crates/lcmd-formats/src/archive/seven_zip_format.rs
 #: crates/lcmd-formats/src/archive/tar_format.rs
 #: crates/lcmd-formats/src/archive/tool.rs
+#: crates/lcmd-formats/src/archive/tool_pass.rs
 #: crates/lcmd-formats/src/archive/udf_format.rs
 msgid "archive read cancelled"
 msgstr "Lesen des Archivs abgebrochen"
