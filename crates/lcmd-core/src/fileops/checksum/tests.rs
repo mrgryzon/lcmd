@@ -695,3 +695,28 @@ fn describe_status_names_the_file() {
     };
     assert!(describe_status(&invalid).starts_with("line 4: "));
 }
+
+/// Comments, checksums, split and encode find their files this way, also below
+/// an address without a host.
+#[test]
+fn a_child_of_an_address_with_an_empty_host_is_found() {
+    for (parent, child) in [
+        ("admin:///", "admin:///a%20b"),
+        ("admin:///etc/", "admin:///etc/a%20b"),
+        ("file:///srv", "file:///srv/a%20b"),
+        ("sftp://host", "sftp://host/a%20b"),
+    ] {
+        let parent = Location::Remote { uri: parent.into() };
+        let expected = Location::Remote { uri: child.into() };
+        assert_eq!(
+            child_location(&parent, "a b".as_ref()),
+            Some(expected),
+            "{parent}"
+        );
+    }
+    // A scheme alone has no folder to put a name in.
+    let bare = Location::Remote {
+        uri: "s3://".into(),
+    };
+    assert_eq!(child_location(&bare, "bucket".as_ref()), None);
+}

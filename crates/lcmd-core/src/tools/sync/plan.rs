@@ -962,7 +962,10 @@ pub(crate) fn remote_child_location(parent: &Location, name: &OsStr) -> Result<L
     let authority_end = base[authority_start..]
         .find('/')
         .map_or(base.len(), |offset| authority_start + offset);
-    if scheme_end == 0 || authority_end == authority_start {
+    // No host is fine before a path (`admin:///etc`, `file:///x`), but not
+    // alone (`s3://`, whose child would be a bucket in the host's place).
+    let no_host = authority_end == authority_start && !base[authority_start..].starts_with('/');
+    if scheme_end == 0 || no_host {
         return Err(VfsError::Unsupported);
     }
     let path_start = authority_end;
