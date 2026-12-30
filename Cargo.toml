@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/lcmd-vfs", "crates/lcmd-plugin-protocol", "crates/lcmd-plugin-host", "crates/lcmd-plugin", "crates/lcmd-formats", "crates/lcmd-core", "crates/lcmd-gio", "crates/lcmd-helper", "crates/lcmd-cloud", "crates/lcmd-sftp", "crates/lcmd-ftp", "crates/lcmd-app", "crates/xtask"]
+members = ["crates/lcmd-vfs", "crates/lcmd-plugin-protocol", "crates/lcmd-plugin-host", "crates/lcmd-plugin", "crates/lcmd-formats", "crates/lcmd-core", "crates/lcmd-gio", "crates/lcmd-helper", "crates/lcmd-cloud", "crates/lcmd-sftp", "crates/lcmd-ftp", "crates/lcmd-shellmenu", "crates/lcmd-app", "crates/xtask"]
 
 [workspace.package]
 version = "1.0.0-beta.2"

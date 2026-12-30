@@ -131,6 +131,20 @@ impl LcmdWindow {
         x: f64,
         y: f64,
     ) -> Option<gtk::PopoverMenu> {
+        let point = self.prepare_context_menu(side, entry, widget, x, y);
+        self.interactions().show_context_menu(side, entry, point)
+    }
+
+    /// Makes `side` active with its cursor on `entry`; `(x, y)` of `widget` in
+    /// the coordinates of the panel.
+    fn prepare_context_menu(
+        &self,
+        side: Side,
+        entry: Option<&lcmd_core::Entry>,
+        widget: &gtk::Widget,
+        x: f64,
+        y: f64,
+    ) -> (f64, f64) {
         self.dispatch(Msg::SwitchActiveTo(side));
         let panel = self.panel(side);
         #[allow(clippy::cast_possible_truncation)]
@@ -140,32 +154,68 @@ impl LcmdWindow {
         if let Some(entry) = entry {
             panel.select_location(&entry.location);
         }
-        self.interactions().show_context_menu(side, entry, point)
+        point
+    }
+
+    /// A right click on `entry` of `side`, or on its empty space: opens lcmd's
+    /// menu or the system's, as `general.right_click` says.
+    pub(crate) fn right_click(
+        &self,
+        side: Side,
+        entry: Option<&lcmd_core::Entry>,
+        widget: &gtk::Widget,
+        (x, y): (f64, f64),
+        shift: bool,
+    ) {
+        let setting = self.config_snapshot().general.right_click;
+        // Whether the system has a menu is asked only where it matters.
+        if setting.opens_system_menu(shift, true) {
+            let point = self.prepare_context_menu(side, entry, widget, x, y);
+            if self.interactions().open_system_menu(side, entry, point) {
+                return;
+            }
+        }
+        self.open_context_menu(side, entry, widget, x, y);
     }
 
     /// The `win.context-menu` command: the menu of the cursor row (or of the
     /// folder when the panel is empty), at the cursor row.
     pub(crate) fn show_context_menu_at_cursor(&self) {
-        self.show_context_menu_at_cursor_after(10);
+        self.show_context_menu_at_cursor_after(10, false);
+    }
+
+    /// The `win.system-menu` command: the menu of the system for the cursor row,
+    /// at that row. Where the system has none, lcmd's opens.
+    pub(crate) fn show_system_menu_at_cursor(&self) {
+        self.show_context_menu_at_cursor_after(10, true);
     }
 
     /// Opens the menu once the cursor row has a place (the first layout of a
     /// listing that just arrived may still be to come: `retries` times 20 ms are
     /// waited for it).
-    pub(super) fn show_context_menu_at_cursor_after(&self, retries: u32) {
+    fn show_context_menu_at_cursor_after(&self, retries: u32, system: bool) {
         let side = self.active();
         let panel = self.panel(side);
         if retries > 0 && !panel.cursor_row_laid_out() {
             let weak = self.downgrade();
             glib::timeout_add_local_once(Duration::from_millis(20), move || {
                 if let Some(window) = weak.upgrade() {
-                    window.show_context_menu_at_cursor_after(retries - 1);
+                    window.show_context_menu_at_cursor_after(retries - 1, system);
                 }
             });
             return;
         }
         let (widget, x, y) = panel.cursor_anchor();
         let entry = panel.selected_entry();
+        if system {
+            let point = self.prepare_context_menu(side, entry.as_deref(), &widget, x, y);
+            if self
+                .interactions()
+                .open_system_menu(side, entry.as_deref(), point)
+            {
+                return;
+            }
+        }
         self.open_context_menu(side, entry.as_deref(), &widget, x, y);
     }
 

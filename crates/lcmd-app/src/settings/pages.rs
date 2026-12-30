@@ -31,6 +31,7 @@ pub(super) fn open_preferences(
     capabilities.terminal_embedded = cfg!(embedded_terminal);
     capabilities.accent_colors = true;
     capabilities.update_check = lcmd_app::command_surfaces::update_check_offered();
+    capabilities.system_menu = lcmd_app::command_surfaces::system_menu_offered();
     let inline = crate::window::inline_host::inline_wanted(
         window.config_snapshot().tool_windows.preferences,
     );

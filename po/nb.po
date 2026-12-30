@@ -10570,6 +10570,11 @@ msgstr "Bare grupper du er medlem av, kan tildeles"
 msgid "Only its name can be changed."
 msgstr "Bare navnet kan endres."
 
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only lcmd's menu"
+msgstr "Bare menyen til lcmd"
+
 #: crates/lcmd-app/src/sync_window/mod.rs
 #: crates/lcmd-app/src/sync_window/selection.rs
 #: crates/lcmd-core/src/config/settings.rs
@@ -10614,6 +10619,11 @@ msgstr "Bare eieren eller en administrator kan endre gruppen"
 #: crates/lcmd-app/src/properties/permissions.rs
 msgid "Only the selected items"
 msgstr "Bare de valgte elementene"
+
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only the system's menu"
+msgstr "Bare menyen til systemet"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid ""
@@ -12594,6 +12604,10 @@ msgstr "Rhai-skript; la stå tomt for ingen"
 msgid "Right"
 msgstr "Høyre"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Right click opens"
+msgstr "Høyreklikk åpner"
+
 #. Translators: column header: the modification date on the right side.
 #: crates/lcmd-app/src/sync_window/results.rs
 msgid "Right date"
@@ -13651,6 +13665,15 @@ msgstr "Stdout-røret fra skallet er ikke tilgjengelig"
 msgid "Shell stdout reader failed"
 msgstr "Lesingen av stdout fra skallet mislyktes"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Shift+right click always opens lcmd's menu, and so does a right click where "
+"the system has none, such as in archives and on servers."
+msgstr ""
+"Shift+høyreklikk åpner alltid menyen til lcmd, og det gjør også et "
+"høyreklikk der systemet ikke har noen meny, for eksempel i arkiver og på "
+"tjenere."
+
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Shortcut could not be parsed"
 msgstr "Snarveien kunne ikke tolkes"
@@ -14632,6 +14655,12 @@ msgstr "Systemstandard (fast bredde)"
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs
 msgid "System identifier"
 msgstr "Systemidentifikator"
+
+#. Translators: the context menu of Windows itself, as Explorer shows it.
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "System menu"
+msgstr "Systemmeny"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -16910,6 +16939,52 @@ msgstr ""
 "Systemet har ingen dekoder for {format}-bilder. Når en er installert, viser "
 "lcmd dem. Metadataene og bytene i filen kan vises uten den."
 
+#. Translators: {code} is an error number of Windows.
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened (error {code})"
+msgstr "Systemmenyen kunne ikke åpnes (feil {code})"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: the system does not find the files. "
+"They may have been moved or deleted."
+msgstr ""
+"Systemmenyen kunne ikke åpnes: systemet finner ikke filene. De kan ha blitt "
+"flyttet eller slettet."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: {error}"
+msgstr "Systemmenyen kunne ikke åpnes: {error}"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: {program} is missing from the folder of "
+"lcmd"
+msgstr "Systemmenyen kunne ikke åpnes: {program} mangler i mappen til lcmd"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu did not open in time. A program that adds entries to it may "
+"be stuck."
+msgstr ""
+"Systemmenyen åpnet ikke i tide. Et program som legger til oppføringer i den, "
+"kan ha hengt seg."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu ended unexpectedly. A program that adds entries to it may "
+"have crashed."
+msgstr ""
+"Systemmenyen avsluttet uventet. Et program som legger til oppføringer i den, "
+"kan ha krasjet."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu was closed because another window kept the keyboard. Try "
+"again."
+msgstr ""
+"Systemmenyen ble lukket fordi et annet vindu beholdt tastaturet. Prøv igjen."
+
 #: crates/lcmd-app/src/diagnostics/crash.rs
 msgid ""
 "The system recorded a crash of lcmd. The report has what is known about it."
@@ -18930,6 +19005,12 @@ msgstr "Hva meldingen handler om. Begynnelsen av hver melding leses."
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Det du valgte, har ingen sti på denne datamaskinen."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"What you chose in the system menu ended unexpectedly and may be unfinished"
+msgstr ""
+"Det du valgte i systemmenyen, avsluttet uventet og er kanskje ikke fullført"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "When files conflict"
@@ -22497,6 +22578,10 @@ msgstr "lcmd {version} er den nyeste versjonen"
 #: crates/lcmd-app/src/window/dispatch.rs
 msgid "lcmd — {location}"
 msgstr "lcmd — {location}"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "lcmd's menu, with “System menu” in it"
+msgstr "Menyen til lcmd, med «Systemmeny» i"
 
 #: crates/lcmd-app/src/commands/palette_terms.rs
 msgctxt "command search terms"
@@ -26372,6 +26457,15 @@ msgstr "nettjenere"
 #: crates/lcmd-core/src/fileops/left_out_links.rs
 msgid "where the link leads cannot be read, or is no usable path"
 msgstr "det kan ikke leses hvor lenken fører, eller det er ingen brukbar bane"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid ""
+"windows menu;explorer menu;shell menu;right click;context menu;show more "
+"options"
+msgstr ""
+"windows-meny;utforsker-meny;skallmeny;høyreklikk;hurtigmeny;kontekstmeny;vis "
+"flere alternativer"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/bitlocker.rs
 msgid "write into the BitLocker metadata"

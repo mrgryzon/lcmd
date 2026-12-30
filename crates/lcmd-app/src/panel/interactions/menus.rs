@@ -21,7 +21,9 @@ impl Interactions {
             cursor_only: RefCell::new(None),
             hover: RefCell::new(None),
             folder_access: RefCell::default(),
+            system_menu: super::system_menu::SystemMenus::default(),
         });
+        interactions.install_system_menu(window);
         interactions.install_actions(window);
         interactions.install_drag_and_drop(window);
         window.install_interactions(interactions);
@@ -163,6 +165,7 @@ impl Interactions {
                 menu.append_section(None, &section);
             }
         }
+        self.append_system_menu(&menu, more.as_ref(), side, entry, point);
         let panel = window.panel(side);
         let popover = gtk::PopoverMenu::from_model(Some(&menu));
         popover.set_has_arrow(false);

@@ -268,6 +268,7 @@ const ACTIONS: &[(&str, &str)] = &[
     ("context-properties", "<Alt>Return"),
     ("edit-comment", "<Alt>z"),
     ("context-menu", "Menu"),
+    ("system-menu", ""),
     ("clipboard-copy", "<Control>c"),
     ("clipboard-cut", "<Control>x"),
     ("clipboard-paste", "<Control>v"),
@@ -413,7 +414,9 @@ pub fn install(window: &LcmdWindow, configured: &std::collections::BTreeMap<Stri
     controller.set_propagation_phase(gtk::PropagationPhase::Capture);
     let effective = lcmd_app::command_surfaces::effective_accels(configured);
     for &(name, trigger) in ACTIONS {
-        if name == "check-updates" && !lcmd_app::command_surfaces::update_check_offered() {
+        if name == "check-updates" && !lcmd_app::command_surfaces::update_check_offered()
+            || name == "system-menu" && !lcmd_app::command_surfaces::system_menu_offered()
+        {
             continue;
         }
         let triggers = triggers_for(name, trigger, &effective);
@@ -502,6 +505,7 @@ pub fn install(window: &LcmdWindow, configured: &std::collections::BTreeMap<Stri
                     "context-properties" => window.interactions().activate("context-properties"),
                     "edit-comment" => window.edit_comment(),
                     "context-menu" => window.show_context_menu_at_cursor(),
+                    "system-menu" => window.show_system_menu_at_cursor(),
                     "clipboard-copy" => window.interactions().activate("clipboard-copy"),
                     "clipboard-cut" => window.interactions().activate("clipboard-cut"),
                     "clipboard-paste" => window.interactions().activate("clipboard-paste"),
@@ -1070,8 +1074,9 @@ mod tests {
 
     #[test]
     fn fixed_keys_of_command_actions_mirror_registry_defaults() {
-        // With the command of the update check, which only Windows offers.
+        // With the commands only Windows offers.
         lcmd_app::command_surfaces::offer_update_check_for_test();
+        lcmd_app::command_surfaces::offer_system_menu_for_test();
         let registry = lcmd_app::command_surfaces::registry();
         for &(name, trigger) in super::ACTIONS {
             if let Some(id) = command_id(name) {

@@ -495,9 +495,9 @@ impl LcmdWindow {
                 }
             }
         });
-        panel.connect_context_click(move |entry, widget, x, y| {
+        panel.connect_context_click(move |entry, widget, x, y, shift| {
             if let Some(window) = weak.upgrade() {
-                window.open_context_menu(side, entry.as_deref(), widget, x, y);
+                window.right_click(side, entry.as_deref(), widget, (x, y), shift);
             }
         });
     }

@@ -10635,6 +10635,11 @@ msgstr "Přiřadit lze pouze skupiny, do kterých patříte"
 msgid "Only its name can be changed."
 msgstr "Lze změnit jen jeho název."
 
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only lcmd's menu"
+msgstr "Jen nabídku lcmd"
+
 #: crates/lcmd-app/src/sync_window/mod.rs
 #: crates/lcmd-app/src/sync_window/selection.rs
 #: crates/lcmd-core/src/config/settings.rs
@@ -10679,6 +10684,11 @@ msgstr "Skupinu může změnit pouze vlastník nebo správce"
 #: crates/lcmd-app/src/properties/permissions.rs
 msgid "Only the selected items"
 msgstr "Pouze vybrané položky"
+
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only the system's menu"
+msgstr "Jen nabídku systému"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid ""
@@ -12656,6 +12666,10 @@ msgstr "Skript Rhai; ponechte prázdné, pokud žádný nechcete"
 msgid "Right"
 msgstr "Pravý"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Right click opens"
+msgstr "Kliknutí pravým tlačítkem otevře"
+
 #. Translators: column header: the modification date on the right side.
 #: crates/lcmd-app/src/sync_window/results.rs
 msgid "Right date"
@@ -13713,6 +13727,15 @@ msgstr "Roura stdout shellu není dostupná"
 msgid "Shell stdout reader failed"
 msgstr "Čtečka stdout shellu selhala"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Shift+right click always opens lcmd's menu, and so does a right click where "
+"the system has none, such as in archives and on servers."
+msgstr ""
+"Shift+kliknutí pravým tlačítkem vždy otevře nabídku lcmd. Stejně tak "
+"kliknutí pravým tlačítkem tam, kde systém žádnou nabídku nemá, například v "
+"archivech a na serverech."
+
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Shortcut could not be parsed"
 msgstr "Zkratku nelze zpracovat"
@@ -14693,6 +14716,12 @@ msgstr "Výchozí systémové (neproporcionální)"
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs
 msgid "System identifier"
 msgstr "Identifikátor systému"
+
+#. Translators: the context menu of Windows itself, as Explorer shows it.
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "System menu"
+msgstr "Nabídka systému"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -16953,6 +16982,53 @@ msgstr ""
 "Systém nemá dekodér obrázků {format}. Po jeho instalaci je lcmd zobrazí. "
 "Metadata a bajty souboru lze zobrazit i bez něj."
 
+#. Translators: {code} is an error number of Windows.
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened (error {code})"
+msgstr "Nabídku systému se nepodařilo otevřít (chyba {code})"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: the system does not find the files. "
+"They may have been moved or deleted."
+msgstr ""
+"Nabídku systému se nepodařilo otevřít: systém soubory nenašel. Možná byly "
+"přesunuty nebo smazány."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: {error}"
+msgstr "Nabídku systému se nepodařilo otevřít: {error}"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: {program} is missing from the folder of "
+"lcmd"
+msgstr "Nabídku systému se nepodařilo otevřít: ve složce lcmd chybí {program}"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu did not open in time. A program that adds entries to it may "
+"be stuck."
+msgstr ""
+"Nabídka systému se neotevřela včas. Některý program, který do ní přidává "
+"položky, možná neodpovídá."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu ended unexpectedly. A program that adds entries to it may "
+"have crashed."
+msgstr ""
+"Nabídka systému neočekávaně skončila. Některý program, který do ní přidává "
+"položky, možná havaroval."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu was closed because another window kept the keyboard. Try "
+"again."
+msgstr ""
+"Nabídka systému se zavřela, protože klávesnici si ponechalo jiné okno. "
+"Zkuste to znovu."
+
 #: crates/lcmd-app/src/diagnostics/crash.rs
 msgid ""
 "The system recorded a crash of lcmd. The report has what is known about it."
@@ -18987,6 +19063,12 @@ msgstr "Čeho se zpráva týká. Čte se začátek každé zprávy."
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Vybraná položka nemá v tomto počítači žádnou cestu."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"What you chose in the system menu ended unexpectedly and may be unfinished"
+msgstr ""
+"Akce vybraná v nabídce systému neočekávaně skončila a možná není dokončená"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "When files conflict"
@@ -22556,6 +22638,10 @@ msgstr "lcmd {version} je nejnovější verze"
 #: crates/lcmd-app/src/window/dispatch.rs
 msgid "lcmd — {location}"
 msgstr "lcmd — {location}"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "lcmd's menu, with “System menu” in it"
+msgstr "Nabídku lcmd s položkou „Nabídka systému“"
 
 #: crates/lcmd-app/src/commands/palette_terms.rs
 msgctxt "command search terms"
@@ -26396,6 +26482,15 @@ msgstr "webové servery"
 #: crates/lcmd-core/src/fileops/left_out_links.rs
 msgid "where the link leads cannot be read, or is no usable path"
 msgstr "cíl odkazu nelze přečíst nebo to není použitelná cesta"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid ""
+"windows menu;explorer menu;shell menu;right click;context menu;show more "
+"options"
+msgstr ""
+"nabídka windows;nabídka průzkumníka;nabídka shellu;pravé tlačítko;místní "
+"nabídka;kontextová nabídka;zobrazit další možnosti"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/bitlocker.rs
 msgid "write into the BitLocker metadata"

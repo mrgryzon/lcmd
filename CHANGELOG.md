@@ -102,6 +102,14 @@
   several passwords and mark the field that a server refused.
 - A new sample plugin, "Resize pictures", makes smaller copies of the marked
   pictures. It needs Python with the Pillow library.
+- Windows: the system's own context menu, with the entries of 7-Zip, Git and other
+  programs, **Share**, **Restore previous versions** and so on. It opens from
+  **System menu** in the right-click menu: under **More** for files and folders, at
+  the end for the empty space of a panel. **Right click opens** (Preferences >
+  Panels and layout) makes it the only menu or leaves the entry out; Shift+right
+  click always opens lcmd's menu.
+  The command "System menu" can be given a shortcut. A program of its own shows the
+  menu, so an entry that crashes or hangs does not take lcmd with it.
 - For plugin authors: manifests may declare `[settings]` and more kinds of
   fields, lcmd has a `form` method and passwords by field, and the Python and
   Rust helpers use them. lcmd 1.0 ignores most of this, but refuses a plugin

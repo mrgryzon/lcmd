@@ -67,6 +67,8 @@ pub struct Capabilities {
     /// lcmd looks for its own new releases (Windows: elsewhere packages
     /// update it).
     pub update_check: bool,
+    /// The system has a context menu of its own that lcmd can open (Windows).
+    pub system_menu: bool,
 }
 
 impl Capabilities {
@@ -90,6 +92,7 @@ impl Capabilities {
             appimage: cfg!(target_os = "linux") && has_env("APPIMAGE"),
             accent_colors: false,
             update_check: cfg!(windows),
+            system_menu: cfg!(windows),
         }
     }
 }

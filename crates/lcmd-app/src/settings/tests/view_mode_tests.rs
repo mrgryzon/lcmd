@@ -663,9 +663,10 @@ fn columns_are_added_with_the_keyboard_and_removed() {
     let harness = Harness::new("viewadd", &[]);
     harness.define_custom_column("kib", "Kibibytes", "{size / 1024}");
     // One panel each, wide enough to show every column: the left one here,
-    // the right one in the other window.
+    // the right one in the other window. That one is smaller, as the keys go to
+    // the largest.
     let window = harness.window_of_width("full", 1900);
-    let other = harness.window_of_width("full", 1900);
+    let other = harness.window_of_width("full", 1880);
     for (window, action) in [(&window, "show-only-left"), (&other, "show-only-right")] {
         gio::prelude::ActionGroupExt::activate_action(window, action, None);
     }

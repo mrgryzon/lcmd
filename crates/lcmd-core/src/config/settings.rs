@@ -57,6 +57,8 @@ pub enum CapabilityRequirement {
     Windows,
     /// lcmd looks for new releases itself (Windows).
     UpdateCheck,
+    /// The system has a context menu that lcmd can open (Windows).
+    SystemMenu,
     /// Comments can be kept in extended attributes (Linux).
     ExtendedAttributes,
     /// The toolkit can override the accent colour (always true: libadwaita 1.6+ is the minimum).
@@ -84,6 +86,7 @@ impl CapabilityRequirement {
             Self::UnixPermissions => capabilities.unix_perms,
             Self::WindowsAttributes | Self::Windows => capabilities.windows_attrs,
             Self::UpdateCheck => capabilities.update_check,
+            Self::SystemMenu => capabilities.system_menu,
             Self::ExtendedAttributes => capabilities.xattr_comments,
             Self::AccentColors => capabilities.accent_colors,
         }
@@ -434,6 +437,22 @@ const PANELS: &[Setting] = &[
         label: n_!("Space moves to the next item"),
         kind: SettingKind::Toggle,
         visible_if: CapabilityRequirement::Always,
+    },
+    Setting {
+        key: "general.right_click",
+        label: n_!("Right click opens"),
+        kind: SettingKind::Choice(&[
+            // Translators: choice of the setting "Right click opens".
+            (
+                "lcmd_with_system",
+                n_!("lcmd's menu, with “System menu” in it"),
+            ),
+            // Translators: choice of the setting "Right click opens".
+            ("lcmd", n_!("Only lcmd's menu")),
+            // Translators: choice of the setting "Right click opens".
+            ("system", n_!("Only the system's menu")),
+        ]),
+        visible_if: CapabilityRequirement::SystemMenu,
     },
     Setting {
         key: "general.quick_filter_mode",
@@ -997,6 +1016,10 @@ const SETTING_READERS: &[(&str, &str)] = &[
     ("patterns.saved", "pattern_dialog.rs: pattern dialog"),
     ("general.space_action", "shortcuts.rs: mark actions"),
     ("general.space_moves_cursor", "shortcuts.rs: mark actions"),
+    (
+        "general.right_click",
+        "system_menu.rs: LcmdWindow::right_click",
+    ),
     ("general.notifications", "notice.rs: LcmdWindow::notify"),
     (
         "general.quick_filter_mode",
@@ -1421,6 +1444,10 @@ impl SettingsSchema {
                 Some(n_!("Only the active panel shows its current item."))
             }
             "general.space_action" => Some(n_!("Size only: Space never changes marks.")),
+            "general.right_click" => Some(n_!(
+                "Shift+right click always opens lcmd's menu, and so does a right click \
+                 where the system has none, such as in archives and on servers."
+            )),
             "general.notifications" => Some(n_!(
                 "System: desktop notifications, with a button to show the result. \
                  Hints that only matter while you look at the window stay in it, and \
@@ -1566,6 +1593,29 @@ mod tests {
         };
         assert!(!setting.visible_if.allows(&without));
         assert!(setting.visible_if.allows(&with));
+    }
+
+    #[test]
+    fn right_click_is_a_setting_only_where_the_system_has_a_menu() {
+        let setting = SettingsSchema::pages()
+            .iter()
+            .flat_map(|page| page.settings)
+            .find(|setting| setting.key == "general.right_click")
+            .unwrap();
+        let without = Capabilities::default();
+        let with = Capabilities {
+            system_menu: true,
+            ..Capabilities::default()
+        };
+        assert!(!setting.visible_if.allows(&without));
+        assert!(setting.visible_if.allows(&with));
+        let SettingKind::Choice(choices) = setting.kind else {
+            panic!("a choice");
+        };
+        assert_eq!(
+            choices.iter().map(|(value, _)| *value).collect::<Vec<_>>(),
+            ["lcmd_with_system", "lcmd", "system"]
+        );
     }
 
     #[test]

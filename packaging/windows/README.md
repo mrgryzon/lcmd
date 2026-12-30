@@ -97,15 +97,17 @@ This is the one entry point for developers and CI. It writes
 `--gtk-dir DIR` (env `LCMD_GTK_DIR`, default `C:\gtk`), `--version X.Y.Z`
 (env `LCMD_MSI_VERSION`; overrides the Cargo version, e.g. to test upgrades),
 `--wix PATH` (env `LCMD_WIX`; default `wix` from `PATH`), `--skip-build` (reuse
-`target\release\lcmd.exe`).
+`lcmd.exe` and `lcmd-shellmenu.exe` in `target\release`).
 
 What it does:
 
-1. `cargo build --release --locked -p lcmd-app`. `build.rs` embeds
+1. `cargo build --release --locked -p lcmd-app -p lcmd-shellmenu`. `build.rs` embeds
    `crates\lcmd-app\resources\lcmd.ico` and the version information with
    `rc.exe` (regenerate the icon with `packaging/windows/make-icon.py`). Release
    builds use the GUI subsystem (`windows_subsystem` in `main.rs`): no console
    window from the Start menu, but also no output in a terminal.
+   `lcmd-shellmenu.exe` shows the context menu of Windows for lcmd, which
+   starts it from its own folder only; its manifest is linked in without `rc.exe`.
 2. Builds `lcmdc.exe` (`packaging\windows\lcmdc.rs`, plain `rustc`), a tiny
    console program that runs `lcmd.exe` with the terminal's handles and
    returns its exit code, for `--version` and `--self-test`. (Attaching the
@@ -113,7 +115,7 @@ What it does:
    `unsafe`, which the workspace forbids.)
 3. Stages `target\dist\msi-stage` with the layout of the GTK prefix (`bin`,
    `lib`, `share`, `etc`), which is how GLib and GTK find their data relative
-   to the DLLs: `lcmd.exe`, `lcmdc.exe` and exactly the DLLs they and the
+   to the DLLs: `lcmd.exe`, `lcmdc.exe`, `lcmd-shellmenu.exe` and exactly the DLLs they and the
    gdk-pixbuf loaders import (read from the PE import tables, transitively;
    Windows' own DLLs are left out, the Visual C++ run-time DLLs come from
    `VCToolsRedistDir`, set by the developer shell), GLib's spawn helpers,
@@ -148,9 +150,9 @@ What it does:
    like the symbols archive.
 6. Next to the MSI, `lcmd-<version>-x86_64-windows-symbols.zip`: the release
    is built with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`, so
-   `lcmd.pdb` (about 130 MB) has function names and source lines (MSVC keeps
+   `lcmd.pdb` (about 130 MB; and the small `lcmd_shellmenu.pdb`) has function names and source lines (MSVC keeps
    them out of `lcmd.exe`, which stays 41 MB), and the
-   archive holds that PDB plus the PDB of any staged GTK DLL that
+   archive holds these PDBs plus the PDB of any staged GTK DLL that
    `C:\gtk\bin` has. gvsbuild (2026.12.0) installs **no** PDBs for GTK, GLib,
    Pango or libadwaita (checked: `C:\gtk\bin` has PDBs of the gettext tools and
    zlib only, and `C:\gtk-build` none for `gtk-4-1.dll`), so frames inside those libraries

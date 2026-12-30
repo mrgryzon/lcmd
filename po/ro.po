@@ -10728,6 +10728,11 @@ msgstr "Pot fi atribuite doar grupurile din care faceți parte"
 msgid "Only its name can be changed."
 msgstr "Se poate schimba doar numele."
 
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only lcmd's menu"
+msgstr "Doar meniul lcmd"
+
 #: crates/lcmd-app/src/sync_window/mod.rs
 #: crates/lcmd-app/src/sync_window/selection.rs
 #: crates/lcmd-core/src/config/settings.rs
@@ -10775,6 +10780,11 @@ msgstr "Doar proprietarul sau un administrator poate schimba grupul"
 #: crates/lcmd-app/src/properties/permissions.rs
 msgid "Only the selected items"
 msgstr "Doar elementele selectate"
+
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only the system's menu"
+msgstr "Doar meniul sistemului"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid ""
@@ -12773,6 +12783,10 @@ msgstr "Script Rhai; lăsați gol dacă nu doriți niciunul"
 msgid "Right"
 msgstr "Dreapta"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Right click opens"
+msgstr "Clic dreapta deschide"
+
 #. Translators: column header: the modification date on the right side.
 #: crates/lcmd-app/src/sync_window/results.rs
 msgid "Right date"
@@ -13837,6 +13851,14 @@ msgstr "Conducta stdout a shellului nu este disponibilă"
 msgid "Shell stdout reader failed"
 msgstr "Cititorul stdout al shellului a eșuat"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Shift+right click always opens lcmd's menu, and so does a right click where "
+"the system has none, such as in archives and on servers."
+msgstr ""
+"Shift+clic dreapta deschide întotdeauna meniul lcmd, la fel ca un clic "
+"dreapta acolo unde sistemul nu are meniu, de exemplu în arhive și pe servere."
+
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Shortcut could not be parsed"
 msgstr "Scurtătura nu a putut fi interpretată"
@@ -14825,6 +14847,12 @@ msgstr "Implicit de sistem (monospațiat)"
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs
 msgid "System identifier"
 msgstr "Identificator de sistem"
+
+#. Translators: the context menu of Windows itself, as Explorer shows it.
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "System menu"
+msgstr "Meniul sistemului"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -17144,6 +17172,54 @@ msgstr ""
 "lcmd le afișează. Metadatele și octeții fișierului pot fi vizualizați și "
 "fără el."
 
+#. Translators: {code} is an error number of Windows.
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened (error {code})"
+msgstr "Meniul sistemului nu a putut fi deschis (eroarea {code})"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: the system does not find the files. "
+"They may have been moved or deleted."
+msgstr ""
+"Meniul sistemului nu a putut fi deschis: sistemul nu găsește fișierele. Este "
+"posibil să fi fost mutate sau șterse."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: {error}"
+msgstr "Meniul sistemului nu a putut fi deschis: {error}"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: {program} is missing from the folder of "
+"lcmd"
+msgstr ""
+"Meniul sistemului nu a putut fi deschis: {program} lipsește din dosarul lcmd"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu did not open in time. A program that adds entries to it may "
+"be stuck."
+msgstr ""
+"Meniul sistemului nu s-a deschis la timp. Este posibil ca un program care îi "
+"adaugă intrări să fie blocat."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu ended unexpectedly. A program that adds entries to it may "
+"have crashed."
+msgstr ""
+"Meniul sistemului s-a închis neașteptat. Este posibil ca un program care îi "
+"adaugă intrări să se fi blocat."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu was closed because another window kept the keyboard. Try "
+"again."
+msgstr ""
+"Meniul sistemului a fost închis deoarece altă fereastră a păstrat tastatura. "
+"Încercați din nou."
+
 #: crates/lcmd-app/src/diagnostics/crash.rs
 msgid ""
 "The system recorded a crash of lcmd. The report has what is known about it."
@@ -19203,6 +19279,13 @@ msgstr "Despre ce este mesajul. Se citește începutul fiecărui mesaj."
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Ceea ce ați ales nu are o cale pe acest calculator."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"What you chose in the system menu ended unexpectedly and may be unfinished"
+msgstr ""
+"Acțiunea aleasă în meniul sistemului s-a încheiat neașteptat și poate fi "
+"neterminată"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "When files conflict"
@@ -22839,6 +22922,10 @@ msgstr "lcmd {version} este cea mai nouă versiune"
 #: crates/lcmd-app/src/window/dispatch.rs
 msgid "lcmd — {location}"
 msgstr "lcmd — {location}"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "lcmd's menu, with “System menu” in it"
+msgstr "Meniul lcmd, cu „Meniul sistemului” în el"
 
 #: crates/lcmd-app/src/commands/palette_terms.rs
 msgctxt "command search terms"
@@ -26770,6 +26857,15 @@ msgstr "servere web"
 #: crates/lcmd-core/src/fileops/left_out_links.rs
 msgid "where the link leads cannot be read, or is no usable path"
 msgstr "destinația legăturii nu poate fi citită sau nu este o cale utilizabilă"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid ""
+"windows menu;explorer menu;shell menu;right click;context menu;show more "
+"options"
+msgstr ""
+"meniu windows;meniu explorer;meniu shell;clic dreapta;meniu "
+"contextual;afișați mai multe opțiuni"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/bitlocker.rs
 msgid "write into the BitLocker metadata"

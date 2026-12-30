@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Send a real left-button click to $DISPLAY through XTEST.
 
-Usage: send_click_x11.py X Y [press|move|release|double|triple|shift|control|right]
+Usage: send_click_x11.py X Y [press|move|release|double|triple|shift|control|right|shift-right]
 
 With "press" the button stays down, as after the start of a drag and drop;
 "move" only moves the pointer (dragging while the button is down) and
 "release" lets the button go. "double" and "triple" click that many times,
 "shift" and "control" click with that key held, "right" clicks with the right
-button.
+button and "shift-right" does both.
 
 X and Y are pixels relative to the top-left corner of the largest mapped
 top-level window (the headless X server of the GUI tests has no window manager).
@@ -62,14 +62,14 @@ def main():
     time.sleep(0.15)
     mode = sys.argv[3] if sys.argv[3:] else "click"
     held = 0
-    keysym = {"shift": 0xFFE1, "control": 0xFFE3}.get(mode)  # Shift_L, Control_L
+    keysym = {"shift": 0xFFE1, "shift-right": 0xFFE1, "control": 0xFFE3}.get(mode)  # Shift_L, Control_L
     if keysym:
         x11.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
         held = x11.XKeysymToKeycode(display, keysym)
         xtst.XTestFakeKeyEvent(display, held, 1, 0)
         x11.XSync(display, 0)
         time.sleep(0.05)
-    button = 3 if mode == "right" else 1
+    button = 3 if mode in ("right", "shift-right") else 1
     for _ in range({"double": 2, "triple": 3}.get(mode, 1)):
         if mode not in ("release", "move"):
             xtst.XTestFakeButtonEvent(display, button, 1, 0)

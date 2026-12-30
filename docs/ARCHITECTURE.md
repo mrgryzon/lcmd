@@ -52,6 +52,8 @@ built-in clients for SFTP and FTP ("Built-in SFTP", "Built-in FTP" below). Havin
 sends the one request of the check for new releases on Windows (`releases`; what it asks and
 what the answer means is in `lcmd-core/src/platform/updates.rs`). `xtask` holds developer and release commands (`cargo xtask …`).
 `lcmd-helper` (the elevation helper binary, below) depends on `lcmd-core` only.
+`lcmd-shellmenu` (the system's context menu on Windows, "System menu" below)
+depends on no lcmd crate.
 
 ### Patterns
 
@@ -3051,6 +3053,45 @@ both files. `CopyOptions::method_counts` tallies the methods used and
 first (a directory is one rename) and only on failure (such as `EXDEV`) copies
 and deletes. Pack, unpack and archive copies compress or extract streams and do
 not use the helper.
+
+### System menu (Windows)
+
+The context menu of the Windows shell runs libraries of other programs in the
+process that shows it, and only `unsafe` calls reach it. So a program of its own
+shows it, `lcmd-shellmenu.exe` (crate `lcmd-shellmenu`), one process for each
+menu; `lcmd.exe` gets no new `unsafe` code and does not notice more of a crash
+than a message. The library of the crate has what can be tested without Windows,
+the program only the calls (`src/shell.rs`, the one module where `unsafe` is
+allowed).
+
+- **Start.** lcmd starts the helper from the folder of `lcmd.exe` only, never
+  through `PATH`, and works with it on threads of its own (`client`).
+- **Request** (standard input, `protocol`): items of one folder or the empty space
+  of one, the point (physical pixels in lcmd's window, which the helper turns into
+  screen coordinates) and the paths as 16-bit units, bounded in number and length.
+  Both sides check them. A path is never resolved: a link stays the link. The shell
+  drops dots and spaces at the end of a name, so such names are refused, and the
+  helper compares the name of every item the shell found with the one it asked for.
+- **Answers** (standard output): shown, closed, chosen, done, failed. The output is
+  not trusted, as other libraries can print there: lines without the helper's
+  prefix, too long ones and answers out of turn are ignored.
+- **Time limit.** A menu has 15 seconds to appear, a minute on network paths, and
+  more for many files. Then, or when another menu is asked for first, the helper is
+  ended. Once it has shown a menu lcmd never ends it: a copy, a dialog or the
+  clipboard may depend on it.
+- **End.** A command returns before its work begins, and the shell gives no
+  reliable sign of its end. The helper stays until it has had no visible window and
+  no noteworthy reading or writing for five seconds (`rules::Quiet`), also after
+  lcmd's end.
+- **Focus.** The menu belongs to an invisible window of the helper; a window of
+  lcmd as its owner would tie the input of both processes together. A menu that
+  does not get the foreground, or loses it, is closed (`rules::ForegroundWatch`).
+  After a command the helper hands the foreground back to lcmd: at once if the
+  command filled the clipboard, else after two seconds without a dialog
+  (`rules::Keyboard`); a dialog that comes later would open behind lcmd. Before it
+  opens the menu it clears the mouse buttons from the key state of its thread, which
+  starts while the right button is down and never hears that it came up: a menu
+  ignores the keyboard as long as it takes a button for pressed.
 
 ### Syntax highlighting (viewer and Quick View)
 

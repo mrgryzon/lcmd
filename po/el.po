@@ -10741,6 +10741,11 @@ msgstr "Μπορούν να ανατεθούν μόνο ομάδες στις ο
 msgid "Only its name can be changed."
 msgstr "Μόνο το όνομά του μπορεί να αλλάξει."
 
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only lcmd's menu"
+msgstr "Μόνο το μενού του lcmd"
+
 #: crates/lcmd-app/src/sync_window/mod.rs
 #: crates/lcmd-app/src/sync_window/selection.rs
 #: crates/lcmd-core/src/config/settings.rs
@@ -10788,6 +10793,11 @@ msgstr "Μόνο ο κάτοχος ή διαχειριστής μπορεί να
 #: crates/lcmd-app/src/properties/permissions.rs
 msgid "Only the selected items"
 msgstr "Μόνο τα επιλεγμένα στοιχεία"
+
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only the system's menu"
+msgstr "Μόνο το μενού του συστήματος"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid ""
@@ -12790,6 +12800,10 @@ msgstr "Σενάριο Rhai· αφήστε το κενό για κανένα"
 msgid "Right"
 msgstr "Δεξιά"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Right click opens"
+msgstr "Το δεξί κλικ ανοίγει"
+
 #. Translators: column header: the modification date on the right side.
 #: crates/lcmd-app/src/sync_window/results.rs
 msgid "Right date"
@@ -13854,6 +13868,15 @@ msgstr "Η διοχέτευση stdout του κελύφους δεν είναι
 msgid "Shell stdout reader failed"
 msgstr "Ο αναγνώστης του stdout του κελύφους απέτυχε"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Shift+right click always opens lcmd's menu, and so does a right click where "
+"the system has none, such as in archives and on servers."
+msgstr ""
+"Το Shift+δεξί κλικ ανοίγει πάντα το μενού του lcmd. Το ίδιο κάνει και το "
+"δεξί κλικ όπου το σύστημα δεν έχει μενού, όπως σε αρχειοθήκες και σε "
+"διακομιστές."
+
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Shortcut could not be parsed"
 msgstr "Δεν ήταν δυνατή η ανάλυση της συντόμευσης"
@@ -14847,6 +14870,12 @@ msgstr "Προεπιλογή συστήματος (σταθερού πλάτου
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs
 msgid "System identifier"
 msgstr "Αναγνωριστικό συστήματος"
+
+#. Translators: the context menu of Windows itself, as Explorer shows it.
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "System menu"
+msgstr "Μενού συστήματος"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -17205,6 +17234,55 @@ msgstr ""
 "ένας, το lcmd θα τις εμφανίζει. Τα μεταδεδομένα και τα byte του αρχείου "
 "μπορούν να προβληθούν και χωρίς αυτόν."
 
+#. Translators: {code} is an error number of Windows.
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened (error {code})"
+msgstr "Δεν ήταν δυνατό το άνοιγμα του μενού συστήματος (σφάλμα {code})"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: the system does not find the files. "
+"They may have been moved or deleted."
+msgstr ""
+"Δεν ήταν δυνατό το άνοιγμα του μενού συστήματος: το σύστημα δεν βρίσκει τα "
+"αρχεία. Ίσως έχουν μετακινηθεί ή διαγραφεί."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: {error}"
+msgstr "Δεν ήταν δυνατό το άνοιγμα του μενού συστήματος: {error}"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: {program} is missing from the folder of "
+"lcmd"
+msgstr ""
+"Δεν ήταν δυνατό το άνοιγμα του μενού συστήματος: το {program} λείπει από τον "
+"φάκελο του lcmd"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu did not open in time. A program that adds entries to it may "
+"be stuck."
+msgstr ""
+"Το μενού συστήματος δεν άνοιξε εγκαίρως. Ίσως έχει κολλήσει κάποιο πρόγραμμα "
+"που προσθέτει καταχωρίσεις σε αυτό."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu ended unexpectedly. A program that adds entries to it may "
+"have crashed."
+msgstr ""
+"Το μενού συστήματος τερματίστηκε απροσδόκητα. Ίσως κατέρρευσε κάποιο "
+"πρόγραμμα που προσθέτει καταχωρίσεις σε αυτό."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu was closed because another window kept the keyboard. Try "
+"again."
+msgstr ""
+"Το μενού συστήματος έκλεισε επειδή ένα άλλο παράθυρο κράτησε το "
+"πληκτρολόγιο. Δοκιμάστε ξανά."
+
 #: crates/lcmd-app/src/diagnostics/crash.rs
 msgid ""
 "The system recorded a crash of lcmd. The report has what is known about it."
@@ -19270,6 +19348,13 @@ msgstr "Το θέμα του μηνύματος. Διαβάζεται η αρχ�
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Η επιλογή σας δεν έχει διαδρομή σε αυτόν τον υπολογιστή."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"What you chose in the system menu ended unexpectedly and may be unfinished"
+msgstr ""
+"Η ενέργεια που επιλέξατε στο μενού συστήματος τερματίστηκε απροσδόκητα και "
+"ίσως δεν ολοκληρώθηκε"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "When files conflict"
@@ -22960,6 +23045,10 @@ msgstr "Το lcmd {version} είναι η νεότερη έκδοση"
 #: crates/lcmd-app/src/window/dispatch.rs
 msgid "lcmd — {location}"
 msgstr "lcmd — {location}"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "lcmd's menu, with “System menu” in it"
+msgstr "Το μενού του lcmd, με το «Μενού συστήματος» μέσα του"
 
 #: crates/lcmd-app/src/commands/palette_terms.rs
 msgctxt "command search terms"
@@ -27006,6 +27095,15 @@ msgid "where the link leads cannot be read, or is no usable path"
 msgstr ""
 "δεν είναι δυνατή η ανάγνωση του προορισμού του συνδέσμου, ή δεν είναι "
 "χρησιμοποιήσιμη διαδρομή"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid ""
+"windows menu;explorer menu;shell menu;right click;context menu;show more "
+"options"
+msgstr ""
+"μενού windows;μενού εξερεύνησης;μενού κελύφους;δεξί κλικ;μενού "
+"περιβάλλοντος;εμφάνιση περισσότερων επιλογών"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/bitlocker.rs
 msgid "write into the BitLocker metadata"

@@ -177,17 +177,19 @@ impl PanelView {
     }
 
     /// Report a context menu request (right click or key) at `(x, y)` in the
-    /// coordinates of `widget`; `entry` is `None` on empty space.
+    /// coordinates of `widget`; `entry` is `None` on empty space. `shift`: with
+    /// the Shift key down.
     pub(crate) fn context_click(
         &self,
         entry: Option<Arc<lcmd_core::Entry>>,
         widget: &gtk::Widget,
         x: f64,
         y: f64,
+        shift: bool,
     ) {
         let active = self.active_content();
         if let Some(handler) = active.imp().context_click.borrow().as_ref() {
-            handler(entry, widget, x, y);
+            handler(entry, widget, x, y, shift);
         }
     }
 

@@ -781,6 +781,10 @@ At the top are **Open**, **Open with**, **Unpack…** (archives), **Cut**,
 Entries that do not apply to the item or to the location are left out. The menu
 of an item in the trash, and of the empty space of a panel, have no **More**.
 
+On Windows, **System menu** (last under **More**, and last in the menu of the empty
+space) opens the menu of Windows itself, with the
+entries of other programs. See [The system menu](windows.md#the-system-menu).
+
 ## Names and file lists
 
 **Copy names** (**Ctrl+Alt+C**) and **Copy full paths** (**Ctrl+Shift+C**), in

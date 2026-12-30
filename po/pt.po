@@ -10656,6 +10656,11 @@ msgstr "Só é possível atribuir grupos a que pertence"
 msgid "Only its name can be changed."
 msgstr "Só o nome pode ser alterado."
 
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only lcmd's menu"
+msgstr "Só o menu do lcmd"
+
 #: crates/lcmd-app/src/sync_window/mod.rs
 #: crates/lcmd-app/src/sync_window/selection.rs
 #: crates/lcmd-core/src/config/settings.rs
@@ -10701,6 +10706,11 @@ msgstr "Só o proprietário ou um administrador pode alterar o grupo"
 #: crates/lcmd-app/src/properties/permissions.rs
 msgid "Only the selected items"
 msgstr "Apenas os itens selecionados"
+
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only the system's menu"
+msgstr "Só o menu do sistema"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid ""
@@ -12689,6 +12699,10 @@ msgstr "Script Rhai; deixe vazio para nenhum"
 msgid "Right"
 msgstr "Direita"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Right click opens"
+msgstr "O clique direito abre"
+
 #. Translators: column header: the modification date on the right side.
 #: crates/lcmd-app/src/sync_window/results.rs
 msgid "Right date"
@@ -13753,6 +13767,14 @@ msgstr "O canal stdout da shell não está disponível"
 msgid "Shell stdout reader failed"
 msgstr "O leitor de stdout da shell falhou"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Shift+right click always opens lcmd's menu, and so does a right click where "
+"the system has none, such as in archives and on servers."
+msgstr ""
+"Shift+clique direito abre sempre o menu do lcmd, tal como o clique direito "
+"onde o sistema não tem menu, por exemplo em arquivos e em servidores."
+
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Shortcut could not be parsed"
 msgstr "Não foi possível analisar o atalho"
@@ -14744,6 +14766,12 @@ msgstr "Predefinição do sistema (monoespaçado)"
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs
 msgid "System identifier"
 msgstr "Identificador do sistema"
+
+#. Translators: the context menu of Windows itself, as Explorer shows it.
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "System menu"
+msgstr "Menu do sistema"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -17049,6 +17077,54 @@ msgstr ""
 "instalado, o lcmd mostra-as. Os metadados e os bytes do ficheiro podem ser "
 "vistos sem ele."
 
+#. Translators: {code} is an error number of Windows.
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened (error {code})"
+msgstr "Não foi possível abrir o menu do sistema (erro {code})"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: the system does not find the files. "
+"They may have been moved or deleted."
+msgstr ""
+"Não foi possível abrir o menu do sistema: o sistema não encontra os "
+"ficheiros. Podem ter sido movidos ou eliminados."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: {error}"
+msgstr "Não foi possível abrir o menu do sistema: {error}"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: {program} is missing from the folder of "
+"lcmd"
+msgstr ""
+"Não foi possível abrir o menu do sistema: falta {program} na pasta do lcmd"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu did not open in time. A program that adds entries to it may "
+"be stuck."
+msgstr ""
+"O menu do sistema não abriu a tempo. Um programa que lhe acrescenta entradas "
+"pode estar bloqueado."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu ended unexpectedly. A program that adds entries to it may "
+"have crashed."
+msgstr ""
+"O menu do sistema terminou inesperadamente. Um programa que lhe acrescenta "
+"entradas pode ter falhado."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu was closed because another window kept the keyboard. Try "
+"again."
+msgstr ""
+"O menu do sistema foi fechado porque outra janela manteve o teclado. Tente "
+"novamente."
+
 #: crates/lcmd-app/src/diagnostics/crash.rs
 msgid ""
 "The system recorded a crash of lcmd. The report has what is known about it."
@@ -19079,6 +19155,13 @@ msgstr "De que trata a mensagem. É lido o início de cada mensagem."
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "O que escolheu não tem um caminho neste computador."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"What you chose in the system menu ended unexpectedly and may be unfinished"
+msgstr ""
+"O que escolheu no menu do sistema terminou inesperadamente e pode estar "
+"incompleto"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "When files conflict"
@@ -22697,6 +22780,10 @@ msgstr "lcmd {version} é a versão mais recente"
 #: crates/lcmd-app/src/window/dispatch.rs
 msgid "lcmd — {location}"
 msgstr "lcmd — {location}"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "lcmd's menu, with “System menu” in it"
+msgstr "O menu do lcmd, com “Menu do sistema” incluído"
 
 #: crates/lcmd-app/src/commands/palette_terms.rs
 msgctxt "command search terms"
@@ -26625,6 +26712,15 @@ msgstr "servidores web"
 msgid "where the link leads cannot be read, or is no usable path"
 msgstr ""
 "não é possível ler para onde aponta a ligação, ou não é um caminho utilizável"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid ""
+"windows menu;explorer menu;shell menu;right click;context menu;show more "
+"options"
+msgstr ""
+"menu do windows;menu do explorador;menu da shell;clique direito;menu de "
+"contexto;mostrar mais opções"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/bitlocker.rs
 msgid "write into the BitLocker metadata"

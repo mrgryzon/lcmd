@@ -126,6 +126,7 @@ pub const SECTIONS: &[Section] = &[
             ("quick_filter_mode", Settings),
             ("space_moves_cursor", Settings),
             ("space_action", Settings),
+            ("right_click", Desktop),
             ("notifications", Desktop),
             ("own_file_manager_dbus", Desktop),
             ("restore_all_windows", Settings),

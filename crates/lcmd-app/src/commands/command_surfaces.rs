@@ -210,8 +210,13 @@ macro_rules! commands {
 /// its own new releases ([`update_check_offered`]).
 const UPDATE_CHECK: &str = "help.check-updates";
 
+/// The command that opens the menu of the system, which exists only where
+/// there is one ([`system_menu_offered`]).
+const SYSTEM_MENU: &str = "panel.system-menu";
+
 thread_local! {
     static OFFER_UPDATE_CHECK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static OFFER_SYSTEM_MENU: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Whether lcmd looks for its new releases: on Windows. Elsewhere packages
@@ -228,8 +233,26 @@ pub fn offer_update_check_for_test() {
     OFFER_UPDATE_CHECK.set(true);
 }
 
+/// Whether the system has a context menu of its own that lcmd can open: on
+/// Windows. Elsewhere there is no command, no entry and no setting for it.
+#[must_use]
+pub fn system_menu_offered() -> bool {
+    cfg!(windows) || OFFER_SYSTEM_MENU.get()
+}
+
+/// For the GUI tests of the system's menu, which run on every system: offers it
+/// on this thread.
+#[doc(hidden)]
+pub fn offer_system_menu_for_test() {
+    OFFER_SYSTEM_MENU.set(true);
+}
+
 fn exists_here(id: &str) -> bool {
-    id != UPDATE_CHECK || update_check_offered()
+    match id {
+        UPDATE_CHECK => update_check_offered(),
+        SYSTEM_MENU => system_menu_offered(),
+        _ => true,
+    }
 }
 
 /// Shortcut and command categories in display order. Every command's
@@ -500,6 +523,15 @@ commands![
         "panel.context-menu",
         "context-menu",
         n_!("Show context menu"),
+        n_!("Open, view and edit"),
+        "view-more-symbolic",
+        None
+    ),
+    (
+        "panel.system-menu",
+        "system-menu",
+        // Translators: the context menu of Windows itself, as Explorer shows it.
+        n_!("System menu"),
         n_!("Open, view and edit"),
         "view-more-symbolic",
         None

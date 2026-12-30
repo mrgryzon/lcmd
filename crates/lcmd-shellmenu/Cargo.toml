@@ -1,0 +1,44 @@
+[package]
+name = "lcmd-shellmenu"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Shows the context menu of the Windows shell for the lcmd file manager, in a process of its own"
+repository.workspace = true
+publish = false
+build = "build.rs"
+
+# What lcmd uses to talk to the program.
+[lib]
+name = "lcmd_shellmenu"
+path = "src/lib.rs"
+
+# The program. It does nothing on other systems than Windows.
+[[bin]]
+name = "lcmd-shellmenu"
+path = "src/main.rs"
+
+[target.'cfg(windows)'.dependencies]
+# The version other crates of lcmd already use.
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_Ole",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Its own table: the calls of the shell are `unsafe`. Only `src/shell.rs`
+# allows them.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }

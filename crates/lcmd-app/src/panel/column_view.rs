@@ -551,7 +551,7 @@ fn install_mark_click(row: &gtk::Box, item: &gtk::ListItem, panel: &PanelView) {
             return;
         };
         gesture.set_state(gtk::EventSequenceState::Claimed);
-        panel.context_click(Some(entry), row.upcast_ref(), x, y);
+        panel.context_click(Some(entry), row.upcast_ref(), x, y, with_shift(gesture));
     });
     row.add_controller(context);
 }
@@ -604,6 +604,7 @@ fn install_row_padding_click(list: &impl IsA<gtk::Widget>, panel: &PanelView) {
                         &row,
                         f64::from(point.x()),
                         f64::from(point.y()),
+                        with_shift(gesture),
                     );
                 }
             }
@@ -625,9 +626,16 @@ pub(super) fn install_empty_space_click(list: &impl IsA<gtk::Widget>, panel: &Pa
             return;
         };
         gesture.set_state(gtk::EventSequenceState::Claimed);
-        panel.context_click(None, &list, x, y);
+        panel.context_click(None, &list, x, y, with_shift(gesture));
     });
     list.as_ref().add_controller(click);
+}
+
+/// Whether Shift is down during a click.
+pub(super) fn with_shift(gesture: &gtk::GestureClick) -> bool {
+    gesture
+        .current_event_state()
+        .contains(gtk::gdk::ModifierType::SHIFT_MASK)
 }
 
 /// What to do with the text of an inline name editor.

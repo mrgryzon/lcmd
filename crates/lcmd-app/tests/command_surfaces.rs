@@ -66,8 +66,9 @@ fn menu_labels(model: &gio::MenuModel, labels: &mut Vec<String>) {
 fn surfaces_dispatch_and_menu_matches_registry() {
     gtk::init().unwrap();
     gio::resources_register_include!("lcmd.gresource").unwrap();
-    // With the command of the update check, which only Windows offers.
+    // With the commands only Windows offers.
     command_surfaces::offer_update_check_for_test();
+    command_surfaces::offer_system_menu_for_test();
 
     let config = Config {
         toolbar: COMMANDS
@@ -128,6 +129,7 @@ fn surfaces_dispatch_and_menu_matches_registry() {
                     | "panel.insert-path"
                     // Opens the context menu at the cursor row.
                     | "panel.context-menu"
+                    | "panel.system-menu"
             ) {
                 return Vec::new();
             }

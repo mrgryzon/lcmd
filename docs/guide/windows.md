@@ -4,7 +4,7 @@ What works differently on Windows, how to install lcmd there, and portable
 mode, which keeps lcmd and its settings in one folder, on Windows and on Linux.
 
 - [Windows](#windows): installing, the command line, drives and paths, network,
-  clipboard and drag and drop, terminal, input methods, limits
+  clipboard and drag and drop, the system menu, terminal, input methods, limits
 - [Portable mode](#portable-mode): setting it up, temporary files, FAT and
   exFAT sticks, what stays on the computer, passwords, paths
 
@@ -91,6 +91,50 @@ Limits of dragging:
 - Files in archives and on servers can be dropped only in lcmd.
 - When you drag from another program into lcmd, lcmd does not see Shift: files
   from another drive are copied, not moved.
+
+### The system menu
+
+The menu Explorer shows for a file or folder, with the entries that 7-Zip, Git,
+virus scanners and other programs add, is also there in lcmd. Right-click and
+choose **More > System menu**. It is for the marked items if you click
+one of them, otherwise for the item you click. On the empty space of a panel,
+**System menu** opens the menu of the folder.
+
+**Preferences > Panels and layout > Right click opens** (`general.right_click`)
+decides what a right click does:
+
+| Choice | Right click |
+|---|---|
+| lcmd's menu, with "System menu" in it (default) | lcmd's menu; **System menu** opens the other one |
+| Only lcmd's menu | lcmd's menu without that entry |
+| Only the system's menu | the system's menu at once |
+
+- **Shift+right click**, the **Menu** key and **Shift+F10** always open lcmd's
+  menu.
+- The command **System menu** (command palette) opens the system's menu at the
+  cursor, whatever the setting. Give it a shortcut in Preferences > Keyboard.
+- Windows has no menu for items inside archives, on servers opened by lcmd and in
+  the Recycle Bin, for marked items from several folders (search results, branch
+  view) and for names that end in a dot or a space. There lcmd's menu opens.
+
+What you choose in it is done by Windows and the other programs, not by lcmd:
+
+- **Delete**, **Paste**, **Cut** and the like do not appear in lcmd's job list, do
+  not follow its settings (such as asking before deleting), and lcmd's Undo does
+  not take them back. **Delete** moves to the Recycle Bin.
+- The menu is the long, classic one, not the short menu of Windows 11, and stays
+  light when Windows is dark. A few entries that Explorer has are missing, such as
+  **Paste** in the menu of a folder's empty space (use Ctrl+V), **Rename** (F2) and
+  **Open in Terminal**.
+- A dialog it opens, such as **Properties**, is a window of its own and can end up
+  behind lcmd.
+
+The menu is shown by a separate program, `lcmd-shellmenu.exe` in the folder of
+`lcmd.exe`. If an entry of another program crashes or hangs, lcmd says so and
+goes on. The program stays for some seconds after a command, or as long as its
+dialogs and copies last, also when you quit lcmd: do not end it in the Task
+Manager while it copies. If lcmd runs as administrator, so does everything
+started from this menu.
 
 ### Terminal
 

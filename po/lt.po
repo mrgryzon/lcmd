@@ -10676,6 +10676,11 @@ msgstr "Priskirti galima tik grupes, kurioms priklausote"
 msgid "Only its name can be changed."
 msgstr "Galima pakeisti tik jos pavadinimą."
 
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only lcmd's menu"
+msgstr "Tik lcmd meniu"
+
 #: crates/lcmd-app/src/sync_window/mod.rs
 #: crates/lcmd-app/src/sync_window/selection.rs
 #: crates/lcmd-core/src/config/settings.rs
@@ -10720,6 +10725,11 @@ msgstr "Grupę pakeisti gali tik savininkas arba administratorius"
 #: crates/lcmd-app/src/properties/permissions.rs
 msgid "Only the selected items"
 msgstr "Tik pasirinkti elementai"
+
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only the system's menu"
+msgstr "Tik sistemos meniu"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid ""
@@ -12715,6 +12725,10 @@ msgstr "Rhai scenarijus; palikite tuščią, jei nereikia"
 msgid "Right"
 msgstr "Dešinysis"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Right click opens"
+msgstr "Dešinysis spustelėjimas atveria"
+
 #. Translators: column header: the modification date on the right side.
 #: crates/lcmd-app/src/sync_window/results.rs
 msgid "Right date"
@@ -13775,6 +13789,15 @@ msgstr "Apvalkalo stdout konvejeris nepasiekiamas"
 msgid "Shell stdout reader failed"
 msgstr "Apvalkalo stdout skaitytuvas nepavyko"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Shift+right click always opens lcmd's menu, and so does a right click where "
+"the system has none, such as in archives and on servers."
+msgstr ""
+"Shift+dešinysis spustelėjimas visada atveria lcmd meniu. Taip pat veikia ir "
+"dešinysis spustelėjimas ten, kur sistema meniu neturi, pavyzdžiui, "
+"archyvuose ir serveriuose."
+
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Shortcut could not be parsed"
 msgstr "Sparčiojo klavišo nepavyko išanalizuoti"
@@ -14757,6 +14780,12 @@ msgstr "Sistemos numatytasis (lygiaplotis)"
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs
 msgid "System identifier"
 msgstr "Sistemos identifikatorius"
+
+#. Translators: the context menu of Windows itself, as Explorer shows it.
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "System menu"
+msgstr "Sistemos meniu"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -17024,6 +17053,53 @@ msgstr ""
 "Sistema neturi {format} paveikslų dekoderio. Jį įdiegus, lcmd juos parodys. "
 "Metaduomenis ir failo baitus galima peržiūrėti ir be jo."
 
+#. Translators: {code} is an error number of Windows.
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened (error {code})"
+msgstr "Nepavyko atverti sistemos meniu (klaida {code})"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: the system does not find the files. "
+"They may have been moved or deleted."
+msgstr ""
+"Nepavyko atverti sistemos meniu: sistema neranda failų. Galbūt jie perkelti "
+"arba ištrinti."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: {error}"
+msgstr "Nepavyko atverti sistemos meniu: {error}"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: {program} is missing from the folder of "
+"lcmd"
+msgstr "Nepavyko atverti sistemos meniu: lcmd aplanke trūksta {program}"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu did not open in time. A program that adds entries to it may "
+"be stuck."
+msgstr ""
+"Sistemos meniu neatsivėrė laiku. Galbūt užstrigo programa, kuri prideda į jį "
+"įrašų."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu ended unexpectedly. A program that adds entries to it may "
+"have crashed."
+msgstr ""
+"Sistemos meniu netikėtai baigė darbą. Galbūt užstrigo ir užsidarė programa, "
+"kuri prideda į jį įrašų."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu was closed because another window kept the keyboard. Try "
+"again."
+msgstr ""
+"Sistemos meniu užvertas, nes klaviatūrą pasiliko kitas langas. Bandykite dar "
+"kartą."
+
 #: crates/lcmd-app/src/diagnostics/crash.rs
 msgid ""
 "The system recorded a crash of lcmd. The report has what is known about it."
@@ -19064,6 +19140,12 @@ msgstr "Apie ką laiškas. Skaitoma kiekvieno laiško pradžia."
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Tai, ką pasirinkote, neturi kelio šiame kompiuteryje."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"What you chose in the system menu ended unexpectedly and may be unfinished"
+msgstr ""
+"Sistemos meniu pasirinktas veiksmas netikėtai nutrūko ir gali būti nebaigtas"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "When files conflict"
@@ -22671,6 +22753,10 @@ msgstr "lcmd {version} yra naujausia versija"
 #: crates/lcmd-app/src/window/dispatch.rs
 msgid "lcmd — {location}"
 msgstr "lcmd — {location}"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "lcmd's menu, with “System menu” in it"
+msgstr "lcmd meniu su įrašu „Sistemos meniu“"
 
 #: crates/lcmd-app/src/commands/palette_terms.rs
 msgctxt "command search terms"
@@ -26553,6 +26639,15 @@ msgstr "žiniatinklio serveriai"
 #: crates/lcmd-core/src/fileops/left_out_links.rs
 msgid "where the link leads cannot be read, or is no usable path"
 msgstr "nuorodos paskirties perskaityti negalima arba tai netinkamas kelias"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid ""
+"windows menu;explorer menu;shell menu;right click;context menu;show more "
+"options"
+msgstr ""
+"windows meniu;naršyklės meniu;apvalkalo meniu;dešinysis "
+"spustelėjimas;kontekstinis meniu;rodyti daugiau parinkčių"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/bitlocker.rs
 msgid "write into the BitLocker metadata"

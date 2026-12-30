@@ -24,7 +24,7 @@ pub use schema::{
     CommentsConfig, Config, CustomColumnConfig, DEFAULT_THUMBNAIL_SIZE, ExtensionDisplay,
     FROM_SKIN, FileOpsConfig, FontsConfig, GeneralConfig, InterfaceConfig, KeymapConfig,
     LayoutConfig, LegacyEncoding, NetworkConfig, NotificationMode, PanelsConfig, PlacesConfig,
-    SearchConfig, SpaceAction, THUMBNAIL_SIZES, TerminalColorScheme, TerminalConfig,
+    RightClick, SearchConfig, SpaceAction, THUMBNAIL_SIZES, TerminalColorScheme, TerminalConfig,
     ToolWindowsConfig, UpdateChannel, UpdatesConfig, ViewModeConfig, ViewerConfig,
     ViewerImageScale, ViewerOpenIn, ZipNameEncoding, is_custom_view, next_custom_view,
     snap_thumbnail_size, step_thumbnail_size,

@@ -368,7 +368,7 @@ impl PanelView {
     }
     pub fn connect_context_click(
         &self,
-        handler: impl Fn(Option<Arc<lcmd_core::Entry>>, &gtk::Widget, f64, f64) + 'static,
+        handler: impl Fn(Option<Arc<lcmd_core::Entry>>, &gtk::Widget, f64, f64, bool) + 'static,
     ) {
         *self.imp().context_click.borrow_mut() = Some(Box::new(handler));
     }

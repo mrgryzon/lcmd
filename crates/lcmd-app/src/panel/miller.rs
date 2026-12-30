@@ -317,7 +317,8 @@ impl PanelView {
             click.connect_pressed(move |gesture, _, x, y| {
                 if let Some((panel, column)) = weak.upgrade().zip(column_weak.upgrade()) {
                     gesture.set_state(gtk::EventSequenceState::Claimed);
-                    panel.context_click(None, column.upcast_ref(), x, y);
+                    let shift = super::column_view::with_shift(gesture);
+                    panel.context_click(None, column.upcast_ref(), x, y, shift);
                 }
             });
             column.add_controller(click);

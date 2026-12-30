@@ -2,7 +2,7 @@
 //! `target/dist/lcmd-<version>-x86_64.msi`.
 //!
 //! The command is the single entry point for developers and CI. It builds a
-//! release `lcmd.exe`, stages a self-contained tree from the GTK prefix (the
+//! release `lcmd.exe` and its helper `lcmd-shellmenu.exe`, stages a self-contained tree from the GTK prefix (the
 //! DLLs `lcmd.exe` needs, found by reading the import tables of the PE files;
 //! compiled GSettings schemas; gdk-pixbuf loaders; icon themes; licence
 //! notices) and packs it with WiX (`packaging/windows/lcmd.wxs`). It also
@@ -20,6 +20,10 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+/// Shows the system's context menu for `lcmd.exe`, which starts it from its own
+/// folder.
+const MENU_HELPER: &str = "lcmd-shellmenu.exe";
 
 /// The WiX major version the installer sources are written for. WiX 7 asks
 /// for acceptance of the Open Source Maintenance Fee EULA, so the build
@@ -98,21 +102,26 @@ pub fn run(args: &[String]) -> Result<()> {
         PathBuf::from(std::env::var_os("CARGO_TARGET_DIR").unwrap_or_else(|| "target".into()));
     let exe = target.join("release").join("lcmd.exe");
     if !options.skip_build {
-        println!(">> cargo build --release --locked -p lcmd-app (with line tables in the PDB)");
-        // Line tables go into `lcmd.pdb` (published as a separate symbols
+        println!(
+            ">> cargo build --release --locked -p lcmd-app -p lcmd-shellmenu (with line tables in the PDBs)"
+        );
+        // Line tables go into the PDBs (published as a separate symbols
         // archive, never installed); the installed `lcmd.exe` does not grow,
         // because MSVC keeps debug information out of the executable.
         let status = Command::new("cargo")
-            .args(["build", "--release", "--locked", "-p", "lcmd-app"])
+            .args(["build", "--release", "--locked"])
+            .args(["-p", "lcmd-app", "-p", "lcmd-shellmenu"])
             .env("CARGO_PROFILE_RELEASE_DEBUG", "line-tables-only")
             .status()
             .context("failed to run cargo")?;
         if !status.success() {
-            bail!("building lcmd.exe failed");
+            bail!("building lcmd.exe and {MENU_HELPER} failed");
         }
     }
-    if !exe.is_file() {
-        bail!("{} not found", exe.display());
+    for program in [&exe, &exe.with_file_name(MENU_HELPER)] {
+        if !program.is_file() {
+            bail!("{} not found", program.display());
+        }
     }
 
     let dist = target.join("dist");
@@ -143,26 +152,34 @@ pub fn run(args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// Writes the symbols archive next to the MSI: `lcmd.pdb` of the build and,
+/// Writes the symbols archive next to the MSI: the PDBs of lcmd's programs and,
 /// when the GTK prefix has them, the PDBs of the DLLs that were staged (named
 /// like the DLL: `gtk-4-1.pdb`). gvsbuild's prefix has none for GTK itself
 /// (only for gettext's `intl` and `zlib1`), so in practice the archive holds
-/// `lcmd.pdb`. It is not installed; the maintainer keeps it to read crash dumps
+/// lcmd's own. It is not installed; the maintainer keeps it to read crash dumps
 /// of that release (`packaging/windows/README.md`).
 fn pack_symbols(exe: &Path, gtk: &Path, stage: &Path, dist: &Path, output: &Path) -> Result<()> {
-    let pdb = exe.with_extension("pdb");
-    if !pdb.is_file() {
-        bail!(
-            "{} not found: the release build produced no PDB",
-            pdb.display()
-        );
+    let pdbs = [
+        exe.with_extension("pdb"),
+        exe.with_file_name(pdb_name(MENU_HELPER)),
+    ];
+    for pdb in &pdbs {
+        if !pdb.is_file() {
+            bail!(
+                "{} not found: the release build produced no PDB",
+                pdb.display()
+            );
+        }
     }
     let folder = dist.join("symbols-stage");
     if folder.exists() {
         fs::remove_dir_all(&folder).context("cannot clean the symbols staging directory")?;
     }
     fs::create_dir_all(&folder)?;
-    fs::copy(&pdb, folder.join("lcmd.pdb")).context("cannot copy lcmd.pdb")?;
+    for pdb in &pdbs {
+        fs::copy(pdb, folder.join(pdb.file_name().unwrap_or_default()))
+            .with_context(|| format!("cannot copy {}", pdb.display()))?;
+    }
     let mut library_pdbs = 0;
     for entry in fs::read_dir(stage.join("bin"))?.filter_map(Result::ok) {
         let path = entry.path();
@@ -183,7 +200,10 @@ fn pack_symbols(exe: &Path, gtk: &Path, stage: &Path, dist: &Path, output: &Path
             }
         }
     }
-    println!(">> symbols: lcmd.pdb and {library_pdbs} PDB(s) of the GTK libraries");
+    println!(
+        ">> symbols: {} PDBs of lcmd and {library_pdbs} PDB(s) of the GTK libraries",
+        pdbs.len()
+    );
     let _ = fs::remove_file(output);
     // `tar` (bsdtar) ships with Windows 10 and later and writes zip files.
     let status = Command::new("tar")
@@ -201,6 +221,11 @@ fn pack_symbols(exe: &Path, gtk: &Path, stage: &Path, dist: &Path, output: &Path
     }
     fs::remove_dir_all(&folder)?;
     Ok(())
+}
+
+/// The PDB of a program: the compiler names it after the crate, with `_` for `-`.
+fn pdb_name(program: &str) -> String {
+    format!("{}.pdb", program.trim_end_matches(".exe").replace('-', "_"))
 }
 
 /// Text of `lcmd-data\README.txt` in the portable zip.
@@ -337,11 +362,13 @@ fn plain_path(path: &Path) -> String {
 fn stage_tree(gtk: &Path, exe: &Path, stage: &Path) -> Result<()> {
     let bin = stage.join("bin");
     fs::copy(exe, bin.join("lcmd.exe")).context("cannot copy lcmd.exe")?;
+    fs::copy(exe.with_file_name(MENU_HELPER), bin.join(MENU_HELPER))
+        .with_context(|| format!("cannot copy {MENU_HELPER}"))?;
     compile_launcher(&bin.join("lcmdc.exe"))?;
 
     // gdk-pixbuf loaders and their cache.
     let loader_dir = Path::new("lib/gdk-pixbuf-2.0/2.10.0/loaders");
-    let mut roots = vec![bin.join("lcmd.exe")];
+    let mut roots = vec![bin.join("lcmd.exe"), bin.join(MENU_HELPER)];
     let source_loaders = gtk.join(loader_dir);
     if source_loaders.is_dir() {
         let target = stage.join(loader_dir);
@@ -761,6 +788,19 @@ mod tests {
             upgrade.contains(r#"AllowSameVersionUpgrades="yes""#),
             "MajorUpgrade must allow same-version upgrades: {upgrade}"
         );
+    }
+
+    /// lcmd looks for the helper by this name in its own folder.
+    #[test]
+    fn the_menu_helper_is_packed_under_the_name_lcmd_looks_for() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let read = |path: &str| fs::read_to_string(root.join(path)).unwrap();
+        assert!(
+            read("crates/lcmd-shellmenu/src/client.rs").contains(&format!("\"{MENU_HELPER}\""))
+        );
+        let name = MENU_HELPER.trim_end_matches(".exe");
+        assert!(read("crates/lcmd-shellmenu/Cargo.toml").contains(&format!("name = \"{name}\"")));
+        assert_eq!(pdb_name(MENU_HELPER), "lcmd_shellmenu.pdb");
     }
 
     #[test]

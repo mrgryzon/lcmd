@@ -2573,6 +2573,7 @@ dependencies = [
  "lcmd-ftp",
  "lcmd-gio",
  "lcmd-sftp",
+ "lcmd-shellmenu",
  "libadwaita",
  "notify",
  "notify-debouncer-mini",
@@ -2791,6 +2792,13 @@ dependencies = [
  "russh-sftp",
  "thiserror",
  "tokio",
+]
+
+[[package]]
+name = "lcmd-shellmenu"
+version = "1.0.0-beta.2"
+dependencies = [
+ "windows",
 ]
 
 [[package]]

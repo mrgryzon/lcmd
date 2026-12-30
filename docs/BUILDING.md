@@ -255,6 +255,9 @@ In each build shell, load the environment first:
 cargo build --workspace --locked
 ```
 
+Build the workspace, not only `lcmd-app`: the command "System menu" needs
+`lcmd-shellmenu.exe` in the folder of `lcmd.exe`.
+
 Details, including the installer, are in
 [packaging/windows/README.md](../packaging/windows/README.md).
 

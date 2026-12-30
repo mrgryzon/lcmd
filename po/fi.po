@@ -10608,6 +10608,11 @@ msgstr "Vain ryhmiä, joihin kuulut, voi määrittää"
 msgid "Only its name can be changed."
 msgstr "Vain sen nimen voi muuttaa."
 
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only lcmd's menu"
+msgstr "Vain lcmd:n valikko"
+
 #: crates/lcmd-app/src/sync_window/mod.rs
 #: crates/lcmd-app/src/sync_window/selection.rs
 #: crates/lcmd-core/src/config/settings.rs
@@ -10651,6 +10656,11 @@ msgstr "Vain omistaja tai ylläpitäjä voi vaihtaa ryhmän"
 #: crates/lcmd-app/src/properties/permissions.rs
 msgid "Only the selected items"
 msgstr "Vain valitut kohteet"
+
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only the system's menu"
+msgstr "Vain järjestelmän valikko"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid ""
@@ -12627,6 +12637,10 @@ msgstr "Rhai-skripti; jätä tyhjäksi, jos sitä ei ole"
 msgid "Right"
 msgstr "Oikea"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Right click opens"
+msgstr "Hiiren oikea painike avaa"
+
 #. Translators: column header: the modification date on the right side.
 #: crates/lcmd-app/src/sync_window/results.rs
 msgid "Right date"
@@ -13685,6 +13699,15 @@ msgstr "Komentotulkin stdout-putki ei ole käytettävissä"
 msgid "Shell stdout reader failed"
 msgstr "Komentotulkin stdout-lukija epäonnistui"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Shift+right click always opens lcmd's menu, and so does a right click where "
+"the system has none, such as in archives and on servers."
+msgstr ""
+"Shift+hiiren oikea painike avaa aina lcmd:n valikon. Samoin tekee hiiren "
+"oikea painike siellä, missä järjestelmällä ei ole valikkoa, kuten "
+"arkistoissa ja palvelimilla."
+
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Shortcut could not be parsed"
 msgstr "Pikanäppäintä ei voitu jäsentää"
@@ -14669,6 +14692,12 @@ msgstr "Järjestelmän oletus (tasalevyinen)"
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs
 msgid "System identifier"
 msgstr "Järjestelmän tunniste"
+
+#. Translators: the context menu of Windows itself, as Explorer shows it.
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "System menu"
+msgstr "Järjestelmän valikko"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -16953,6 +16982,54 @@ msgstr ""
 "Järjestelmässä ei ole purkainta {format}-kuville. Kun sellainen asennetaan, "
 "lcmd näyttää ne. Tiedoston metatiedot ja tavut voi katsella ilman sitä."
 
+#. Translators: {code} is an error number of Windows.
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened (error {code})"
+msgstr "Järjestelmän valikkoa ei voitu avata (virhe {code})"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: the system does not find the files. "
+"They may have been moved or deleted."
+msgstr ""
+"Järjestelmän valikkoa ei voitu avata: järjestelmä ei löydä tiedostoja. Ne on "
+"ehkä siirretty tai poistettu."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: {error}"
+msgstr "Järjestelmän valikkoa ei voitu avata: {error}"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: {program} is missing from the folder of "
+"lcmd"
+msgstr ""
+"Järjestelmän valikkoa ei voitu avata: {program} puuttuu lcmd:n kansiosta"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu did not open in time. A program that adds entries to it may "
+"be stuck."
+msgstr ""
+"Järjestelmän valikko ei auennut ajoissa. Jokin siihen kohtia lisäävä ohjelma "
+"saattaa olla jumissa."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu ended unexpectedly. A program that adds entries to it may "
+"have crashed."
+msgstr ""
+"Järjestelmän valikko päättyi odottamatta. Jokin siihen kohtia lisäävä "
+"ohjelma on ehkä kaatunut."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu was closed because another window kept the keyboard. Try "
+"again."
+msgstr ""
+"Järjestelmän valikko suljettiin, koska toinen ikkuna piti näppäimistön. "
+"Yritä uudelleen."
+
 #: crates/lcmd-app/src/diagnostics/crash.rs
 msgid ""
 "The system recorded a crash of lcmd. The report has what is known about it."
@@ -18989,6 +19066,13 @@ msgstr "Mitä viesti koskee. Jokaisen viestin alku luetaan."
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Valitsemallasi kohteella ei ole polkua tällä tietokoneella."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"What you chose in the system menu ended unexpectedly and may be unfinished"
+msgstr ""
+"Järjestelmän valikosta valitsemasi toiminto päättyi odottamatta ja voi olla "
+"kesken"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "When files conflict"
@@ -22571,6 +22655,10 @@ msgstr "lcmd {version} on uusin versio"
 #: crates/lcmd-app/src/window/dispatch.rs
 msgid "lcmd — {location}"
 msgstr "lcmd — {location}"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "lcmd's menu, with “System menu” in it"
+msgstr "lcmd:n valikko, jossa on ”Järjestelmän valikko”"
 
 #: crates/lcmd-app/src/commands/palette_terms.rs
 msgctxt "command search terms"
@@ -26442,6 +26530,15 @@ msgstr "verkkopalvelimet"
 #: crates/lcmd-core/src/fileops/left_out_links.rs
 msgid "where the link leads cannot be read, or is no usable path"
 msgstr "linkin kohdetta ei voi lukea, tai se ei ole käyttökelpoinen polku"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid ""
+"windows menu;explorer menu;shell menu;right click;context menu;show more "
+"options"
+msgstr ""
+"windowsin valikko;resurssienhallinnan valikko;komentotulkin valikko;hiiren "
+"oikea;pikavalikko;näytä lisää vaihtoehtoja"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/bitlocker.rs
 msgid "write into the BitLocker metadata"

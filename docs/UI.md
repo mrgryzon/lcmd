@@ -2068,6 +2068,24 @@ folder menu for the current folder: Paste (greyed out with an empty clipboard),
 New folder, New file…, New disk image…, Open terminal here (local folders), Refresh and Properties. Escape
 closes either menu and the focus returns to the panel list.
 
+**The system's menu** (Windows only; `panel/interactions/system_menu.rs`).
+"System menu" is the last entry under "More", and at the end of the folder menu,
+where the system has a menu for the items (`lcmd_shellmenu::protocol::Request::new`: local or
+network paths, all in one folder, no name that ends in a dot or a space).
+`general.right_click` (Preferences > Panels and layout > "Right click opens") is
+"lcmd's menu, with “System menu” in it" (`lcmd_with_system`, the default), "Only
+lcmd's menu" (`lcmd`) or "Only the system's menu" (`system`). Shift+right click
+opens lcmd's menu whatever it says, and so does a right click where the system has
+none. The Menu key and Shift+F10 stay with lcmd's menu; the command "System menu"
+(`panel.system-menu`, no default shortcut) opens the system's at the cursor row
+with every choice, or lcmd's where there is none. On other systems there is no
+entry, command or setting. A helper program shows the menu ("System menu" in
+ARCHITECTURE.md): a toast says when it is missing, does not show a menu in time,
+crashes, does not find the files or cannot get the keyboard. Local panels are
+reloaded when a command was chosen, when it is over, and when the window becomes
+active again. GUI tests: `system_menu_tests` (a test switch offers the menu, a
+script plays the helper).
+
 Files in archives and on servers: a selection with any item that is not a local
 path goes to the clipboard, or into a drag, as a value only lcmd reads (the
 boxed `LcmdInternalFiles`: the locations and the cut flag, handed over in the

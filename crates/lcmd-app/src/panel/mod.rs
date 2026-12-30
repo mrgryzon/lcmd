@@ -238,7 +238,7 @@ type NameCheckFactory = Box<dyn Fn(&lcmd_core::Entry) -> NameCheck>;
 /// Where and for what a context menu was requested: the clicked entry (`None`:
 /// empty space, so the folder menu) and a point in the coordinates of `widget`.
 pub(crate) type ContextClickHandler =
-    Box<dyn Fn(Option<Arc<lcmd_core::Entry>>, &gtk::Widget, f64, f64)>;
+    Box<dyn Fn(Option<Arc<lcmd_core::Entry>>, &gtk::Widget, f64, f64, bool)>;
 
 /// Where the last primary-button press landed, for the drag that may follow.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]

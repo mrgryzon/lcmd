@@ -146,6 +146,22 @@ impl LcmdWindow {
         }
     }
 
+    /// The id of the tab `side` shows.
+    pub(crate) fn active_tab_id(&self, side: Side) -> lcmd_core::TabId {
+        let store = self.controller().store.borrow();
+        store.state().panel(side).active_tab().id
+    }
+
+    /// The marked items of `side` that are on screen.
+    pub(crate) fn marked_entries(&self, side: Side) -> Vec<std::sync::Arc<lcmd_core::Entry>> {
+        let store = self.controller().store.borrow();
+        let tab = store.state().panel(side).active_tab();
+        tab.visible_entries()
+            .filter(|entry| tab.marks.contains(&entry.key()))
+            .cloned()
+            .collect()
+    }
+
     pub fn operation_marks(
         &self,
         side: Side,

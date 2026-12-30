@@ -10618,6 +10618,11 @@ msgstr "Csak olyan csoport adható meg, amelynek Ön is tagja"
 msgid "Only its name can be changed."
 msgstr "Csak a neve módosítható."
 
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only lcmd's menu"
+msgstr "Csak az lcmd menüjét"
+
 #: crates/lcmd-app/src/sync_window/mod.rs
 #: crates/lcmd-app/src/sync_window/selection.rs
 #: crates/lcmd-core/src/config/settings.rs
@@ -10664,6 +10669,11 @@ msgstr "A csoportot csak a tulajdonos vagy egy rendszergazda módosíthatja"
 #: crates/lcmd-app/src/properties/permissions.rs
 msgid "Only the selected items"
 msgstr "Csak a kijelölt elemek"
+
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only the system's menu"
+msgstr "Csak a rendszer menüjét"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid ""
@@ -12645,6 +12655,10 @@ msgstr "Rhai parancsfájl; hagyja üresen, ha nem kell"
 msgid "Right"
 msgstr "Jobb"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Right click opens"
+msgstr "A jobb kattintás megnyitja"
+
 #. Translators: column header: the modification date on the right side.
 #: crates/lcmd-app/src/sync_window/results.rs
 msgid "Right date"
@@ -13710,6 +13724,15 @@ msgstr "A parancsértelmező kimeneti csöve nem érhető el"
 msgid "Shell stdout reader failed"
 msgstr "A parancsértelmező kimenetének olvasása sikertelen"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Shift+right click always opens lcmd's menu, and so does a right click where "
+"the system has none, such as in archives and on servers."
+msgstr ""
+"A Shift+jobb kattintás mindig az lcmd menüjét nyitja meg, ahogy a jobb "
+"kattintás is ott, ahol a rendszernek nincs menüje, például archívumokban és "
+"kiszolgálókon."
+
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Shortcut could not be parsed"
 msgstr "A gyorsbillentyű nem értelmezhető"
@@ -14695,6 +14718,12 @@ msgstr "Rendszer alapértelmezése (rögzített szélességű)"
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs
 msgid "System identifier"
 msgstr "Rendszerazonosító"
+
+#. Translators: the context menu of Windows itself, as Explorer shows it.
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "System menu"
+msgstr "Rendszermenü"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -16988,6 +17017,54 @@ msgstr ""
 "lcmd megjeleníti őket. A metaadatok és a fájl bájtjai anélkül is "
 "megtekinthetők."
 
+#. Translators: {code} is an error number of Windows.
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened (error {code})"
+msgstr "A rendszermenüt nem sikerült megnyitni (hiba: {code})"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: the system does not find the files. "
+"They may have been moved or deleted."
+msgstr ""
+"A rendszermenüt nem sikerült megnyitni: a rendszer nem találja a fájlokat. "
+"Lehet, hogy áthelyezték vagy törölték őket."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: {error}"
+msgstr "A rendszermenüt nem sikerült megnyitni: {error}"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: {program} is missing from the folder of "
+"lcmd"
+msgstr ""
+"A rendszermenüt nem sikerült megnyitni: {program} hiányzik az lcmd mappájából"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu did not open in time. A program that adds entries to it may "
+"be stuck."
+msgstr ""
+"A rendszermenü nem nyílt meg időben. Lehet, hogy lefagyott egy program, "
+"amely elemeket ad hozzá."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu ended unexpectedly. A program that adds entries to it may "
+"have crashed."
+msgstr ""
+"A rendszermenü váratlanul leállt. Lehet, hogy összeomlott egy program, amely "
+"elemeket ad hozzá."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu was closed because another window kept the keyboard. Try "
+"again."
+msgstr ""
+"A rendszermenü bezárult, mert egy másik ablaknál maradt a billentyűzet. "
+"Próbálja újra."
+
 #: crates/lcmd-app/src/diagnostics/crash.rs
 msgid ""
 "The system recorded a crash of lcmd. The report has what is known about it."
@@ -19026,6 +19103,13 @@ msgstr "Miről szól az üzenet. Minden üzenet eleje beolvasásra kerül."
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "A kiválasztott elemnek nincs elérési útja ezen a számítógépen."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"What you chose in the system menu ended unexpectedly and may be unfinished"
+msgstr ""
+"A rendszermenüben választott művelet váratlanul leállt, és lehet, hogy "
+"befejezetlen"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "When files conflict"
@@ -22633,6 +22717,10 @@ msgstr "Az lcmd {version} a legújabb verzió"
 #: crates/lcmd-app/src/window/dispatch.rs
 msgid "lcmd — {location}"
 msgstr "lcmd — {location}"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "lcmd's menu, with “System menu” in it"
+msgstr "Az lcmd menüjét, benne a „Rendszermenü” elemmel"
 
 #: crates/lcmd-app/src/commands/palette_terms.rs
 msgctxt "command search terms"
@@ -26551,6 +26639,15 @@ msgstr "webkiszolgálók"
 #: crates/lcmd-core/src/fileops/left_out_links.rs
 msgid "where the link leads cannot be read, or is no usable path"
 msgstr "nem olvasható, hova vezet a link, vagy nem használható útvonal"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid ""
+"windows menu;explorer menu;shell menu;right click;context menu;show more "
+"options"
+msgstr ""
+"windows menü;intéző menü;rendszerhéj menü;jobb kattintás;helyi menü;további "
+"beállítások megjelenítése"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/bitlocker.rs
 msgid "write into the BitLocker metadata"

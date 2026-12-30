@@ -9971,6 +9971,11 @@ msgstr ""
 msgid "Only its name can be changed."
 msgstr ""
 
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only lcmd's menu"
+msgstr ""
+
 #: crates/lcmd-app/src/sync_window/mod.rs
 #: crates/lcmd-app/src/sync_window/selection.rs
 #: crates/lcmd-core/src/config/settings.rs
@@ -10013,6 +10018,11 @@ msgstr ""
 
 #: crates/lcmd-app/src/properties/permissions.rs
 msgid "Only the selected items"
+msgstr ""
+
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only the system's menu"
 msgstr ""
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
@@ -11918,6 +11928,10 @@ msgstr ""
 msgid "Right"
 msgstr ""
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Right click opens"
+msgstr ""
+
 #. Translators: column header: the modification date on the right side.
 #: crates/lcmd-app/src/sync_window/results.rs
 msgid "Right date"
@@ -12916,6 +12930,10 @@ msgstr ""
 msgid "Shell stdout reader failed"
 msgstr ""
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Shift+right click always opens lcmd's menu, and so does a right click where the system has none, such as in archives and on servers."
+msgstr ""
+
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Shortcut could not be parsed"
 msgstr ""
@@ -13868,6 +13886,12 @@ msgstr ""
 #: crates/lcmd-core/src/tools/metadata/disc.rs
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs
 msgid "System identifier"
+msgstr ""
+
+#. Translators: the context menu of Windows itself, as Explorer shows it.
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "System menu"
 msgstr ""
 
 #: crates/lcmd-core/src/config/settings.rs
@@ -15770,6 +15794,35 @@ msgstr ""
 msgid "The system has no decoder for {format} images. Once one is installed, lcmd shows them. The metadata and the bytes of the file can be viewed without it."
 msgstr ""
 
+#. Translators: {code} is an error number of Windows.
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened (error {code})"
+msgstr ""
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: the system does not find the files. They may have been moved or deleted."
+msgstr ""
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: {error}"
+msgstr ""
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: {program} is missing from the folder of lcmd"
+msgstr ""
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu did not open in time. A program that adds entries to it may be stuck."
+msgstr ""
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu ended unexpectedly. A program that adds entries to it may have crashed."
+msgstr ""
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu was closed because another window kept the keyboard. Try again."
+msgstr ""
+
 #: crates/lcmd-app/src/diagnostics/crash.rs
 msgid "The system recorded a crash of lcmd. The report has what is known about it."
 msgstr ""
@@ -17605,6 +17658,10 @@ msgstr ""
 
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
+msgstr ""
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "What you chose in the system menu ended unexpectedly and may be unfinished"
 msgstr ""
 
 #: crates/lcmd-core/src/config/settings.rs
@@ -20809,6 +20866,10 @@ msgstr ""
 #: crates/lcmd-app/src/window/accessors.rs
 #: crates/lcmd-app/src/window/dispatch.rs
 msgid "lcmd — {location}"
+msgstr ""
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "lcmd's menu, with “System menu” in it"
 msgstr ""
 
 #: crates/lcmd-app/src/commands/palette_terms.rs
@@ -24348,6 +24409,11 @@ msgstr ""
 #. Translators: why a link in an archive was not unpacked.
 #: crates/lcmd-core/src/fileops/left_out_links.rs
 msgid "where the link leads cannot be read, or is no usable path"
+msgstr ""
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "windows menu;explorer menu;shell menu;right click;context menu;show more options"
 msgstr ""
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/bitlocker.rs

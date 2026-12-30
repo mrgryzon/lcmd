@@ -10680,6 +10680,11 @@ msgstr "Si possono assegnare solo i gruppi di cui si fa parte"
 msgid "Only its name can be changed."
 msgstr "Si può cambiare solo il nome."
 
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only lcmd's menu"
+msgstr "Solo il menu di lcmd"
+
 #: crates/lcmd-app/src/sync_window/mod.rs
 #: crates/lcmd-app/src/sync_window/selection.rs
 #: crates/lcmd-core/src/config/settings.rs
@@ -10726,6 +10731,11 @@ msgstr "Solo il proprietario o un amministratore può cambiare il gruppo"
 #: crates/lcmd-app/src/properties/permissions.rs
 msgid "Only the selected items"
 msgstr "Solo gli elementi selezionati"
+
+#. Translators: choice of the setting "Right click opens".
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Only the system's menu"
+msgstr "Solo il menu del sistema"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid ""
@@ -12719,6 +12729,10 @@ msgstr "Script Rhai; lasciare vuoto per non usarne"
 msgid "Right"
 msgstr "Destra"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Right click opens"
+msgstr "Il clic destro apre"
+
 #. Translators: column header: the modification date on the right side.
 #: crates/lcmd-app/src/sync_window/results.rs
 msgid "Right date"
@@ -13780,6 +13794,14 @@ msgstr "Pipe dello standard output della shell non disponibile"
 msgid "Shell stdout reader failed"
 msgstr "Lettura dello standard output della shell non riuscita"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Shift+right click always opens lcmd's menu, and so does a right click where "
+"the system has none, such as in archives and on servers."
+msgstr ""
+"Maiusc+clic destro apre sempre il menu di lcmd, e così fa il clic destro "
+"dove il sistema non ne ha uno, come negli archivi e sui server."
+
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Shortcut could not be parsed"
 msgstr "Impossibile interpretare la scorciatoia"
@@ -14772,6 +14794,12 @@ msgstr "Predefinito di sistema (spaziatura fissa)"
 #: crates/lcmd-formats/src/archive/vdisk/diagnosis.rs
 msgid "System identifier"
 msgstr "Identificatore del sistema"
+
+#. Translators: the context menu of Windows itself, as Explorer shows it.
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "System menu"
+msgstr "Menu del sistema"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -17096,6 +17124,55 @@ msgstr ""
 "installato, lcmd le mostra. I metadati e i byte del file si possono "
 "visualizzare anche senza."
 
+#. Translators: {code} is an error number of Windows.
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened (error {code})"
+msgstr "Non è stato possibile aprire il menu del sistema (errore {code})"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: the system does not find the files. "
+"They may have been moved or deleted."
+msgstr ""
+"Non è stato possibile aprire il menu del sistema: il sistema non trova i "
+"file. Potrebbero essere stati spostati o eliminati."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid "The system menu could not be opened: {error}"
+msgstr "Non è stato possibile aprire il menu del sistema: {error}"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu could not be opened: {program} is missing from the folder of "
+"lcmd"
+msgstr ""
+"Non è stato possibile aprire il menu del sistema: {program} manca nella "
+"cartella di lcmd"
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu did not open in time. A program that adds entries to it may "
+"be stuck."
+msgstr ""
+"Il menu del sistema non si è aperto in tempo. Un programma che vi aggiunge "
+"voci potrebbe essere bloccato."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu ended unexpectedly. A program that adds entries to it may "
+"have crashed."
+msgstr ""
+"Il menu del sistema è terminato in modo imprevisto. Un programma che vi "
+"aggiunge voci potrebbe essersi arrestato."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"The system menu was closed because another window kept the keyboard. Try "
+"again."
+msgstr ""
+"Il menu del sistema è stato chiuso perché un'altra finestra ha trattenuto la "
+"tastiera. Riprova."
+
 #: crates/lcmd-app/src/diagnostics/crash.rs
 msgid ""
 "The system recorded a crash of lcmd. The report has what is known about it."
@@ -19139,6 +19216,13 @@ msgstr ""
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "L'elemento scelto non ha un percorso su questo computer."
+
+#: crates/lcmd-app/src/panel/interactions/system_menu.rs
+msgid ""
+"What you chose in the system menu ended unexpectedly and may be unfinished"
+msgstr ""
+"L'azione scelta nel menu del sistema è terminata in modo imprevisto e "
+"potrebbe essere incompleta"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "When files conflict"
@@ -22762,6 +22846,10 @@ msgstr "lcmd {version} è la versione più recente"
 #: crates/lcmd-app/src/window/dispatch.rs
 msgid "lcmd — {location}"
 msgstr "lcmd — {location}"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "lcmd's menu, with “System menu” in it"
+msgstr "Il menu di lcmd, con «Menu del sistema» al suo interno"
 
 #: crates/lcmd-app/src/commands/palette_terms.rs
 msgctxt "command search terms"
@@ -26732,6 +26820,15 @@ msgid "where the link leads cannot be read, or is no usable path"
 msgstr ""
 "non si può leggere dove porta il collegamento, oppure non è un percorso "
 "utilizzabile"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid ""
+"windows menu;explorer menu;shell menu;right click;context menu;show more "
+"options"
+msgstr ""
+"menu di windows;menu di esplora file;menu della shell;clic destro;menu "
+"contestuale;mostra altre opzioni"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/bitlocker.rs
 msgid "write into the BitLocker metadata"

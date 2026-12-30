@@ -40,6 +40,7 @@ lcmd-gio = { path = "../lcmd-gio" }
 lcmd-cloud = { path = "../lcmd-cloud" }
 lcmd-sftp = { path = "../lcmd-sftp" }
 lcmd-ftp = { path = "../lcmd-ftp" }
+lcmd-shellmenu = { path = "../lcmd-shellmenu" }
 notify.workspace = true
 notify-debouncer-mini.workspace = true
 # System libintl (glibc on Linux; intl.dll from gvsbuild on Windows, found through

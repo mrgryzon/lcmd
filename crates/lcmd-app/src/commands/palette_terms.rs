@@ -271,6 +271,14 @@ pub const KEYWORDS: &[(&str, &str)] = &[
             "right click;popup menu;menu key;actions menu"
         ),
     ),
+    // Translators: search terms of the command "System menu" in the command palette, separated by semicolons. Translate them and add the words people of your language use for it (including its names in other programs); keep it a list.
+    (
+        "panel.system-menu",
+        nc_!(
+            "command search terms",
+            "windows menu;explorer menu;shell menu;right click;context menu;show more options"
+        ),
+    ),
     // Translators: search terms of the command "Pack archive" in the command palette, separated by semicolons. Translate them and add the words people of your language use for it (including its names in other programs); keep it a list.
     (
         "file.pack",
@@ -1576,8 +1584,9 @@ mod tests {
 
     #[test]
     fn keyword_table_has_no_unknown_or_duplicate_ids() {
-        // The command of the update check is offered on Windows only.
+        // The commands that are offered on Windows only.
         crate::command_surfaces::offer_update_check_for_test();
+        crate::command_surfaces::offer_system_menu_for_test();
         let known: Vec<String> = registry().iter().map(|spec| spec.id.clone()).collect();
         let mut seen = std::collections::HashSet::new();
         for (id, msgid) in KEYWORDS {

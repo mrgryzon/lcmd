@@ -602,6 +602,7 @@ fn choice_value<'a>(config: &'a Config, key: &str) -> Result<&'a str, String> {
         "general.quick_filter_mode" => Ok(config.general.quick_filter_mode.as_str()),
         "general.extension_display" => Ok(config.general.extension_display.as_str()),
         "general.space_action" => Ok(config.general.space_action.as_str()),
+        "general.right_click" => Ok(config.general.right_click.as_str()),
         "general.notifications" => Ok(config.general.notifications.as_str()),
         "updates.channel" => Ok(config.updates.channel_for(lcmd_core::VERSION).as_str()),
         "appearance.theme" => Ok(&config.appearance.theme),

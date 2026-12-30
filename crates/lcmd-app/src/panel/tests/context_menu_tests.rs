@@ -1303,6 +1303,8 @@ fn check_panel_menu_labels(window: &LcmdWindow, language: &str) {
 }
 
 fn check_menus_fit(language: &str) {
+    // The longest menu: with the entry that only Windows has.
+    lcmd_app::command_surfaces::offer_system_menu_for_test();
     let h = Harness::small_screen("ctxfit");
     check_panel_menu_labels(&h.window, language);
     let shots = |name: &str| {
@@ -1679,3 +1681,7 @@ fn the_padding_between_columns_belongs_to_the_row() {
         harness.window.location(Side::Left) == Location::local(harness.left.join("aaa"))
     });
 }
+
+#[cfg(unix)]
+#[path = "system_menu_tests.rs"]
+mod system_menu_tests;

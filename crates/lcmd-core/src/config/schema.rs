@@ -712,6 +712,46 @@ impl SpaceAction {
     }
 }
 
+/// What a right click on a file or on the empty space of a panel opens, on
+/// Windows (`general.right_click`). Unknown values in the file fall back to the
+/// default.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RightClick {
+    /// lcmd's menu.
+    Lcmd,
+    /// The menu of the system.
+    System,
+    /// lcmd's menu with an entry that opens the menu of the system. Also the
+    /// fallback for unknown values.
+    #[default]
+    #[serde(other)]
+    LcmdWithSystem,
+}
+
+impl RightClick {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::LcmdWithSystem => "lcmd_with_system",
+            Self::Lcmd => "lcmd",
+            Self::System => "system",
+        }
+    }
+
+    /// Whether a right click opens the menu of the system. With Shift it is
+    /// always lcmd's, and so it is for what the system has no menu for.
+    #[must_use]
+    pub fn opens_system_menu(self, shift: bool, available: bool) -> bool {
+        self == Self::System && available && !shift
+    }
+
+    /// Whether lcmd's menu has the entry that opens the menu of the system.
+    #[must_use]
+    pub fn has_entry(self, available: bool) -> bool {
+        self != Self::Lcmd && available
+    }
+}
+
 /// Which releases the update check offers (`updates.channel`).
 /// Unknown values in the file fall back to the default.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -954,6 +994,8 @@ pub struct GeneralConfig {
     pub space_moves_cursor: bool,
     /// What Space does: mark (and size folders) or only size folders.
     pub space_action: SpaceAction,
+    /// What a right click opens (Windows only).
+    pub right_click: RightClick,
     /// Where results and errors are reported: toasts in the window or
     /// desktop (system) notifications.
     pub notifications: NotificationMode,
@@ -998,6 +1040,7 @@ impl Default for GeneralConfig {
             quick_filter_mode: crate::state::tab::QuickFilterMode::default(),
             space_moves_cursor: true,
             space_action: SpaceAction::default(),
+            right_click: RightClick::default(),
             notifications: NotificationMode::default(),
             own_file_manager_dbus: true,
             restore_all_windows: false,
@@ -2188,5 +2231,52 @@ mod space_option_tests {
         let config: Config = toml::from_str("[general]\nspace_moves_cursor = false").unwrap();
         let again: Config = toml::from_str(&toml::to_string(&config).unwrap()).unwrap();
         assert_eq!(again, config);
+    }
+
+    #[test]
+    fn right_click_round_trips_and_falls_back() {
+        assert_eq!(
+            Config::default().general.right_click,
+            RightClick::LcmdWithSystem
+        );
+        for (text, value) in [
+            ("lcmd_with_system", RightClick::LcmdWithSystem),
+            ("lcmd", RightClick::Lcmd),
+            ("system", RightClick::System),
+        ] {
+            let source = format!("[general]\nright_click = \"{text}\"");
+            let config: Config = toml::from_str(&source).unwrap();
+            assert_eq!(config.general.right_click, value);
+            assert_eq!(value.as_str(), text);
+            let again: Config = toml::from_str(&toml::to_string(&config).unwrap()).unwrap();
+            assert_eq!(again, config);
+        }
+        let config: Config = toml::from_str("[general]\nright_click = \"bogus\"").unwrap();
+        assert_eq!(config.general.right_click, RightClick::LcmdWithSystem);
+    }
+
+    #[test]
+    fn right_click_chooses_the_menu() {
+        use RightClick::{Lcmd, LcmdWithSystem, System};
+        // (setting, Shift, the system has a menu) -> (its menu opens, the entry)
+        for (setting, shift, available, opens, entry) in [
+            (LcmdWithSystem, false, true, false, true),
+            (LcmdWithSystem, true, true, false, true),
+            (LcmdWithSystem, false, false, false, false),
+            (Lcmd, false, true, false, false),
+            (Lcmd, true, true, false, false),
+            (System, false, true, true, true),
+            (System, true, true, false, true),
+            (System, false, false, false, false),
+        ] {
+            assert_eq!(
+                (
+                    setting.opens_system_menu(shift, available),
+                    setting.has_entry(available)
+                ),
+                (opens, entry),
+                "{setting:?} {shift} {available}"
+            );
+        }
     }
 }

@@ -2,6 +2,7 @@ mod clipboard;
 mod drops;
 mod launch;
 mod menus;
+pub(crate) mod system_menu;
 #[cfg(test)]
 #[path = "tests/unit_tests.rs"]
 mod tests;
@@ -42,6 +43,8 @@ pub struct Interactions {
     /// Which local folders the user can add to, as asked during the drag;
     /// `None` while the answer is on its way.
     folder_access: RefCell<HashMap<std::path::PathBuf, Option<bool>>>,
+    /// The menu of the system, on Windows.
+    system_menu: system_menu::SystemMenus,
 }
 
 /// The context menu items that split a file and join the parts of one.

@@ -428,7 +428,7 @@ pub const LIBRARIES: &[Library] = &[
 ];
 
 /// Staged programs that are lcmd's own.
-const OWN_BINARIES: &[&str] = &["lcmd.exe", "lcmdc.exe"];
+const OWN_BINARIES: &[&str] = &["lcmd.exe", "lcmdc.exe", "lcmd-shellmenu.exe"];
 /// Staged data folders that are lcmd's own.
 const OWN_DATA: &[&str] = &["share/locale"];
 

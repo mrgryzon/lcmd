@@ -66,7 +66,7 @@ pub use config::{
     ConfigStore, CustomColumnConfig, DEFAULT_THUMBNAIL_SIZE, ExtensionDisplay, FROM_SKIN,
     FileOpsConfig, FontsConfig, GeneralConfig, InterfaceConfig, KeymapConfig, LayoutConfig,
     LegacyEncoding, NetworkConfig, NotificationMode, PanelsConfig, PlacesConfig, PluginAnswers,
-    PluginPasswords, PluginSettingError, PluginSettingsConfig, PluginsConfig, RunMode,
+    PluginPasswords, PluginSettingError, PluginSettingsConfig, PluginsConfig, RightClick, RunMode,
     SavedForPlugin, SearchConfig, Setting, SettingKind, SettingsPage, SettingsSchema, SpaceAction,
     THUMBNAIL_SIZES, TerminalColorScheme, TerminalConfig, ToolWindowsConfig, TrustedPlugin,
     UpdateChannel, UpdatesConfig, UserCommandConfig, UserCommandKind, UserCommandProblem,
