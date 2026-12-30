@@ -5,14 +5,15 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use lcmd_plugin_protocol::form;
 use lcmd_plugin_protocol::frame::MAX_MESSAGE;
 use lcmd_plugin_protocol::message::{Hello, method};
-use lcmd_plugin_protocol::{Manifest, Message, PROTOCOL_VERSION};
+use lcmd_plugin_protocol::{Manifest, Message, PROTOCOL_VERSION, command};
 use lcmd_vfs::CancelToken;
 use serde_json::Value;
 
-use crate::call::{Call, Callbacks, NoCallbacks};
-use crate::connection::{CANCEL_POLL, Connection, Ended, Expected, Phase, lock, wait};
+use crate::call::{Call, Callbacks, NoCallbacks, PluginSettings};
+use crate::connection::{CANCEL_POLL, Connection, Ended, Expected, Offers, Phase, lock, wait};
 use crate::discover::{FoundPlugin, PluginFolder, find_plugins};
 use crate::error::{PluginError, Problem};
 use crate::launch::{self, AdoptTree};
@@ -68,6 +69,11 @@ pub struct HostOptions {
     /// Ends the programs a plugin started together with it; without it only the
     /// plugin itself is ended.
     pub adopt_tree: Option<AdoptTree>,
+    /// Whether forms are offered: the feature `forms` of the handshake and the
+    /// method `form`. Only for a caller whose [`Callbacks`] show them.
+    pub forms: bool,
+    /// The saved settings of plugins; without it they get the defaults.
+    pub settings: Option<Arc<dyn PluginSettings>>,
 }
 
 impl HostOptions {
@@ -79,6 +85,8 @@ impl HostOptions {
             times: Times::default(),
             failure_limit: 5,
             adopt_tree: None,
+            forms: false,
+            settings: None,
         }
     }
 }
@@ -259,6 +267,11 @@ impl PluginHost {
             .manifest
             .as_ref()
             .map_err(|problem| error(problem.clone()))?;
+        let params = self
+            .with_settings(manifest, method, params)
+            .ok_or_else(|| error(Problem::TooLong))?;
+        // Only a command may show forms.
+        let command = (method == command::RUN).then_some(form::MAX_FORMS);
         let payload = Message::Request {
             method: method.to_owned(),
             params,
@@ -280,7 +293,7 @@ impl PluginHost {
             // Otherwise it was just stopped (idle) or has failed: once more.
             if state.phase == Phase::Ready {
                 let request =
-                    connection.add_request(&mut state, payload, callbacks, cancel.child());
+                    connection.add_request(&mut state, payload, callbacks, cancel.child(), command);
                 drop(state);
                 return Ok(Call::new(
                     connection,
@@ -307,6 +320,33 @@ impl PluginHost {
             }
             count = wait(&self.running.changed, count, left);
         }
+    }
+
+    /// `params` with the settings of the plugin, for the requests that carry
+    /// them: those of methods with a dot, to a plugin that declares settings.
+    /// `None` when the settings are longer than allowed.
+    fn with_settings(&self, manifest: &Manifest, method: &str, mut params: Value) -> Option<Value> {
+        let fields = &manifest.settings.fields;
+        if fields.is_empty() || !method.contains('.') {
+            return Some(params);
+        }
+        let saved = self
+            .options
+            .settings
+            .as_ref()
+            .map(|source| source.values(&manifest.id))
+            .unwrap_or_default();
+        let values = serde_json::to_value(form::values_to_send(fields, &saved)).ok()?;
+        if serde_json::to_vec(&values).ok()?.len() > form::MAX_SETTINGS {
+            return None;
+        }
+        if params.is_null() {
+            params = Value::Object(serde_json::Map::new());
+        }
+        if let Value::Object(members) = &mut params {
+            members.insert(form::SETTINGS.to_owned(), values);
+        }
+        Some(params)
     }
 
     fn plugin(&self, id: &str) -> Result<Arc<Plugin>, PluginError> {
@@ -404,6 +444,11 @@ impl PluginHost {
             language: self.options.language.clone(),
             lcmd_version: self.options.lcmd_version.clone(),
             plugin_id: manifest.id.clone(),
+            features: if self.options.forms {
+                vec![form::FEATURE.to_owned()]
+            } else {
+                Vec::new()
+            },
         })
         .and_then(|params| {
             Message::Request {
@@ -422,6 +467,7 @@ impl PluginHost {
         };
         let started = launch::start(&plugin.found.folder, program)?;
         let tree = self.options.adopt_tree.map(|adopt| adopt(&started.child));
+        let offers = Offers::new(manifest, self.options.forms, self.options.settings.clone());
         let (connection, process) = Connection::open(
             started,
             tree,
@@ -429,6 +475,7 @@ impl PluginHost {
             expected,
             hello,
             Arc::new(NoCallbacks),
+            offers,
         )
         .map_err(failed)?;
 

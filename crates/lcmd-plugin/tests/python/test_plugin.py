@@ -389,6 +389,28 @@ class Test(lcmd_plugin.ArchivePlugin):
     version = "1.0"
     provides = ["metadata", "archive", "filesystem"]
     places = Places()
+    hello = None
+
+    def start(self, hello):
+        self.hello = hello
+
+    def command(self, request, params):
+        """`command.run` of the form tests: asks lcmd for what `steps` say and
+        returns what came back; `leak` then puts the secret it got into the
+        texts lcmd shows."""
+        answers = []
+        for step in params["steps"]:
+            for _ in range(step.get("times", 1)):
+                try:
+                    answers.append(request._ask(step["method"], step["params"], []))
+                except lcmd_plugin.Error as error:
+                    answers.append({"error": error.code, "message": error.message})
+        if "leak" in params:
+            secret = answers[0]["values"][params["leak"]]
+            print("got", secret, file=sys.stderr, flush=True)
+            request.progress(message="using " + secret)
+            raise lcmd_plugin.Error("io", "refused " + secret)
+        return answers
 
     def check(self, archive, head, tail):
         content = load(archive, "check")
@@ -449,6 +471,15 @@ class Test(lcmd_plugin.ArchivePlugin):
         params = params or {}
         if method == "test.pid":
             return os.getpid()
+        if method == "test.hello":
+            return self.hello
+        if method in ("test.params", "params"):
+            return params
+        if method == "command.run":
+            return self.command(request, params)
+        if method == "test.ask":
+            # As `command.run`, but of another request.
+            return self.command(request, params)
         if method == "test.crash":
             print("\x1b[31mabout to crash\x1b[0m", file=sys.stderr, flush=True)
             os._exit(3)

@@ -6,7 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::manifest::{ManifestError, ensure, is_valid_id, is_valid_name, name_in};
+use crate::form::{
+    FieldSpec, Form, Group, MAX_CHOICES, check_settings, ensure_labels, is_plain_text,
+};
+use crate::manifest::{ManifestError, ensure, name_in};
+
+pub use crate::form::{Choice, Field, FieldKind, SettingProblem, TextHint};
 
 /// The `kind` of a file system in `provides`.
 pub const KIND: &str = "filesystem";
@@ -54,10 +59,7 @@ pub const METHODS: &[&str] = &[
 pub const MAX_NAME: usize = 1024;
 
 const MAX_SCHEME: usize = 32;
-const MAX_FIELDS: usize = 32;
-const MAX_CHOICES: usize = 64;
 const MAX_LABELS: usize = 200;
-const MAX_VALUE: usize = 4096;
 /// The longest `remove_note`, in characters.
 pub const MAX_NOTE: usize = 300;
 
@@ -148,67 +150,12 @@ pub struct FileSystemType {
     pub local_path: bool,
     /// The form of a connection; empty: the plugin has one place.
     pub fields: Vec<Field>,
+    /// The groups of the form.
+    pub groups: Vec<Group>,
     /// What deleting means here, when not that files are gone for good.
     pub remove_note: Option<String>,
     /// The note in other languages, by language tag.
     pub remove_notes: BTreeMap<String, String>,
-}
-
-/// A field of the form of a connection.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Field {
-    pub key: String,
-    pub label: String,
-    pub labels: BTreeMap<String, String>,
-    pub required: bool,
-    pub kind: FieldKind,
-}
-
-/// What a field holds, and its value at first.
-#[derive(Clone, Debug, PartialEq)]
-pub enum FieldKind {
-    Text {
-        default: Option<String>,
-    },
-    Number {
-        default: Option<i64>,
-        min: i64,
-        max: i64,
-    },
-    Choice {
-        default: Option<String>,
-        choices: Vec<Choice>,
-    },
-    Bool {
-        default: bool,
-    },
-    /// Never among the settings.
-    Secret,
-}
-
-/// One value of a [`FieldKind::Choice`].
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct Choice {
-    pub value: String,
-    pub label: String,
-    #[serde(default)]
-    pub labels: BTreeMap<String, String>,
-}
-
-impl Choice {
-    /// The label in `language`, or the general one.
-    pub fn label_in(&self, language: &str) -> &str {
-        name_in(&self.labels, language).unwrap_or(&self.label)
-    }
-}
-
-/// Why settings do not fit a form.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SettingProblem {
-    /// A required field is empty.
-    Missing,
-    /// A value of the wrong type or out of its range.
-    Invalid,
 }
 
 #[derive(Deserialize)]
@@ -226,36 +173,12 @@ struct RawType {
     #[serde(default)]
     local_path: bool,
     #[serde(default)]
-    fields: Vec<RawField>,
+    fields: Vec<FieldSpec>,
+    #[serde(default)]
+    groups: Vec<Group>,
     remove_note: Option<String>,
     #[serde(default)]
     remove_notes: BTreeMap<String, String>,
-}
-
-#[derive(Deserialize)]
-struct RawField {
-    key: String,
-    #[serde(rename = "type")]
-    kind: String,
-    label: String,
-    #[serde(default)]
-    labels: BTreeMap<String, String>,
-    #[serde(default)]
-    required: bool,
-    default: Option<toml::Value>,
-    min: Option<i64>,
-    max: Option<i64>,
-    choices: Option<Vec<Choice>>,
-}
-
-fn ensure_labels(label: &str, labels: &BTreeMap<String, String>) -> Result<(), ManifestError> {
-    ensure(
-        is_valid_name(label)
-            && labels.len() <= MAX_LABELS
-            && labels.values().all(|label| is_valid_name(label)),
-        "label",
-        "empty, too long, too many or with control characters",
-    )
 }
 
 /// Whether `scheme` may name a file system in a manifest (and in a URI, where a
@@ -332,17 +255,7 @@ impl FileSystemType {
             "remove_note",
             "empty, too long, with control characters, or only translations",
         )?;
-        ensure(raw.fields.len() <= MAX_FIELDS, "fields", "too many")?;
-        let mut keys = BTreeSet::new();
-        let mut secrets = 0;
-        let mut fields = Vec::new();
-        for field in raw.fields {
-            let field = field.check()?;
-            ensure(keys.insert(field.key.clone()), "key", "used twice")?;
-            secrets += usize::from(field.kind == FieldKind::Secret);
-            fields.push(field);
-        }
-        ensure(secrets <= 1, "fields", "more than one \"secret\"")?;
+        let Form { fields, groups } = Form::check(raw.fields, raw.groups, MAX_CHOICES)?;
         Ok(Self {
             scheme: raw.scheme,
             label: raw.label,
@@ -352,6 +265,7 @@ impl FileSystemType {
             ignores_case: raw.ignores_case,
             local_path: raw.local_path,
             fields,
+            groups,
             remove_note: raw.remove_note,
             remove_notes: raw.remove_notes,
         })
@@ -368,170 +282,20 @@ impl FileSystemType {
         name_in(&self.labels, language).unwrap_or(&self.label)
     }
 
-    /// The settings to send for the values the user gave: checked, with the
-    /// defaults, without empty and unknown ones and without the secret.
-    /// Otherwise the first field that does not fit.
+    /// The settings to send for the values the user gave
+    /// ([`check_settings`](crate::form::check_settings)).
     pub fn settings(
         &self,
         given: &BTreeMap<String, Value>,
     ) -> Result<BTreeMap<String, Value>, (&Field, SettingProblem)> {
-        let mut settings = BTreeMap::new();
-        for field in &self.fields {
-            if field.kind == FieldKind::Secret {
-                continue;
-            }
-            let value = given
-                .get(&field.key)
-                .filter(|value| !value.is_null() && value.as_str() != Some(""));
-            match value.cloned().or_else(|| field.default()) {
-                Some(value) if field.accepts(&value) => {
-                    settings.insert(field.key.clone(), value);
-                }
-                Some(_) => return Err((field, SettingProblem::Invalid)),
-                None if field.required => return Err((field, SettingProblem::Missing)),
-                None => {}
-            }
-        }
-        Ok(settings)
-    }
-}
-
-impl Field {
-    /// The label in `language`, or the general one.
-    pub fn label_in(&self, language: &str) -> &str {
-        name_in(&self.labels, language).unwrap_or(&self.label)
-    }
-
-    /// The value at first.
-    pub fn default(&self) -> Option<Value> {
-        match &self.kind {
-            FieldKind::Text { default } | FieldKind::Choice { default, .. } => {
-                default.clone().map(Value::from)
-            }
-            FieldKind::Number { default, .. } => default.map(Value::from),
-            FieldKind::Bool { default } => Some((*default).into()),
-            FieldKind::Secret => None,
-        }
-    }
-
-    /// Whether `value` fits; never for a secret.
-    pub fn accepts(&self, value: &Value) -> bool {
-        match &self.kind {
-            FieldKind::Text { .. } => value.as_str().is_some_and(is_valid_value),
-            FieldKind::Number { min, max, .. } => value
-                .as_i64()
-                .is_some_and(|number| (*min..=*max).contains(&number)),
-            FieldKind::Choice { choices, .. } => value
-                .as_str()
-                .is_some_and(|value| choices.iter().any(|choice| choice.value == value)),
-            FieldKind::Bool { .. } => value.is_boolean(),
-            FieldKind::Secret => false,
-        }
+        check_settings(&self.fields, given)
     }
 }
 
 /// Plain text of one line: nothing that changes how the text around it looks.
 fn is_valid_note(note: &str) -> bool {
-    !note.trim().is_empty()
-        && note.chars().count() <= MAX_NOTE
-        && !note.chars().any(|c| {
-            c.is_control()
-                || matches!(c, '\u{2028}' | '\u{2029}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')
-        })
+    is_plain_text(note, MAX_NOTE)
 }
-
-fn is_valid_value(value: &str) -> bool {
-    value.len() <= MAX_VALUE && !value.chars().any(char::is_control)
-}
-
-impl RawField {
-    fn check(self) -> Result<Field, ManifestError> {
-        ensure(is_valid_id(&self.key), "key", "not a valid name of a field")?;
-        ensure_labels(&self.label, &self.labels)?;
-        let is_number = self.kind == "number";
-        ensure(
-            is_number || (self.min.is_none() && self.max.is_none()),
-            "min",
-            "only for a \"number\"",
-        )?;
-        ensure(
-            (self.kind == "choice") == self.choices.is_some(),
-            "choices",
-            "required for a \"choice\", and only there",
-        )?;
-        let text = || -> Result<Option<String>, ManifestError> {
-            match &self.default {
-                None => Ok(None),
-                Some(toml::Value::String(text)) => Ok(Some(text.clone())),
-                Some(_) => Err(BAD_DEFAULT),
-            }
-        };
-        let kind = match self.kind.as_str() {
-            "text" => FieldKind::Text { default: text()? },
-            "number" => {
-                let (min, max) = (self.min.unwrap_or(i64::MIN), self.max.unwrap_or(i64::MAX));
-                ensure(min <= max, "min", "more than \"max\"")?;
-                let default = match &self.default {
-                    None => None,
-                    Some(value) => Some(value.as_integer().ok_or(BAD_DEFAULT)?),
-                };
-                FieldKind::Number { default, min, max }
-            }
-            "choice" => {
-                let default = text()?;
-                let choices = self.choices.unwrap_or_default();
-                ensure(
-                    (1..=MAX_CHOICES).contains(&choices.len())
-                        && choices.iter().all(|choice| {
-                            !choice.value.is_empty() && is_valid_value(&choice.value)
-                        }),
-                    "choices",
-                    "none, too many, or one without a valid \"value\"",
-                )?;
-                for choice in &choices {
-                    ensure_labels(&choice.label, &choice.labels)?;
-                }
-                FieldKind::Choice { default, choices }
-            }
-            "bool" => FieldKind::Bool {
-                default: match &self.default {
-                    None => false,
-                    Some(value) => value.as_bool().ok_or(BAD_DEFAULT)?,
-                },
-            },
-            "secret" => {
-                ensure(
-                    self.default.is_none(),
-                    "default",
-                    "not allowed for a \"secret\"",
-                )?;
-                FieldKind::Secret
-            }
-            _ => {
-                return Err(ManifestError::Invalid {
-                    key: "type",
-                    reason: "not \"text\", \"number\", \"choice\", \"bool\" or \"secret\"",
-                });
-            }
-        };
-        let field = Field {
-            key: self.key,
-            label: self.label,
-            labels: self.labels,
-            required: self.required,
-            kind,
-        };
-        if field.default().is_some_and(|value| !field.accepts(&value)) {
-            return Err(BAD_DEFAULT);
-        }
-        Ok(field)
-    }
-}
-
-const BAD_DEFAULT: ManifestError = ManifestError::Invalid {
-    key: "default",
-    reason: "does not fit the field",
-};
 
 #[allow(clippy::trivially_copy_pass_by_ref)] // what serde calls
 fn is_false(value: &bool) -> bool {
@@ -753,7 +517,6 @@ mod tests {
             ("'server'", "'port'", "key"),
             ("'server'", "'Server'", "key"),
             ("'text'", "'date'", "type"),
-            ("'text'", "'secret'", "fields"),
             ("default = 993", "default = 0", "default"),
             ("default = 993", "default = 'x'", "default"),
             ("min = 1\n", "min = 70000\n", "min"),

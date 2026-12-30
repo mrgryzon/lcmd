@@ -33,7 +33,7 @@ mod text;
 
 pub use lcmd_plugin_protocol as protocol;
 
-pub use call::{Abandoned, Call, CallReader, Callbacks, Event, NoCallbacks};
+pub use call::{Abandoned, Call, CallReader, Callbacks, Event, NoCallbacks, PluginSettings};
 pub use discover::{FoundPlugin, Origin, PluginFolder, find_plugins};
 pub use error::{PluginError, Problem};
 pub use host::{HostOptions, PluginHost, Status, Times};

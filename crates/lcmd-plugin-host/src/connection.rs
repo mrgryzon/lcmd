@@ -3,13 +3,15 @@
 //! Lock order: `state`, then `outgoing` or `secrets`; `errors` alone.
 
 use std::cell::Cell;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::io::{BufReader, Read, Write};
 use std::process::{Child, ExitStatus};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use lcmd_plugin_protocol::filesystem::FieldKind;
+use lcmd_plugin_protocol::form::{self, FormParams, FormReply};
 use lcmd_plugin_protocol::frame::{self, FrameKind, MAX_DATA, MAX_MESSAGE};
 use lcmd_plugin_protocol::message::{
     AskParams, AskReply, HelloReply, PasswordParams, PasswordReply, Progress, ReadParams,
@@ -17,13 +19,13 @@ use lcmd_plugin_protocol::message::{
 };
 use lcmd_plugin_protocol::{
     ErrorCode, ErrorReply, FIRST_PLUGIN_ID, Frame, HELLO_ID, MAX_PLUGIN_REQUESTS, MAX_REQUESTS,
-    Message, ReceiveCredit, SendCredit,
+    Manifest, Message, ReceiveCredit, SendCredit,
 };
 use lcmd_vfs::CancelToken;
 use lcmd_vfs::secret::Password;
 use serde_json::Value;
 
-use crate::call::Callbacks;
+use crate::call::{Callbacks, PluginSettings};
 use crate::error::Problem;
 use crate::host::Times;
 use crate::launch::{Hangup, ProcessTree, Started};
@@ -120,6 +122,8 @@ pub(crate) struct Request {
     output: Stream,
     callbacks: Arc<dyn Callbacks>,
     cancel: CancelToken,
+    /// Of a `command.run`: how many forms it may still show.
+    forms: Option<u8>,
 }
 
 /// A request of the plugin.
@@ -180,6 +184,46 @@ pub(crate) struct Expected {
     pub(crate) kinds: Vec<String>,
 }
 
+/// What the plugin may ask of lcmd that depends on its manifest and on the
+/// host.
+pub(crate) struct Offers {
+    plugin: String,
+    forms: bool,
+    settings: Option<Arc<dyn PluginSettings>>,
+    secret_settings: BTreeSet<String>,
+    /// The fields of the connection forms, and the secret ones among them.
+    fields: BTreeSet<String>,
+    secret_fields: BTreeSet<String>,
+}
+
+impl Offers {
+    pub(crate) fn new(
+        manifest: &Manifest,
+        forms: bool,
+        settings: Option<Arc<dyn PluginSettings>>,
+    ) -> Self {
+        let systems = manifest.file_systems();
+        let fields = || systems.iter().flat_map(|system| &system.fields);
+        Self {
+            plugin: manifest.id.clone(),
+            forms,
+            settings,
+            secret_settings: manifest
+                .settings
+                .fields
+                .iter()
+                .filter(|field| field.kind == FieldKind::Secret)
+                .map(|field| field.key.clone())
+                .collect(),
+            fields: fields().map(|field| field.key.clone()).collect(),
+            secret_fields: fields()
+                .filter(|field| field.kind == FieldKind::Secret)
+                .map(|field| field.key.clone())
+                .collect(),
+        }
+    }
+}
+
 /// How the process of a [`Connection`] ended.
 pub(crate) enum Ended {
     /// As lcmd wanted, or by itself while nothing was asked of it.
@@ -206,6 +250,7 @@ pub(crate) struct Connection {
     errors: Mutex<Tail>,
     /// The passwords the plugin got, which must not come back in its texts.
     secrets: Mutex<Vec<Password>>,
+    offers: Offers,
     hangup: Hangup,
     pub(crate) times: Times,
 }
@@ -262,6 +307,7 @@ impl Connection {
         expected: Expected,
         hello: Vec<u8>,
         callbacks: Arc<dyn Callbacks>,
+        offers: Offers,
     ) -> std::io::Result<(Arc<Self>, Process)> {
         let now = Instant::now();
         let connection = Arc::new(Self {
@@ -287,6 +333,7 @@ impl Connection {
             to_send: Condvar::new(),
             errors: Mutex::new(Tail::default()),
             secrets: Mutex::default(),
+            offers,
             hangup: started.hangup,
             times,
         });
@@ -302,6 +349,7 @@ impl Connection {
             hello,
             callbacks,
             CancelToken::default(),
+            None,
         );
         let threads = [
             spawn("plugin-write", {
@@ -441,6 +489,7 @@ impl Connection {
         payload: Vec<u8>,
         callbacks: Arc<dyn Callbacks>,
         cancel: CancelToken,
+        forms: Option<u8>,
     ) -> u32 {
         let mut id = state.next_id;
         while state.requests.contains_key(&id) {
@@ -461,6 +510,7 @@ impl Connection {
                 output: Stream::Unused,
                 callbacks,
                 cancel,
+                forms,
             },
         );
         self.queue_frame(FrameKind::Message, id, payload);
@@ -583,6 +633,10 @@ impl Connection {
             Some(Message::Result { result }) => Item::Done(Ok(result)),
             Some(Message::Error(mut reply)) => {
                 reply.message = self.redact(reply.message);
+                // Only the name of a field that there is.
+                reply.field = reply
+                    .field
+                    .filter(|field| self.offers.fields.contains(field));
                 Item::Done(Err(reply))
             }
             Some(Message::Progress(mut progress)) => {
@@ -700,6 +754,7 @@ impl Connection {
         let gone = request.abandoned.is_some();
         let callbacks = Arc::clone(&request.callbacks);
         let cancel = request.cancel.child();
+        let command = request.forms.is_some();
         if state.asks_open >= MAX_PLUGIN_REQUESTS {
             return Err("too many requests at once".to_owned());
         }
@@ -714,8 +769,8 @@ impl Connection {
             refuse(ErrorReply::cancelled());
             return Ok(());
         }
-        if ![method::PASSWORD, method::ASK, method::READ].contains(&name.as_str()) {
-            refuse(ErrorReply::new(ErrorCode::UnknownMethod, "unknown method"));
+        if let Err(reply) = self.admit(state.requests.get_mut(&parent), &name) {
+            refuse(reply);
             return Ok(());
         }
         state.asks.insert(
@@ -733,7 +788,8 @@ impl Connection {
         let work = move || {
             ANSWERING.set(true);
             let answer = match name.as_str() {
-                method::PASSWORD => connection.password(&*callbacks, params, &cancel),
+                method::PASSWORD => connection.password(&*callbacks, params, command, &cancel),
+                method::FORM => connection.form(&*callbacks, params, &cancel),
                 method::ASK => ask(&*callbacks, params, &cancel),
                 _ => connection.read_source(id, &*callbacks, params, &cancel),
             };
@@ -747,6 +803,25 @@ impl Connection {
             refuse(ErrorReply::new(ErrorCode::Internal, "no thread"));
         }
         Ok(())
+    }
+
+    /// Whether the plugin may call `name` for `request`; counts its forms.
+    fn admit(&self, request: Option<&mut Request>, name: &str) -> Result<(), ErrorReply> {
+        match name {
+            method::PASSWORD | method::ASK | method::READ => Ok(()),
+            method::FORM if self.offers.forms => {
+                let refused = |reason| Err(ErrorReply::new(ErrorCode::Unsupported, reason));
+                match request.and_then(|request| request.forms.as_mut()) {
+                    Some(0) => refused("too many forms"),
+                    Some(left) => {
+                        *left -= 1;
+                        Ok(())
+                    }
+                    None => refused("forms are only for commands"),
+                }
+            }
+            _ => Err(ErrorReply::new(ErrorCode::UnknownMethod, "unknown method")),
+        }
     }
 
     fn answer_ask(&self, id: u32, parent: u32, answer: Result<Answer, ErrorReply>) {
@@ -825,6 +900,7 @@ impl Connection {
         &self,
         callbacks: &dyn Callbacks,
         params: Value,
+        command: bool,
         cancel: &CancelToken,
     ) -> Result<Answer, ErrorReply> {
         let mut params: PasswordParams = parse(params)?;
@@ -838,7 +914,7 @@ impl Connection {
                 "the key is too long",
             ));
         }
-        let secret = callbacks.password(&params, cancel)?;
+        let secret = self.secret_for(callbacks, &params, command, cancel)?;
         if cancel.is_cancelled() {
             return Err(ErrorReply::cancelled());
         }
@@ -850,9 +926,112 @@ impl Connection {
         let answer = Answer::new(&reply, true);
         let mut bytes = std::mem::take(&mut reply.password).into_bytes();
         lcmd_vfs::secret::wipe(&mut bytes);
+        self.keep_secret(secret);
+        answer
+    }
+
+    /// Remembers a password the plugin got, to take it out of its texts.
+    fn keep_secret(&self, secret: Password) {
         let mut secrets = lock(&self.secrets);
         if !secret.is_empty() && !secrets.contains(&secret) {
             secrets.push(secret);
+        }
+    }
+
+    /// The password these parameters name.
+    fn secret_for(
+        &self,
+        callbacks: &dyn Callbacks,
+        params: &PasswordParams,
+        command: bool,
+        cancel: &CancelToken,
+    ) -> Result<Password, ErrorReply> {
+        let wrong = |reason| Err(ErrorReply::new(ErrorCode::InvalidParams, reason));
+        let named = [&params.field, &params.setting, &params.of];
+        let count = named.iter().filter(|name| name.is_some()).count();
+        if count > 1 || count == 1 && params.key.is_some() {
+            return wrong("only one of \"key\", \"field\", \"setting\" and \"of\"");
+        }
+        if let Some(key) = &params.setting {
+            if !self.offers.secret_settings.contains(key) {
+                return wrong("no such secret setting");
+            }
+            return match &self.offers.settings {
+                Some(settings) => settings.password(&self.offers.plugin, key, cancel),
+                None => Err(ErrorReply::new(
+                    ErrorCode::PasswordRequired,
+                    "no password is saved",
+                )),
+            };
+        }
+        if let Some(of) = &params.of {
+            if of != PasswordParams::OF_FOLDER {
+                return wrong("\"of\" is not \"folder\"");
+            }
+            if !command {
+                return Err(ErrorReply::new(
+                    ErrorCode::Unsupported,
+                    "\"of\" is only for commands",
+                ));
+            }
+        } else if let Some(field) = &params.field {
+            if !self.offers.secret_fields.contains(field) {
+                return wrong("no such secret field");
+            }
+        } else {
+            return callbacks.password(params, cancel);
+        }
+        callbacks.named_password(params, cancel)
+    }
+
+    /// The method `form` of a plugin.
+    fn form(
+        &self,
+        callbacks: &dyn Callbacks,
+        params: Value,
+        cancel: &CancelToken,
+    ) -> Result<Answer, ErrorReply> {
+        let mut params: FormParams = parse(params)?;
+        text::clean_form(&mut params);
+        params.text = self.redact(params.text);
+        for error in params.errors.values_mut() {
+            *error = self.redact(std::mem::take(error));
+        }
+        let request = params.check().map_err(|error| {
+            ErrorReply::new(ErrorCode::InvalidParams, text::clean(&error.to_string()))
+        })?;
+        let mut given = callbacks.form(&request, cancel)?;
+        let fields = &request.form.fields;
+        let checked = if cancel.is_cancelled() {
+            Err(ErrorReply::cancelled())
+        } else {
+            form::check_answers(fields, &given.values).map_err(|_| {
+                ErrorReply::new(ErrorCode::Internal, "the answers do not fit the form")
+            })
+        };
+        let secrets = || {
+            fields
+                .iter()
+                .filter(|field| field.kind == FieldKind::Secret)
+                .map(|field| field.key.as_str())
+        };
+        let answer = checked.and_then(|values| {
+            let mut reply = FormReply { values };
+            // Room for every password, so that no copies are left behind by
+            // growing.
+            let answer = Answer::with_capacity(256 * 1024, &reply, true);
+            for key in secrets() {
+                if let Some(Value::String(text)) = reply.values.remove(key) {
+                    // Takes the bytes over, and wipes them when dropped.
+                    self.keep_secret(Password::from_bytes(text.into_bytes()));
+                }
+            }
+            answer
+        });
+        for key in secrets() {
+            if let Some(Value::String(text)) = given.values.remove(key) {
+                wipe(text);
+            }
         }
         answer
     }
@@ -1126,14 +1305,22 @@ struct Answer {
 
 impl Answer {
     fn new(result: &impl serde::Serialize, secret: bool) -> Result<Self, ErrorReply> {
+        // Large enough for any password of a sensible length, so that no
+        // copies are left behind by growing.
+        Self::with_capacity(8 * 1024, result, secret)
+    }
+
+    fn with_capacity(
+        capacity: usize,
+        result: &impl serde::Serialize,
+        secret: bool,
+    ) -> Result<Self, ErrorReply> {
         #[derive(serde::Serialize)]
         struct Reply<'a, T> {
             r#type: &'static str,
             result: &'a T,
         }
-        // Large enough for any password of a sensible length, so that no
-        // copies are left behind by growing.
-        let mut payload = Vec::with_capacity(8 * 1024);
+        let mut payload = Vec::with_capacity(capacity);
         let reply = Reply {
             r#type: "result",
             result,
@@ -1144,6 +1331,12 @@ impl Answer {
             .ok_or_else(|| ErrorReply::new(ErrorCode::Internal, "the answer is too long"))?;
         Ok(Self { payload, secret })
     }
+}
+
+/// Overwrites a password that is not needed any more.
+fn wipe(text: String) {
+    let mut bytes = text.into_bytes();
+    lcmd_vfs::secret::wipe(&mut bytes);
 }
 
 fn parse<T: serde::de::DeserializeOwned>(mut params: Value) -> Result<T, ErrorReply> {

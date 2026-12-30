@@ -1,9 +1,11 @@
 //! A request to a plugin, as its caller sees it.
 
+use std::collections::BTreeMap;
 use std::io::{self, Read};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use lcmd_plugin_protocol::form::{FormReply, FormRequest};
 use lcmd_plugin_protocol::frame::{FrameKind, MAX_DATA};
 use lcmd_plugin_protocol::message::{AskParams, PasswordParams, Progress};
 use lcmd_plugin_protocol::{ErrorCode, ErrorReply};
@@ -32,6 +34,34 @@ pub trait Callbacks: Send + Sync {
         ))
     }
 
+    /// A password that the plugin names by `field` or `of`: that of this
+    /// `secret` field of the connection form, or that of the folder the command
+    /// was started in. As [`Callbacks::password`] otherwise.
+    fn named_password(
+        &self,
+        params: &PasswordParams,
+        cancel: &CancelToken,
+    ) -> Result<Password, ErrorReply> {
+        let _ = (params, cancel);
+        Err(ErrorReply::new(
+            ErrorCode::Unsupported,
+            "this password cannot be given here",
+        ))
+    }
+
+    /// A form for the user, during a command: their answers, or an
+    /// [`ErrorCode::Cancelled`] error when they cancel. The host checks the
+    /// answers and keeps from the plugin what the form does not ask for. The
+    /// texts are safe to show as plain text; say that they come from the plugin.
+    /// The time limits do not run meanwhile.
+    fn form(&self, form: &FormRequest, cancel: &CancelToken) -> Result<FormReply, ErrorReply> {
+        let _ = (form, cancel);
+        Err(ErrorReply::new(
+            ErrorCode::Unsupported,
+            "no form can be shown here",
+        ))
+    }
+
     /// A question with answers to choose from: the id of one of them. The texts
     /// are safe to show as plain text; say that they come from the plugin. The
     /// time limits do not run meanwhile. An [`ErrorCode::Cancelled`] error when the
@@ -55,6 +85,30 @@ pub trait Callbacks: Send + Sync {
     ) -> io::Result<usize> {
         let _ = (source, offset, buffer, cancel);
         Err(io::Error::new(io::ErrorKind::NotFound, "no such source"))
+    }
+}
+
+/// What a [`crate::PluginHost`] knows of the settings of plugins
+/// ([`crate::HostOptions::settings`]). Called on any thread.
+pub trait PluginSettings: Send + Sync {
+    /// The saved values of the settings of the plugin `plugin`, by the `key` of
+    /// their fields. The host checks them, fills the defaults and sends only
+    /// what the manifest declares, never a `secret`.
+    fn values(&self, plugin: &str) -> BTreeMap<String, Value>;
+
+    /// The saved password of the `secret` setting `key`, without asking the
+    /// user.
+    fn password(
+        &self,
+        plugin: &str,
+        key: &str,
+        cancel: &CancelToken,
+    ) -> Result<Password, ErrorReply> {
+        let _ = (plugin, key, cancel);
+        Err(ErrorReply::new(
+            ErrorCode::PasswordRequired,
+            "no password is saved",
+        ))
     }
 }
 

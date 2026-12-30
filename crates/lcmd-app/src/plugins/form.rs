@@ -20,6 +20,8 @@ enum Input {
     Choice(adw::ComboRow, Vec<String>),
     Bool(adw::SwitchRow),
     Secret,
+    /// Not shown, and no value of it is saved.
+    Unsupported,
 }
 
 pub(crate) struct PluginForm {
@@ -64,7 +66,7 @@ impl PluginForm {
             let title = clean_text(field.label_in(language));
             let value = settings.get(&field.key);
             let input = match &field.kind {
-                FieldKind::Text { default } => {
+                FieldKind::Text { default, .. } => {
                     let row = entry_row(&title);
                     let text = value
                         .and_then(toml::Value::as_str)
@@ -112,6 +114,9 @@ impl PluginForm {
                     group.add(&row);
                     Input::Bool(row)
                 }
+                // Several choices and further passwords have no rows here yet.
+                FieldKind::Choices { .. } => Input::Unsupported,
+                FieldKind::Secret if has_secret => Input::Unsupported,
                 FieldKind::Secret => {
                     has_secret = true;
                     mode.set_title(&title);
@@ -176,7 +181,7 @@ impl PluginForm {
                     .get(row.selected() as usize)
                     .map(|value| toml::Value::String(value.clone())),
                 Input::Bool(row) => Some(toml::Value::Boolean(row.is_active())),
-                Input::Secret => None,
+                Input::Secret | Input::Unsupported => None,
             };
             if let Some(value) = value {
                 entered.insert(field.key.clone(), value);

@@ -533,6 +533,7 @@ impl Request {
             prompt: prompt.map(str::to_owned),
             wrong,
             key: key.map(str::to_owned),
+            ..PasswordParams::default()
         };
         let ask = self.ask(method::PASSWORD, json!(params))?;
         let reply: PasswordReply = parse(ask.answer()?)?;

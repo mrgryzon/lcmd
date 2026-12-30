@@ -53,6 +53,9 @@ pub struct ErrorReply {
     pub code: ErrorCode,
     #[serde(default)]
     pub message: String,
+    /// The `key` of the field of a connection form that is at fault.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
 }
 
 impl ErrorReply {
@@ -60,6 +63,7 @@ impl ErrorReply {
         Self {
             code,
             message: message.into(),
+            field: None,
         }
     }
 
@@ -194,6 +198,9 @@ pub mod method {
     /// Plugin to lcmd: asks for a password ([`super::PasswordParams`],
     /// [`super::PasswordReply`]).
     pub const PASSWORD: &str = "password";
+    /// Plugin to lcmd: shows a form ([`crate::form::FormParams`],
+    /// [`crate::form::FormReply`]).
+    pub const FORM: &str = "form";
     /// Plugin to lcmd: asks the user to choose ([`super::AskParams`],
     /// [`super::AskReply`]).
     pub const ASK: &str = "ask";
@@ -209,6 +216,10 @@ pub struct Hello {
     pub language: String,
     pub lcmd_version: String,
     pub plugin_id: String,
+    /// What lcmd offers beyond version 1 as it was first, such as
+    /// [`crate::form::FEATURE`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub features: Vec<String>,
 }
 
 /// Result of `hello`.
@@ -243,6 +254,20 @@ pub struct PasswordParams {
     /// Which password, when a place needs several.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
+    /// The `secret` field of the connection form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
+    /// The `secret` field of `[settings]`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub setting: Option<String>,
+    /// [`PasswordParams::OF_FOLDER`]: that of the folder of a command.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub of: Option<String>,
+}
+
+impl PasswordParams {
+    /// The only value of `of`.
+    pub const OF_FOLDER: &str = "folder";
 }
 
 /// Parameters of `ask`.

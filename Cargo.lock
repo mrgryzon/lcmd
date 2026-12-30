@@ -2772,6 +2772,7 @@ dependencies = [
 name = "lcmd-plugin-protocol"
 version = "1.0.0-beta.2"
 dependencies = [
+ "proptest",
  "serde",
  "serde_json",
  "toml",

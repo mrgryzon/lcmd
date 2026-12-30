@@ -11,6 +11,7 @@
 //! - [`metadata`]: metadata providers in the manifest, and `metadata.read`;
 //! - [`command`]: commands in the manifest, and `command.run`;
 //! - [`viewer`]: viewer providers in the manifest, and the `viewer.` methods;
+//! - [`form`]: fields of forms and settings, and the method `form`;
 //! - [`credit`]: the flow control of data streams;
 //! - [`manifest`]: the file `plugin.toml`.
 //!
@@ -23,6 +24,7 @@ pub mod archive_write;
 pub mod command;
 pub mod credit;
 pub mod filesystem;
+pub mod form;
 pub mod frame;
 pub mod manifest;
 pub mod message;

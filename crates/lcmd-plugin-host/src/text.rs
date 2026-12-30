@@ -2,6 +2,8 @@
 
 use std::collections::VecDeque;
 
+use lcmd_plugin_protocol::form::FormParams;
+
 /// The longest message of a plugin that is shown, in characters.
 pub(crate) const MAX_TEXT: usize = 500;
 /// How much of the standard error of a plugin is kept, in bytes.
@@ -88,6 +90,30 @@ pub(crate) fn clean_lines(text: &str) -> String {
     let mut cut: String = clean.chars().take(MAX - 1).collect();
     cut.push('…');
     cut
+}
+
+/// Makes every text of a form that is shown safe to show. What is too long
+/// afterwards is refused by the check of the form.
+pub(crate) fn clean_form(params: &mut FormParams) {
+    let line = |text: &mut String| *text = clean(text);
+    params.text = clean_lines(&params.text);
+    params.ok.iter_mut().for_each(line);
+    params.errors.values_mut().for_each(line);
+    for group in &mut params.groups {
+        line(&mut group.label);
+        group.labels.values_mut().for_each(line);
+    }
+    for field in &mut params.fields {
+        line(&mut field.label);
+        field.labels.values_mut().for_each(line);
+        field.help.iter_mut().for_each(line);
+        field.helps.values_mut().for_each(line);
+        field.suggest.iter_mut().flatten().for_each(line);
+        for choice in field.choices.iter_mut().flatten() {
+            line(&mut choice.label);
+            choice.labels.values_mut().for_each(line);
+        }
+    }
 }
 
 /// `text` without `secret`. A very short one would be given away by the gaps it

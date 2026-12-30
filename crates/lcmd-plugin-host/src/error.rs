@@ -81,7 +81,9 @@ impl PluginError {
         let problem = if reply.code == ErrorCode::Cancelled {
             Problem::Cancelled
         } else {
-            Problem::Reply(ErrorReply::new(reply.code, text::clean(&reply.message)))
+            let mut safe = ErrorReply::new(reply.code, text::clean(&reply.message));
+            safe.field = reply.field.as_deref().map(text::clean);
+            Problem::Reply(safe)
         };
         Self::new(plugin, problem)
     }

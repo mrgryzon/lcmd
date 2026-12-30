@@ -187,6 +187,7 @@ fn place_of(plugin: &str, location: &Location) -> Option<PlaceRef> {
         path: place.request_path(),
         scheme: place.scheme,
         connection: place.connection,
+        settings: None,
     })
 }
 

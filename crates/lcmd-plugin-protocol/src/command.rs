@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::filesystem::is_valid_entry_name;
 use crate::manifest::{ManifestError, ensure, is_valid_id, is_valid_name, name_in};
@@ -204,6 +205,9 @@ pub struct PlaceRef {
     pub connection: Option<String>,
     /// `/`, or `/` before each name.
     pub path: String,
+    /// The settings of the connection; only in the parameters of `command.run`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<BTreeMap<String, Value>>,
 }
 
 /// A folder of a panel.

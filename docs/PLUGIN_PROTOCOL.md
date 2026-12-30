@@ -25,6 +25,7 @@ Helpers do all of this for Rust (the crate `crates/lcmd-plugin`) and Python
 - [Handshake](#handshake)
 - [Methods of a plugin](#methods-of-a-plugin)
 - [Methods of lcmd](#methods-of-lcmd)
+- [Forms](#forms)
 - [Archive types](#archive-types)
 - [File systems](#file-systems)
 - [Metadata](#metadata)
@@ -97,6 +98,8 @@ suffixes = [".notebook"]
 | `program.linux`, `program.windows` | A whole program (`file`, `interpreter`, `args`) that replaces `[program]` on that system. `[program]` may be left out when the systems the plugin supports have their own. |
 | `provides` | At most 64 tables, each with a `kind` (characters as in `id`); the other keys belong to the kind ([archive types](#archive-types), [file systems](#file-systems), [metadata](#metadata), [commands](#commands), [viewers](#viewers)). |
 
+A table `[settings]` gives the plugin a [settings page](#settings).
+
 The file is UTF-8 TOML of at most 64 KiB. Unknown keys are ignored. A plugin
 whose manifest breaks a rule is listed with the reason and never started.
 
@@ -162,7 +165,7 @@ the protocol. The order of the members does not matter.
 | `request` | `method` (string), `params` (any, default `null`), `for` (number) | Opens a request. `for` is required in requests of a plugin and names the request of lcmd it needs this for. |
 | `partial` | `result` (any) | A part of the answer; any number of them, before `result`. For long lists. The message must not be longer than 256 KiB and costs credit, see below. |
 | `result` | `result` (any, default `null`) | The answer. Closes the request. |
-| `error` | `code` (string), `message` (string) | The request failed. Closes the request. |
+| `error` | `code` (string), `message` (string), `field` (string, optional: [a field at fault](#a-field-at-fault)) | The request failed. Closes the request. |
 | `progress` | `done`, `total` (numbers), `message` (string), all optional | How far the work is, in units of the plugin's choice. Only the last one counts. Also just says "still working". |
 | `cancel` | – | From the side that asked: the answer is no longer needed. |
 | `credit` | `bytes` (number, 1 to 4294967295) | From the side that reads a data stream: this much more may be sent. |
@@ -223,6 +226,7 @@ answered.
 | `language` | The language of lcmd's interface, such as `en`, `pl` or `pt_BR`; texts for the user should be in it. |
 | `lcmd_version` | For example `0.6.0`. |
 | `plugin_id` | The `id` of the manifest lcmd started. |
+| `features` | Optional: what lcmd offers beyond the first shape of version 1. `"forms"`: see [Forms](#forms). Missing means none. |
 
 The result:
 
@@ -256,6 +260,12 @@ which is 132 (`0x84`) bytes long, so the frame is these 141 bytes:
 69 6f 6e 22 3a 22 30 2e 36 2e 30 22 2c 22 70 6c
 75 67 69 6e 5f 69 64 22 3a 22 6f 72 67 2e 65 78
 61 6d 70 6c 65 2e 65 63 68 6f 22 7d 7d
+```
+
+This is the handshake without `features`. An lcmd that has [forms](#forms) sends, for example:
+
+```json hello features
+{"type":"request","method":"hello","params":{"protocols":[1],"language":"en","lcmd_version":"1.1.0","plugin_id":"org.example.echo","features":["forms"]}}
 ```
 
 The plugin answers
@@ -300,11 +310,14 @@ request with `unsupported`.
 | `prompt` | Optional text: what the password is for, in the user's language. |
 | `wrong` | `true` when the last password was refused. Default `false`. |
 | `key` | Optional text of at most 200 bytes: which password, when a place of a file system needs several (one for each server it lists). |
+| `field`, `setting`, `of` | Optional, only with the feature `forms`: [passwords of forms](#passwords-of-forms). |
 
 Result: `{"password": "secret"}`. When the user closes the dialog: the error
 `cancelled`; the plugin then answers its own request with `cancelled`. The
 user may take as long as they like: no time limit runs meanwhile. Do not write
 the password to standard error or anywhere else.
+
+**`form`** – shows a form, only during a command. See [`form`](#form).
 
 **`ask`** – asks the user to choose, for example whether to trust a certificate. Only for
 [file systems](#file-systems) and [commands](#commands).
@@ -344,6 +357,205 @@ a server):
 The output is the bytes, fewer when the file ends before. The result is
 `{"length": 65536}`, the number of bytes sent. An unknown source is the error
 `not_found`.
+
+## Forms
+
+A form is a set of fields: texts, numbers, switches, lists to choose from, passwords. The plugin
+only describes it. lcmd draws it, checks it and keeps the answers. The same description serves
+three places:
+
+| Form | Described in | Values |
+|---|---|---|
+| A connection of a [file system](#file-systems) | `fields` and `groups` of its table of `provides` | `connection.settings` |
+| The settings page of the plugin | `[settings]` of the manifest | [`settings`](#settings) |
+| A form before a [command](#commands) does its work | the method [`form`](#form) | its result |
+
+Forms in this wider shape come with **lcmd 1.1**: `[settings]`, the method `form`, the field
+kind `choices`, groups and every key of a field beyond `key`, `type`, `label`, `labels`,
+`required`, `default`, `min`, `max` and `choices`. [Versions](#versions) says what an older lcmd
+does with them. lcmd says in the [handshake](#handshake) that it has them, with `"forms"` in
+`features`; without it, do not use `form` or the parameters `field`, `setting` and `of` of
+[`password`](#methods-of-lcmd).
+
+### Fields
+
+| Key of a field | Rule |
+|---|---|
+| `key` | Required. Characters as in `id`, at most 64. Each field of a form has another one. |
+| `type` | Required: `text`, `number` (a whole number), `choice` (one of a list), `choices` (several of a list), `bool` or `secret` (a password). |
+| `label`, `labels` | `label` is required: as `name`, in sentence case. `labels`: the label in other languages, as `names`. |
+| `help`, `helps` | Optional: plain text shown below the field, at most 300 characters; `helps` in other languages, only with `help`. |
+| `required` | `true`: must not be empty. Default `false`. |
+| `default` | The value at first; not for `secret`. A list of values for `choices`. A `bool` without it is off. A `choice` without it shows its first entry. |
+| `min`, `max` | Only for `number`. |
+| `choices` | For `choice` and `choices`, required there: tables with `value`, `label` and optionally `labels`. Each has another `value`, a line of text that is not empty. |
+| `browse` | Only for `text`: `"file"` or `"folder"`. A button opens the system's chooser. |
+| `lines` | Only for `text`: 2 to 20. A box of that many lines; the value may hold line breaks (`\n`) and tabs. |
+| `format` | Only for `text`: `"date"`. The value is `YYYY-MM-DD`, a day that exists, and there is a calendar to choose it. |
+| `suggest` | Only for `text`: a list of values offered while typing. Other text is allowed. |
+| `this_computer` | Not for `secret`: `true` when the value means something on this computer only, such as a path. Default `true` with `browse`, else `false`. |
+| `show_if` | `{ field = "security", is = ["starttls"] }`: the field is shown only while this holds. |
+| `default_when` | Not for `secret`: a list of `{ field, is, value }`. The first that holds gives the default, else `default` does. It changes what a field holds only while the user has not typed in it. |
+| `group` | The `id` of a group of `groups`. |
+
+A field has at most one of `browse`, `lines`, `format` and `suggest`. Unknown keys of a field
+are ignored, and so is a value of `browse` or `format` that is not listed above: the field is then
+a plain text field, as without the key. Later versions may add values; an lcmd that does not know
+one shows a plain text field.
+
+**Conditions.** `field` in `show_if` and `default_when` names a `choice` or `bool` field
+**above** this one, so there are no loops. `is` lists values of that field: values of its
+`choices`, or `true` and `false`; at least one. A condition holds while that field is shown and
+has one of them.
+
+**Groups** are tables with `id` (as the `id` of a plugin), `label`, optionally `labels`, and
+`advanced` (`true`: folded at first). Fields without a group come as they are.
+
+**What lcmd checks** before it takes values: `required` (a text that is not empty, at least one
+of `choices`), a whole number from `min` to `max`, values that are in the list, a date that
+exists, and the length: a value is one line of at most 4096 bytes without control characters,
+with `lines` at most 16 KiB. A hidden field is not required and its value is not sent.
+Everything else the plugin checks itself. There are no patterns.
+
+A manifest that breaks a rule is refused as a whole.
+
+### Settings
+
+A top-level table `[settings]` of the manifest, with `fields` and optionally `groups`, is the
+settings page of the plugin. lcmd shows it without starting the plugin and keeps the values,
+also while the plugin is turned off.
+
+```toml settings
+[settings]
+
+[[settings.fields]]
+key = "max_open_mib"
+type = "number"
+label = "Largest message to open (MiB)"
+labels = { pl = "Największa otwierana wiadomość (MiB)" }
+help = "Larger messages can be copied but not opened."
+default = 100
+min = 1
+max = 1024
+
+[[settings.fields]]
+key = "names"
+type = "choice"
+label = "Message names"
+default = "full"
+choices = [
+  { value = "full", label = "Date, sender, subject" },
+  { value = "subject", label = "Subject" },
+]
+
+[[settings.fields]]
+key = "api_key"
+type = "secret"
+label = "Key of the translation service"
+```
+
+A plugin with such fields gets the values in the member `settings` of the parameters of
+**every** request whose method has a dot (`filesystem.`, `archive.`, `command.` and so on). So
+a change needs no message of its own, and a plugin that was stopped misses nothing:
+
+```json settings-request
+{"type":"request","method":"filesystem.list","params":{"scheme":"mail","connection":{"id":"5f0c","settings":{"server":"mail.example.org"}},"path":"/INBOX","settings":{"max_open_mib":100,"names":"full"}}}
+```
+
+Only declared fields are sent, with the defaults filled in, never a `secret`, and no hidden
+field. A field without a value and without a default is missing, even a `required` one: lcmd
+checks `required` on the settings page, but the user may never have opened it. A saved value
+that no longer fits the field (another kind, out of range, a choice that is gone) is replaced by
+the default. All values of one plugin are at most 64 KiB of JSON.
+
+### `form`
+
+A method of lcmd: shows a form and gives the answers. Only while the plugin works on
+`command.run`; otherwise it is the error `unsupported`, as after the 20th form of one command.
+
+| Parameter | Meaning |
+|---|---|
+| `key` | Required: names the form among those of the command, as the `id` of a plugin, at most 64 characters. lcmd keeps the last answers by it, but no passwords, and fills them in next time. |
+| `text` | Optional: plain text above the fields, such as `3 pictures`. At most 2000 characters. |
+| `ok` | Optional: the text of the button that accepts, at most 30 characters. |
+| `fields` | Required: 1 to 32 [fields](#fields). |
+| `groups` | Optional: their groups. |
+| `values` | Optional: what fields hold at first, by `key`, instead of the last answers. A value that does not fit is left out. |
+| `errors` | Optional: what is wrong with fields, by `key`; each at most 300 characters. |
+
+The texts are those the user sees: write them in the `language` of the handshake. lcmd shows
+them as plain text, without control characters and text direction marks. The heading of the
+dialog is the title of the command, and lcmd writes below it which plugin asks.
+
+```json form
+{"type":"request","method":"form","for":7,"params":{"key":"resize","text":"3 pictures","ok":"Resize","fields":[{"key":"edge","type":"number","label":"Longest side (pixels)","default":1600,"min":16,"max":20000,"required":true},{"key":"format","type":"choice","label":"Format","default":"same","choices":[{"value":"same","label":"Same as before"},{"value":"jpeg","label":"JPEG"}]},{"key":"quality","type":"number","label":"Quality","default":85,"min":1,"max":100,"show_if":{"field":"format","is":["jpeg"]}},{"key":"target","type":"text","label":"Save in","default":"/home/ann/small","required":true,"browse":"folder"}]}}
+```
+
+```json form result
+{"type":"result","result":{"values":{"edge":1600,"format":"jpeg","quality":85,"target":"/home/ann/small"}}}
+```
+
+`values` has the shown fields, by `key`: a text or a `secret` as a string, a `number` as a
+number, a `choice` as its `value`, `choices` as a list of values, a `bool` as `true` or `false`.
+A field left empty is missing; no default is put back. Secrets are never saved, and lcmd takes
+them out of texts of the plugin it shows, like passwords.
+
+When the user cancels, the answer is the error `cancelled`, and the plugin ends its command with
+it:
+
+```json form cancel
+{"type":"error","code":"cancelled","message":"cancelled"}
+```
+
+The time limits of the command do not run while the form is open. The plugin checks what lcmd
+cannot and shows the form again with `errors`, and with `values` so that the user finds it as
+they left it:
+
+```json form again
+{"type":"request","method":"form","for":7,"params":{"key":"resize","ok":"Resize","fields":[{"key":"target","type":"text","label":"Save in","required":true,"browse":"folder"}],"values":{"target":"/root"},"errors":{"target":"This folder cannot be written to."}}}
+```
+
+Choices that depend on an answer need a second form after the first: lcmd does not ask the
+plugin while a form is open. A request that breaks a rule is the error `invalid_params`.
+
+### Passwords of forms
+
+A connection form may have several `secret` fields, with one choice of keeping them for all.
+The parameter `field` of [`password`](#methods-of-lcmd) says which one; without it, it is the
+first:
+
+```json password field
+{"type":"request","method":"password","for":3,"params":{"field":"proxy_password"}}
+```
+
+A `secret` of the settings page is asked for with `setting`. lcmd answers from what is saved
+and never opens a dialog; when nothing is saved, the error is `password_required`:
+
+```json password setting
+{"type":"request","method":"password","for":3,"params":{"setting":"api_key"}}
+```
+
+A command asks for the password of the folder it was started in, a place of this plugin, with
+`of`:
+
+```json password of
+{"type":"request","method":"password","for":7,"params":{"of":"folder"}}
+```
+
+At most one of `key`, `field`, `setting` and `of` is given. A `field` or `setting` that the
+manifest does not declare as a `secret` is the error `invalid_params`; `of` outside a command is
+`unsupported`.
+
+### A field at fault
+
+When a server refuses something of a connection, the error of the request may name the field of
+the form in the member `field`. lcmd marks it when the user edits the connection:
+
+```json error field
+{"type":"error","code":"unavailable","message":"No server with this name.","field":"host"}
+```
+
+A name that is no field of a connection form of the plugin is ignored.
 
 ## Archive types
 
@@ -700,7 +912,8 @@ label = "Password"
 | `local_path` | `true`: contents go through files with a path instead of data streams, see [`filesystem.read`](#filesystemread) and [`filesystem.write`](#filesystemwrite). Default `false`. |
 | `remove_note` | What deleting means in these places, when the file is not gone for good: one or two sentences of plain text, at most 300 characters, without control characters. The question before deleting shows it instead of saying that the files are deleted permanently. Only with `remove`. |
 | `remove_notes` | Optional: that text in other languages, as `names`. Only with `remove_note`. |
-| `fields` | The form for a connection, at most 32 fields. Without fields there is one place, and the plugin lists its connections itself, as folders at the root. |
+| `fields` | The [form](#forms) for a connection, at most 32 fields. Without fields there is one place, and the plugin lists its connections itself, as folders at the root. |
+| `groups` | The groups of that form. |
 
 | In `can` | Meaning |
 |---|---|
@@ -721,15 +934,8 @@ label = "Password"
 Unknown words in `can` are ignored. lcmd offers only what is listed, and refuses the rest
 before an operation starts.
 
-| Key of a field | Rule |
-|---|---|
-| `key` | Required. Characters as in `id`, at most 64. Each field has another one. |
-| `type` | Required: `text`, `number` (a whole number), `choice`, `bool` or `secret`. A form has at most one `secret`. |
-| `label`, `labels` | As above; `label` is required. |
-| `required` | `true`: must not be empty. Default `false`. |
-| `default` | The value at first; not for `secret`. |
-| `min`, `max` | Only for `number`. |
-| `choices` | Only for `choice`, and required there: 1 to 64 tables with `value`, `label` and optionally `labels`. |
+The keys of a field and what lcmd checks are those of every form: [Fields](#fields). A connection
+form may also have `groups`, and several `secret` fields.
 
 ### Places
 
@@ -751,7 +957,7 @@ one:
 | Parameter | Meaning |
 |---|---|
 | `scheme` | The one of the manifest. |
-| `connection` | Only with fields: the `id` of the connection, which stays the same while the user keeps it, and its `settings`, by the `key` of the fields. Fields left empty are missing, a `secret` always is. |
+| `connection` | Only with fields: the `id` of the connection, which stays the same while the user keeps it, and its `settings`, by the `key` of the fields. Fields left empty or hidden are missing, a `secret` always is. |
 | `path` | The file or folder: `/` for the root, otherwise `/` before each name. Not in `filesystem.connect`. |
 
 A plugin may keep a connection to a server open between requests and find it again by the
@@ -1099,7 +1305,9 @@ takes long.
 
 A folder has its `name` (for texts; it may be empty), `path` when it is a local folder whose path
 is Unicode, and `place` (`scheme`, `connection` when the file system has a form, `path`) when it is
-a place of this plugin. Other places are not named. In a list of search results or a branch view
+a place of this plugin. With the feature `forms`, `folder.place` of a file system with a form also
+has the `settings` of the connection, as in `connection` of the [requests about places](#places),
+since the plugin may have been stopped meanwhile. Other places are not named. In a list of search results or a branch view
 the items are not all in `folder`; use their `path`.
 
 An item has `name`, `folder` (whether it is one), `size` (files only, when known), `modified`
@@ -1108,7 +1316,8 @@ use with [`read`](#methods-of-lcmd) while this request lasts. A folder without a
 Names that are not Unicode are changed in `name`.
 
 While the request lasts the plugin may use [`password`](#methods-of-lcmd),
-[`ask`](#methods-of-lcmd) and `read`. A password is asked for each time (`key` has no effect);
+[`ask`](#methods-of-lcmd), [`form`](#form) and `read`. A password is asked for each time (`key` has
+no effect; [`of`](#passwords-of-forms) gives that of the folder);
 an answer to `ask` with `remember` is kept until lcmd exits.
 
 The result is `null`, or an object in which every member is optional:
@@ -1330,6 +1539,19 @@ stopped between any two requests.
 | Nesting of JSON | 100 levels |
 | Open requests of lcmd | 32 |
 | Open requests of a plugin | 16 |
+| Fields of a form | 32 |
+| Groups of a form | 32 |
+| Choices of a field in the manifest, and values of `suggest` | 64 |
+| Choices of a field of `form`, and values of `suggest` | 1000 |
+| Entries of `default_when` of a field | 64 |
+| Characters of a label | 100 |
+| Characters of `help` and of an error at a field | 300 |
+| Characters of `ok` of a form | 30 |
+| Characters of `text` of a form | 2000 |
+| Bytes of a value of one line | 4096 |
+| Bytes of a value of several lines | 16,384 |
+| Bytes of the settings of a plugin | 65,536 |
+| `form` requests of one command | 20 |
 | `id` of a member of an archive | 1024 bytes |
 | Highest level in `levels` | 1000 |
 | Members of an archive | as for lcmd's own types (1,000,000) |
@@ -1359,6 +1581,26 @@ and kinds of `provides` do not change it, which is why unknown members are
 ignored and unknown methods answered with an error. New message types, frame
 kinds or rules do; lcmd then offers several versions in `protocols`, so that old
 plugins keep working.
+
+[Forms](#forms), which come with lcmd 1.1, are such additions, with one exception: a new kind of
+field (`choices`) and a second `secret` in a connection form are refused by an older lcmd, and
+with them the whole plugin.
+
+Later versions may add values of `browse` and `format`; an lcmd that does not know one shows a
+plain text field.
+
+| A plugin uses | An older lcmd |
+|---|---|
+| `[settings]` | ignores it; there is no settings page and no `settings`, so the plugin must work with its own defaults |
+| new keys of a field (`help`, `browse`, `show_if` and the others) | ignores them and shows plain fields; it asks for a hidden `required` field, and sends the `default` also where `default_when` would give another |
+| `choices` or a second `secret` in a connection form | refuses the whole plugin and says why on the Plugins page |
+| `form` | answers `unknown_method`; use defaults, or say that the command needs lcmd 1.1 |
+| `field`, `setting`, `of` of `password` | ignores them and may give **another** password: never send them without the feature `forms` |
+| `field` of an error | ignores it |
+
+So in a connection form that also older versions should take, do not combine `required` with
+`show_if`, and give a field with `default_when` no `default` when the older default would be
+wrong.
 
 ## Reserved names
 

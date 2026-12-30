@@ -11,6 +11,7 @@ use crate::PROTOCOL_VERSION;
 use crate::archive::{self, ArchiveType};
 use crate::command::{self, CommandSpec};
 use crate::filesystem::{self, FileSystemType};
+use crate::form::{Form, FormSpec};
 use crate::metadata::{self, MetadataType};
 use crate::viewer::{self, ViewerType};
 
@@ -48,6 +49,8 @@ pub struct Manifest {
     linux: Option<Program>,
     windows: Option<Program>,
     pub provides: Vec<Provides>,
+    /// `[settings]`: the settings page; empty without it.
+    pub settings: Form,
 }
 
 /// The program of a plugin.
@@ -133,6 +136,7 @@ struct RawManifest {
     program: RawPrograms,
     #[serde(default)]
     provides: Vec<RawProvides>,
+    settings: Option<FormSpec>,
 }
 
 #[derive(Deserialize)]
@@ -384,6 +388,11 @@ impl RawManifest {
             "\"file\" is missing",
         )?;
         let provides = check_provides(self.provides)?;
+        let settings = self
+            .settings
+            .map(FormSpec::check)
+            .transpose()?
+            .unwrap_or_default();
         Ok(Manifest {
             id: self.id,
             name: self.name,
@@ -396,6 +405,7 @@ impl RawManifest {
             linux,
             windows,
             provides,
+            settings,
         })
     }
 }
