@@ -47,6 +47,7 @@ mod pages;
 mod parent_row_tests;
 mod render;
 mod scroll;
+mod tab_slot;
 #[cfg(test)]
 #[path = "tests/unit_tests.rs"]
 mod tests;
@@ -64,6 +65,7 @@ use lcmd_core::{ColorRuleConfig, EntryKey, LoadState, Location, Mask, TabState, 
 use libadwaita as adw;
 
 pub(crate) use self::entry_object::EntryObject;
+pub(crate) use self::tab_slot::TabSlot;
 use crate::i18n::gettext;
 
 static EXTENSION_SEPARATE: std::sync::atomic::AtomicBool =
@@ -222,6 +224,8 @@ fn color_class_for_entry(rules: &[CompiledColorRule], name: &str) -> String {
         .map_or_else(String::new, |rule| rule.css_class.clone())
 }
 
+/// Wires the signals of a tab view the panel has just made.
+type TabSetup = Rc<dyn Fn(&PanelView)>;
 type MarkClickHandler = Box<dyn Fn(EntryKey, gtk::gdk::ModifierType)>;
 /// Name cells of the Full view (`false`) and of the Brief/Thumbnails grid
 /// (`true`) are registered apart: both views bind every entry.
@@ -467,6 +471,9 @@ mod imp {
         pub tab_id: Cell<u64>,
         pub syncing_pages: Cell<bool>,
         pub closing_tab_id: Cell<Option<u64>>,
+        /// On a panel host: what a tab view made later takes over.
+        pub(super) tab_setup: RefCell<Option<super::TabSetup>>,
+        pub status_bars_hidden: Cell<bool>,
     }
 
     #[glib::object_subclass]

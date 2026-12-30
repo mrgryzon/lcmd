@@ -3,9 +3,8 @@ use std::cell::Cell;
 use glib::subclass::prelude::*;
 use gtk::prelude::*;
 use lcmd_core::{Location, TabState};
-use libadwaita as adw;
 
-use super::{EntryObject, PanelView, tab_title};
+use super::{EntryObject, PanelView, TabSlot, tab_title};
 
 impl PanelView {
     /// Tells the state which row was at the top of the list of `left`, the
@@ -543,20 +542,11 @@ impl PanelView {
         }
     }
 
-    pub fn append_tab(&self, tab: &TabState, show_parent: bool) -> (Self, adw::TabPage) {
-        let content: Self = glib::Object::new();
-        content.set_tab_content(tab.id);
-        content.set_show_parent(show_parent);
-        self.pass_panel_width(&content);
-        let label = self.imp().list_label.borrow().clone();
-        if !label.is_empty() {
-            content.apply_list_label(&label);
-        }
-        content.apply_compiled_color_rules(&self.imp().color_rules.borrow());
-        let page = self.imp().tab_view.append(&content);
+    /// Adds the page of `tab`; its view is made when it is first shown.
+    pub(crate) fn append_tab(&self, tab: &TabState) {
+        let page = self.imp().tab_view.append(&TabSlot::new(tab.id));
         page.set_title(&tab_title(tab));
         page.set_tooltip(&super::accessors::tab_tooltip(tab));
         super::accessors::set_lock_indicator(&page, tab.lock);
-        (content, page)
     }
 }

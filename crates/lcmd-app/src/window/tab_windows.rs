@@ -232,10 +232,10 @@ impl LcmdWindow {
             let (Some(window), Some(page)) = (weak.upgrade(), page) else {
                 return;
             };
-            let Ok(content) = page.child().downcast::<crate::panel::PanelView>() else {
+            let Ok(slot) = page.child().downcast::<crate::panel::TabSlot>() else {
                 return;
             };
-            let tab_id = content.tab_id();
+            let tab_id = slot.tab_id();
             let index = {
                 let store = window.controller().store.borrow();
                 store

@@ -57,7 +57,7 @@ impl PanelView {
         }
         self.follow_page_room();
         let mut changed = self.set_panel_width(width);
-        for (content, _) in self.tab_pages() {
+        for content in self.built_tabs() {
             content.follow_page_room();
             changed |= content.set_panel_width(width);
         }

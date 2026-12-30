@@ -217,14 +217,8 @@ impl PanelView {
         if !self.imp().panel_host.get() {
             return;
         }
-        let view = &self.imp().tab_view;
-        let pages = view.pages();
-        for index in 0..pages.n_items() {
-            if let Some(page) = pages.item(index).and_downcast::<adw::TabPage>()
-                && let Ok(content) = page.child().downcast::<Self>()
-            {
-                content.imp().show_parent.set(show);
-            }
+        for content in self.built_tabs() {
+            content.imp().show_parent.set(show);
         }
     }
     pub fn show_parent(&self) -> bool {

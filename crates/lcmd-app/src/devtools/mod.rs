@@ -250,7 +250,7 @@ pub fn tabs_test(window: &LcmdWindow) -> Result<(), String> {
         .panel(side)
         .tab_pages()
         .iter()
-        .all(|(content, _)| content.tab_id() != first_id)
+        .all(|(slot, _)| slot.tab_id() != first_id)
     {
         return Err("The first tab page was not retained".into());
     }

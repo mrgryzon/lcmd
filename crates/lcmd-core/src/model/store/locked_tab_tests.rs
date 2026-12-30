@@ -386,3 +386,95 @@ fn detaching_a_tab_takes_it_out_even_when_locked_and_replaces_the_last_one() {
             .any(|effect| matches!(effect, Effect::LoadListing { .. }))
     );
 }
+
+/// Two tabs on the left, the first shown: a second one that was never read, as
+/// after a start, or one that may change folders and has left its own.
+fn with_a_second_tab(roaming: bool) -> (AppState, TabId) {
+    let mut state = AppState::default();
+    go(&mut state, "/a");
+    let mut second = TabState::new(local("/b"), 100);
+    if roaming {
+        second.lock = TabLock::Roaming;
+        second.lock_home = Some(local("/b"));
+        second.location = local("/b/sub");
+        second.load = LoadState::Loaded { r#gen: 0 };
+    }
+    state.panel_mut(Side::Left).tabs.push(second);
+    (state, 100)
+}
+
+/// The folder the effects read for the tab `tab_id` of the left panel.
+fn read_for(effects: &[Effect], tab_id: TabId) -> Vec<Location> {
+    effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::LoadListing {
+                side: Side::Left,
+                tab_id: id,
+                location,
+                ..
+            } if *id == tab_id => Some(location.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A way to make the second tab the shown one, given the first tab's id.
+type Way = fn(TabId) -> Msg;
+
+#[test]
+fn a_tab_that_becomes_the_shown_one_is_read_and_returns_to_its_folder() {
+    let first = |state: &AppState| state.panel(Side::Left).tabs[0].id;
+    let ways: [(&str, Way); 4] = [
+        ("switched to", |_| Msg::SelectTab {
+            side: Side::Left,
+            index: 1,
+        }),
+        ("the shown tab is closed", |tab_id| Msg::CloseTab {
+            side: Side::Left,
+            tab_id,
+        }),
+        ("it moves to the other panel", |tab_id| Msg::MoveTab {
+            from: Side::Left,
+            to: Side::Right,
+            tab_id,
+            position: 0,
+        }),
+        ("it leaves for another window", |tab_id| Msg::DetachTab {
+            side: Side::Left,
+            tab_id,
+        }),
+    ];
+    for (name, way) in ways {
+        for roaming in [false, true] {
+            let (mut state, second) = with_a_second_tab(roaming);
+            let msg = way(first(&state));
+            let effects = update(&mut state, msg);
+            assert_eq!(
+                read_for(&effects, second),
+                [local("/b")],
+                "{name}, roaming {roaming}"
+            );
+            let tab = state.panel(Side::Left).active_tab();
+            assert_eq!((tab.id, &tab.location), (second, &local("/b")), "{name}");
+        }
+    }
+}
+
+#[test]
+fn a_tab_that_stays_the_shown_one_is_not_read_again() {
+    let (mut state, second) = with_a_second_tab(false);
+    let effects = update(
+        &mut state,
+        Msg::CloseTab {
+            side: Side::Left,
+            tab_id: second,
+        },
+    );
+    assert!(
+        !effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::LoadListing { .. })),
+        "{effects:?}"
+    );
+}

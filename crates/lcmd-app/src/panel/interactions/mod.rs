@@ -27,7 +27,7 @@ pub(crate) use self::smoke::Smoke;
 use crate::i18n::gettext;
 use crate::window::LcmdWindow;
 
-const DRAG_ACTIONS: gtk::gdk::DragAction =
+pub(crate) const DRAG_ACTIONS: gtk::gdk::DragAction =
     gtk::gdk::DragAction::COPY.union(gtk::gdk::DragAction::MOVE);
 
 pub struct Interactions {

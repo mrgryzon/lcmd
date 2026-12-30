@@ -2,7 +2,6 @@ use std::cell::Cell;
 
 use glib::subclass::prelude::*;
 use gtk::prelude::*;
-use libadwaita as adw;
 
 use super::{
     COLUMN_IDS, CustomViewColumn, EntryObject, PanelView, column_shown, column_view,
@@ -18,7 +17,7 @@ impl PanelView {
     /// render.
     pub fn invalidate_mode(&self) {
         self.imp().configured_mode.borrow_mut().clear();
-        for (content, _) in self.tab_pages() {
+        for content in self.built_tabs() {
             content.imp().configured_mode.borrow_mut().clear();
         }
     }
@@ -101,14 +100,8 @@ impl PanelView {
     pub fn refresh_thumbnail_size(&self) {
         self.refresh_own_thumbnail_size();
         if self.imp().panel_host.get() {
-            let pages = self.imp().tab_view.pages();
-            for index in 0..pages.n_items() {
-                if let Some(page) = pages.item(index).and_downcast::<adw::TabPage>()
-                    && let Ok(content) = page.child().downcast::<Self>()
-                    && content != *self
-                {
-                    content.refresh_own_thumbnail_size();
-                }
+            for content in self.built_tabs() {
+                content.refresh_own_thumbnail_size();
             }
         }
     }
@@ -409,15 +402,7 @@ impl PanelView {
     ) {
         let mut contents = vec![self.clone()];
         if self.imp().panel_host.get() {
-            let pages = self.imp().tab_view.pages();
-            for index in 0..pages.n_items() {
-                if let Some(page) = pages.item(index).and_downcast::<adw::TabPage>()
-                    && let Ok(content) = page.child().downcast::<Self>()
-                    && content != *self
-                {
-                    contents.push(content);
-                }
-            }
+            contents.extend(self.built_tabs());
         }
         for content in contents {
             let Some(id) = view_mode_of(content.tab_id()) else {
@@ -434,14 +419,8 @@ impl PanelView {
     pub fn refresh_column_widths(&self) {
         self.refresh_own_column_widths();
         if self.imp().panel_host.get() {
-            let pages = self.imp().tab_view.pages();
-            for index in 0..pages.n_items() {
-                if let Some(page) = pages.item(index).and_downcast::<adw::TabPage>()
-                    && let Ok(content) = page.child().downcast::<Self>()
-                    && content != *self
-                {
-                    content.refresh_own_column_widths();
-                }
+            for content in self.built_tabs() {
+                content.refresh_own_column_widths();
             }
         }
     }
@@ -453,15 +432,9 @@ impl PanelView {
         self.apply_column_visibility();
         self.refresh_own_extension_column();
         if self.imp().panel_host.get() {
-            let pages = self.imp().tab_view.pages();
-            for index in 0..pages.n_items() {
-                if let Some(page) = pages.item(index).and_downcast::<adw::TabPage>()
-                    && let Ok(content) = page.child().downcast::<Self>()
-                    && content != *self
-                {
-                    content.apply_column_visibility();
-                    content.refresh_own_extension_column();
-                }
+            for content in self.built_tabs() {
+                content.apply_column_visibility();
+                content.refresh_own_extension_column();
             }
         }
     }
@@ -498,14 +471,8 @@ impl PanelView {
     pub fn refresh_dates(&self) {
         self.refresh_own_dates();
         if self.imp().panel_host.get() {
-            let pages = self.imp().tab_view.pages();
-            for index in 0..pages.n_items() {
-                if let Some(page) = pages.item(index).and_downcast::<adw::TabPage>()
-                    && let Ok(content) = page.child().downcast::<Self>()
-                    && content != *self
-                {
-                    content.refresh_own_dates();
-                }
+            for content in self.built_tabs() {
+                content.refresh_own_dates();
             }
         }
     }
@@ -515,14 +482,8 @@ impl PanelView {
     pub fn refresh_sizes(&self) {
         self.refresh_own_sizes();
         if self.imp().panel_host.get() {
-            let pages = self.imp().tab_view.pages();
-            for index in 0..pages.n_items() {
-                if let Some(page) = pages.item(index).and_downcast::<adw::TabPage>()
-                    && let Ok(content) = page.child().downcast::<Self>()
-                    && content != *self
-                {
-                    content.refresh_own_sizes();
-                }
+            for content in self.built_tabs() {
+                content.refresh_own_sizes();
             }
         }
     }
@@ -532,14 +493,8 @@ impl PanelView {
     pub fn refresh_owners(&self) {
         self.refresh_own_owners();
         if self.imp().panel_host.get() {
-            let pages = self.imp().tab_view.pages();
-            for index in 0..pages.n_items() {
-                if let Some(page) = pages.item(index).and_downcast::<adw::TabPage>()
-                    && let Ok(content) = page.child().downcast::<Self>()
-                    && content != *self
-                {
-                    content.refresh_own_owners();
-                }
+            for content in self.built_tabs() {
+                content.refresh_own_owners();
             }
         }
     }

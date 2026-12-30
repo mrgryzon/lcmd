@@ -708,6 +708,16 @@ impl LcmdWindow {
         }
         for side in [Side::Left, Side::Right] {
             self.panel(side).set_active(store.state().active == side);
+            // A tab never shown has no view to bring up to date.
+            if render_tab.is_some_and(|(of, tab_id)| {
+                of == side
+                    && self
+                        .panel(side)
+                        .tab_page(tab_id)
+                        .is_some_and(|(slot, _)| slot.content().is_none())
+            }) {
+                continue;
+            }
             if let Some((render_side, tab_id)) = render_tab
                 && render_side == side
                 && let Some(tab) = store

@@ -1,14 +1,16 @@
+use std::rc::Rc;
 use std::sync::Arc;
 
 use glib::subclass::prelude::*;
 use gtk::prelude::*;
 use lcmd_core::{ColorRuleConfig, Entry, EntryKey, TabLock, TabState};
 use libadwaita as adw;
+use libadwaita::prelude::BinExt;
 
 use crate::i18n::gettext;
 
 use super::{
-    CompiledColorRule, EntryObject, PanelView, color_class_for_entry, compile_color_rules,
+    CompiledColorRule, EntryObject, PanelView, TabSlot, color_class_for_entry, compile_color_rules,
     row_paths, tab_title,
 };
 
@@ -96,12 +98,15 @@ impl PanelView {
         parent.or_else(|| rows.into_iter().next())
     }
 
+    /// The view of the shown tab (of a panel host), or this view itself. The
+    /// shown tab always has its view: see [`Self::build_tab`].
     pub(crate) fn active_content(&self) -> Self {
         if self.imp().panel_host.get() {
             self.imp()
                 .tab_view
                 .selected_page()
-                .and_then(|page| page.child().downcast::<Self>().ok())
+                .and_then(|page| page.child().downcast::<TabSlot>().ok())
+                .and_then(|slot| slot.content())
                 .unwrap_or_else(|| self.clone())
         } else {
             self.clone()
@@ -125,7 +130,8 @@ impl PanelView {
 
     pub fn set_bars_visible(&self, status: bool, tabs: bool) {
         self.imp().tab_bar.set_visible(tabs);
-        for (content, _) in self.tab_pages() {
+        self.imp().status_bars_hidden.set(!status);
+        for content in self.built_tabs() {
             content.imp().status_bar.set_visible(status);
         }
     }
@@ -187,8 +193,16 @@ impl PanelView {
     /// later get the name too.
     pub fn set_list_label(&self, label: &str) {
         self.imp().list_label.replace(label.to_owned());
-        for (content, _) in self.tab_pages() {
+        for content in self.built_tabs() {
             content.apply_list_label(label);
+        }
+    }
+
+    /// Gives the lists of a tab that came from the other panel the name of
+    /// this one.
+    pub(crate) fn name_lists_of(&self, slot: &TabSlot) {
+        if let Some(content) = slot.content() {
+            content.apply_list_label(&self.imp().list_label.borrow());
         }
     }
 
@@ -226,15 +240,63 @@ impl PanelView {
         self.imp().tab_id.get()
     }
 
-    pub fn tab_pages(&self) -> Vec<(Self, adw::TabPage)> {
+    /// Every tab of this panel in the order of the tab bar, shown before or not.
+    pub(crate) fn tab_pages(&self) -> Vec<(TabSlot, adw::TabPage)> {
         let pages = self.imp().tab_view.pages();
         (0..pages.n_items())
             .filter_map(|index| {
                 let page = pages.item(index)?.downcast::<adw::TabPage>().ok()?;
-                let content = page.child().downcast::<Self>().ok()?;
-                Some((content, page))
+                let slot = page.child().downcast::<TabSlot>().ok()?;
+                Some((slot, page))
             })
             .collect()
+    }
+
+    /// The views of the tabs that were shown; the others have none to change.
+    pub(crate) fn built_tabs(&self) -> Vec<Self> {
+        self.tab_pages()
+            .into_iter()
+            .filter_map(|(slot, _)| slot.content())
+            .collect()
+    }
+
+    /// Sets what each view made from now on is wired with.
+    pub(crate) fn connect_tab_setup(&self, setup: impl Fn(&Self) + 'static) {
+        self.imp().tab_setup.replace(Some(Rc::new(setup)));
+    }
+
+    /// The view of the tab in `slot`, made with the settings of this panel if
+    /// the tab was never shown. It is empty until the tab is rendered.
+    pub(crate) fn build_tab(&self, slot: &TabSlot) -> Self {
+        if let Some(content) = slot.content() {
+            return content;
+        }
+        let content: Self = glib::Object::new();
+        content.set_tab_content(slot.tab_id());
+        content.set_show_parent(self.show_parent());
+        self.pass_panel_width(&content);
+        let label = self.imp().list_label.borrow().clone();
+        if !label.is_empty() {
+            content.apply_list_label(&label);
+        }
+        content.apply_compiled_color_rules(&self.imp().color_rules.borrow());
+        content
+            .imp()
+            .status_bar
+            .set_visible(!self.imp().status_bars_hidden.get());
+        slot.set_child(Some(&content));
+        let setup = self.imp().tab_setup.borrow().clone();
+        if let Some(setup) = setup {
+            setup(&content);
+        }
+        content
+    }
+
+    /// Makes the view of the tab at `index`, which is about to be shown.
+    pub(crate) fn build_tab_at(&self, index: usize) {
+        if let Some((slot, _)) = self.tab_pages().get(index) {
+            self.build_tab(slot);
+        }
     }
 
     pub fn set_color_rules(&self, rules: &[ColorRuleConfig]) {
@@ -247,7 +309,7 @@ impl PanelView {
         stored_rules.extend_from_slice(rules);
         drop(stored_rules);
         if self.imp().panel_host.get() {
-            for (content, _) in self.tab_pages() {
+            for content in self.built_tabs() {
                 content.apply_compiled_color_rules(rules);
             }
         }
@@ -305,10 +367,10 @@ impl PanelView {
         }
     }
 
-    pub fn tab_page(&self, tab_id: u64) -> Option<(Self, adw::TabPage)> {
+    pub(crate) fn tab_page(&self, tab_id: u64) -> Option<(TabSlot, adw::TabPage)> {
         self.tab_pages()
             .into_iter()
-            .find(|(content, _)| content.tab_id() == tab_id)
+            .find(|(slot, _)| slot.tab_id() == tab_id)
     }
 
     /// Sets the label and tooltip of `tab`'s page from its location: the name
@@ -328,14 +390,14 @@ impl PanelView {
         }
     }
 
+    /// The view of tab `tab_id`, if it is in this panel and was shown.
     pub fn tab_content(&self, tab_id: u64) -> Option<Self> {
-        self.tab_page(tab_id).map(|(content, _)| content)
+        self.tab_page(tab_id)?.0.content()
     }
 
-    pub fn set_page_order(&self, content: &Self, position: usize) {
+    pub(crate) fn set_page_order(&self, page: &adw::TabPage, position: usize) {
         if let Ok(position) = i32::try_from(position) {
-            let page = self.imp().tab_view.page(content);
-            self.imp().tab_view.reorder_page(&page, position);
+            self.imp().tab_view.reorder_page(page, position);
         }
     }
     pub fn connect_mark_click(&self, handler: impl Fn(EntryKey, gtk::gdk::ModifierType) + 'static) {

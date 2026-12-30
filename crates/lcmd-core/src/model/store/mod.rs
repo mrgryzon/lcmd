@@ -668,32 +668,12 @@ fn reduce_message(state: &mut AppState, message: Msg) -> (Vec<Effect>, Option<St
         Msg::CloseTab { side, tab_id } => close_tab(state, side, tab_id),
         Msg::SelectTab { side, index } => {
             state.active = side;
-            let selected = {
-                let panel = state.panel_mut(side);
-                if index >= panel.tabs.len() || index == panel.active_tab {
-                    None
-                } else {
-                    panel.active_tab = index;
-                    let tab = panel.active_tab();
-                    // A tab locked with "folder changes allowed" returns to its
-                    // folder when it is switched to again.
-                    let location = match (&tab.lock, &tab.lock_home) {
-                        (TabLock::Roaming, Some(home)) => home.clone(),
-                        _ => tab.location.clone(),
-                    };
-                    Some((tab.load == LoadState::Idle, location, tab.id))
-                }
-            };
-            let Some((load_idle, location, tab_id)) = selected else {
+            let panel = state.panel_mut(side);
+            if index >= panel.tabs.len() || index == panel.active_tab {
                 return (Vec::new(), None);
-            };
-            if state.panel(side).active_tab().location != location {
-                return navigate(state, side, location, false, None);
             }
-            if load_idle {
-                return navigate(state, side, location, false, None);
-            }
-            (Vec::new(), Some(StateChange::Navigated { side, tab_id }))
+            panel.active_tab = index;
+            show_tab(state, side)
         }
         Msg::MoveTab {
             from,
@@ -1802,7 +1782,7 @@ use listing::{add_chunk, apply_delta, ensure_visible_cursor, sort_listing};
 use navigate::{
     adopt_tab, arrive_by_history, close_tab, detach_tab, divert_from_locked, entry_key_in_parent,
     find_tab_mut, history_navigate, history_navigate_on, leave_archive, leave_place, move_tab,
-    navigate, navigate_tab, next_tab_id, open_tab, unlocked_copy,
+    navigate, navigate_tab, next_tab_id, open_tab, show_tab, unlocked_copy,
 };
 pub use navigate::{location_name, parent_location};
 pub use slow::{GIVE_UP_AFTER, STILL_WAITING_AFTER, Stall, stall};

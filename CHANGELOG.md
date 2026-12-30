@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- lcmd starts faster with many tabs open: a tab is set up when it is first
+  shown.
+- Closing or moving the shown tab could leave an empty list, when the tab that
+  took its place had not been shown since lcmd started.
+- Files could be dragged out of a list only in the tabs that were shown when
+  the window opened.
+- A tab dragged to the other panel kept acting for the panel it came from:
+  clicks, marks, opening a folder and the context menu.
 - Windows: lcmd starts faster.
 - In the Brief view, a file that changed while you were typing its new name
   could be renamed to what you had typed so far.

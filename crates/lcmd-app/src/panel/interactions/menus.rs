@@ -7,7 +7,7 @@ use lcmd_core::{
     BasicPlatform, ContextMenuAction, ContextMenuModel, Entry, Location, PlatformServices, Side,
 };
 
-use super::{DRAG_ACTIONS, Interactions, append_duplicate_marks, append_split_items};
+use super::{Interactions, append_duplicate_marks, append_split_items};
 use crate::i18n::{Fill, gettext, pgettext};
 use crate::window::LcmdWindow;
 use crate::window::file_facts::Look;
@@ -25,7 +25,7 @@ impl Interactions {
         });
         interactions.install_system_menu(window);
         interactions.install_actions(window);
-        interactions.install_drag_and_drop(window);
+        interactions.install_drop_targets(window);
         window.install_interactions(interactions);
     }
 
@@ -70,22 +70,9 @@ impl Interactions {
         window.add_action(&action);
     }
 
-    pub(super) fn install_drag_and_drop(self: &Rc<Self>, window: &LcmdWindow) {
+    pub(super) fn install_drop_targets(self: &Rc<Self>, window: &LcmdWindow) {
+        // The drag sources are on each tab's lists (`setup_panel_page`).
         for side in [Side::Left, Side::Right] {
-            let panel = window.panel(side);
-            for view in [
-                panel.view().upcast_ref::<gtk::Widget>(),
-                panel.grid().upcast_ref::<gtk::Widget>(),
-            ] {
-                let source = gtk::DragSource::new();
-                source.set_actions(DRAG_ACTIONS);
-                let weak = Rc::downgrade(self);
-                source.connect_prepare(move |_, _, _| {
-                    weak.upgrade()
-                        .and_then(|interactions| interactions.drag_content(side))
-                });
-                view.add_controller(source);
-            }
             self.install_drop_target(window, side);
         }
     }

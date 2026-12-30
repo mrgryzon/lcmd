@@ -226,6 +226,23 @@ pub(super) fn navigate_tab(
     )
 }
 
+/// What the shown tab of `side` needs after another tab became it: a tab that
+/// was never read (as after a start) is read, and one locked with "folder
+/// changes allowed" returns to its folder. Every way of showing another tab
+/// that does not navigate it itself goes through here.
+pub(super) fn show_tab(state: &mut AppState, side: Side) -> (Vec<Effect>, Option<StateChange>) {
+    let tab = state.panel(side).active_tab();
+    let location = match (&tab.lock, &tab.lock_home) {
+        (TabLock::Roaming, Some(home)) => home.clone(),
+        _ => tab.location.clone(),
+    };
+    if tab.load == LoadState::Idle || tab.location != location {
+        return navigate(state, side, location, false, None);
+    }
+    let tab_id = tab.id;
+    (Vec::new(), Some(StateChange::Navigated { side, tab_id }))
+}
+
 pub(super) fn open_tab(
     state: &mut AppState,
     side: Side,
@@ -325,6 +342,7 @@ pub(super) fn detach_tab(
         effects.extend(navigate_tab(state, side, 1, location, false, None, false).0);
     }
     let panel = state.panel_mut(side);
+    let shown = index == panel.active_tab;
     let tab = panel.tabs.remove(index);
     effects.push(Effect::CancelListing {
         side,
@@ -333,10 +351,13 @@ pub(super) fn detach_tab(
     });
     if index < panel.active_tab {
         panel.active_tab -= 1;
-    } else if index == panel.active_tab {
+    } else if shown {
         panel.active_tab = panel.active_tab.min(panel.tabs.len() - 1);
     }
     let active = panel.active_tab().id;
+    if shown {
+        effects.extend(show_tab(state, side).0);
+    }
     (
         effects,
         Some(StateChange::Navigated {
@@ -419,7 +440,7 @@ pub(super) fn close_tab(
         );
     }
     let panel = state.panel_mut(side);
-    let effects = vec![Effect::CancelListing {
+    let mut effects = vec![Effect::CancelListing {
         side,
         tab_id,
         r#gen: tab.listing.generation,
@@ -437,16 +458,21 @@ pub(super) fn close_tab(
     if panel.closed_tabs.len() > MAX_CLOSED_TABS {
         panel.closed_tabs.remove(0);
     }
+    let shown = index == panel.active_tab;
     if index < panel.active_tab {
         panel.active_tab -= 1;
-    } else if index == panel.active_tab {
+    } else if shown {
         panel.active_tab = panel.active_tab.min(panel.tabs.len() - 1);
+    }
+    let active = panel.active_tab().id;
+    if shown {
+        effects.extend(show_tab(state, side).0);
     }
     (
         effects,
         Some(StateChange::Navigated {
             side,
-            tab_id: panel.active_tab().id,
+            tab_id: active,
         }),
     )
 }
@@ -548,6 +574,7 @@ pub(super) fn move_tab(
     let source_filter = state.panel(from).active_tab().filter.quick_filter.clone();
     let target_filter = state.panel(to).active_tab().filter.quick_filter.clone();
     let replacement_id = (state.panel(from).tabs.len() == 1).then(|| next_tab_id(state));
+    let shown = source_index == state.panel(from).active_tab;
     let mut tab = state.panel_mut(from).tabs.remove(source_index);
     let mut effects = vec![Effect::CancelListing {
         side: from,
@@ -564,7 +591,7 @@ pub(super) fn move_tab(
     };
     {
         let source = state.panel_mut(from);
-        if let Some(replacement) = replacement_location.clone() {
+        if let Some(replacement) = replacement_location {
             source.tabs.push(replacement);
             source.active_tab = 0;
         } else if source_index < source.active_tab {
@@ -597,9 +624,9 @@ pub(super) fn move_tab(
         location: tab.location,
         r#gen: generation,
     });
-    if let Some(replacement) = replacement_location {
-        let replacement_location = replacement.location.clone();
-        effects.extend(navigate(state, from, replacement_location, false, None).0);
+    // The replacement of an only tab, or the neighbor of the one that left.
+    if shown {
+        effects.extend(show_tab(state, from).0);
     }
     (effects, Some(StateChange::Navigated { side: to, tab_id }))
 }

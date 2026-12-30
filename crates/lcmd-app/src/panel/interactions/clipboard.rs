@@ -444,7 +444,7 @@ impl Interactions {
         );
     }
 
-    pub(super) fn drag_content(&self, side: Side) -> Option<gtk::gdk::ContentProvider> {
+    pub(crate) fn drag_content(&self, side: Side) -> Option<gtk::gdk::ContentProvider> {
         let window = self.window.upgrade()?;
         let entries = window.drag_entries(side);
         match file_selection(entries.iter().map(|entry| &entry.location)) {

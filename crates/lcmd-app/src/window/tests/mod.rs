@@ -21,6 +21,8 @@ pub(crate) mod ime_focus_tests;
 #[cfg(test)]
 pub(crate) mod inline_tools_tests;
 #[cfg(test)]
+pub(crate) mod late_tab_tests;
+#[cfg(test)]
 pub(crate) mod locked_tab_tests;
 #[cfg(all(test, not(windows)))]
 pub(crate) mod logout_tests;
@@ -28,6 +30,8 @@ pub(crate) mod logout_tests;
 pub(crate) mod low_window_tests;
 #[cfg(test)]
 pub(crate) mod many_marks_tests;
+#[cfg(test)]
+pub(crate) mod moved_tab_tests;
 #[cfg(test)]
 pub(crate) mod new_window_tests;
 #[cfg(test)]
