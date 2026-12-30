@@ -512,6 +512,93 @@ fn ftp_builtin_enter_on_a_file_opens_a_temporary_copy() {
     }
 }
 
+/// An application gets no address of the built-in client either: "Open with"
+/// starts it for a temporary copy.
+/// Makes an application for text files the only one for them; it is started
+/// with `field` and writes what it gets, one line each, after a line for the
+/// start, to the returned file. To be called before anything lists
+/// applications.
+fn fake_application(field: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt as _;
+    let data = std::env::var("XDG_DATA_HOME")
+        .expect("XDG_DATA_HOME: run through tools/test-in-container.sh");
+    assert!(data.starts_with("/tmp"), "XDG directories must be isolated");
+    let applications = PathBuf::from(data).join("applications");
+    std::fs::create_dir_all(&applications).unwrap();
+    let marker = applications.join("lcmd-fake.marker");
+    let _ = std::fs::remove_file(&marker);
+    let script = applications.join("lcmd-fake.sh");
+    std::fs::write(
+        &script,
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' start \"$@\" >> {}\n",
+            marker.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::write(
+        applications.join("lcmd-fake.desktop"),
+        format!(
+            "[Desktop Entry]\nType=Application\nName=Lcmd Fake App\nExec={} {field}\n\
+             MimeType=text/plain;\n",
+            script.display()
+        ),
+    )
+    .unwrap();
+    std::fs::write(
+        applications.join("mimeinfo.cache"),
+        "[MIME Cache]\ntext/plain=lcmd-fake.desktop;\n",
+    )
+    .unwrap();
+    marker
+}
+
+/// Chooses the preselected application under "Open with".
+fn open_with_selected(harness: &Harness) {
+    crate::launch::open_with::open_chooser(&harness.window);
+    let chooser =
+        || crate::launch::open_with::OPEN_CHOOSER.with(|slot| slot.borrow().as_ref()?.upgrade());
+    harness.wait("chooser", &|| chooser().is_some());
+    let dialog = chooser().unwrap();
+    let open = widgets_of::<gtk::Button>(&dialog)
+        .into_iter()
+        .find(|button| button.widget_name() == "open-with-open")
+        .unwrap();
+    harness.wait("an application selected", &|| open.is_sensitive());
+    open.emit_clicked();
+}
+
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn ftp_builtin_open_with_gives_the_application_a_temporary_copy() {
+    use crate::archives::archive_open::seam;
+    let marker = fake_application("%U");
+
+    let harness = Harness::new("ftpopenwith");
+    seam::set_base(&harness.directory.join("open"));
+    let server = anonymous_server();
+    crate::network::navigate_to(&harness.window, Side::Left, &server.uri("ftp", "/pub"));
+    harness.wait("listing", &|| {
+        harness.loaded(Side::Left) && harness.names(Side::Left).len() == 1
+    });
+    harness.select(Side::Left, "readme.txt");
+
+    open_with_selected(&harness);
+    let question = harness.wait_question("Open", None);
+    assert!(texts(&question).contains("copied to a temporary folder"));
+    question.respond("open");
+    let started = || std::fs::read_to_string(&marker).unwrap_or_default();
+    harness.wait("the application", &|| started().ends_with("readme.txt\n"));
+    let copy = PathBuf::from(started().lines().last().unwrap());
+    assert!(copy.starts_with(harness.directory.join("open")), "{copy:?}");
+    assert_eq!(std::fs::read(&copy).unwrap(), b"from the server");
+    std::fs::remove_file(&marker).unwrap();
+    harness.wait("jobs done", &|| {
+        harness.window.operations().test_jobs_idle()
+    });
+}
+
 #[test]
 #[ignore = "requires isolated X11 and a dedicated GTK thread"]
 fn ftp_builtin_asks_about_an_unknown_and_a_changed_certificate() {
@@ -1078,4 +1165,77 @@ fn ftp_builtin_offers_to_remember_only_for_a_saved_location() {
     assert!(!texts(&dialog).contains(note), "{}", texts(&dialog));
     dialog.respond("cancel");
     harness.result(&result).unwrap_err();
+}
+
+/// Several marked files of a server: one question, one start of the
+/// application with all copies, and a file that cannot be copied is left out.
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn ftp_builtin_open_with_asks_once_and_starts_once_for_several_files() {
+    use crate::archives::archive_open::seam;
+    let marker = fake_application("%F");
+    let harness = Harness::new("ftpopenseveral");
+    seam::set_base(&harness.directory.join("open"));
+    let server = anonymous_server();
+    server.put("/pub/notes.txt", What::File(b"some notes".to_vec()));
+    server.put("/pub/other.txt", What::File(b"something else".to_vec()));
+    crate::network::navigate_to(&harness.window, Side::Left, &server.uri("ftp", "/pub"));
+    harness.wait("listing", &|| {
+        harness.loaded(Side::Left) && harness.names(Side::Left).len() == 3
+    });
+    harness.select(Side::Left, "notes.txt");
+    gio::prelude::ActionGroupExt::activate_action(&harness.window, "mark-all", None);
+    Harness::pump(Duration::from_millis(100));
+    let lines = || -> Vec<String> {
+        std::fs::read_to_string(&marker)
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect()
+    };
+    let contents = |lines: &[String]| -> Vec<String> {
+        lines
+            .iter()
+            .skip(1)
+            .map(|path| std::fs::read_to_string(path).unwrap())
+            .collect()
+    };
+
+    open_with_selected(&harness);
+    let question = harness.wait_question("Open 3 files?", None);
+    assert!(texts(&question).contains("3 files are copied to a temporary folder"));
+    question.respond("open");
+    harness.wait("the application", &|| lines().len() == 4);
+    Harness::pump(Duration::from_millis(500));
+    let started = lines();
+    assert_eq!(started.len(), 4, "one start: {started:?}");
+    assert_eq!(started[0], "start");
+    let mut got = contents(&started);
+    got.sort();
+    assert_eq!(got, ["from the server", "some notes", "something else"]);
+    harness.wait("jobs done", &|| {
+        harness.window.operations().test_jobs_idle()
+    });
+
+    // One file is gone from the server: the failure is told, the others open.
+    server
+        .state
+        .lock()
+        .unwrap()
+        .nodes
+        .remove(b"/pub/notes.txt".as_slice());
+    std::fs::remove_file(&marker).unwrap();
+    open_with_selected(&harness);
+    let question = harness.wait_question("Open 3 files?", Some(&question));
+    question.respond("open");
+    let failed = harness.wait_question("", Some(&question));
+    assert!(texts(&failed).contains("notes.txt"), "{}", texts(&failed));
+    failed.respond("skip");
+    harness.wait("the application", &|| lines().len() == 3);
+    let mut got = contents(&lines());
+    got.sort();
+    assert_eq!(got, ["from the server", "something else"]);
+    harness.wait("jobs done", &|| {
+        harness.window.operations().test_jobs_idle()
+    });
 }

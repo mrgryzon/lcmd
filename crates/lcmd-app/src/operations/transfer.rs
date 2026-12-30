@@ -4,6 +4,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
+use crate::archives::archive_open::AfterCopy;
 use adw::prelude::*;
 use gtk::prelude::*;
 use lcmd_core::{
@@ -303,13 +304,51 @@ impl Operations {
         entry: &lcmd_core::Entry,
         dir: &Path,
         side: Side,
-        rule: Option<lcmd_core::LaunchRule>,
+        opener: crate::archives::archive_open::Opener,
         asked: bool,
     ) {
-        let mut operation =
-            lcmd_core::Copy::new(vec![entry.location.clone()], Location::local(dir));
+        let copy = lcmd_core::Copy::new(vec![entry.location.clone()], Location::local(dir));
+        let pending = crate::archives::archive_open::Pending {
+            entry: entry.clone(),
+            dir: dir.to_path_buf(),
+            opener,
+            asked,
+        };
+        self.submit_for_open(copy, dir, side, AfterCopy::One(Box::new(pending)));
+    }
+
+    /// [`Operations::extract_for_open`] for several files of servers: one job
+    /// copies them all.
+    pub(crate) fn copy_several_for_open(
+        self: &Rc<Self>,
+        side: Side,
+        several: crate::archives::archive_open::Several,
+    ) {
+        let sources = several
+            .entries
+            .iter()
+            .map(|entry| entry.location.clone())
+            .collect();
+        let dir = several.dir.clone();
+        let mut copy = lcmd_core::Copy::new(sources, Location::local(&dir));
+        // Two files of one name both arrive, without a question.
+        copy.options.conflict_policy = lcmd_core::ConflictPolicy::AutoRename;
+        self.submit_for_open(copy, &dir, side, AfterCopy::Several(several));
+    }
+
+    /// Submits `operation`, which copies into `dir` what `after` then opens.
+    fn submit_for_open(
+        self: &Rc<Self>,
+        mut operation: lcmd_core::Copy,
+        dir: &Path,
+        side: Side,
+        after: AfterCopy,
+    ) {
         operation.options.buffer_size = self.buffer_size();
-        let from_server = matches!(entry.location, Location::Remote { .. });
+        let from_server = operation
+            .sources
+            .iter()
+            .all(|source| matches!(source, Location::Remote { .. }));
         // What is opened is the file a link leads to, not a link.
         operation.options.follow_symlinks = from_server;
         let name = if from_server {
@@ -341,15 +380,7 @@ impl Operations {
             // A copy into a temporary folder is not something to undo.
             job.recorder = lcmd_core::undo::UndoRecorder::new();
         }
-        self.open_after.borrow_mut().insert(
-            id,
-            crate::archives::archive_open::Pending {
-                entry: entry.clone(),
-                dir: dir.to_path_buf(),
-                rule,
-                asked,
-            },
-        );
+        self.open_after.borrow_mut().insert(id, after);
     }
 
     /// Runs `done` when the next submitted job has succeeded without skipping

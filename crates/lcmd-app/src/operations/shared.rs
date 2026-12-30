@@ -70,7 +70,7 @@ pub struct AppJobs {
     /// window when the one they are over is closed.
     pub(super) pending_questions: RefCell<BTreeMap<JobId, super::questions::PendingQuestion>>,
     /// Members of archives being extracted to be opened, by job.
-    pub(super) open_after: RefCell<BTreeMap<JobId, crate::archives::archive_open::Pending>>,
+    pub(super) open_after: RefCell<BTreeMap<JobId, crate::archives::archive_open::AfterCopy>>,
     /// The jobs that run commands of plugins.
     pub(super) plugin_jobs: RefCell<BTreeMap<JobId, super::plugin_command::PluginJob>>,
     /// To run when a job has succeeded, by job.

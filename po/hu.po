@@ -2123,6 +2123,15 @@ msgstr ""
 "A tartalma alapján ez program, parancsfájl vagy parancsikon. A megnyitása "
 "elindíthatja."
 
+#. Translators: {name} is a file name, one of several to be opened.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"By its content “{name}” is a program, a script or a shortcut. Opening it may "
+"run it."
+msgstr ""
+"A tartalma alapján „{name}” program, parancsfájl vagy parancsikon. A "
+"megnyitása elindíthatja."
+
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid ""
 "By its name this is a program, a script or a shortcut, or the name hides "
@@ -2130,6 +2139,15 @@ msgid ""
 msgstr ""
 "A neve alapján ez program, parancsfájl vagy parancsikon, vagy a név elrejti, "
 "hogy mi ez. A megnyitása elindíthatja."
+
+#. Translators: {name} is a file name, one of several to be opened.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"By its name “{name}” is a program, a script or a shortcut, or the name hides "
+"what it is. Opening it may run it."
+msgstr ""
+"A neve alapján „{name}” program, parancsfájl vagy parancsikon, vagy a név "
+"elrejti, hogy mi ez. A megnyitása elindíthatja."
 
 #: crates/lcmd-core/src/tools/metadata/executable.rs
 #: crates/lcmd-core/src/tools/metadata/executable/macho.rs
@@ -10606,6 +10624,13 @@ msgstr "Megnyitás rendszergazdai jogok nélkül"
 #: crates/lcmd-app/src/settings/programs_editor.rs
 msgid "Open with…"
 msgstr "Megnyitás ezzel…"
+
+#. Translators: {n} is the number of files to be opened together.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid "Open {n} file?"
+msgid_plural "Open {n} files?"
+msgstr[0] "Megnyit {n} fájlt?"
+msgstr[1] "Megnyit {n} fájlt?"
 
 #. Translators: title of the application chooser; {name} is a file name.
 #: crates/lcmd-app/src/launch/open_with.rs
@@ -27192,6 +27217,20 @@ msgid_plural "{n} files have their names back."
 msgstr[0] "{n} fájl visszakapta a nevét."
 msgstr[1] "{n} fájl visszakapta a nevét."
 
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"{n} file is copied to a temporary folder and opened from there. Changes made "
+"to the copy are not sent back."
+msgid_plural ""
+"{n} files are copied to a temporary folder and opened from there. Changes "
+"made to the copies are not sent back."
+msgstr[0] ""
+"{n} fájl egy ideiglenes mappába másolódik, és onnan nyílik meg. A másolaton "
+"végzett módosítások nem kerülnek vissza."
+msgstr[1] ""
+"{n} fájl egy ideiglenes mappába másolódik, és onnan nyílik meg. A "
+"másolatokon végzett módosítások nem kerülnek vissza."
+
 #: crates/lcmd-app/src/window/quit.rs
 msgid "{n} file operation is still running and will be cancelled."
 msgid_plural "{n} file operations are still running and will be cancelled."
@@ -28229,7 +28268,7 @@ msgstr ""
 "sikerült eltávolítani: {error}"
 
 #. Translators: another program has the file {path} open, so it cannot be changed.
-#: crates/lcmd-vfs/src/error.rs
+#: crates/lcmd-core/src/tools/rename/mod.rs crates/lcmd-vfs/src/error.rs
 msgid "“{path}” is in use by another program."
 msgstr "A(z) „{path}” egy másik program használatában van."
 

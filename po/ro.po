@@ -2182,12 +2182,30 @@ msgstr ""
 "După conținut, acesta este un program, un script sau o scurtătură. "
 "Deschiderea lui l-ar putea rula."
 
+#. Translators: {name} is a file name, one of several to be opened.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"By its content “{name}” is a program, a script or a shortcut. Opening it may "
+"run it."
+msgstr ""
+"După conținut, „{name}” este un program, un script sau o scurtătură. "
+"Deschiderea lui l-ar putea rula."
+
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid ""
 "By its name this is a program, a script or a shortcut, or the name hides "
 "what it is. Opening it may run it."
 msgstr ""
 "După nume, acesta este un program, un script sau o scurtătură, ori numele "
+"ascunde ce este. Deschiderea lui l-ar putea rula."
+
+#. Translators: {name} is a file name, one of several to be opened.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"By its name “{name}” is a program, a script or a shortcut, or the name hides "
+"what it is. Opening it may run it."
+msgstr ""
+"După nume, „{name}” este un program, un script sau o scurtătură, ori numele "
 "ascunde ce este. Deschiderea lui l-ar putea rula."
 
 #: crates/lcmd-core/src/tools/metadata/executable.rs
@@ -10719,6 +10737,14 @@ msgstr "Deschide fără drepturi de administrator"
 #: crates/lcmd-app/src/settings/programs_editor.rs
 msgid "Open with…"
 msgstr "Deschide cu…"
+
+#. Translators: {n} is the number of files to be opened together.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid "Open {n} file?"
+msgid_plural "Open {n} files?"
+msgstr[0] "Deschideți {n} fișier?"
+msgstr[1] "Deschideți {n} fișiere?"
+msgstr[2] "Deschideți {n} de fișiere?"
 
 #. Translators: title of the application chooser; {name} is a file name.
 #: crates/lcmd-app/src/launch/open_with.rs
@@ -27447,6 +27473,23 @@ msgstr[0] "{n} fișier și-a recăpătat numele."
 msgstr[1] "{n} fișiere și-au recăpătat numele."
 msgstr[2] "{n} de fișiere și-au recăpătat numele."
 
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"{n} file is copied to a temporary folder and opened from there. Changes made "
+"to the copy are not sent back."
+msgid_plural ""
+"{n} files are copied to a temporary folder and opened from there. Changes "
+"made to the copies are not sent back."
+msgstr[0] ""
+"{n} fișier este copiat într-un dosar temporar și deschis de acolo. "
+"Modificările făcute în copie nu sunt trimise înapoi."
+msgstr[1] ""
+"{n} fișiere sunt copiate într-un dosar temporar și deschise de acolo. "
+"Modificările făcute în copii nu sunt trimise înapoi."
+msgstr[2] ""
+"{n} de fișiere sunt copiate într-un dosar temporar și deschise de acolo. "
+"Modificările făcute în copii nu sunt trimise înapoi."
+
 #: crates/lcmd-app/src/window/quit.rs
 msgid "{n} file operation is still running and will be cancelled."
 msgid_plural "{n} file operations are still running and will be cancelled."
@@ -28513,7 +28556,7 @@ msgstr ""
 "eliminată: {error}"
 
 #. Translators: another program has the file {path} open, so it cannot be changed.
-#: crates/lcmd-vfs/src/error.rs
+#: crates/lcmd-core/src/tools/rename/mod.rs crates/lcmd-vfs/src/error.rs
 msgid "“{path}” is in use by another program."
 msgstr "„{path}” este folosit de alt program."
 

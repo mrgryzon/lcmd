@@ -397,15 +397,7 @@ impl Operations {
             return;
         };
         if let Some(pending) = pending {
-            if let Some(path) = outcome
-                .is_success()
-                .then(|| crate::archives::archive_open::extracted_file(&pending.dir))
-                .flatten()
-            {
-                pending.open(&window, &path);
-            } else {
-                let _ = std::fs::remove_dir_all(&pending.dir);
-            }
+            pending.finished(&window, outcome);
         }
         let undoable = self.job_journaled(id, &job, rows);
         let renaming = self.settle_rename_job(id, outcome);

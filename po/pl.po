@@ -2173,6 +2173,15 @@ msgstr ""
 "Sądząc po zawartości, to program, skrypt lub skrót. Otwarcie może go "
 "uruchomić."
 
+#. Translators: {name} is a file name, one of several to be opened.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"By its content “{name}” is a program, a script or a shortcut. Opening it may "
+"run it."
+msgstr ""
+"Sądząc po zawartości, „{name}” to program, skrypt lub skrót. Otwarcie może "
+"go uruchomić."
+
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid ""
 "By its name this is a program, a script or a shortcut, or the name hides "
@@ -2180,6 +2189,15 @@ msgid ""
 msgstr ""
 "Sądząc po nazwie, to program, skrypt lub skrót albo nazwa ukrywa, czym to "
 "jest. Otwarcie może go uruchomić."
+
+#. Translators: {name} is a file name, one of several to be opened.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"By its name “{name}” is a program, a script or a shortcut, or the name hides "
+"what it is. Opening it may run it."
+msgstr ""
+"Sądząc po nazwie, „{name}” to program, skrypt lub skrót albo nazwa ukrywa, "
+"czym to jest. Otwarcie może go uruchomić."
 
 #: crates/lcmd-core/src/tools/metadata/executable.rs
 #: crates/lcmd-core/src/tools/metadata/executable/macho.rs
@@ -10690,6 +10708,14 @@ msgstr "Otwórz bez uprawnień administratora"
 #: crates/lcmd-app/src/settings/programs_editor.rs
 msgid "Open with…"
 msgstr "Otwórz za pomocą…"
+
+#. Translators: {n} is the number of files to be opened together.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid "Open {n} file?"
+msgid_plural "Open {n} files?"
+msgstr[0] "Otworzyć {n} plik?"
+msgstr[1] "Otworzyć {n} pliki?"
+msgstr[2] "Otworzyć {n} plików?"
 
 #. Translators: title of the application chooser; {name} is a file name.
 #: crates/lcmd-app/src/launch/open_with.rs
@@ -27261,6 +27287,23 @@ msgstr[0] "{n} plik odzyskał swoją nazwę."
 msgstr[1] "{n} pliki odzyskały swoje nazwy."
 msgstr[2] "{n} plików odzyskało swoje nazwy."
 
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"{n} file is copied to a temporary folder and opened from there. Changes made "
+"to the copy are not sent back."
+msgid_plural ""
+"{n} files are copied to a temporary folder and opened from there. Changes "
+"made to the copies are not sent back."
+msgstr[0] ""
+"{n} plik zostanie skopiowany do katalogu tymczasowego i otwarty stamtąd. "
+"Zmiany w kopii nie są odsyłane."
+msgstr[1] ""
+"{n} pliki zostaną skopiowane do katalogu tymczasowego i otwarte stamtąd. "
+"Zmiany w kopiach nie są odsyłane."
+msgstr[2] ""
+"{n} plików zostanie skopiowanych do katalogu tymczasowego i otwartych "
+"stamtąd. Zmiany w kopiach nie są odsyłane."
+
 #: crates/lcmd-app/src/window/quit.rs
 msgid "{n} file operation is still running and will be cancelled."
 msgid_plural "{n} file operations are still running and will be cancelled."
@@ -28328,7 +28371,7 @@ msgstr ""
 "{error}"
 
 #. Translators: another program has the file {path} open, so it cannot be changed.
-#: crates/lcmd-vfs/src/error.rs
+#: crates/lcmd-core/src/tools/rename/mod.rs crates/lcmd-vfs/src/error.rs
 msgid "“{path}” is in use by another program."
 msgstr "„{path}” jest używany przez inny program."
 

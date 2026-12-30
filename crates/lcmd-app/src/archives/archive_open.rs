@@ -26,10 +26,12 @@
 use std::ffi::OsStr;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use adw::prelude::*;
 use gtk::prelude::*;
+use lcmd_core::Outcome;
 use lcmd_core::open_temp::{self, FolderCheck, FoundRoot, create_private};
 use lcmd_core::platform::open_safety::{
     self, Ask, Content, NameClass, Unasked, after_unpacking, ask_before_unpacking,
@@ -38,7 +40,7 @@ use lcmd_core::{Entry, LaunchRule, Location, Vfs as _};
 use libadwaita as adw;
 
 use crate::dialogs::question_dialog::QuestionDialog;
-use crate::i18n::{Fill, gettext};
+use crate::i18n::{Fill, gettext, ngettext};
 use crate::window::LcmdWindow;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -266,22 +268,94 @@ pub(crate) fn refuse_special(window: &LcmdWindow, entry: &Entry) -> bool {
 }
 
 /// Whether an application can get the file at `location` only as a temporary
-/// copy: a place of a plugin, or a server that a built-in client serves, whose
-/// address no program of the system reads with lcmd's login.
+/// copy: a place of a plugin, cloud storage, or a server that a built-in client
+/// serves, whose address no program of the system reads with lcmd's login.
 pub(crate) fn only_through_copy(location: &Location) -> bool {
     crate::plugins::places::is_place(location)
-        || matches!(location, Location::Remote { uri } if crate::network::builtin::handles(uri))
+        || matches!(location, Location::Remote { uri }
+            if crate::network::builtin::handles(uri) || lcmd_core::network::is_cloud_uri(uri))
 }
+
+/// What opens a temporary copy.
+#[derive(Clone, Default)]
+pub(crate) enum Opener {
+    /// The default application of the copy.
+    #[default]
+    Default,
+    /// The application of a launch rule.
+    Rule(LaunchRule),
+    /// What the user chose under "Open with".
+    Chosen(Chosen),
+}
+
+/// Opens the copies at the paths it is given.
+pub(crate) type Chosen = Rc<dyn Fn(&LcmdWindow, &[PathBuf])>;
 
 /// Enter on a file inside an archive: extracts it and opens it, asking first
 /// unless it is safe (see [`open_safety`]).
 pub(crate) fn open(window: &LcmdWindow, entry: &Entry) {
-    ask_or_extract(window, entry, None);
+    ask_or_extract(window, entry, Opener::Default);
 }
 
 /// [`open`] for a member that an "Open with" launch rule matches.
 pub(crate) fn open_with_rule(window: &LcmdWindow, entry: &Entry, rule: &LaunchRule) {
-    ask_or_extract(window, entry, Some(rule.clone()));
+    ask_or_extract(window, entry, Opener::Rule(rule.clone()));
+}
+
+/// [`open`] with what the user chose under "Open with". Several files are asked
+/// about once, copied by one job and opened together.
+pub(crate) fn open_chosen(window: &LcmdWindow, entries: Vec<Entry>, chosen: Chosen) {
+    match entries.as_slice() {
+        [] => {}
+        [entry] => ask_or_extract(window, entry, Opener::Chosen(chosen)),
+        _ => ask_or_copy_several(window, entries, chosen),
+    }
+}
+
+fn ask_or_copy_several(window: &LcmdWindow, entries: Vec<Entry>, chosen: Chosen) {
+    let confirm = window.config_snapshot().archives.confirm_open;
+    // The strictest of the files decides what is asked: a program first.
+    let strictest = entries
+        .iter()
+        .filter_map(|entry| {
+            let class = name_class(&entry.name);
+            ask_before_unpacking(class, confirm, false).map(|ask| (entry, class, ask))
+        })
+        .min_by_key(|(_, _, ask)| ask.may_stop);
+    let Some((entry, class, ask)) = strictest else {
+        copy_and_open_several(window, &entries, chosen, false);
+        return;
+    };
+    let weak = window.downgrade();
+    let count = entries.len();
+    let name = entry.name.clone();
+    question_several(window, count, &name, class, ask, false, move |yes| {
+        if yes && let Some(window) = weak.upgrade() {
+            copy_and_open_several(&window, &entries, chosen.clone(), true);
+        }
+    });
+}
+
+/// `asked`: the user already said yes to these files.
+fn copy_and_open_several(window: &LcmdWindow, entries: &[Entry], chosen: Chosen, asked: bool) {
+    let size = entries.iter().fold(0_u64, |size, entry| {
+        size.saturating_add(entry.size.unwrap_or(0))
+    });
+    let Some(first) = entries.first() else {
+        return;
+    };
+    let Some(dir) = open_dir_or_notice(window, &first.name, size) else {
+        return;
+    };
+    window.operations().copy_several_for_open(
+        window.active(),
+        Several {
+            entries: entries.to_vec(),
+            dir,
+            chosen,
+            asked,
+        },
+    );
 }
 
 /// The extensions that Windows runs.
@@ -297,26 +371,26 @@ fn name_class(name: &OsStr) -> NameClass {
     open_safety::classify_name(name, &path_extensions())
 }
 
-fn ask_or_extract(window: &LcmdWindow, entry: &Entry, rule: Option<LaunchRule>) {
+fn ask_or_extract(window: &LcmdWindow, entry: &Entry, opener: Opener) {
     let class = name_class(&entry.name);
     let confirm = window.config_snapshot().archives.confirm_open;
     let in_archive = matches!(entry.location, Location::Archive { .. });
     let Some(ask) = ask_before_unpacking(class, confirm, in_archive) else {
-        extract_and_open(window, entry, rule, false);
+        extract_and_open(window, entry, opener, false);
         return;
     };
     let weak = window.downgrade();
-    let opened = entry.clone();
+    let file = entry.clone();
     question(
         window,
         entry,
-        rule.is_some(),
+        matches!(opener, Opener::Rule(_)),
         class,
         ask,
         false,
         move |yes| {
             if yes && let Some(window) = weak.upgrade() {
-                extract_and_open(&window, &opened, rule.clone(), true);
+                extract_and_open(&window, &file, opener.clone(), true);
             }
         },
     );
@@ -355,8 +429,7 @@ fn question(
              the archive.",
         )
     };
-    let program = !ask.may_stop;
-    if program {
+    if !ask.may_stop {
         explanation.push_str("\n\n");
         explanation.push_str(&if class == NameClass::Program {
             gettext(
@@ -370,19 +443,88 @@ fn question(
             )
         });
     }
-    let dialog = QuestionDialog::new(
+    ask_to_open(
+        window,
         // Translators: {name} is a file name.
-        Some(&gettext("Open “{name}”?").fill(&[("name", &name)])),
-        Some(&explanation),
+        &gettext("Open “{name}”?").fill(&[("name", &name)]),
+        &explanation,
+        &if from_server {
+            gettext("Copy and open")
+        } else {
+            gettext("Unpack and open")
+        },
+        ask,
+        unpacked,
+        done,
     );
-    let open = if from_server {
-        gettext("Copy and open")
-    } else {
-        gettext("Unpack and open")
-    };
-    dialog.add_responses(&[("cancel", &gettext("Cancel")), ("open", &open)]);
+}
+
+/// [`question`] for `count` files of servers, one of which is `name`, the one
+/// that decides what is asked.
+fn question_several(
+    window: &LcmdWindow,
+    count: usize,
+    name: &OsStr,
+    class: NameClass,
+    ask: Ask,
+    unpacked: bool,
+    done: impl Fn(bool) + 'static,
+) {
+    let count = count as u64;
+    let mut explanation = ngettext(
+        "{n} file is copied to a temporary folder and opened from there. Changes made \
+         to the copy are not sent back.",
+        "{n} files are copied to a temporary folder and opened from there. Changes made \
+         to the copies are not sent back.",
+        count,
+    );
+    if !ask.may_stop {
+        let name = name.to_string_lossy();
+        explanation.push_str("\n\n");
+        explanation.push_str(
+            &if class == NameClass::Program {
+                // Translators: {name} is a file name, one of several to be opened.
+                gettext(
+                    "By its name “{name}” is a program, a script or a shortcut, or the \
+                     name hides what it is. Opening it may run it.",
+                )
+            } else {
+                // Translators: {name} is a file name, one of several to be opened.
+                gettext(
+                    "By its content “{name}” is a program, a script or a shortcut. \
+                     Opening it may run it.",
+                )
+            }
+            .fill(&[("name", &name)]),
+        );
+    }
+    ask_to_open(
+        window,
+        // Translators: {n} is the number of files to be opened together.
+        &ngettext("Open {n} file?", "Open {n} files?", count),
+        &explanation,
+        &gettext("Copy and open"),
+        ask,
+        unpacked,
+        done,
+    );
+}
+
+/// The dialog of [`question`]: a program, or a copy that is already there, has
+/// Cancel as its default, and only a question that may be turned off offers it.
+fn ask_to_open(
+    window: &LcmdWindow,
+    heading: &str,
+    explanation: &str,
+    open: &str,
+    ask: Ask,
+    unpacked: bool,
+    done: impl Fn(bool) + 'static,
+) {
+    let dialog = QuestionDialog::new(Some(heading), Some(explanation));
+    dialog.add_responses(&[("cancel", &gettext("Cancel")), ("open", open)]);
     dialog.set_response_appearance("open", adw::ResponseAppearance::Suggested);
-    dialog.set_default_response(Some(if program || unpacked {
+    dialog.set_default_response(Some(if !ask.may_stop || unpacked {
         "cancel"
     } else {
         "open"
@@ -413,19 +555,24 @@ fn question(
 }
 
 /// `asked`: the user already said yes to this file.
-fn extract_and_open(window: &LcmdWindow, entry: &Entry, rule: Option<LaunchRule>, asked: bool) {
-    let dir = match new_open_dir(&entry.name, entry.size.unwrap_or(0)) {
-        Ok(dir) => dir,
-        Err(error) => {
-            window.notify(crate::window::notice::Notice::new(
-                gettext("Could not create a temporary folder: {error}").fill(&[("error", &error)]),
-            ));
-            return;
-        }
+fn extract_and_open(window: &LcmdWindow, entry: &Entry, opener: Opener, asked: bool) {
+    let Some(dir) = open_dir_or_notice(window, &entry.name, entry.size.unwrap_or(0)) else {
+        return;
     };
     window
         .operations()
-        .extract_for_open(entry, &dir, window.active(), rule, asked);
+        .extract_for_open(entry, &dir, window.active(), opener, asked);
+}
+
+/// A [`new_open_dir`], or `None` after saying why there is none.
+fn open_dir_or_notice(window: &LcmdWindow, name: &OsStr, size: u64) -> Option<PathBuf> {
+    new_open_dir(name, size)
+        .map_err(|error| {
+            window.notify(crate::window::notice::Notice::new(
+                gettext("Could not create a temporary folder: {error}").fill(&[("error", &error)]),
+            ));
+        })
+        .ok()
 }
 
 /// Takes every execute permission from the unpacked copy, whatever the
@@ -466,7 +613,7 @@ fn unpacked(window: &LcmdWindow, pending: &Pending, path: &Path) {
     let Pending {
         entry,
         dir,
-        rule,
+        opener,
         asked,
     } = pending;
     if let Err(error) = drop_execute_permission(path) {
@@ -476,7 +623,7 @@ fn unpacked(window: &LcmdWindow, pending: &Pending, path: &Path) {
         return;
     }
     if *asked {
-        open_extracted(window, entry, path, rule.as_ref());
+        open_extracted(window, entry, path, opener);
         return;
     }
     // A copy under another name than the archive's is not judged by either.
@@ -488,26 +635,26 @@ fn unpacked(window: &LcmdWindow, pending: &Pending, path: &Path) {
     let in_archive = matches!(entry.location, Location::Archive { .. });
     match after_unpacking(class, content_of(class, path), confirm, in_archive) {
         Unasked::OpenSafe => {
-            open_extracted(window, entry, path, rule.as_ref());
+            open_extracted(window, entry, path, opener);
             window.notify(crate::window::notice::Notice::new(gettext(
                 "Opened a copy. Changes are not saved back to the archive.",
             )));
         }
-        Unasked::Open => open_extracted(window, entry, path, rule.as_ref()),
+        Unasked::Open => open_extracted(window, entry, path, opener),
         Unasked::Ask(ask) => {
             let weak = window.downgrade();
-            let opened = entry.clone();
-            let (path, dir, rule) = (path.to_path_buf(), dir.clone(), rule.clone());
+            let file = entry.clone();
+            let (path, dir, opener) = (path.to_path_buf(), dir.clone(), opener.clone());
             question(
                 window,
                 entry,
-                rule.is_some(),
+                matches!(opener, Opener::Rule(_)),
                 class,
                 ask,
                 true,
                 move |yes| match weak.upgrade() {
                     Some(window) if yes => {
-                        open_extracted(&window, &opened, &path, rule.as_ref());
+                        open_extracted(&window, &file, &path, &opener);
                     }
                     _ => {
                         let _ = std::fs::remove_dir_all(&dir);
@@ -518,19 +665,21 @@ fn unpacked(window: &LcmdWindow, pending: &Pending, path: &Path) {
     }
 }
 
-/// Opens the extracted copy `path` of `entry` like a local file, with the
-/// application of `rule` if a launch rule asked for it.
-fn open_extracted(window: &LcmdWindow, entry: &Entry, path: &Path, rule: Option<&LaunchRule>) {
-    // A rule's application is a fake one in the tests and really starts.
-    #[cfg(test)]
-    if rule.is_none() && seam::record_open(path) {
-        return;
-    }
+/// Opens the extracted copy `path` of `entry` with `opener`.
+fn open_extracted(window: &LcmdWindow, entry: &Entry, path: &Path, opener: &Opener) {
     let mut local = entry.clone();
     local.location = Location::local(path);
-    match rule {
-        Some(rule) => crate::launch::open_rule::open(window, &local, rule),
-        None => window.interactions().open_default(&local),
+    match opener {
+        Opener::Default => {
+            #[cfg(test)]
+            if seam::record_open(path) {
+                return;
+            }
+            window.interactions().open_default(&local);
+        }
+        // An application of a test is a fake one and really starts.
+        Opener::Rule(rule) => crate::launch::open_rule::open(window, &local, rule),
+        Opener::Chosen(chosen) => chosen(window, &[path.to_path_buf()]),
     }
 }
 
@@ -548,7 +697,7 @@ pub(crate) fn extracted_file(dir: &Path) -> Option<PathBuf> {
 pub(crate) struct Pending {
     pub entry: Entry,
     pub dir: PathBuf,
-    pub rule: Option<LaunchRule>,
+    pub opener: Opener,
     /// The user already said yes.
     pub asked: bool,
 }
@@ -557,6 +706,122 @@ impl Pending {
     /// Opens the extracted copy at `path`.
     pub(crate) fn open(&self, window: &LcmdWindow, path: &Path) {
         unpacked(window, self, path);
+    }
+}
+
+/// Several files of servers being copied, to be opened together.
+pub(crate) struct Several {
+    pub entries: Vec<Entry>,
+    pub dir: PathBuf,
+    pub chosen: Chosen,
+    /// The user already said yes.
+    pub asked: bool,
+}
+
+/// What a job that copies files to open them leads to.
+pub(crate) enum AfterCopy {
+    One(Box<Pending>),
+    Several(Several),
+}
+
+impl AfterCopy {
+    /// Opens what the job that ended with `outcome` has copied; a folder with
+    /// nothing to open is removed.
+    pub(crate) fn finished(self, window: &LcmdWindow, outcome: &Outcome) {
+        match self {
+            Self::One(pending) => {
+                if let Some(path) = outcome
+                    .is_success()
+                    .then(|| extracted_file(&pending.dir))
+                    .flatten()
+                {
+                    pending.open(window, &path);
+                } else {
+                    let _ = std::fs::remove_dir_all(&pending.dir);
+                }
+            }
+            Self::Several(several) => several.finished(window, outcome),
+        }
+    }
+}
+
+impl Several {
+    /// Opens the files that arrived: a file that failed is left out, as the
+    /// job's report says. A cancelled job opens nothing.
+    fn finished(self, window: &LcmdWindow, outcome: &Outcome) {
+        let paths = if matches!(outcome, Outcome::Ok | Outcome::Partial { .. }) {
+            self.arrived(window)
+        } else {
+            Vec::new()
+        };
+        if paths.is_empty() {
+            let _ = std::fs::remove_dir_all(&self.dir);
+            return;
+        }
+        // As for one file: what was not asked about may be a program inside.
+        let confirm = window.config_snapshot().archives.confirm_open;
+        let program = (!self.asked)
+            .then(|| {
+                paths.iter().find_map(|path| {
+                    let name = path.file_name()?;
+                    let class = name_class(name);
+                    match after_unpacking(class, content_of(class, path), confirm, false) {
+                        Unasked::Ask(ask) => Some((name.to_owned(), class, ask)),
+                        Unasked::Open | Unasked::OpenSafe => None,
+                    }
+                })
+            })
+            .flatten();
+        let Some((name, class, ask)) = program else {
+            (self.chosen)(window, &paths);
+            return;
+        };
+        let weak = window.downgrade();
+        let (dir, chosen) = (self.dir, self.chosen);
+        let count = paths.len();
+        question_several(
+            window,
+            count,
+            &name,
+            class,
+            ask,
+            true,
+            move |yes| match weak.upgrade() {
+                Some(window) if yes => chosen(&window, &paths),
+                _ => {
+                    let _ = std::fs::remove_dir_all(&dir);
+                }
+            },
+        );
+    }
+
+    /// The copies, in the order of the entries, without execute permissions.
+    fn arrived(&self, window: &LcmdWindow) -> Vec<PathBuf> {
+        let Ok(found) = std::fs::read_dir(&self.dir) else {
+            return Vec::new();
+        };
+        let mut paths: Vec<PathBuf> = found
+            .flatten()
+            .filter(|found| found.file_type().is_ok_and(|kind| kind.is_file()))
+            .map(|found| found.path())
+            .collect();
+        paths.sort_by_cached_key(|path| {
+            let place = self
+                .entries
+                .iter()
+                .position(|entry| path.file_name() == Some(entry.name.as_os_str()));
+            (place.unwrap_or(usize::MAX), path.clone())
+        });
+        paths.retain(|path| match drop_execute_permission(path) {
+            Ok(()) => true,
+            Err(error) => {
+                window.notify(crate::window::notice::Notice::new(
+                    gettext("Could not open file: {error}").fill(&[("error", &error)]),
+                ));
+                false
+            }
+        });
+        paths
     }
 }
 

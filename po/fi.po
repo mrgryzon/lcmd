@@ -2115,6 +2115,15 @@ msgstr ""
 "Sisältönsä perusteella tämä on ohjelma, skripti tai pikakuvake. Sen "
 "avaaminen saattaa suorittaa sen."
 
+#. Translators: {name} is a file name, one of several to be opened.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"By its content “{name}” is a program, a script or a shortcut. Opening it may "
+"run it."
+msgstr ""
+"Sisältönsä perusteella ”{name}” on ohjelma, skripti tai pikakuvake. Sen "
+"avaaminen saattaa suorittaa sen."
+
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid ""
 "By its name this is a program, a script or a shortcut, or the name hides "
@@ -2122,6 +2131,15 @@ msgid ""
 msgstr ""
 "Nimensä perusteella tämä on ohjelma, skripti tai pikakuvake, tai nimi kätkee "
 "sen, mikä tämä on. Avaaminen saattaa suorittaa sen."
+
+#. Translators: {name} is a file name, one of several to be opened.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"By its name “{name}” is a program, a script or a shortcut, or the name hides "
+"what it is. Opening it may run it."
+msgstr ""
+"Nimensä perusteella ”{name}” on ohjelma, skripti tai pikakuvake, tai nimi "
+"kätkee sen, mikä se on. Avaaminen saattaa suorittaa sen."
 
 #: crates/lcmd-core/src/tools/metadata/executable.rs
 #: crates/lcmd-core/src/tools/metadata/executable/macho.rs
@@ -10591,6 +10609,13 @@ msgstr "Avaa ilman ylläpitäjän oikeuksia"
 #: crates/lcmd-app/src/settings/programs_editor.rs
 msgid "Open with…"
 msgstr "Avaa sovelluksella…"
+
+#. Translators: {n} is the number of files to be opened together.
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid "Open {n} file?"
+msgid_plural "Open {n} files?"
+msgstr[0] "Avataanko {n} tiedosto?"
+msgstr[1] "Avataanko {n} tiedostoa?"
 
 #. Translators: title of the application chooser; {name} is a file name.
 #: crates/lcmd-app/src/launch/open_with.rs
@@ -27079,6 +27104,20 @@ msgid_plural "{n} files have their names back."
 msgstr[0] "{n} tiedostolla on taas oma nimensä."
 msgstr[1] "{n} tiedostolla on taas omat nimensä."
 
+#: crates/lcmd-app/src/archives/archive_open.rs
+msgid ""
+"{n} file is copied to a temporary folder and opened from there. Changes made "
+"to the copy are not sent back."
+msgid_plural ""
+"{n} files are copied to a temporary folder and opened from there. Changes "
+"made to the copies are not sent back."
+msgstr[0] ""
+"{n} tiedosto kopioidaan väliaikaiseen kansioon ja avataan sieltä. Kopioon "
+"tehtyjä muutoksia ei lähetetä takaisin."
+msgstr[1] ""
+"{n} tiedostoa kopioidaan väliaikaiseen kansioon ja avataan sieltä. Kopioihin "
+"tehtyjä muutoksia ei lähetetä takaisin."
+
 #: crates/lcmd-app/src/window/quit.rs
 msgid "{n} file operation is still running and will be cancelled."
 msgid_plural "{n} file operations are still running and will be cancelled."
@@ -28111,7 +28150,7 @@ msgstr ""
 "{error}"
 
 #. Translators: another program has the file {path} open, so it cannot be changed.
-#: crates/lcmd-vfs/src/error.rs
+#: crates/lcmd-core/src/tools/rename/mod.rs crates/lcmd-vfs/src/error.rs
 msgid "“{path}” is in use by another program."
 msgstr "”{path}” on toisen ohjelman käytössä."
 

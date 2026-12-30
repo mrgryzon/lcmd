@@ -45,6 +45,11 @@
   times faster: the archive is unpacked once, not once for every file.
 - On Windows, Multi-rename says with lcmd's own sentence that another program has a
   file or folder open when it finds that out while checking the new names.
+- "Open with" opens a temporary copy of a file of cloud storage or of lcmd's own
+  SFTP or FTP client, as Enter does. The application used to get an address it
+  could not read. Several marked files are asked about once and opened together.
+- File comments, checksums, Split and Encode work on addresses without a host,
+  such as `admin:///`. They failed with "unsupported operation".
 
 ## 1.0.0-beta.2 - 2026-12-29
 

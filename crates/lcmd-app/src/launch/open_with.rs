@@ -25,6 +25,7 @@ use std::process::Command;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use crate::archives::archive_open::{Chosen, only_through_copy};
 use adw::prelude::*;
 use gtk::prelude::*;
 use lcmd_core::platform::app_list::RegisteredCommand;
@@ -497,12 +498,24 @@ pub(crate) fn present_for(window: &LcmdWindow, entry: Arc<Entry>) {
 
 /// The desktop portal's application chooser (Flatpak).
 fn portal_chooser(window: &LcmdWindow, entry: &Entry) {
-    let file = match &entry.location {
-        Location::Local(path) => gio::File::for_path(path),
-        Location::Remote { uri } => lcmd_gio::file_for_uri(uri),
-        _ => return,
-    };
-    let launcher = gtk::FileLauncher::new(Some(&file));
+    if only_through_copy(&entry.location) {
+        let chosen = Rc::new(|window: &LcmdWindow, copies: &[PathBuf]| {
+            if let Some(path) = copies.first() {
+                portal_launch(window, &gio::File::for_path(path));
+            }
+        });
+        crate::archives::archive_open::open_chosen(window, vec![entry.clone()], chosen);
+        return;
+    }
+    match &entry.location {
+        Location::Local(path) => portal_launch(window, &gio::File::for_path(path)),
+        Location::Remote { uri } => portal_launch(window, &lcmd_gio::file_for_uri(uri)),
+        _ => {}
+    }
+}
+
+fn portal_launch(window: &LcmdWindow, file: &gio::File) {
+    let launcher = gtk::FileLauncher::new(Some(file));
     launcher.set_always_ask(true);
     let weak = window.downgrade();
     launcher.launch(Some(window), gio::Cancellable::NONE, move |result| {
@@ -518,6 +531,55 @@ fn portal_chooser(window: &LcmdWindow, entry: &Entry) {
             );
         }
     });
+}
+
+/// Opens those of `targets` that a program gets only as a temporary copy with
+/// `chosen`, from their copies; returns the addresses of the others.
+fn open_copies(window: &LcmdWindow, targets: &[Arc<Entry>], chosen: &Chosen) -> Vec<Location> {
+    let (copied, others): (Vec<_>, Vec<_>) = targets
+        .iter()
+        .partition(|entry| only_through_copy(&entry.location));
+    let copied = copied
+        .into_iter()
+        .map(|entry| Entry::clone(entry))
+        .collect();
+    crate::archives::archive_open::open_chosen(window, copied, chosen.clone());
+    others.iter().map(|entry| entry.location.clone()).collect()
+}
+
+/// Starts `app` once for temporary copies, and then remembers it if `remember`
+/// says so.
+fn start_copy(app: gio::AppInfo, remember: Option<AlwaysUse>) -> Chosen {
+    Rc::new(move |window: &LcmdWindow, copies: &[PathBuf]| {
+        let locations: Vec<Location> = copies.iter().map(Location::local).collect();
+        let paths = start_paths(&app, &locations);
+        let (app, remember) = (app.clone(), remember.clone());
+        let name = app.display_name();
+        super::slow_lookup::before_start(window, &name, paths, move |window| {
+            let weak = window.downgrade();
+            let opened = app.clone();
+            lcmd_gio::GioPlatform::launch_async(
+                &app,
+                &locations,
+                Some(&crate::launch::launch_context::for_widget(window)),
+                move |result| {
+                    let Some(window) = weak.upgrade() else {
+                        return;
+                    };
+                    if let Err(error) = result {
+                        // Translators: {app} is an application name, {error} the system's error message.
+                        notify(
+                            &window,
+                            &gettext("Could not open with {app}: {error}")
+                                .fill(&[("app", &opened.display_name()), ("error", &error)]),
+                        );
+                    } else if let Some(remember) = remember {
+                        Chooser::remember_app(&window, &opened, &remember);
+                    }
+                },
+            );
+        });
+    })
 }
 
 /// Takes what [`pick_application`] picked; `None` when it was cancelled.
@@ -560,7 +622,7 @@ struct Chooser {
     custom: glib::WeakRef<adw::EntryRow>,
     always: glib::WeakRef<adw::SwitchRow>,
     open: glib::WeakRef<gtk::Button>,
-    locations: Vec<Location>,
+    targets: Vec<Arc<Entry>>,
     content_type: String,
     file_name: String,
     apps: Vec<(Candidate, gio::AppInfo)>,
@@ -794,7 +856,7 @@ fn present(window: &LcmdWindow, parent: &gtk::Widget, purpose: Purpose) {
         custom: custom.downgrade(),
         always: always.downgrade(),
         open: open.downgrade(),
-        locations,
+        targets: targets.to_vec(),
         content_type,
         file_name: first.map(|first| file_name_of(first)).unwrap_or_default(),
         apps,
@@ -1140,11 +1202,16 @@ impl Chooser {
                 let Some((_, app)) = self.apps.get(*index) else {
                     return;
                 };
-                if let Some(message) = out_of_reach_message(app, &self.locations) {
+                let locations = open_copies(
+                    &window,
+                    &self.targets,
+                    &start_copy(app.clone(), remember.clone()),
+                );
+                if locations.is_empty() {
+                } else if let Some(message) = out_of_reach_message(app, &locations) {
                     notify(&window, &message);
                 } else {
                     let app = app.clone();
-                    let locations = self.locations.clone();
                     let paths = start_paths(&app, &locations);
                     let name = app.display_name();
                     super::slow_lookup::before_start(&window, &name, paths, move |window| {
@@ -1193,9 +1260,9 @@ impl Chooser {
     /// then remembers it if `remember` says so.
     fn run_custom(&self, window: &LcmdWindow, command: &str, remember: Option<AlwaysUse>) {
         let files: Vec<String> = self
-            .locations
+            .targets
             .iter()
-            .filter_map(|location| match location {
+            .filter_map(|entry| match &entry.location {
                 Location::Local(path) => Some(path.to_string_lossy().into_owned()),
                 _ => None,
             })
