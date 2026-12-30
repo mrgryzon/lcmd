@@ -859,6 +859,51 @@ fn network_locations_test_connection_shows_failure_details() {
 
 #[test]
 #[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn the_protocol_of_the_connect_dialog_follows_the_address_and_drops_an_old_error() {
+    let harness = Harness::new("connectscheme", Location::local(std::env::temp_dir()));
+    crate::network::present(&harness.window, Side::Left, Some("sftp://"));
+    let dialog = harness.window.visible_dialog().expect("Connect dialog");
+    let root: gtk::Widget = dialog.clone().upcast();
+    let types = widgets_of::<gtk::DropDown>(&root)
+        .into_iter()
+        .next()
+        .expect("type list");
+    let chosen = || {
+        types
+            .selected_item()
+            .and_downcast::<gtk::StringObject>()
+            .map(|item| item.string().to_string())
+            .unwrap_or_default()
+    };
+    let address = widgets_of::<gtk::Entry>(&root)
+        .into_iter()
+        .find(|entry| entry.text().starts_with("sftp://"))
+        .expect("the address");
+    let error = || {
+        widgets_of::<gtk::Label>(&root)
+            .into_iter()
+            .find(|label| label.has_css_class("error"))
+            .expect("the error line")
+    };
+
+    address.set_text("ftp://host.invalid/folder");
+    assert_eq!(chosen(), "FTP");
+    assert_eq!(address.text(), "ftp://host.invalid/folder");
+
+    address.set_text("sftp://host/?query");
+    assert_eq!(chosen(), "SFTP");
+    widgets_of::<gtk::Button>(&root)
+        .into_iter()
+        .find(|button| button.label().as_deref() == Some("Connect"))
+        .expect("Connect")
+        .emit_clicked();
+    assert!(!error().text().is_empty());
+    types.set_selected(u32::from(types.selected() == 0));
+    assert_eq!(error().text(), "");
+}
+
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
 fn connect_dialog_fits_a_1024_by_768_screen_for_every_type_and_explains_remember_password() {
     let harness = Harness::new("connectfit", Location::local(std::env::temp_dir()));
     harness.window.set_default_size(1024, 768);

@@ -76,12 +76,12 @@ pub fn launch_default_uri_async(
     let context = context.cloned().or_else(crate::host_launch_context);
     let target = uri.to_owned();
     crate::file_for_uri(uri).query_info_async(
-        "standard::content-type",
+        "standard::content-type,standard::fast-content-type",
         gio::FileQueryInfoFlags::NONE,
         glib::Priority::DEFAULT,
         None::<&gio::Cancellable>,
         move |result| {
-            if let Some(content_type) = result.ok().and_then(|info| info.content_type())
+            if let Some(content_type) = result.ok().and_then(|info| known_type(&info))
                 && gio::AppInfo::default_for_type(&content_type, false).is_none()
             {
                 callback(Err(OpenError::NoDefaultApplication {
@@ -97,6 +97,18 @@ pub fn launch_default_uri_async(
             );
         },
     );
+}
+
+/// The content type of `info`, or the one guessed from the name: `GVfs` leaves
+/// `standard::content-type` out for a file of a server whose name says nothing.
+fn known_type(info: &gio::FileInfo) -> Option<glib::GString> {
+    [
+        gio::FILE_ATTRIBUTE_STANDARD_CONTENT_TYPE,
+        gio::FILE_ATTRIBUTE_STANDARD_FAST_CONTENT_TYPE,
+    ]
+    .into_iter()
+    .filter(|name| info.has_attribute(name))
+    .find_map(|name| info.attribute_string(name))
 }
 
 /// Opens a web or mail address in its default program.
@@ -299,6 +311,22 @@ mod tests {
     use super::*;
 
     static NEXT_FIXTURE: AtomicUsize = AtomicUsize::new(0);
+
+    #[test]
+    fn a_file_without_a_content_type_has_its_fast_one() {
+        let info = gio::FileInfo::new();
+        assert_eq!(known_type(&info), None);
+        info.set_attribute_string(
+            gio::FILE_ATTRIBUTE_STANDARD_FAST_CONTENT_TYPE,
+            "application/octet-stream",
+        );
+        assert_eq!(
+            known_type(&info).as_deref(),
+            Some("application/octet-stream")
+        );
+        info.set_content_type("message/rfc822");
+        assert_eq!(known_type(&info).as_deref(), Some("message/rfc822"));
+    }
 
     struct Fixture(PathBuf);
 

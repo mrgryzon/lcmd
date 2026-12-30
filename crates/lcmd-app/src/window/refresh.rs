@@ -548,7 +548,9 @@ fn space_label(location: &Location) -> String {
             })
             .map_or_else(|| path.display().to_string(), |volume| volume.name)
     } else {
-        location.to_string()
+        // As the path bar shows it: a place of a plugin and an SSH alias have
+        // addresses inside lcmd that say nothing to the user.
+        crate::network::ssh_alias::shown_location(location)
     }
 }
 

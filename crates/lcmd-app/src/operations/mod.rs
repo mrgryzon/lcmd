@@ -989,11 +989,10 @@ fn resolve_transfer_target(base: &Location, text: &str) -> Option<Location> {
         return crate::plugins::places::relative(base, text);
     }
     if text.contains("://") {
-        return (crate::network::valid_uri(text) || crate::network::cloud::valid_uri(text)).then(
-            || Location::Remote {
+        return (crate::network::valid_folder_uri(text) || crate::network::cloud::valid_uri(text))
+            .then(|| Location::Remote {
                 uri: text.to_owned(),
-            },
-        );
+            });
     }
     match base {
         Location::Remote { uri }
@@ -1006,7 +1005,7 @@ fn resolve_transfer_target(base: &Location, text: &str) -> Option<Location> {
                 .resolve_relative_path(text)
                 .uri()
                 .to_string();
-            crate::network::valid_uri(&uri).then_some(Location::Remote { uri })
+            crate::network::valid_folder_uri(&uri).then_some(Location::Remote { uri })
         }
         Location::Local(path) => Some(Location::local(resolve_path(path, text))),
         Location::Archive { .. } if !Path::new(text).has_root() => {

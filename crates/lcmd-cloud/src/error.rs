@@ -422,7 +422,9 @@ fn could_not_connect(uri: &CloudUri, detail: &str) -> String {
 
 fn generic(location: &str, uri: &CloudUri, error: &object_store::Error) -> VfsError {
     let chain = chain_text(error);
-    let lower = chain.to_ascii_lowercase();
+    // An error after retries names the limit of the retries ("retry_timeout:
+    // 60s"), which does not say that the time ran out.
+    let lower = chain.to_ascii_lowercase().replace("retry_timeout", "");
     let (kind, message) = if lower.contains("timed out") || lower.contains("timeout") {
         (
             io::ErrorKind::TimedOut,
@@ -645,6 +647,24 @@ mod tests {
         assert_eq!(
             refused,
             "Could not connect to the server: Connection refused"
+        );
+    }
+
+    #[test]
+    fn the_limit_of_the_retries_is_not_a_timeout() {
+        let error = object_store::Error::Generic {
+            store: "S3",
+            source: boxed(
+                "Error performing GET https://bucket.example/ in 337ms, after 3 retries, \
+                 max_retries: 3, retry_timeout: 60s - HTTP error: error sending request: \
+                 dns error: failed to lookup address information: \
+                 Temporary failure in name resolution",
+            ),
+        };
+        let text = map(&uri(), Subject::Entry, error).to_string();
+        assert!(
+            text.ends_with(&lcmd_core::network::name_lookup_failed()),
+            "{text}"
         );
     }
 

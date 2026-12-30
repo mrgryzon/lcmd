@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gtk::prelude::*;
-use lcmd_core::network::{Backend, CredentialStorage, Secret};
+use lcmd_core::network::{CredentialStorage, Secret};
 use lcmd_core::plugins::protocol::form::{Field, FieldKind, SettingProblem, Values, default_value};
 use lcmd_core::plugins::{FoundPlugin, clean_text};
 use lcmd_core::{Config, PluginSettingError, SavedForPlugin};
@@ -411,7 +411,9 @@ impl Page {
             glib::spawn_future_local(async move {
                 let saved = credentials::settings::is_saved(&window, &plugin, &key).await;
                 if let Some(page) = page.upgrade() {
-                    page.say_password(&key, saved, never, false);
+                    let in_settings =
+                        saved && credentials::settings::kept_instead(&window, &plugin, &key);
+                    page.say_password(&key, saved, never, in_settings);
                 }
             });
         }
@@ -436,8 +438,15 @@ impl Page {
         } else {
             gettext("No password is saved.")
         };
+        // A change is said; what stands there from the start is read with the
+        // field.
+        let changed = !password.state.text().is_empty() && password.state.text() != text;
         password.state.set_text(&text);
         password.remove.set_visible(saved);
+        self.form.describe_with(key, &password.state);
+        if changed {
+            crate::a11y::announce(&password.state, &text);
+        }
         // A list passes no row that cannot be focused and has nothing that can:
         // Tab would leave it there.
         if let Some(row) = self
@@ -477,12 +486,10 @@ impl Page {
                 credentials::settings::save(&window, &page.plugin, &key, &label, secret).await;
             page.saving.borrow_mut().remove(&key);
             match saved {
-                Ok(backend) => {
+                Ok(_) => {
                     page.form.clear(&key);
-                    let in_settings = backend == Backend::EncryptedSettings
-                        && window.config_snapshot().network.credential_storage
-                            == CredentialStorage::Automatic
-                        && credentials::keyring_possible();
+                    let in_settings =
+                        credentials::settings::kept_instead(&window, &page.plugin, &key);
                     page.say_password(&key, true, false, in_settings);
                 }
                 Err(message) => page.form.show_error(&key, &message),

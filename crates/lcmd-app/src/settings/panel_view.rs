@@ -726,6 +726,13 @@ fn install_column_drag(
     drag.connect_prepare(move |_, _, _| {
         Some(gtk::gdk::ContentProvider::for_value(&dragged_id.to_value()))
     });
+    // The default picture would be the dragged value, the column's id.
+    let title = column_label(column_id);
+    drag.connect_drag_begin(move |_, drag| {
+        if let Ok(icon) = gtk::DragIcon::for_drag(drag).downcast::<gtk::DragIcon>() {
+            icon.set_child(Some(&gtk::Label::new(Some(&title))));
+        }
+    });
     row.add_controller(drag);
     let drop = gtk::DropTarget::new(String::static_type(), gtk::gdk::DragAction::MOVE);
     let weak = window.downgrade();

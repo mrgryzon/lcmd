@@ -28,6 +28,15 @@ pub(crate) async fn is_saved(window: &LcmdWindow, plugin: &str, key: &str) -> bo
     .unwrap_or(true)
 }
 
+/// Whether the saved password of the setting `key` of `plugin` is in the settings
+/// file although a keyring was to take it.
+pub(crate) fn kept_instead(window: &LcmdWindow, plugin: &str, key: &str) -> bool {
+    let config = window.config_snapshot();
+    config.network.credential_storage == CredentialStorage::Automatic
+        && super::keyring_possible()
+        && plugin_passwords::is_in_settings(&config.plugin_passwords, plugin, key)
+}
+
 /// Saves `secret` for the setting `key` of `plugin`; `label` (the names of the plugin
 /// and the field) is what a keyring shows. The error is a sentence.
 pub(crate) async fn save(

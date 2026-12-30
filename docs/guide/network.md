@@ -386,9 +386,10 @@ What a protocol cannot do is greyed out, with the reason as a tooltip. Links
 between a server and another kind of folder, and keeping the times and other
 details of files on the server, are not guaranteed.
 
-The right-click menu of items on servers has **Rename** and **Delete
-permanently**, and with the built-in SFTP client also **Change attributes**
-(under **More**).
+The right-click menu of items on servers has **Open**, **Open with** (files),
+**Rename** and **Delete permanently**, and with the built-in SFTP client also
+**Change attributes** (under **More**). With the built-in clients an application
+gets a temporary copy.
 
 ## Permissions on SFTP servers
 

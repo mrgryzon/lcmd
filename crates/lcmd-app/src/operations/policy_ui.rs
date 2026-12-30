@@ -546,6 +546,14 @@ pub(crate) fn decide(
                     .same_file_system(same_file_system(source, target_info)),
             )
         }
+        // The chosen application gets a temporary copy of a file that no
+        // application can read by its address (cloud storage, lcmd's own SFTP
+        // and FTP clients, plugins), so the file only has to be read.
+        "context-open" | "open-with-other"
+            if crate::archives::archive_open::only_through_copy(location) =>
+        {
+            on_sources(FsOperation::View, source)
+        }
         "context-open" | "open-with-other" | "open-as-document" => {
             on_sources(FsOperation::Open, source)
         }
@@ -945,6 +953,29 @@ mod tests {
             );
         }
         assert!(decide("mkdir", &info, &usage, None, &parent).is_err());
+    }
+
+    /// "Open with" gives an application a temporary copy of a file of cloud
+    /// storage, which has neither a local path nor an address to hand over.
+    #[test]
+    fn open_with_is_offered_for_files_of_cloud_storage() {
+        let s3 = FsInfo {
+            kind: FsKind::from_static("s3"),
+            label: "S3".into(),
+            ..FsInfo::basic(VfsCaps::READ)
+        };
+        let file = Location::Remote {
+            uri: "s3://bucket/a.txt".into(),
+        };
+        let parent = |_: &std::path::Path| None;
+        for action in ["open-with-other", "context-open"] {
+            assert_eq!(
+                decide(action, &s3, &file, None, &parent).err(),
+                None,
+                "{action}"
+            );
+        }
+        assert!(decide("external-editor", &s3, &file, None, &parent).is_err());
     }
 
     /// What each command does in an archive panel, per format. Master ran

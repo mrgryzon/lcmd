@@ -120,10 +120,11 @@ last file is deleted.
 | Rename or move within a bucket | Each object is copied on the server, then the old one is deleted. **Not atomic:** if it fails or you cancel, both copies may remain |
 | Delete a folder | Every object in it is deleted; the question counts them first |
 | **F3**, Quick View | Only the part shown is downloaded |
-| **Enter** or double click | Opens in lcmd's viewer. Other applications cannot open these addresses; copy the file to a local folder to edit it |
+| **Enter** or double click | Opens in lcmd's viewer. **Open with** gives another application a temporary copy; copy the file to a local folder to edit it |
 
-The right-click menu has **Rename** and **Delete permanently** (after a
-question; greyed out where not allowed).
+The right-click menu of a file has **Open** (the viewer, as with Enter) and
+**Open with**. Files and folders have **Rename** and **Delete permanently**
+(after a question; greyed out where not allowed).
 
 Size and modification time are shown. There are no permissions, owners, links,
 attributes, trash or atomic renames; those commands are greyed out with the

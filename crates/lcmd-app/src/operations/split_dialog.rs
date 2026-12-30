@@ -112,20 +112,34 @@ pub(super) fn remember_folder(this: &Operations, folder: &Location) {
 }
 
 /// The folder typed in `entry`: relative to `base`, the active panel's folder,
-/// `~` for the home folder, or the address of a server. A local one is not
-/// looked at here: go on with [`when_folder_usable`].
-pub(super) fn typed_folder(base: &Location, entry: &gtk::Entry) -> Result<Location, String> {
-    let text = entry.text();
+/// `~` for the home folder, or the address of a server. `suggested` is the
+/// folder the field was filled with. A local one is not looked at here: go on
+/// with [`when_folder_usable`].
+pub(super) fn typed_folder(
+    base: &Location,
+    suggested: &Location,
+    entry: &gtk::Entry,
+) -> Result<Location, String> {
+    folder_of(base, suggested, &entry.text()).ok_or_else(|| gettext("Enter a folder."))
+}
+
+/// [`typed_folder`] of the text of the field.
+pub(super) fn folder_of(base: &Location, suggested: &Location, text: &str) -> Option<Location> {
+    // Left as it was, it means that folder: not every address that lcmd shows
+    // can be typed (`admin:///…`).
+    if shown_folder(suggested).as_deref() == Some(text) {
+        return Some(suggested.clone());
+    }
     let text = text.trim();
     if text.is_empty() {
-        return Err(gettext("Enter a folder."));
+        return None;
     }
     if text == "~" || text.starts_with("~/") || (cfg!(windows) && text.starts_with("~\\")) {
-        return Ok(Location::local(crate::places::navigation::resolve_path(
+        return Some(Location::local(crate::places::navigation::resolve_path(
             text, base,
         )));
     }
-    resolve_transfer_target(base, text).ok_or_else(|| gettext("Enter a folder."))
+    resolve_transfer_target(base, text)
 }
 
 /// What is under a local path typed as a folder.
@@ -454,7 +468,7 @@ impl Operations {
             }
         });
         submit.connect_clicked(move |_| {
-            let target = match typed_folder(&here, &folder) {
+            let target = match typed_folder(&here, &default, &folder) {
                 Ok(target) => target,
                 Err(message) => {
                     error.set_label(&message);
@@ -706,7 +720,7 @@ impl Operations {
             }
         });
         submit.connect_clicked(move |_| {
-            let target = match typed_folder(&here, &folder) {
+            let target = match typed_folder(&here, &default, &folder) {
                 Ok(target) => target,
                 Err(message) => {
                     error.set_label(&message);

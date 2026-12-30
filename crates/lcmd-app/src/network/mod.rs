@@ -85,6 +85,12 @@ pub fn valid_uri(text: &str) -> bool {
     valid_server_uri(text, false)
 }
 
+/// The address of a server folder typed as the target of a job: as
+/// [`valid_uri`], also with a user name, as lcmd shows such a folder itself.
+pub fn valid_folder_uri(text: &str) -> bool {
+    valid_server_uri(text, true)
+}
+
 /// `valid_uri`, optionally allowing a user name (no password) in front of the
 /// host, as in the root of a mount made for a saved location with a user.
 fn valid_server_uri(text: &str, allow_user: bool) -> bool {
@@ -1848,8 +1854,11 @@ fn present_dialog(window: &LcmdWindow, side: Side, initial: Option<&str>) {
     show_kind(&types, false);
     let show = show_kind.clone();
     let weak_dialog = dialog.downgrade();
+    // Set while the drop-down follows the address, which then stays as typed.
+    let following = Rc::new(Cell::new(false));
+    let typing = following.clone();
     types.connect_selected_notify(move |types| {
-        show(types, true);
+        show(types, !typing.get());
         // Back to the height of what the form shows now.
         if let Some(dialog) = weak_dialog.upgrade() {
             dialog.set_content_height(-1);
@@ -1904,6 +1913,32 @@ fn present_dialog(window: &LcmdWindow, side: Side, initial: Option<&str>) {
     footer.append(&error);
     error_details.widget().set_margin_bottom(12);
     footer.append(error_details.widget());
+    // A failure belongs to the protocol it happened with.
+    let old_error = error.downgrade();
+    types.connect_selected_notify(move |_| {
+        if let Some(error) = old_error.upgrade() {
+            error.set_text("");
+        }
+    });
+    let weak_types = types.downgrade();
+    uri.connect_changed(move |uri| {
+        let Some(types) = weak_types.upgrade() else {
+            return;
+        };
+        let text = uri.text();
+        let Some((scheme, _)) = text.split_once("://") else {
+            return;
+        };
+        let named = kinds.iter().position(|kind| {
+            matches!(kind, ConnectType::Server(index)
+                if SERVER_TYPES[*index].1.trim_end_matches("://").eq_ignore_ascii_case(scheme))
+        });
+        if let Some(named) = named.and_then(|named| u32::try_from(named).ok()) {
+            following.set(true);
+            types.set_selected(named);
+            following.set(false);
+        }
+    });
 
     let saved = gtk::Box::new(gtk::Orientation::Vertical, 4);
     content.append(&saved);

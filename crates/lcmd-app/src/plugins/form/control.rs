@@ -397,17 +397,38 @@ fn path(folder: bool, refused: Refused) -> Control {
     }
 }
 
+/// Where a chooser starts.
+#[derive(Debug, PartialEq, Eq)]
+enum Start<'a> {
+    Folder(&'a std::path::Path),
+    File(&'a std::path::Path),
+}
+
+/// Where the chooser starts for the path in a field. A field may name what does
+/// not exist yet, such as a folder to be made, and the chooser of the desktop
+/// reports that as an error: it starts in the nearest folder above instead.
+fn chooser_start(current: &std::path::Path, folder: bool) -> Option<Start<'_>> {
+    if !current.is_absolute() {
+        return None;
+    }
+    if !folder && current.is_file() {
+        return Some(Start::File(current));
+    }
+    current
+        .ancestors()
+        .find(|path| path.is_dir())
+        .map(Start::Folder)
+}
+
 /// Opens the chooser; it closes with the form.
 fn choose(button: &gtk::Button, entry: &gtk::Entry, folder: bool, title: &str, refused: Refused) {
     let chooser = gtk::FileDialog::builder().title(title).modal(true).build();
-    let current = std::path::PathBuf::from(entry.text().as_str());
-    if current.is_absolute() {
-        let file = gio::File::for_path(&current);
-        if folder {
-            chooser.set_initial_folder(Some(&file));
-        } else {
-            chooser.set_initial_file(Some(&file));
+    match chooser_start(std::path::Path::new(entry.text().as_str()), folder) {
+        Some(Start::Folder(path)) => {
+            chooser.set_initial_folder(Some(&gio::File::for_path(path)));
         }
+        Some(Start::File(path)) => chooser.set_initial_file(Some(&gio::File::for_path(path))),
+        None => {}
     }
     let window = button.root().and_downcast::<gtk::Window>();
     let cancel = gio::Cancellable::new();
@@ -621,4 +642,27 @@ fn label_factory(in_list: bool) -> gtk::SignalListItemFactory {
         }
     });
     factory
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Start, chooser_start};
+
+    #[test]
+    fn a_chooser_starts_at_what_exists() {
+        let dir = std::env::temp_dir().join(format!("lcmd-chooser-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a temporary folder");
+        let top = dir.as_path();
+        let file = top.join("a.txt");
+        std::fs::write(&file, "").expect("a file");
+        let missing = top.join("small/smaller");
+
+        assert_eq!(chooser_start(top, true), Some(Start::Folder(top)));
+        assert_eq!(chooser_start(&missing, true), Some(Start::Folder(top)));
+        assert_eq!(chooser_start(&file, false), Some(Start::File(&file)));
+        assert_eq!(chooser_start(&missing, false), Some(Start::Folder(top)));
+        assert_eq!(chooser_start(&file, true), Some(Start::Folder(top)));
+        assert_eq!(chooser_start("small".as_ref(), true), None);
+        std::fs::remove_dir_all(top).expect("the temporary folder is removed");
+    }
 }

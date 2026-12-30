@@ -456,19 +456,13 @@ impl Interactions {
             );
         }
         append_duplicate_marks(&file_tools, entry);
-        let of_plugin = crate::plugins::places::is_place(&entry.location);
-        if of_plugin {
-            open.prepend(
-                Some(&pgettext("context menu", "Open")),
-                Some("win.context-open"),
-            );
-        }
-        if matches!(&entry.location, Location::Remote { uri }
-            if !lcmd_core::network::is_cloud_uri(uri) && !crate::network::builtin::handles(uri))
-            && !of_plugin
-            && !in_trash
-            && crate::network::available()
-        {
+        // A file of a server, of cloud storage or of a place of a plugin: an
+        // application gets it by its address, or else as a temporary copy.
+        let by_copy = crate::archives::archive_open::only_through_copy(&entry.location);
+        let by_address = !by_copy
+            && matches!(entry.location, Location::Remote { .. })
+            && crate::network::available();
+        if (by_copy || by_address) && !in_trash {
             open.prepend(
                 Some(&pgettext("context menu", "Open")),
                 Some("win.context-open"),

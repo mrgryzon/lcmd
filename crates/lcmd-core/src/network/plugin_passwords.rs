@@ -96,6 +96,12 @@ pub fn is_saved(
     }
 }
 
+/// Whether the password of the setting `key` of `plugin` is in the settings file.
+#[must_use]
+pub fn is_in_settings(saved: &PluginPasswords, plugin: &str, key: &str) -> bool {
+    matches!(saved.find(plugin, key), Some(KeptIn::Settings(_)))
+}
+
 /// Saves `secret` for the setting `key` of `plugin` where `storage` says, and notes it
 /// in `saved`, which the caller writes to the configuration
 /// ([`PluginPasswords::take_entry`]). `label` is what a keyring shows the user.

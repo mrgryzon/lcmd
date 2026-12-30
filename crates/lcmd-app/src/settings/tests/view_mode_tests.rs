@@ -1167,3 +1167,66 @@ fn save_picture(window: &gtk::Widget, widget: &gtk::Widget, path: &std::path::Pa
         .save_to_png(path)
         .unwrap();
 }
+
+/// The picture under the pointer while a column row is dragged is the column's
+/// title; without one GTK shows the dragged value, the column's id.
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn a_dragged_column_row_shows_the_title_of_the_column() {
+    let harness = Harness::new("columndrag", &[]);
+    harness.configure(|modes| {
+        lcmd_core::set_view_column(&mut modes[0], "custom:mail:sender", true);
+    });
+    let window = harness.window("full");
+    let group = Group::open(&window);
+    let row = group.row("custom:mail:sender");
+    row.grab_focus();
+    pump(Duration::from_millis(500));
+
+    let shown = Rc::new(RefCell::new(None));
+    let controllers = row.observe_controllers();
+    let source = (0..controllers.n_items())
+        .find_map(|index| controllers.item(index).and_downcast::<gtk::DragSource>())
+        .expect("the row's drag source");
+    let seen = shown.clone();
+    // Runs after the row's own handler, which was connected first.
+    source.connect_drag_begin(move |_, drag| {
+        let child = gtk::DragIcon::for_drag(drag)
+            .downcast::<gtk::DragIcon>()
+            .ok()
+            .and_then(|icon| icon.child());
+        seen.replace(Some(
+            child
+                .and_downcast::<gtk::Label>()
+                .map(|label| label.text().to_string()),
+        ));
+    });
+
+    // Beside the title, where the row has nothing that takes the press.
+    let bounds = row.compute_bounds(&window).expect("the row is shown");
+    let (dx, dy) = crate::tests::test_input::surface_offset(&window);
+    let x = f64::from(bounds.x()) + 4.0 + dx;
+    let y = f64::from(bounds.y() + bounds.height() / 2.0) + dy;
+    for (x, mode) in [(x, "press"), (x + 30.0, "move"), (x + 60.0, "move")] {
+        let status = crate::tests::test_input::command("send_click")
+            .arg(x.round().to_string())
+            .arg(y.round().to_string())
+            .arg(mode)
+            .status()
+            .expect("python3");
+        assert!(status.success(), "{mode} failed");
+        pump(Duration::from_millis(250));
+    }
+    pump_until("the drag to begin", &|| shown.borrow().is_some());
+    let status = crate::tests::test_input::command("send_click")
+        .arg((x + 60.0).round().to_string())
+        .arg(y.round().to_string())
+        .arg("release")
+        .status()
+        .expect("python3");
+    assert!(status.success(), "release failed");
+    pump(Duration::from_millis(300));
+    assert_eq!(*shown.borrow(), Some(Some(gettext("Sender"))));
+    (group.close)();
+    let _ = std::fs::remove_dir_all(&harness.directory);
+}

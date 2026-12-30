@@ -48,6 +48,9 @@ struct Row {
     widget: adw::PreferencesRow,
     control: Control,
     help: Vec<gtk::Label>,
+    /// A line about the field that whoever shows the form keeps up to date
+    /// ([`FieldForm::describe_with`]).
+    status: RefCell<Option<gtk::Label>>,
     error: gtk::Label,
     /// The user has put something into it: no default replaces it.
     touched: Cell<bool>,
@@ -102,9 +105,16 @@ fn wrapped(text: &str) -> gtk::Label {
     label
 }
 
-/// Relates `control` to its help and, while it shows, its error.
-fn describe(target: &gtk::Widget, help: &[gtk::Label], error: &gtk::Label) {
+/// Relates `control` to its help, its status line and, while it shows, its
+/// error.
+fn describe(
+    target: &gtk::Widget,
+    help: &[gtk::Label],
+    status: Option<&gtk::Label>,
+    error: &gtk::Label,
+) {
     let mut texts: Vec<&gtk::Accessible> = help.iter().map(Cast::upcast_ref).collect();
+    texts.extend(status.map(Cast::upcast_ref::<gtk::Accessible>));
     if error.get_visible() {
         texts.push(error.upcast_ref());
     }
@@ -170,7 +180,7 @@ impl Row {
         }
         let help = captions(&texts, &body);
         body.append(&error);
-        describe(&target, &help, &error);
+        describe(&target, &help, None, &error);
 
         let row = adw::PreferencesRow::new();
         row.set_activatable(false);
@@ -181,6 +191,7 @@ impl Row {
             widget: row,
             control,
             help,
+            status: RefCell::default(),
             error,
             touched: Cell::new(false),
             expander: None,
@@ -209,6 +220,7 @@ impl Row {
             widget: row,
             control,
             help,
+            status: RefCell::default(),
             error,
             touched: Cell::new(false),
             expander: None,
@@ -254,8 +266,17 @@ impl Row {
                 None => target.reset_property(gtk::AccessibleProperty::Description),
             }
         } else {
-            describe(&target, &self.help, &self.error);
+            self.describe(&target);
         }
+    }
+
+    fn describe(&self, target: &gtk::Widget) {
+        describe(
+            target,
+            &self.help,
+            self.status.borrow().as_ref(),
+            &self.error,
+        );
     }
 }
 
@@ -323,7 +344,7 @@ fn password_notes(
         for &index in &passwords {
             let row = &mut rows[index];
             row.help.extend(sent.iter().cloned());
-            describe(&row.control.described(), &row.help, &row.error);
+            row.describe(&row.control.described());
         }
         let note = adw::PreferencesRow::new();
         note.set_activatable(false);
@@ -583,6 +604,15 @@ impl FieldForm {
             .and_downcast::<gtk::Box>()
         {
             body.append(widget);
+        }
+    }
+
+    /// Has a screen reader read `status` with the field `key`; to be called
+    /// again when its text changes.
+    pub(crate) fn describe_with(&self, key: &str, status: &gtk::Label) {
+        if let Some(row) = self.row(key) {
+            row.status.replace(Some(status.clone()));
+            row.describe(&row.control.described());
         }
     }
 

@@ -2930,6 +2930,10 @@ fn sftp_builtin_asks_for_the_host_key_and_the_passphrase_then_browses() {
     harness.navigate(Side::Left, &uri);
     assert!(!mounted(&uri), "GVfs mounted the server");
     assert!(crate::network::sftp::backend().unwrap().is_connected(&uri));
+    // An application gets a temporary copy, so "Open with" is offered.
+    harness.wait("Open with is offered", &|| {
+        gtk::prelude::ActionGroupExt::is_action_enabled(&harness.window, "open-with-other")
+    });
 
     use_builtin_sftp(&harness, false);
     assert!(!crate::network::sftp::handles(&uri));
@@ -3238,6 +3242,19 @@ fn sftp_builtin_properties_and_context_menu_change_server_items() {
             .show_context_menu(Side::Left, listed(name).as_ref(), (10.0, 10.0))
             .expect("a menu")
     };
+    // "Open" and "Open with" too: an application gets a temporary copy.
+    let menu = menu_of("a.txt");
+    let labels = menu_labels(&menu);
+    for wanted in ["Open", "Open with", "Open with other application…"] {
+        assert!(labels.iter().any(|label| label == wanted), "{labels:?}");
+    }
+    for action in ["context-open", "open-with-other"] {
+        assert!(
+            gtk::prelude::ActionGroupExt::is_action_enabled(&harness.window, action),
+            "{action}"
+        );
+    }
+    menu.popdown();
     let choose = |name: &str, action: &str| {
         let menu = menu_of(name);
         let labels = menu_labels(&menu);

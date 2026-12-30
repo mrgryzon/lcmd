@@ -319,7 +319,7 @@ impl Operations {
             }
         });
         submit.connect_clicked(move |_| {
-            let target = match typed_folder(&here, &folder) {
+            let target = match typed_folder(&here, &default, &folder) {
                 Ok(target) => target,
                 Err(message) => {
                     error.set_label(&message);
@@ -420,7 +420,7 @@ impl Operations {
             }
         });
         submit.connect_clicked(move |_| {
-            let target = match typed_folder(&here, &folder) {
+            let target = match typed_folder(&here, &default, &folder) {
                 Ok(target) => target,
                 Err(message) => {
                     error.set_label(&message);

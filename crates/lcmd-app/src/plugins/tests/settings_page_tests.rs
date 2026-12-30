@@ -290,8 +290,28 @@ fn a_password_of_a_setting_is_saved_replaced_and_removed() {
     secret.set_text(SECRET);
     pump(Duration::from_millis(1200));
     assert!(says(&page, "No password is saved."), "not while typing");
+    crate::a11y::take_announcements();
     secret.emit_activate();
-    pump_until("saved", || says(&page, "A password is saved."));
+    // No keyring takes it here. Where there could be one, the page says so, also
+    // after it has followed the change of the settings.
+    let said = if lcmd_gio::keyring::possible() {
+        "the keyring did not take it"
+    } else {
+        "A password is saved."
+    };
+    pump_until("saved", || says(&page, said));
+    pump(Duration::from_millis(800));
+    assert!(says(&page, said), "still said");
+    // The change is said once.
+    let announced = crate::a11y::take_announcements();
+    let of_password: Vec<_> = announced
+        .iter()
+        .filter(|text| text.contains("password"))
+        .collect();
+    assert!(
+        matches!(of_password[..], [text] if text.contains(said)),
+        "{announced:?}"
+    );
     assert_eq!(secret.text(), "");
     assert_not_written(&harness.directory.join("config"));
     screenshot(window, "plugin-settings-password");
@@ -305,6 +325,11 @@ fn a_password_of_a_setting_is_saved_replaced_and_removed() {
 
     button(&page, "Remove password").emit_clicked();
     pump_until("removed", || says(&page, "No password is saved."));
+    let announced = crate::a11y::take_announcements();
+    assert!(
+        announced.iter().any(|text| text == "No password is saved."),
+        "{announced:?}"
+    );
     let got = run_and_get(
         &harness,
         &json!([{"method": "password", "params": {"setting": "api_key"}}]),
@@ -446,7 +471,7 @@ fn a11y_audit_plugin_settings_page() {
     field::<gtk::PasswordEntry>(&page, "api_key").set_text(SECRET);
     field::<gtk::PasswordEntry>(&page, "api_key").emit_activate();
     pump_until("both", || {
-        says(&page, "is not valid") && says(&page, "A password is saved.")
+        says(&page, "is not valid") && says(&page, "A password is saved")
     });
     audit(&page);
     page.close();
@@ -519,7 +544,12 @@ fn the_page_and_the_saved_settings_fit_a_narrow_window_in_german() {
     let secret: gtk::PasswordEntry = field(&page, "api_key");
     secret.set_text(SECRET);
     secret.emit_activate();
-    pump_until("saved", || says(&page, "Ein Passwort ist gespeichert."));
+    let said = if lcmd_gio::keyring::possible() {
+        "Ein Passwort ist verschlüsselt"
+    } else {
+        "Ein Passwort ist gespeichert."
+    };
+    pump_until("saved", || says(&page, said));
     screenshot(window, "plugin-settings-narrow-german");
     assert!(window.width() <= 360, "nothing widened the window");
     page.close();

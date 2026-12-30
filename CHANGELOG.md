@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- In **Connect to server**, the protocol follows a scheme typed in the address,
+  such as `ftp://`, and an error no longer stays after you choose another
+  protocol.
+- On the settings page of a plugin, a screen reader reads with a password field
+  whether a password is saved, and says when that changes.
+- While a column is dragged to another place in Preferences, the pointer shows
+  the column's title, not its internal name.
+- The right-click menu of a file of cloud storage, of lcmd's own SFTP or FTP
+  client or of a place of a plugin has **Open** and **Open with**.
+- A cloud location that cannot be reached says why, for example that the
+  server's name could not be looked up, instead of "The server did not answer
+  in time."
+- The free space under a list in a place of a plugin, or on an SFTP server
+  reached through an alias, names the place as the path bar does instead of
+  showing an internal address.
+- Split, Combine and Encode no longer answer "Enter a folder." to the
+  folder they suggest themselves, when it is on a server reached with a user
+  name or opened through `admin:///`.
+- Enter on a file of a server mounted by the system (such as SFTP) whose name
+  says nothing about its type opens "Open with" instead of reporting that no
+  default application was found.
+- A folder typed as the target of Copy, Move, Split, Combine, Encode or Decode
+  may be on a server reached with a user name (`sftp://ann@host/folder`), also
+  as a path relative to such a folder. Passwords in addresses are still refused.
 - lcmd starts faster with many tabs open: a tab is set up when it is first
   shown.
 - Closing or moving the shown tab could leave an empty list, when the tab that
@@ -87,9 +111,10 @@
   times faster: the archive is unpacked once, not once for every file.
 - On Windows, Multi-rename says with lcmd's own sentence that another program has a
   file or folder open when it finds that out while checking the new names.
-- "Open with" opens a temporary copy of a file of cloud storage or of lcmd's own
-  SFTP or FTP client, as Enter does. The application used to get an address it
-  could not read. Several marked files are asked about once and opened together.
+- "Open with" opens a temporary copy of a file of cloud storage, of lcmd's own
+  SFTP or FTP client or of a place of a plugin, as Enter does. The application
+  used to get an address it could not read. Several marked files are asked about
+  once and opened together.
 - File comments, checksums, Split and Encode work on addresses without a host,
   such as `admin:///`. They failed with "unsupported operation".
 - The Recycle Bin on Windows with thousands of items shows the first ones at once

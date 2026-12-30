@@ -131,8 +131,10 @@ In the configuration file the keys are stored by command name, in GTK notation
 
 Some default shortcuts are also used by desktops: Alt+F1 and Alt+F2 open the
 launcher or run dialog, Alt+F7 and Alt+F9 move and minimise windows in GNOME,
-and Ctrl+F1 to Ctrl+F4 switch virtual desktops in KDE Plasma. If your desktop
-takes a key first, choose another one in lcmd.
+and Ctrl+F1 to Ctrl+F4 switch virtual desktops in KDE Plasma. GNOME also takes
+Alt+F5, which restores a maximized window: pack with Alt+Shift+F5 there, or with
+**Files > Pack archive**. If your desktop takes a key first, choose another one
+in lcmd.
 
 ## The toolbar and the function-key bar
 

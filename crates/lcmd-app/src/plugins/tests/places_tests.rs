@@ -34,7 +34,7 @@ file = "test_plugin.py"
 kind = "filesystem"
 scheme = "files"
 label = "Test files"
-can = ["write", "create_folder", "remove", "remove_folder", "rename", "ranges"]
+can = ["write", "create_folder", "remove", "remove_folder", "rename", "ranges", "space"]
 [[provides.fields]]
 key = "root"
 type = "text"
@@ -1122,6 +1122,12 @@ fn the_path_bar_and_bookmarks_know_a_place_by_its_name() {
     entry.emit_activate();
     wait_listed(&window, Side::Left, &sub, "inner.txt");
     assert_eq!(window.path_entry().text(), "Work:/sub");
+    // The free space under the list names the place as the path bar does.
+    pump_until("the free space", || {
+        !window.panel(Side::Left).space_info().is_empty()
+    });
+    let info = window.panel(Side::Left).space_info();
+    assert!(info.starts_with("Work:/sub "), "{info}");
 
     crate::places::bookmarks::add_current(&window, Side::Left);
     pump(Duration::from_millis(300));

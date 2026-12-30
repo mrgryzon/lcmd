@@ -1221,6 +1221,41 @@ fn only_recoverable_deletes_skip_confirmation() {
     assert!(!delete_skips_confirmation(true, true, false));
 }
 
+/// Split, Combine, Encode and Decode take the folder they suggest, also where
+/// its address cannot be typed.
+#[test]
+fn a_suggested_folder_left_as_it_is_means_that_folder() {
+    let base = Location::local("/home/test");
+    for uri in ["admin:///srv/data", "sftp://user@example.test/dir"] {
+        let suggested = Location::Remote { uri: uri.into() };
+        assert_eq!(
+            super::split_dialog::folder_of(&base, &suggested, uri),
+            Some(suggested.clone()),
+            "{uri}"
+        );
+    }
+}
+
+#[test]
+fn transfer_targets_on_a_server_may_name_the_user() {
+    let remote = Location::Remote {
+        uri: "sftp://user@example.test/dir".into(),
+    };
+    for (text, uri) in [
+        (
+            "sftp://user@example.test/other",
+            "sftp://user@example.test/other",
+        ),
+        ("sub", "sftp://user@example.test/dir/sub"),
+    ] {
+        assert_eq!(
+            resolve_transfer_target(&remote, text),
+            Some(Location::Remote { uri: uri.into() }),
+            "{text}"
+        );
+    }
+}
+
 #[test]
 fn transfer_targets_preserve_local_paths_and_validate_remote_uris() {
     let local = Location::local("/home/test");
