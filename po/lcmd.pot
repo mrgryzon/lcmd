@@ -25804,7 +25804,7 @@ msgid "“{name}” was restored, but the record of its deletion could not be re
 msgstr ""
 
 #. Translators: another program has the file {path} open, so it cannot be changed.
-#: crates/lcmd-vfs/src/error.rs
+#: crates/lcmd-core/src/tools/rename/mod.rs crates/lcmd-vfs/src/error.rs
 msgid "“{path}” is in use by another program."
 msgstr ""
 

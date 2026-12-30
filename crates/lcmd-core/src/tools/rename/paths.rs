@@ -107,9 +107,13 @@ fn inspect_folders(base: &Path, components: &[&str]) -> Result<(Vec<PathBuf>, bo
             Ok(_) => {}
             Err(error) if error.kind() == io::ErrorKind::NotFound => missing = true,
             Err(error) => {
-                // Translators: {name} is a folder name, {error} the system's explanation.
-                return Err(gettext("Cannot check “{name}”: {error}")
-                    .fill(&[("name", component), ("error", &error)]));
+                return Err(
+                    super::in_use_message(&path, &error, cfg!(windows)).unwrap_or_else(|| {
+                        // Translators: {name} is a folder name, {error} the system's explanation.
+                        gettext("Cannot check “{name}”: {error}")
+                            .fill(&[("name", component), ("error", &error)])
+                    }),
+                );
             }
         }
     }

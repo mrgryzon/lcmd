@@ -43,6 +43,8 @@
   file keep its content.
 - Copying several files out of a solid 7z or RAR archive (F5, drag, paste) is many
   times faster: the archive is unpacked once, not once for every file.
+- On Windows, Multi-rename says with lcmd's own sentence that another program has a
+  file or folder open when it finds that out while checking the new names.
 
 ## 1.0.0-beta.2 - 2026-12-29
 

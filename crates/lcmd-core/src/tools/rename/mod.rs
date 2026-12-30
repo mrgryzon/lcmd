@@ -133,7 +133,7 @@ pub struct RenamePlan {
 pub enum RenameError {
     #[error("{}", crate::i18n::gettext("rename plan contains invalid entries: {list}").fill(&[("list", .0)]))]
     Invalid(String),
-    #[error("{}", crate::i18n::gettext("could not rename {path}: {error}").fill(&[("path", &.path.display()), ("error", .source)]))]
+    #[error("{}", io_message(.path, .source))]
     Io {
         path: PathBuf,
         #[source]
@@ -153,6 +153,24 @@ pub enum RenameError {
     NothingToUndo,
     #[error("{}", crate::i18n::gettext("the rename was cancelled"))]
     Cancelled,
+}
+
+/// The sentence for a path that another program holds (Windows), as other jobs
+/// say it; `None` for any other error.
+fn in_use_message(path: &Path, error: &std::io::Error, windows: bool) -> Option<String> {
+    crate::error::is_in_use_for(error, windows).then(|| {
+        // Translators: another program has the file {path} open, so it cannot be changed.
+        crate::i18n::gettext("“{path}” is in use by another program.")
+            .fill(&[("path", &path.display())])
+    })
+}
+
+/// What [`RenameError::Io`] says.
+fn io_message(path: &Path, error: &std::io::Error) -> String {
+    in_use_message(path, error, cfg!(windows)).unwrap_or_else(|| {
+        crate::i18n::gettext("could not rename {path}: {error}")
+            .fill(&[("path", &path.display()), ("error", &error)])
+    })
 }
 
 #[derive(Debug, Error)]
@@ -996,5 +1014,22 @@ mod tests {
                 prop_assert_eq!(fs::read(path).unwrap(), expected);
             }
         }
+    }
+
+    /// Windows says in the system's language that a file is in use, or that a
+    /// part of it is locked; lcmd has its own sentence for both.
+    #[test]
+    fn a_path_in_use_is_said_in_our_words() {
+        let path = Path::new("folder/a.txt");
+        for code in [32, 33] {
+            let error = std::io::Error::from_raw_os_error(code);
+            assert_eq!(
+                in_use_message(path, &error, true).unwrap(),
+                "“folder/a.txt” is in use by another program."
+            );
+            assert_eq!(in_use_message(path, &error, false), None);
+        }
+        let denied = std::io::Error::from_raw_os_error(5);
+        assert_eq!(in_use_message(path, &denied, true), None);
     }
 }
