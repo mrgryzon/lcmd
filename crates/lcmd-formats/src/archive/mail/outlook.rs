@@ -17,6 +17,7 @@ use super::compound::{
 };
 use super::rebuild::Plan;
 use super::rtf::{self, Decompressor, RtfReader, Wraps};
+use super::summary::mailbox;
 use super::{MAX_HEADER, MAX_PARTS, PartKind, header, names};
 use crate::charset::Charset;
 use crate::i18n::{Fill, gettext};
@@ -572,6 +573,57 @@ impl Message {
         let text = named(names::TEXT).or_else(|| named(names::HTML));
         named(names::HEADERS).into_iter().chain(text)
     }
+}
+
+/// Sender (`Name <address>`, or one of the two), subject and date of the message
+/// `file`, from its properties; `None` when it is another compound file. The kept
+/// header of the message is read only for what the properties do not say.
+pub(super) fn summary(file: &mut File) -> io::Result<Option<(String, String, Option<SystemTime>)>> {
+    if !file.layout.has_stream(ROOT, PROPERTIES) {
+        return Ok(None);
+    }
+    let mut message = Properties::read(file, ROOT, 32, Charset::Guess)?;
+    let page = |id| message.integer(id).and_then(Charset::of_code_page);
+    if let Some(charset) = page(id::CODE_PAGE).or_else(|| page(id::BODY_CODE_PAGE)) {
+        message.charset = charset;
+    }
+    let mut sender = message.string(file, id::SENT_FOR_NAME)?;
+    if sender.is_empty() {
+        sender = message.string(file, id::SENDER_NAME)?;
+    }
+    if sender.is_empty() {
+        let addresses = [
+            id::SENT_FOR_MAIL_ADDRESS,
+            id::SENT_FOR_ADDRESS,
+            id::SENDER_MAIL_ADDRESS,
+            id::SENDER_ADDRESS,
+        ];
+        sender = message.first_string(file, &addresses)?;
+    }
+    let mut subject = message.subject(file)?;
+    let mut date = message
+        .time(id::SUBMITTED)
+        .or_else(|| message.time(id::DELIVERED));
+    if sender.is_empty() || subject.is_empty() || date.is_none() {
+        let stored = message.long_string(file, id::HEADERS, MAX_STRING)?;
+        let kept = stored.as_bytes();
+        if sender.is_empty() {
+            sender = header::value(kept, "from")
+                .map(|from| mailbox(&from))
+                .unwrap_or_default();
+        }
+        if subject.is_empty() {
+            subject = header::value(kept, "subject")
+                .map(|value| header::readable(&value))
+                .unwrap_or_default();
+        }
+        date = date.or_else(|| header::value(kept, "date").and_then(|date| header::date(&date)));
+    }
+    Ok(Some((
+        sender,
+        subject,
+        date.or_else(|| message.time(id::CREATED)),
+    )))
 }
 
 /// Reads `content` of the message `file`.

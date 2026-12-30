@@ -5037,9 +5037,15 @@ msgstr "Enlazador dinámico"
 msgid "Dynamic-link library (DLL)"
 msgstr "Biblioteca de enlace dinámico (DLL)"
 
+#: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 #: crates/lcmd-formats/src/archive/message_format.rs
 msgid "E-mail message"
 msgstr "Mensaje de correo electrónico"
+
+#. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgid "E-mail messages"
+msgstr "Mensajes de correo electrónico"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
@@ -8819,6 +8825,12 @@ msgstr "Combinar y sobrescribir"
 msgid "Merge conflict"
 msgstr "Conflicto de fusión"
 
+#. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Message date"
+msgstr "Fecha del mensaje"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/mod.rs
 msgctxt "viewer mode"
 msgid "Metadata"
@@ -11890,6 +11902,10 @@ msgstr "Leyendo partición…"
 msgid "Reading the attributes failed"
 msgstr "Error al leer los atributos"
 
+#: crates/lcmd-app/src/panel/columns.rs
+msgid "Reading the files to sort them"
+msgstr "Leyendo los archivos para ordenarlos"
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "Reading the skin"
 msgstr "Leyendo el tema"
@@ -13358,6 +13374,12 @@ msgstr "Autofirmado"
 msgid "Send the password to {host} unencrypted?"
 msgstr "¿Enviar la contraseña a {host} sin cifrar?"
 
+#. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Sender"
+msgstr "Remitente"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
 msgstr "Columna aparte"
@@ -14320,6 +14342,12 @@ msgid "Subfolders are always searched"
 msgstr "Las subcarpetas siempre se incluyen en la búsqueda"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
+msgid "Subject"
+msgstr "Asunto"
+
+#. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
 msgid "Subject"
 msgstr "Asunto"
 

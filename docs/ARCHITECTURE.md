@@ -811,6 +811,21 @@ A Maildir name is never one that another format or a plugin reads (`1700000000.b
 compressed file with such a name counts only when a header starts in it
 (`holds_message`, which decompresses at most the first 1 MiB of the file).
 
+**Columns of messages.** Sender, subject and date (`custom:mail:sender`, `…subject`,
+`…date`) are custom columns built into `CustomColumns` (ids with a `:`, which a
+column of the user cannot have), listed hidden in every view with columns; a hidden
+one is not even made. Their values are fields (`mail.*`, `tools/plugin_fields/messages.rs`)
+of the same store and reader as those of plugins: asked for the rows in view, and
+for all files when the folder is sorted by one (`window/field_sort.rs`), and given
+up with the row or the folder. The reader opens the file through the window's
+`VfsRegistry` (at most four at a time, two on servers; archives are left out, as
+opening a member can mean unpacking the archive) and calls
+`archive::message_fields` (`mail/summary.rs`), which reads at most 64 KiB of the
+header, 1 MiB of a compressed file, and of a message of Outlook the directory and
+property streams within a bound on blocks and steps back. All three values are kept
+per path, size and time; the flags of a name in a Maildir are not part of the path.
+While no column is shown or sorted by, nothing of this runs.
+
 **Multipart and self-extracting archives.** `archive/volumes.rs` recognises
 volume names (`.7z.001`, `.partN.rar`, `.rar` + `.rNN`, `.zNN` + `.zip`,
 `.<archive ext>.001`), maps a later volume to its main one (the app opens that;

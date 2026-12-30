@@ -421,17 +421,27 @@ fn column_rows_have_titles_and_move_with_buttons_and_keys() {
     assert_eq!(
         group.titles(),
         [
-            "Name", "Ext", "Size", "Date", "Attr", "Git", "Comment", "Owner"
+            "Name",
+            "Ext",
+            "Size",
+            "Date",
+            "Attr",
+            "Git",
+            "Comment",
+            "Owner",
+            "Sender",
+            "Subject",
+            "Message date"
         ]
     );
     let labels = all::<gtk::Label>(group.widget.upcast_ref())
         .into_iter()
         .filter(|label| label.text() == WIDTH_LABEL)
         .count();
-    assert_eq!(labels, 8, "every row says that 0 is automatic");
+    assert_eq!(labels, 11, "every row says that 0 is automatic");
     let rows = group.rows();
     assert!(!rows[0].1.is_sensitive() && rows[0].2.is_sensitive());
-    assert!(rows[7].1.is_sensitive() && !rows[7].2.is_sensitive());
+    assert!(rows[10].1.is_sensitive() && !rows[10].2.is_sensitive());
 
     let down = rows[0].2.clone();
     down.grab_focus();

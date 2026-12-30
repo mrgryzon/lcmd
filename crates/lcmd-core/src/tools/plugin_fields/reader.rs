@@ -1,34 +1,65 @@
 //! Reads the fields that are asked for and not known yet, on threads that live
 //! while there is something to read. Each provider has its own queue, so a slow
-//! one does not delay another.
+//! one does not delay another; messages on servers have a queue apart from the
+//! local ones.
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::fs::File;
 use std::io::{self, Read as _, Seek as _, SeekFrom};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
 use std::thread;
 
-use super::{FieldStore, FieldValue, FileKey, Provider, split_key};
+use super::{FieldStore, FieldValue, FileKey, Provider, messages, split_key};
 use crate::i18n::{Fill as _, gettext};
 use crate::plugins::protocol::message::Source;
 use crate::plugins::protocol::metadata::{self, ReadParams, ReadReply, Requests};
 use crate::plugins::{Callbacks, PluginHost};
+use crate::vfs::VfsRegistry;
 use crate::{CancelToken, Entry, EntryKind, Location};
 
 /// The id of the file in every request: there is only one source.
 const SOURCE: u32 = 1;
 /// The most requests of one provider at a time.
 const PARALLEL: usize = 4;
+/// The most messages read from servers at a time.
+const PARALLEL_SERVER: usize = 2;
 
 /// What is asked of one provider about one file.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 struct JobKey {
     file: FileKey,
-    /// [`Provider::id`].
+    /// [`Provider::id`], or [`messages::PROVIDER`].
     provider: String,
     fields: Vec<String>,
+}
+
+/// Who reads a job.
+#[derive(Clone)]
+enum Reads {
+    Plugin(Arc<Provider>),
+    /// lcmd itself, an e-mail message.
+    Message,
+}
+
+impl Reads {
+    /// The queue of the job of `key`, and the most threads that serve it.
+    fn queue(&self, key: &JobKey, entry: &Entry) -> (String, usize) {
+        match self {
+            Self::Plugin(provider) => (
+                key.provider.clone(),
+                match provider.table.requests {
+                    Requests::One => 1,
+                    Requests::Many => PARALLEL,
+                },
+            ),
+            Self::Message if matches!(entry.location, Location::Local(_)) => {
+                (key.provider.clone(), PARALLEL)
+            }
+            Self::Message => (format!("{}:server", key.provider), PARALLEL_SERVER),
+        }
+    }
 }
 
 /// What those who wait for a job see of it.
@@ -40,7 +71,8 @@ struct JobState {
 
 struct Job {
     entry: Arc<Entry>,
-    provider: Arc<Provider>,
+    reads: Reads,
+    queue: String,
     holders: usize,
     /// Set while it is read.
     running: Option<CancelToken>,
@@ -56,13 +88,16 @@ struct Queue {
 #[derive(Default)]
 struct Jobs {
     jobs: HashMap<JobKey, Job>,
-    /// By [`Provider::id`].
+    /// By [`Reads::queue`].
     queues: HashMap<String, Queue>,
 }
 
 struct Inner {
-    host: Arc<PluginHost>,
+    /// None until plugins are on; messages need none.
+    host: OnceLock<Arc<PluginHost>>,
     store: Arc<FieldStore>,
+    /// What messages are read from.
+    files: RwLock<Option<Arc<VfsRegistry>>>,
     jobs: Mutex<Jobs>,
 }
 
@@ -72,7 +107,8 @@ impl Inner {
     }
 }
 
-/// Reads the fields of plugins into a [`FieldStore`]. Cheap to clone.
+/// Reads the fields of plugins and of messages into a [`FieldStore`]. Cheap to
+/// clone.
 #[derive(Clone)]
 pub struct FieldReader {
     inner: Arc<Inner>,
@@ -131,13 +167,38 @@ impl Drop for FieldRequest {
 impl FieldReader {
     #[must_use]
     pub fn new(host: Arc<PluginHost>, store: Arc<FieldStore>) -> Self {
+        let reader = Self::built_in(store);
+        reader.set_host(host);
+        reader
+    }
+
+    /// A reader of the fields of messages only, until [`Self::set_host`].
+    #[must_use]
+    pub fn built_in(store: Arc<FieldStore>) -> Self {
         Self {
             inner: Arc::new(Inner {
-                host,
+                host: OnceLock::new(),
                 store,
+                files: RwLock::default(),
                 jobs: Mutex::default(),
             }),
         }
+    }
+
+    /// Where the plugins are; a second host is ignored.
+    pub fn set_host(&self, host: Arc<PluginHost>) {
+        let _ = self.inner.host.set(host);
+    }
+
+    /// Reads messages from `files`, so that files on servers and, with
+    /// administrator rights, files of other users can be read. Without this
+    /// only local files are.
+    pub fn set_files(&self, files: Arc<VfsRegistry>) {
+        *self
+            .inner
+            .files
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Some(files);
     }
 
     #[must_use]
@@ -148,10 +209,11 @@ impl FieldReader {
     /// Takes the providers of the plugins of `ids` (those that are on) from
     /// the manifests. Starts none. What was read or waited for is dropped.
     pub fn set_enabled(&self, ids: &BTreeSet<String>) {
-        let language = self.inner.host.language().to_owned();
-        let providers = self
-            .inner
-            .host
+        let Some(host) = self.inner.host.get() else {
+            return;
+        };
+        let language = host.language().to_owned();
+        let providers = host
             .plugins()
             .into_iter()
             .filter(|plugin| ids.contains(&plugin.id))
@@ -229,7 +291,24 @@ impl FieldReader {
                 provider: id,
                 fields,
             };
-            held.push((key.clone(), self.enqueue(key, entry, provider, urgent)));
+            let reads = Reads::Plugin(Arc::new(provider.clone()));
+            held.push((key.clone(), self.enqueue(key, entry, reads, urgent)));
+        }
+        if keys.iter().any(|key| messages::is_message_key(key)) && messages::applies(entry) {
+            let file = messages::file_key(entry);
+            // All of them, whichever are asked for: a message is read once.
+            let fields = messages::FIELDS.map(str::to_owned).to_vec();
+            if !store.knows(&file, messages::PROVIDER, &fields) {
+                let key = JobKey {
+                    file,
+                    provider: messages::PROVIDER.to_owned(),
+                    fields,
+                };
+                held.push((
+                    key.clone(),
+                    self.enqueue(key, entry, Reads::Message, urgent),
+                ));
+            }
         }
         (!held.is_empty()).then(|| FieldRequest {
             inner: Arc::clone(&self.inner),
@@ -241,12 +320,13 @@ impl FieldReader {
         &self,
         key: JobKey,
         entry: &Arc<Entry>,
-        provider: &Provider,
+        reads: Reads,
         urgent: bool,
     ) -> Arc<JobState> {
+        let (name, limit) = reads.queue(&key, entry);
         let mut jobs = self.inner.jobs();
         let jobs = &mut *jobs;
-        let queue = jobs.queues.entry(key.provider.clone()).or_default();
+        let queue = jobs.queues.entry(name.clone()).or_default();
         if let Some(job) = jobs.jobs.get_mut(&key) {
             job.holders += 1;
             // Read it sooner; the earlier place in the queue is skipped.
@@ -264,27 +344,24 @@ impl FieldReader {
             key.clone(),
             Job {
                 entry: Arc::clone(entry),
-                provider: Arc::new(provider.clone()),
+                reads,
+                queue: name.clone(),
                 holders: 1,
                 running: None,
                 state: Arc::clone(&state),
             },
         );
         if urgent {
-            queue.waiting.push_front(key.clone());
+            queue.waiting.push_front(key);
         } else {
-            queue.waiting.push_back(key.clone());
+            queue.waiting.push_back(key);
         }
-        let limit = match provider.table.requests {
-            Requests::One => 1,
-            Requests::Many => PARALLEL,
-        };
         if queue.workers < limit {
             queue.workers += 1;
             let inner = Arc::clone(&self.inner);
-            let id = key.provider;
+            let id = name.clone();
             if thread::Builder::new()
-                .name("plugin-fields".to_owned())
+                .name("file-fields".to_owned())
                 .spawn(move || work(&inner, &id))
                 .is_err()
             {
@@ -292,7 +369,7 @@ impl FieldReader {
                 // Nothing will read it.
                 if queue.workers == 0 {
                     jobs.jobs.retain(|_, job| {
-                        let ours = job.provider.id() == provider.id();
+                        let ours = job.queue == name;
                         if ours {
                             job.state.done.store(true, Ordering::Release);
                         }
@@ -305,12 +382,12 @@ impl FieldReader {
     }
 }
 
-fn work(inner: &Inner, provider: &str) {
+fn work(inner: &Inner, queue: &str) {
     loop {
-        let (key, entry, source, cancel, state) = {
+        let (key, entry, reads, cancel, state) = {
             let mut jobs = inner.jobs();
             let jobs = &mut *jobs;
-            let Some(queue) = jobs.queues.get_mut(provider) else {
+            let Some(queue) = jobs.queues.get_mut(queue) else {
                 return;
             };
             let Some(key) = queue.waiting.pop_front() else {
@@ -328,12 +405,26 @@ fn work(inner: &Inner, provider: &str) {
             (
                 key,
                 Arc::clone(&job.entry),
-                Arc::clone(&job.provider),
+                job.reads.clone(),
                 cancel,
                 Arc::clone(&job.state),
             )
         };
-        let result = read(&inner.host, &source, &entry, &key.fields, &cancel);
+        let result = match &reads {
+            Reads::Plugin(source) => match inner.host.get() {
+                Some(host) => read(host, source, &entry, &key.fields, &cancel),
+                // There are no providers without a host.
+                None => Ok(Vec::new()),
+            },
+            Reads::Message => {
+                let files = inner
+                    .files
+                    .read()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .clone();
+                messages::read(&entry, files.as_ref(), &cancel).map_err(|error| error.to_string())
+            }
+        };
         let mut jobs = inner.jobs();
         // Given up meanwhile: nobody waits, and another may have taken its place.
         if cancel.is_cancelled() {
@@ -341,18 +432,23 @@ fn work(inner: &Inner, provider: &str) {
         }
         jobs.jobs.remove(&key);
         let (values, error) = match result {
-            Ok(values) => (values, None),
+            Ok(values) => (Some(values), None),
+            // A message that cannot be read is tried again when it is next
+            // shown, and nothing is said: its cells stay empty.
+            Err(_) if matches!(reads, Reads::Message) => (None, None),
             Err(error) => {
                 let error: Arc<str> = error.into();
                 let none = key.fields.iter().map(|id| (id.clone(), None)).collect();
-                (none, Some(error))
+                (Some(none), Some(error))
             }
         };
         // Under the lock of the jobs, so that no request is made for what is
         // about to be known.
-        inner
-            .store
-            .insert(key.file, &key.provider, values, error.clone());
+        if let Some(values) = values {
+            inner
+                .store
+                .insert(key.file, &key.provider, values, error.clone());
+        }
         state
             .error
             .lock()

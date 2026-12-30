@@ -95,6 +95,7 @@ pub use index::{
     SpecialFile, safe_path, safe_volume_path, set_entry_delay_for_tests, volume_name_representable,
 };
 pub use iso_format::IsoFormat;
+pub use mail::summary::{MessageFields, may_be_message, message_fields};
 pub use message_format::{MessageFormat, may_be_outlook_message, outlook_text};
 pub use rar_format::RarFormat;
 pub use seven_zip_format::{SevenZipFormat, SpannedZipFormat};

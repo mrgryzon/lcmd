@@ -5025,9 +5025,15 @@ msgstr "Dinamikus szerkesztő"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dinamikusan csatolt programkönyvtár (DLL)"
 
+#: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 #: crates/lcmd-formats/src/archive/message_format.rs
 msgid "E-mail message"
 msgstr "E-mail-üzenet"
+
+#. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgid "E-mail messages"
+msgstr "E-mail üzenetek"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
@@ -8779,6 +8785,12 @@ msgstr "Egyesítés és felülírás"
 msgid "Merge conflict"
 msgstr "Egyesítési ütközés"
 
+#. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Message date"
+msgstr "Üzenet dátuma"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/mod.rs
 msgctxt "viewer mode"
 msgid "Metadata"
@@ -11828,6 +11840,10 @@ msgstr "Partíció olvasása…"
 msgid "Reading the attributes failed"
 msgstr "Az attribútumok olvasása sikertelen"
 
+#: crates/lcmd-app/src/panel/columns.rs
+msgid "Reading the files to sort them"
+msgstr "A fájlok olvasása a rendezéshez"
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "Reading the skin"
 msgstr "Téma olvasása"
@@ -13287,6 +13303,12 @@ msgstr "Önaláírt"
 msgid "Send the password to {host} unencrypted?"
 msgstr "Elküldi a jelszót titkosítatlanul ide: {host}?"
 
+#. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Sender"
+msgstr "Feladó"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
 msgstr "Külön oszlop"
@@ -14247,6 +14269,12 @@ msgid "Subfolders are always searched"
 msgstr "Az almappákban mindig keres"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
+msgid "Subject"
+msgstr "Tárgy"
+
+#. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
 msgid "Subject"
 msgstr "Tárgy"
 

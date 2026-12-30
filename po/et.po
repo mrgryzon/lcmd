@@ -4993,9 +4993,15 @@ msgstr "Dünaamiline linkur"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dünaamiliselt lingitav teek (DLL)"
 
+#: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 #: crates/lcmd-formats/src/archive/message_format.rs
 msgid "E-mail message"
 msgstr "E-kiri"
+
+#. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgid "E-mail messages"
+msgstr "E-kirjad"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
@@ -8730,6 +8736,12 @@ msgstr "Ühenda ja kirjuta üle"
 msgid "Merge conflict"
 msgstr "Ühendamiskonflikt"
 
+#. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Message date"
+msgstr "Kirja kuupäev"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/mod.rs
 msgctxt "viewer mode"
 msgid "Metadata"
@@ -11754,6 +11766,10 @@ msgstr "Partitsiooni lugemine…"
 msgid "Reading the attributes failed"
 msgstr "Atribuutide lugemine ebaõnnestus"
 
+#: crates/lcmd-app/src/panel/columns.rs
+msgid "Reading the files to sort them"
+msgstr "Failide lugemine nende sortimiseks"
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "Reading the skin"
 msgstr "Kujunduse lugemine"
@@ -13204,6 +13220,12 @@ msgstr "Iseallkirjastatud"
 msgid "Send the password to {host} unencrypted?"
 msgstr "Kas saata parool hostile {host} krüptimata?"
 
+#. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Sender"
+msgstr "Saatja"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
 msgstr "Eraldi veerg"
@@ -14159,6 +14181,12 @@ msgstr "Alamkaustadest otsitakse alati"
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid "Subject"
 msgstr "Subjekt"
+
+#. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Subject"
+msgstr "Teema"
 
 #: crates/lcmd-core/src/tools/metadata/executable/pe.rs
 msgid "Subsystem"

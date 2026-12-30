@@ -8,6 +8,7 @@ use rhai::{Dynamic, Engine, EvalAltResult, ImmutableString, NativeCallContext, S
 use super::time::{self, DEFAULT_TIME_PATTERN, TimeFormatter};
 use crate::Entry;
 use crate::metadata::{MediaDetails, MediaField, MetadataDateTime};
+use crate::plugin_fields::messages::is_message_key;
 use crate::plugin_fields::{FieldStore, FieldValue, KEY_PREFIX};
 use crate::property::{PropertyValue, format_attributes, format_mode};
 
@@ -333,7 +334,7 @@ pub(crate) fn register(
 
     // Entry: any property by key; `()` when missing.
     engine.register_indexer_get(move |entry: &mut ScriptEntry, key: &str| {
-        if key.starts_with(KEY_PREFIX) {
+        if key.starts_with(KEY_PREFIX) || is_message_key(key) {
             return field_dynamic(fields.as_ref().and_then(|store| store.value(&entry.0, key)));
         }
         property_dynamic(entry.0.property(key))

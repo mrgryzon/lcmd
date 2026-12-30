@@ -5007,9 +5007,15 @@ msgstr "Dynamisk lenker"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dynamisk lenkebibliotek (DLL)"
 
+#: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 #: crates/lcmd-formats/src/archive/message_format.rs
 msgid "E-mail message"
 msgstr "E-postmelding"
+
+#. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgid "E-mail messages"
+msgstr "E-postmeldinger"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
@@ -8749,6 +8755,12 @@ msgstr "Flett og overskriv"
 msgid "Merge conflict"
 msgstr "Flettekonflikt"
 
+#. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Message date"
+msgstr "Meldingsdato"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/mod.rs
 msgctxt "viewer mode"
 msgid "Metadata"
@@ -11776,6 +11788,10 @@ msgstr "Leser partisjonen …"
 msgid "Reading the attributes failed"
 msgstr "Kunne ikke lese attributtene"
 
+#: crates/lcmd-app/src/panel/columns.rs
+msgid "Reading the files to sort them"
+msgstr "Leser filene for å sortere dem"
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "Reading the skin"
 msgstr "Leser drakten"
@@ -13231,6 +13247,12 @@ msgstr "Selvsignert"
 msgid "Send the password to {host} unencrypted?"
 msgstr "Vil du sende passordet til {host} ukryptert?"
 
+#. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Sender"
+msgstr "Avsender"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
 msgstr "Egen kolonne"
@@ -14185,6 +14207,12 @@ msgstr "Undermapper søkes alltid gjennom"
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid "Subject"
 msgstr "Innehaver"
+
+#. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Subject"
+msgstr "Emne"
 
 #: crates/lcmd-core/src/tools/metadata/executable/pe.rs
 msgid "Subsystem"

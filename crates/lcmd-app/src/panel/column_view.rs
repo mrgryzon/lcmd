@@ -305,11 +305,15 @@ fn widest_samples(id: &str) -> Vec<String> {
     if id == lcmd_core::duplicates::GROUP_COLUMN {
         return vec!["000".to_owned(), "Group".to_owned()];
     }
+    let [sender, subject, message_date] = lcmd_core::custom_columns::MESSAGE_COLUMNS;
+    if id == sender || id == subject {
+        return vec!["0".repeat(if id == sender { 18 } else { 30 })];
+    }
     if lcmd_core::custom_column_id(id).is_some() {
         // No knowledge of the content: room for a typical value.
         return vec!["0".repeat(10)];
     }
-    if matches!(id, "modified" | "deleted") {
+    if matches!(id, "modified" | "deleted") || id == message_date {
         // Worst-case dates of the active `general.date_format`.
         return crate::appearance::date_format::width_samples(
             &crate::appearance::date_format::active(),

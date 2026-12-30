@@ -129,8 +129,10 @@ impl PanelView {
             imp.quick_filter_entry.remove_css_class("error");
             imp.quick_filter_error.set_visible(false);
         }
+        imp.listing_busy
+            .set(matches!(tab.load, LoadState::Loading { .. }));
         imp.spinner
-            .set_visible(matches!(tab.load, LoadState::Loading { .. }));
+            .set_visible(imp.listing_busy.get() || imp.reading_fields.get());
         let visible: Vec<_> = tab.visible_entries().cloned().collect();
         let (marked, size) = tab.marks.summary(&tab.listing.entries);
         let chip = lcmd_app::filter_indicator::describe(

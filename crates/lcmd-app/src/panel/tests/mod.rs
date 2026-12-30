@@ -40,6 +40,8 @@ pub(crate) mod listing_cache_tests;
 pub(crate) mod low_page_tests;
 #[cfg(test)]
 pub(crate) mod marked_announce_tests;
+#[cfg(all(test, unix))]
+pub(crate) mod message_column_tests;
 #[cfg(test)]
 pub(crate) mod miller_tests;
 #[cfg(all(test, unix))]

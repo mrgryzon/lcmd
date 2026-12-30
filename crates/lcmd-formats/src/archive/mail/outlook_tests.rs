@@ -8,7 +8,7 @@ use super::rtf::{Decompressor, RtfReader, Wraps};
 use crate::vfs::CancelToken;
 
 #[path = "../../../tests/support/outlook_builder.rs"]
-mod builder;
+pub(super) mod builder;
 
 use builder::{DATE, Mapi, Node, compressed_rtf};
 

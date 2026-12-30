@@ -10,6 +10,7 @@
 //! - [`body`]: the contents of one part, decoded in pieces;
 //! - [`mime`]: finds the parts of a message in one pass over it;
 //! - [`stored`]: how a mail server stores a message (compressed, encrypted);
+//! - [`summary`]: only sender, subject and date, from the start of the file;
 //! - [`outlook`]: finds the same parts in a file of Outlook, with [`compound`] (the
 //!   file system in it), [`rtf`] (its texts in RTF) and [`rebuild`] (an attached
 //!   message as a file of its own).
@@ -29,10 +30,13 @@ pub(super) mod outlook;
 mod rebuild;
 mod rtf;
 pub(super) mod stored;
+pub(super) mod summary;
 pub(super) mod text;
 
 #[cfg(test)]
 mod outlook_tests;
+#[cfg(test)]
+mod summary_tests;
 #[cfg(test)]
 mod tests;
 

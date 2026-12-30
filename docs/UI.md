@@ -1750,6 +1750,17 @@ Page Down move, Enter or Tab insert, Escape closes the list and leaves the
 form open. Without a list, Enter is Add or Save and Tab moves on. A property
 row shows its value for the file under the cursor, or "no value".
 
+## E-mail message columns
+
+"Sender", "Subject" and "Message date" (`custom:mail:sender`, `…subject`,
+`…date`) are listed, unchecked, in the View modes list of Preferences for every
+column view; they are not definitions of the Custom columns editor. A cell is
+empty until its message is read; the list never waits. Sorting by one of them
+reads every message of the folder: the spinner of the status line turns (its
+tooltip and an announcement say "Reading the files to sort them") and the list
+is sorted again when all are read. The same goes for sorting by a field of a
+plugin. No toast is shown for a message that cannot be read.
+
 ## Git status
 
 Preferences > Panels and layout > "Show Git status" (`panels.git_status`, on by

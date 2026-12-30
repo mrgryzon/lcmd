@@ -733,6 +733,7 @@ impl LcmdWindow {
             options.parallelism,
         );
         let registry = shared.registry();
+        crate::plugins::fields::set_files(registry.clone());
         window
             .imp()
             .controller

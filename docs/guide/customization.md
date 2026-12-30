@@ -172,15 +172,17 @@ The **Left** and **Right** menus list your custom views by name.
 **Ctrl+Shift+F1** switches to the first one, and then to the next.
 
 The built-in columns are `name`, `ext`, `size`, `modified` and `attrs`. Hidden
-until you show them: `git` (Git status), `comment` and `owner` (the user who owns
-the file).
+until you show them: `git` (Git status), `comment`, `owner` (the user who owns
+the file) and **Sender**, **Subject** and **Message date** of
+[e-mail messages](archives.md#e-mail-messages) (`custom:mail:sender`,
+`custom:mail:subject`, `custom:mail:date`).
 
 ### Narrow panels
 
 In a narrow panel the other columns make room for the names. First, columns with
 automatic width shrink to their content. Then columns disappear one by one:
 custom columns, Comment, Owner, Attr, Git, Date, Deleted, Ext, Size, and last
-Original location in the trash. They come back when there is room. A width you
+Original location in the trash and the columns of e-mail messages. They come back when there is room. A width you
 set yourself is kept, and Name is never hidden.
 
 To decide this by width, give a column a number in **Hide below**: the column is
@@ -289,7 +291,8 @@ Columns appear in this order. Columns that are left out, or have
 the column only while its panel is at least that wide (`0`, the default, sets no
 such limit; see [Narrow panels](#narrow-panels)). The Name column is never
 hidden. The ids are `name`, `ext`, `size`, `modified`, `attrs`, `git`,
-`comment`, `owner` and `custom:<id>` for a custom column.
+`comment`, `owner`, the three columns of e-mail messages above and `custom:<id>`
+for a custom column.
 
 A definition with an invalid or repeated id is ignored (Preferences says why).
 Keys lcmd does not know are kept. Restart lcmd after editing the file.

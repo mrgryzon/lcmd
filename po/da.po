@@ -5006,9 +5006,15 @@ msgstr "Dynamisk linker"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dynamisk linkbibliotek (DLL)"
 
+#: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 #: crates/lcmd-formats/src/archive/message_format.rs
 msgid "E-mail message"
 msgstr "E-mail"
+
+#. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgid "E-mail messages"
+msgstr "E-mailbeskeder"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
@@ -8752,6 +8758,12 @@ msgstr "Flet og overskriv"
 msgid "Merge conflict"
 msgstr "Flettekonflikt"
 
+#. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Message date"
+msgstr "Beskedens dato"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/mod.rs
 msgctxt "viewer mode"
 msgid "Metadata"
@@ -11785,6 +11797,10 @@ msgstr "Læser partitionen…"
 msgid "Reading the attributes failed"
 msgstr "Læsning af attributterne mislykkedes"
 
+#: crates/lcmd-app/src/panel/columns.rs
+msgid "Reading the files to sort them"
+msgstr "Læser filerne for at sortere dem"
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "Reading the skin"
 msgstr "Læser skinnet"
@@ -13241,6 +13257,12 @@ msgstr "Selvsigneret"
 msgid "Send the password to {host} unencrypted?"
 msgstr "Vil du sende adgangskoden ukrypteret til {host}?"
 
+#. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Sender"
+msgstr "Afsender"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
 msgstr "Separat kolonne"
@@ -14193,6 +14215,12 @@ msgid "Subfolders are always searched"
 msgstr "Undermapper gennemsøges altid"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
+msgid "Subject"
+msgstr "Emne"
+
+#. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
 msgid "Subject"
 msgstr "Emne"
 

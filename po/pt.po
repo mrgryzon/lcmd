@@ -5035,9 +5035,15 @@ msgstr "Ligador dinâmico"
 msgid "Dynamic-link library (DLL)"
 msgstr "Biblioteca de ligação dinâmica (DLL)"
 
+#: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 #: crates/lcmd-formats/src/archive/message_format.rs
 msgid "E-mail message"
 msgstr "Mensagem de e-mail"
+
+#. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgid "E-mail messages"
+msgstr "Mensagens de e-mail"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
@@ -8804,6 +8810,12 @@ msgstr "Fundir e substituir"
 msgid "Merge conflict"
 msgstr "Conflito de fusão"
 
+#. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Message date"
+msgstr "Data da mensagem"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/mod.rs
 msgctxt "viewer mode"
 msgid "Metadata"
@@ -11866,6 +11878,10 @@ msgstr "A ler a partição…"
 msgid "Reading the attributes failed"
 msgstr "Falha ao ler os atributos"
 
+#: crates/lcmd-app/src/panel/columns.rs
+msgid "Reading the files to sort them"
+msgstr "A ler os ficheiros para os ordenar"
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "Reading the skin"
 msgstr "A ler o skin"
@@ -13331,6 +13347,12 @@ msgstr "Autoassinado"
 msgid "Send the password to {host} unencrypted?"
 msgstr "Enviar a palavra-passe para {host} sem cifra?"
 
+#. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Sender"
+msgstr "Remetente"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
 msgstr "Coluna separada"
@@ -14295,6 +14317,12 @@ msgstr "As subpastas são sempre pesquisadas"
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid "Subject"
 msgstr "Titular"
+
+#. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Subject"
+msgstr "Assunto"
 
 #: crates/lcmd-core/src/tools/metadata/executable/pe.rs
 msgid "Subsystem"

@@ -315,6 +315,10 @@ mod imp {
         pub space_label: TemplateChild<gtk::Label>,
         #[template_child]
         pub spinner: TemplateChild<libadwaita::Spinner>,
+        /// The files are being read for the sort order: the spinner turns.
+        pub reading_fields: Cell<bool>,
+        /// The folder is being listed, which turns it too.
+        pub listing_busy: Cell<bool>,
         #[template_child]
         pub status_bar: TemplateChild<gtk::Box>,
         #[template_child]

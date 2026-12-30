@@ -169,6 +169,11 @@ impl PanelView {
                 let Some(definition) = definitions.get(custom_id) else {
                     continue;
                 };
+                // A column of messages that is not shown costs nothing: it is
+                // not even made.
+                if definition.is_builtin() && !config.visible {
+                    continue;
+                }
                 if customs.iter().any(|custom| custom.id == custom_id) {
                     continue;
                 }
@@ -244,7 +249,7 @@ impl PanelView {
             .collect();
     }
 
-    /// The fields of plugins that the custom columns of this view name.
+    /// The fields read from files that the custom columns on show name.
     pub(crate) fn plugin_keys(&self) -> Vec<String> {
         let definitions = crate::panel::custom_columns::current();
         let mut keys: Vec<String> = self
@@ -252,12 +257,35 @@ impl PanelView {
             .custom_columns
             .borrow()
             .iter()
+            .filter(|custom| custom.column.is_visible())
             .filter_map(|custom| definitions.get(&custom.id))
             .flat_map(|definition| definition.plugin_keys().iter().cloned())
             .collect();
         keys.sort();
         keys.dedup();
         keys
+    }
+
+    /// Shows in the status line that the files of the folder are being read
+    /// for its order.
+    pub(crate) fn set_reading_fields(&self, reading: bool) {
+        let content = self.active_content();
+        let imp = content.imp();
+        if imp.reading_fields.replace(reading) == reading {
+            return;
+        }
+        imp.spinner.set_visible(reading || imp.listing_busy.get());
+        imp.spinner.set_tooltip_text(
+            reading
+                .then(|| gettext("Reading the files to sort them"))
+                .as_deref(),
+        );
+        if reading {
+            crate::a11y::announce(
+                &*imp.status_label,
+                &gettext("Reading the files to sort them"),
+            );
+        }
     }
 
     /// Says once that a plugin could not read a file.

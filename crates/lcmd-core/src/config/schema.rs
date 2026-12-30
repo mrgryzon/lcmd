@@ -1219,6 +1219,9 @@ pub const OPTIONAL_COLUMNS: &[&str] = &[
     crate::git::COLUMN_ID,
     crate::comments::COLUMN_ID,
     crate::owner::COLUMN_ID,
+    crate::custom_columns::MESSAGE_COLUMNS[0],
+    crate::custom_columns::MESSAGE_COLUMNS[1],
+    crate::custom_columns::MESSAGE_COLUMNS[2],
 ];
 
 impl ViewModeConfig {
@@ -1457,7 +1460,15 @@ mod tests {
             .collect();
         assert_eq!(
             ids,
-            ["name", "git", "comment", "owner"],
+            [
+                "name",
+                "git",
+                "comment",
+                "owner",
+                "custom:mail:sender",
+                "custom:mail:subject",
+                "custom:mail:date"
+            ],
             "added once, at the end"
         );
         assert!(!old.columns[1].visible);

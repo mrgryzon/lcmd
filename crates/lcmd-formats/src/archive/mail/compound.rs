@@ -52,6 +52,13 @@ const PROBE_COST: Cost = Cost {
     blocks: 512,
 };
 
+/// What reading the properties of a message may cost, for the columns of a folder of
+/// messages: at most 4 MiB in blocks.
+const SUMMARY_COST: Cost = Cost {
+    back: 64,
+    blocks: 1024,
+};
+
 /// Bytes kept at a time of what is read in small pieces, and how many such blocks.
 const BLOCK: usize = 4096;
 const BLOCKS: usize = 64;
@@ -475,7 +482,17 @@ impl<R: Read + Seek> Compound<R> {
 
     /// Reads where everything is.
     pub(in crate::archive) fn open(reader: R, cancel: &CancelToken) -> io::Result<Self> {
-        let (mut compound, header) = Self::start(reader, None, cancel)?;
+        Self::open_with(reader, None, cancel)
+    }
+
+    /// [`Self::open`] that gives up with [`io::ErrorKind::QuotaExceeded`] once
+    /// reading, then and afterwards, costs more than [`SUMMARY_COST`].
+    pub(super) fn open_limited(reader: R, cancel: &CancelToken) -> io::Result<Self> {
+        Self::open_with(reader, Some(SUMMARY_COST), cancel)
+    }
+
+    fn open_with(reader: R, cost: Option<Cost>, cancel: &CancelToken) -> io::Result<Self> {
+        let (mut compound, header) = Self::start(reader, cost, cancel)?;
         let old = compound.layout.sector == 512;
         let mut entries = Vec::new();
         let mut links = Vec::new();

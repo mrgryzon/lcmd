@@ -5091,9 +5091,15 @@ msgstr "Editor de legături dinamice"
 msgid "Dynamic-link library (DLL)"
 msgstr "Bibliotecă cu legare dinamică (DLL)"
 
+#: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 #: crates/lcmd-formats/src/archive/message_format.rs
 msgid "E-mail message"
 msgstr "Mesaj e-mail"
+
+#. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgid "E-mail messages"
+msgstr "Mesaje de e-mail"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
@@ -8884,6 +8890,12 @@ msgstr "Îmbină și suprascrie"
 msgid "Merge conflict"
 msgstr "Conflict de îmbinare"
 
+#. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Message date"
+msgstr "Data mesajului"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/mod.rs
 msgctxt "viewer mode"
 msgid "Metadata"
@@ -11946,6 +11958,10 @@ msgstr "Se citește partiția…"
 msgid "Reading the attributes failed"
 msgstr "Citirea atributelor a eșuat"
 
+#: crates/lcmd-app/src/panel/columns.rs
+msgid "Reading the files to sort them"
+msgstr "Se citesc fișierele pentru a le sorta"
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "Reading the skin"
 msgstr "Se citește skinul"
@@ -13416,6 +13432,12 @@ msgstr "Autosemnat"
 msgid "Send the password to {host} unencrypted?"
 msgstr "Trimiteți parola necriptată către {host}?"
 
+#. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
+msgid "Sender"
+msgstr "Expeditor"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
 msgstr "Coloană separată"
@@ -14375,6 +14397,12 @@ msgid "Subfolders are always searched"
 msgstr "Se caută întotdeauna și în subdosare"
 
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
+msgid "Subject"
+msgstr "Subiect"
+
+#. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/tools/plugin_fields/messages.rs
+msgctxt "column header"
 msgid "Subject"
 msgstr "Subiect"
 

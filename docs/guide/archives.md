@@ -413,6 +413,25 @@ and the link. **F3** on the message shows its header and text without opening it
 as well. Messages it stored encrypted (`mail_crypt`) cannot be read without the
 server; lcmd says so.
 
+**Sender, subject and date.** The file names of a Maildir say nothing, so the panel
+can show three more columns: **Sender**, **Subject** and **Message date**. They are
+off until you turn them on in Preferences > Panels and layout > View modes, for the
+view you want them in. A click on a header sorts by it.
+
+- The sender is the name, or the address when there is none.
+- While the columns are shown, the start of each message in view is read in the
+  background; the list is there at once. Sorting by one of them reads every message
+  of the folder, and the spinner at the bottom of the panel turns until it is done.
+  Folders with more than 100,000 files are not sorted by them. With the columns
+  hidden, and not sorting by them, lcmd reads nothing.
+- They work in folders on this computer, also in administrator mode, and on servers,
+  where two messages are read at a time. They stay empty inside archives and disk
+  images, and for messages Dovecot stored encrypted.
+- In a narrow panel the other columns make room for these first.
+- The values also work in [custom columns](customization.md#custom-columns) and
+  [Multi-rename](../MULTI_RENAME.md) as `entry["mail.sender"]`,
+  `entry["mail.subject"]` and `entry["mail.date"]`.
+
 **To find text in messages,** turn on **Search inside archives** in the
 [search](search.md). It looks into the decoded texts and attachments.
 

@@ -1,4 +1,4 @@
-//! The fields of metadata plugins: the one store of their values, which the
+//! The fields of metadata plugins and of e-mail messages: the one store of their values, which the
 //! scripts of the app read, the reader that fills it, and what waits for it.
 //! Nothing here blocks: a plugin is read on threads of the reader, and the
 //! main loop looks now and then while something is waited for.
@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use lcmd_core::plugin_fields::{FieldInfo, FieldReader, FieldRequest, FieldStore, FieldValue};
 use lcmd_core::plugins::PluginHost;
-use lcmd_core::{CustomColumn, Entry};
+use lcmd_core::{CustomColumn, Entry, VfsRegistry};
 
 /// How often what is waited for is looked at.
 const TICK: Duration = Duration::from_millis(40);
@@ -28,7 +28,8 @@ struct Waiter {
 }
 
 thread_local! {
-    static READER: RefCell<Option<FieldReader>> = const { RefCell::new(None) };
+    /// Made at once, as messages need no plugin; making it does nothing.
+    static READER: FieldReader = FieldReader::built_in(Arc::clone(&STORE));
     static WAITERS: RefCell<Vec<Waiter>> = const { RefCell::new(Vec::new()) };
     static NEXT: Cell<u64> = const { Cell::new(0) };
     static TICKING: Cell<bool> = const { Cell::new(false) };
@@ -41,20 +42,22 @@ pub(crate) fn store() -> &'static Arc<FieldStore> {
     &STORE
 }
 
-/// Makes the reader of `host`, with the plugins of `on`. Starts none.
+/// Gives the reader the plugins of `host` that are on. Starts none.
 pub(super) fn start(host: Arc<PluginHost>, on: &BTreeSet<String>) {
-    let reader = FieldReader::new(host, Arc::clone(&STORE));
-    reader.set_enabled(on);
-    READER.set(Some(reader));
+    READER.with(|reader| {
+        reader.set_host(host);
+        reader.set_enabled(on);
+    });
+}
+
+/// What the reader reads messages from: the registry of the windows.
+pub(crate) fn set_files(files: Arc<VfsRegistry>) {
+    READER.with(|reader| reader.set_files(files));
 }
 
 pub(super) fn set_enabled(on: &BTreeSet<String>) {
     TOLD.with_borrow_mut(BTreeSet::clear);
-    READER.with_borrow(|reader| {
-        if let Some(reader) = reader {
-            reader.set_enabled(on);
-        }
-    });
+    READER.with(|reader| reader.set_enabled(on));
 }
 
 /// Asks for the fields `keys` of a file; `None` when nothing is to be waited
@@ -63,7 +66,7 @@ pub(crate) fn request(entry: &Arc<Entry>, keys: &[String], urgent: bool) -> Opti
     if keys.is_empty() {
         return None;
     }
-    READER.with_borrow(|reader| reader.as_ref()?.request(entry, keys, urgent))
+    READER.with(|reader| reader.request(entry, keys, urgent))
 }
 
 /// Something that waits for requests. Dropping it gives them up.

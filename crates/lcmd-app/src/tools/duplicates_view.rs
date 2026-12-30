@@ -386,7 +386,10 @@ mod tests {
                 "attrs",
                 "git",
                 "comment",
-                "owner"
+                "owner",
+                "custom:mail:sender",
+                "custom:mail:subject",
+                "custom:mail:date"
             ]
         );
         assert_ne!(

@@ -10,7 +10,10 @@
 //!
 //! Only local files are read, like the built-in properties read from file
 //! contents.
+//!
+//! The fields of e-mail messages ([`messages`]) are built in and go the same way.
 
+pub mod messages;
 mod reader;
 pub(crate) use reader::open_regular;
 
@@ -34,9 +37,9 @@ pub use reader::{FieldReader, FieldRequest};
 pub const KEY_PREFIX: &str = "plugin.";
 
 /// The most files whose values are kept.
-const MAX_FILES: usize = 50_000;
+pub const MAX_FILES: usize = 100_000;
 /// About the most memory the kept values take.
-const MAX_BYTES: usize = 32 * 1024 * 1024;
+const MAX_BYTES: usize = 64 * 1024 * 1024;
 /// The latest date a plugin may give (the year 9999), either side of 1970.
 const MAX_DATE: f64 = 253_402_300_799.0;
 const MAX_DURATION: f64 = 1e12;
@@ -53,17 +56,24 @@ pub fn split_key(key: &str) -> Option<(&str, &str, &str)> {
         .then_some((plugin, provider, field))
 }
 
-/// The plugin keys that `source` (a template, mask or script) names in a
-/// string literal, each once.
+/// The keys of fields read from files (of plugins and of messages) that `source`
+/// (a template, mask or script) names in a string literal, each once.
 #[must_use]
 pub fn keys_in(source: &str) -> Vec<String> {
     let mut keys: Vec<String> = Vec::new();
     for quoted in source.split('"').skip(1) {
-        if split_key(quoted).is_some() && !keys.iter().any(|key| key == quoted) {
+        if is_field_key(quoted) && !keys.iter().any(|key| key == quoted) {
             keys.push(quoted.to_owned());
         }
     }
     keys
+}
+
+/// Whether `key` names a field that is read from a file by a [`FieldReader`]:
+/// one of a plugin or of e-mail messages.
+#[must_use]
+pub fn is_field_key(key: &str) -> bool {
+    split_key(key).is_some() || messages::is_message_key(key)
 }
 
 /// The value of a field of a file.
@@ -321,6 +331,16 @@ impl FieldStore {
     /// The field with this key, when its provider is on.
     #[must_use]
     pub fn field(&self, key: &str) -> Option<FieldInfo> {
+        if let Some((label, kind)) = messages::label(key) {
+            return Some(FieldInfo {
+                key: key.to_owned(),
+                plugin_name: messages::group_name(),
+                provider_name: messages::group_name(),
+                label,
+                kind,
+                unit: None,
+            });
+        }
         let (plugin, table, id) = split_key(key)?;
         let providers = self.providers();
         let provider = providers
@@ -340,8 +360,12 @@ impl FieldStore {
     /// The fields as properties, for completion.
     #[must_use]
     pub fn descriptors(&self) -> Vec<PropertyDescriptor> {
+        let built_in = [messages::SENDER, messages::SUBJECT, messages::DATE]
+            .into_iter()
+            .filter_map(|key| self.field(key));
         self.fields()
             .into_iter()
+            .chain(built_in)
             .map(|field| PropertyDescriptor {
                 key: field.key.into(),
                 label: Cow::Owned(field.label),
@@ -397,6 +421,12 @@ impl FieldStore {
     /// The value of a field, when it has been read.
     #[must_use]
     pub fn value(&self, entry: &Entry, key: &str) -> Option<FieldValue> {
+        if let Some(field) = messages::field_id(key) {
+            let cache = self.cache();
+            let file = cache.files.get(&messages::file_key(entry))?;
+            let record = file.records.get(messages::PROVIDER)?;
+            return record.values.get(field)?.clone();
+        }
         let (plugin, table, field) = split_key(key)?;
         let cache = self.cache();
         let file = cache.files.get(&FileKey::of(entry))?;

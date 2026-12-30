@@ -206,6 +206,15 @@ impl LcmdWindow {
                     self.panel(side).refresh_dates();
                 }
                 self.refresh_column_widths();
+                // The dates of messages are written by their cells.
+                let date = lcmd_core::custom_columns::MESSAGE_COLUMNS[2];
+                if self
+                    .view_modes()
+                    .iter()
+                    .any(|mode| lcmd_core::view_shows_column(mode, date))
+                {
+                    self.refresh_field_columns();
+                }
             }
             "general.size_units" => {
                 crate::appearance::size_format::set_active(config.general.size_units);

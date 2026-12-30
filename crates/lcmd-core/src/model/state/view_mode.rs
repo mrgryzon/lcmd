@@ -93,7 +93,8 @@ pub struct ColumnFit {
 
 /// Columns without a threshold give way in this order; a custom column comes
 /// before all of them, the size after them, and last what its listing is about:
-/// the original location in the trash, the group number of a duplicate search.
+/// the original location in the trash, the group number of a duplicate search,
+/// sender, subject and date of messages (their names say nothing).
 const GIVE_WAY: [&str; 7] = [
     "comment", "owner", "attrs", "git", "modified", "deleted", "ext",
 ];
@@ -102,6 +103,7 @@ fn give_way_rank(id: &str) -> usize {
     match id {
         "size" => GIVE_WAY.len() + 1,
         "origin" | crate::duplicates::GROUP_COLUMN => GIVE_WAY.len() + 2,
+        _ if crate::custom_columns::MESSAGE_COLUMNS.contains(&id) => GIVE_WAY.len() + 2,
         _ => GIVE_WAY
             .iter()
             .position(|other| *other == id)

@@ -1,5 +1,6 @@
-//! Sorting by a column with fields of plugins: the fields of every file of the
-//! folder are asked for, and the folder is sorted again once they are read.
+//! Sorting by a column with fields read from files (of plugins and of e-mail
+//! messages): the fields of every file of the folder are asked for, and the
+//! folder is sorted again once they are read.
 //! Leaving the folder or choosing another order gives the requests up.
 
 use std::sync::Arc;
@@ -14,6 +15,8 @@ use crate::plugins::fields::{self, Waiting};
 /// Larger folders are not sorted by fields of plugins: their values would not
 /// all be kept.
 const MOST_FILES: usize = 20_000;
+/// The same for the fields of messages, which are few and short.
+const MOST_MESSAGES: usize = lcmd_core::plugin_fields::MAX_FILES;
 
 /// What the fields were asked for.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,6 +30,17 @@ pub(crate) struct Sorted {
 
 /// Per panel: what was asked for, and what is still waited for.
 pub(crate) type FieldSorts = [Option<(Sorted, Waiting)>; 2];
+
+fn most_files(keys: &[String]) -> usize {
+    if keys
+        .iter()
+        .all(|key| lcmd_core::plugin_fields::messages::is_message_key(key))
+    {
+        MOST_MESSAGES
+    } else {
+        MOST_FILES
+    }
+}
 
 impl LcmdWindow {
     /// Asks again with the next change: the values or the plugins changed.
@@ -47,7 +61,7 @@ impl LcmdWindow {
                 let keys = state.custom_columns.get(column)?.plugin_keys();
                 if keys.is_empty()
                     || !matches!(tab.load, LoadState::Loaded { .. })
-                    || tab.listing.entries.len() > MOST_FILES
+                    || tab.listing.entries.len() > most_files(keys)
                 {
                     return None;
                 }
@@ -67,6 +81,7 @@ impl LcmdWindow {
             let Some((sorted, keys, listing)) = wanted else {
                 let old = cell.borrow_mut()[side.index()].take();
                 drop(old);
+                self.panel(side).set_reading_fields(false);
                 continue;
             };
             if !changed_files
@@ -83,10 +98,12 @@ impl LcmdWindow {
                 .collect();
             // Also with nothing to wait for: the files may have been sorted
             // as they arrived, before their values were read for the cells.
+            self.panel(side).set_reading_fields(!requests.is_empty());
             let window = self.downgrade();
             let waiting = fields::when_done(requests, move |error| {
                 if let Some(window) = window.upgrade() {
                     let columns = window.with_state(|state| Arc::clone(&state.custom_columns));
+                    window.panel(side).set_reading_fields(false);
                     window.dispatch(Msg::SetCustomColumns(columns));
                     window.panel(side).tell_field_error(error);
                 }

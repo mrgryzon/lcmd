@@ -35,6 +35,9 @@
   attachments and attached messages. View them with F3, copy them out with F5, or
   search them with "Search inside archives". F3 on a message of Outlook shows its
   header and text. Nothing is changed.
+- Columns for the sender, subject and date of e-mail messages, off until you turn
+  them on for a view in Preferences > Panels and layout > View modes. Only the
+  messages in view are read, or all of them when you sort by one of the columns.
 - The viewer (F3) colours the source of an e-mail message: header names and
   values, quoted lines, the signature and the borders between parts.
 - Split, Combine and Encode offer earlier targets in their folder field, accept

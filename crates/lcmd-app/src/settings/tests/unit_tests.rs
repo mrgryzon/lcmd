@@ -130,7 +130,17 @@ fn column_reordering_updates_config_order() {
     assert_eq!(
         ids,
         [
-            "name", "size", "modified", "ext", "attrs", "git", "comment", "owner"
+            "name",
+            "size",
+            "modified",
+            "ext",
+            "attrs",
+            "git",
+            "comment",
+            "owner",
+            "custom:mail:sender",
+            "custom:mail:subject",
+            "custom:mail:date"
         ]
     );
 }

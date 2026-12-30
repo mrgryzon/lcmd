@@ -5,6 +5,9 @@
 //! `custom:<id>`. [`CustomColumns::build`] compiles the definitions once, when the
 //! configuration is loaded or changes; rendering and sorting only evaluate the
 //! compiled templates.
+//!
+//! The columns of e-mail messages ([`MESSAGE_COLUMNS`]) are built in and work
+//! like these: a view mode lists them, hidden unless asked for.
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -13,11 +16,19 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use crate::Entry;
 use crate::config::{ColumnAlign, ColumnConfig, CustomColumnConfig, ViewModeConfig};
 use crate::n_;
-use crate::plugin_fields;
+use crate::plugin_fields::{self, messages};
 use crate::script::{ScriptEngine, ScriptError, ScriptLimit, SortValue, Template};
 
 /// Prefix of the id of a custom column in a view mode's `columns`.
 pub const CUSTOM_COLUMN_PREFIX: &str = "custom:";
+
+/// The built-in columns of e-mail messages, as a view mode lists them. Their
+/// ids have a `:`, which that of a column of the user cannot have.
+pub const MESSAGE_COLUMNS: [&str; 3] = [
+    "custom:mail:sender",
+    "custom:mail:subject",
+    "custom:mail:date",
+];
 
 /// The id a view mode uses for the custom column `id`.
 pub fn custom_column_view_id(id: &str) -> String {
@@ -43,14 +54,21 @@ pub struct CustomColumn {
     template: Result<Template, String>,
     plugin_keys: Vec<String>,
     field: Option<String>,
+    builtin: bool,
     /// Evaluations stopped by the limit of operations.
     runaways: AtomicU32,
     reported: AtomicBool,
 }
 
 impl CustomColumn {
-    /// The fields of plugins the template names ([`plugin_fields::keys_in`]):
-    /// they are to be read before the cells are complete.
+    /// Whether this is a column of lcmd itself, not of the configuration.
+    pub fn is_builtin(&self) -> bool {
+        self.builtin
+    }
+
+    /// The fields read from files that the template names
+    /// ([`plugin_fields::keys_in`]): they are to be read before the cells are
+    /// complete.
     pub fn plugin_keys(&self) -> &[String] {
         &self.plugin_keys
     }
@@ -189,6 +207,8 @@ pub fn remove_view_column(modes: &mut [ViewModeConfig], column: &str) {
 #[derive(Clone, Debug, Default)]
 pub struct CustomColumns {
     columns: Vec<Arc<CustomColumn>>,
+    /// The columns of e-mail messages.
+    builtin: Vec<Arc<CustomColumn>>,
     problems: Vec<CustomColumnProblem>,
 }
 
@@ -241,8 +261,7 @@ fn single_field(template: &str) -> Option<String> {
         .trim()
         .strip_prefix("{entry[\"")?
         .strip_suffix("\"]}")?;
-    plugin_fields::split_key(key)?;
-    (!key.contains('"')).then(|| key.to_owned())
+    (plugin_fields::is_field_key(key) && !key.contains('"')).then(|| key.to_owned())
 }
 
 /// Whether `id` can name a custom column.
@@ -290,15 +309,43 @@ impl CustomColumns {
                     .map_err(|error| error.to_string()),
                 plugin_keys: plugin_fields::keys_in(&config.template),
                 field: single_field(&config.template),
+                builtin: false,
                 runaways: AtomicU32::new(0),
                 reported: AtomicBool::new(false),
             }));
         }
-        Self { columns, problems }
+        let builtin = MESSAGE_COLUMNS
+            .iter()
+            .zip([messages::SENDER, messages::SUBJECT, messages::DATE])
+            .filter_map(|(view_id, key)| {
+                let template = plugin_field_template(key);
+                Some(Arc::new(CustomColumn {
+                    id: custom_column_id(view_id)?.to_owned(),
+                    title: messages::label(key)?.0,
+                    align: ColumnAlign::Start,
+                    template: Template::compile(engine, &template)
+                        .map_err(|error| error.to_string()),
+                    plugin_keys: vec![key.to_owned()],
+                    field: Some(key.to_owned()),
+                    builtin: true,
+                    runaways: AtomicU32::new(0),
+                    reported: AtomicBool::new(false),
+                }))
+            })
+            .collect();
+        Self {
+            columns,
+            builtin,
+            problems,
+        }
     }
 
+    /// The column `id`, of the configuration or built in.
     pub fn get(&self, id: &str) -> Option<&Arc<CustomColumn>> {
-        self.columns.iter().find(|column| column.id == id)
+        self.columns
+            .iter()
+            .chain(&self.builtin)
+            .find(|column| column.id == id)
     }
 
     /// The column of a view mode column id (`custom:<id>`).
@@ -306,6 +353,7 @@ impl CustomColumns {
         self.get(custom_column_id(view_id)?)
     }
 
+    /// The columns of the configuration.
     pub fn iter(&self) -> impl Iterator<Item = &Arc<CustomColumn>> {
         self.columns.iter()
     }
