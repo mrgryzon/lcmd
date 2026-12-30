@@ -422,6 +422,40 @@ fn the_shown_entries_follow_the_tabs_sort() {
 }
 
 #[test]
+fn a_read_that_fails_half_way_leaves_no_entries() {
+    let mut state = AppState::default();
+    let effects = reduce(&mut state, Msg::Navigate(Location::local("/a")));
+    let r#gen = generation(&effects);
+    let (side, tab_id) = ids(&state);
+    reduce(
+        &mut state,
+        Msg::ListingChunk {
+            side,
+            tab_id,
+            r#gen,
+            entries: vec![file("/a", "one")],
+        },
+    );
+    assert_eq!(names(&state), ["one"]);
+    reduce(
+        &mut state,
+        Msg::ListingFailed {
+            side,
+            tab_id,
+            r#gen,
+            message: "gone".into(),
+            diagnosis: None,
+            denied: false,
+            unconnected: false,
+        },
+    );
+    assert_eq!(names(&state), [""; 0]);
+    reduce(&mut state, Msg::Navigate(Location::local("/b")));
+    reduce(&mut state, Msg::Navigate(Location::local("/a")));
+    assert_eq!(names(&state), [""; 0], "nothing was cached");
+}
+
+#[test]
 fn a_failed_read_drops_the_cache_entry_and_the_shown_entries() {
     let mut state = AppState::default();
     list(&mut state, "/a", &["one"]);

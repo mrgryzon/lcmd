@@ -24,6 +24,7 @@ pub mod host_env;
 pub mod i18n;
 pub mod info;
 pub mod job_scope;
+pub mod listing;
 pub mod local;
 pub mod location;
 pub mod plural;

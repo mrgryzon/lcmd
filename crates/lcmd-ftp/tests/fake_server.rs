@@ -9,10 +9,11 @@ mod support;
 
 use std::io::{ErrorKind, Read as _, Seek as _, SeekFrom, Write as _};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use common::certificate::Certificate;
-use common::fake::{Cut, Rules, Server, Style, Tls, What};
+use common::fake::{Cut, Halt, Rules, Server, Style, Tls, What};
 use common::{
     Scripted, TempFolder, connect, login, names, options, pattern, read, registry, remote, run_job,
     write,
@@ -21,7 +22,7 @@ use lcmd_core::code_page::CodePage;
 use lcmd_core::jobs::{JobEvent, JobManager, JobState, Outcome};
 use lcmd_core::network::Secret;
 use lcmd_core::{
-    BasicPlatform, CancelToken, ConflictPolicy, Copy, CopyOptions, EntryKind, Location,
+    BasicPlatform, CancelToken, ConflictPolicy, Copy, CopyOptions, EntryKind, Location, Move,
     ReadOnlyFolders, Vfs, VfsCaps, VfsError, WriteOpts,
 };
 use lcmd_ftp::{Answer, ConnectError, FtpVfs, Login, NameEncoding, Options, Prompt};
@@ -683,6 +684,227 @@ fn a_name_cannot_carry_a_command() {
     assert!(vfs.rename(&remote(server.uri("ftp", "/a")), &evil).is_err());
     assert_eq!(server.count("DELE") + server.count("RNFR"), 0);
     assert!(server.file("/a").is_some());
+}
+
+// ---------------------------------------------------------------------------
+// Listings while they arrive
+
+const MANY: usize = 20_000;
+
+/// A server with `/many` of [`MANY`] files, and a client whose listing gives
+/// up soon when the server says nothing.
+fn large(style: Style) -> (Server, FtpVfs, Location) {
+    let server = server(style);
+    server.put("/many", What::Folder);
+    for index in 0..MANY {
+        server.put(format!("/many/file{index:05}"), What::File(Vec::new()));
+    }
+    let folder = remote(server.uri("ftp", "/many"));
+    (server, client(), folder)
+}
+
+/// The names `folder` lists, and how that ended; `first` is run when the first
+/// batch arrives.
+fn listed(
+    vfs: &FtpVfs,
+    folder: &Location,
+    cancel: &CancelToken,
+    first: impl FnOnce(),
+) -> (Vec<String>, Result<(), VfsError>) {
+    let mut names = Vec::new();
+    let mut first = Some(first);
+    let result = vfs.read_dir(folder, cancel, &mut |batch| {
+        names.extend(
+            batch
+                .into_iter()
+                .map(|entry| entry.name.to_string_lossy().into_owned()),
+        );
+        if let Some(first) = first.take() {
+            first();
+        }
+    });
+    (names, result)
+}
+
+/// Every name is there, each once.
+fn assert_all(mut names: Vec<String>, count: usize) {
+    assert_eq!(names.len(), count);
+    names.sort();
+    names.dedup();
+    assert_eq!(names.len(), count, "names were given twice");
+}
+
+#[test]
+fn entries_are_shown_before_the_listing_ends() {
+    for style in STYLES {
+        let (server, vfs, folder) = large(style);
+        let go = Arc::new(AtomicBool::new(false));
+        server.rule(|rules| {
+            rules.halts = [Some(Halt::Pause(20_000, go.clone()))].into();
+        });
+        // Without the first batch the server never goes on, and the listing
+        // times out.
+        let (names, result) = listed(&vfs, &folder, &CancelToken::default(), || {
+            go.store(true, Ordering::Relaxed);
+        });
+        result.unwrap_or_else(|error| panic!("{style:?}: {error}"));
+        assert_all(names, MANY);
+    }
+}
+
+#[test]
+fn links_are_given_once_and_looked_at() {
+    let server = server(Style::Unix);
+    server.put("/dir", What::Folder);
+    server.put("/dir/a", What::Folder);
+    server.put("/dir/b link", What::Link(b"/dir/a".to_vec()));
+    server.put("/dir/c", What::File(b"1".to_vec()));
+    let vfs = client();
+    let mut entries = Vec::new();
+    // The second time the server is known to understand `-a`.
+    for _ in 0..2 {
+        entries.clear();
+        vfs.read_dir(
+            &remote(server.uri("ftp", "/dir")),
+            &CancelToken::default(),
+            &mut |batch| entries.extend(batch),
+        )
+        .unwrap();
+        assert_eq!(entries.len(), 3);
+        let link = entries.iter().find(|entry| entry.name == "b link").unwrap();
+        assert!(matches!(
+            link.kind,
+            EntryKind::Symlink {
+                to_dir: true,
+                broken: false,
+                ..
+            }
+        ));
+    }
+}
+
+#[test]
+fn a_listing_is_cancelled_in_the_middle() {
+    for style in [Style::Facts, Style::Unix] {
+        let (server, vfs, folder) = large(style);
+        let go = Arc::new(AtomicBool::new(false));
+        server.rule(|rules| {
+            rules.halts = [Some(Halt::Pause(20_000, go.clone()))].into();
+        });
+        let cancel = CancelToken::default();
+        let start = Instant::now();
+        let (names, result) = listed(&vfs, &folder, &cancel, || cancel.cancel());
+        assert!(matches!(result, Err(VfsError::Cancelled)), "{result:?}");
+        assert!(start.elapsed() < Duration::from_secs(3));
+        assert!(!names.is_empty() && names.len() < MANY);
+        go.store(true, Ordering::Relaxed);
+        let (names, result) = listed(&vfs, &folder, &CancelToken::default(), || {});
+        result.unwrap();
+        assert_all(names, MANY);
+    }
+}
+
+#[test]
+fn a_listing_that_breaks_once_gives_each_entry_once() {
+    for style in [Style::Facts, Style::Unix] {
+        let (server, vfs, folder) = large(style);
+        server.rule(|rules| rules.halts = [Some(Halt::Break(200_000))].into());
+        let (names, result) = listed(&vfs, &folder, &CancelToken::default(), || {});
+        result.unwrap();
+        assert_all(names, MANY);
+    }
+}
+
+#[test]
+fn a_listing_that_keeps_breaking_is_an_error() {
+    for style in [Style::Facts, Style::Unix] {
+        let (server, vfs, folder) = large(style);
+        server.rule(|rules| {
+            rules.halts = [Some(Halt::Break(200_000)), Some(Halt::Break(200_000))].into();
+        });
+        let (names, result) = listed(&vfs, &folder, &CancelToken::default(), || {});
+        assert_eq!(kind(&result.unwrap_err()), ErrorKind::ConnectionAborted);
+        assert!(!names.is_empty() && names.len() < MANY, "{}", names.len());
+        // What arrived is not taken for the folder.
+        let Location::Remote { uri } = &folder else {
+            unreachable!()
+        };
+        let last = remote(format!("{uri}/file{:05}", MANY - 1));
+        vfs.stat(&last).unwrap();
+    }
+}
+
+#[test]
+fn a_server_with_one_connection_can_be_asked_while_it_lists() {
+    let (server, _, folder) = large(Style::Facts);
+    server.rule(|rules| rules.most = 1);
+    let vfs = FtpVfs::new(Options {
+        max_connections: 1,
+        ..options()
+    })
+    .unwrap();
+    let go = Arc::new(AtomicBool::new(false));
+    server.rule(|rules| {
+        rules.halts = [Some(Halt::Pause(20_000, go.clone()))].into();
+    });
+    let Location::Remote { uri } = &folder else {
+        unreachable!()
+    };
+    let file = remote(format!("{uri}/file00000"));
+    let mut asked = false;
+    vfs.read_dir(&folder, &CancelToken::default(), &mut |_| {
+        if !asked {
+            asked = true;
+            go.store(true, Ordering::Relaxed);
+            // Waits for the listing to leave the connection.
+            vfs.stat(&file).unwrap();
+        }
+    })
+    .unwrap();
+    assert!(asked);
+}
+
+#[test]
+fn a_move_keeps_a_folder_whose_listing_breaks() {
+    let server = server(Style::Facts);
+    server.put("/dir", What::Folder);
+    for index in 0..2000 {
+        server.put(format!("/dir/file{index:04}"), What::File(b"1".to_vec()));
+    }
+    let vfs = client();
+    let local = TempFolder::new("broken-move");
+    // The two listings that count before the move see the folder; the copy does
+    // not, on either try.
+    let broken = || Some(Halt::Break(20_000));
+    server.rule(|rules| rules.halts = [None, None, broken(), broken()].into());
+    let manager = JobManager::with_services(1, registry(&vfs), Arc::new(BasicPlatform));
+    let events = manager.subscribe();
+    manager.submit(Move::new(
+        vec![remote(server.uri("ftp", "/dir"))],
+        Location::local(&local.0),
+    ));
+    // What the move asks about the folder is answered with "Skip".
+    let mut asked = false;
+    let outcome = loop {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
+            JobEvent::State {
+                state: JobState::Finished(outcome),
+                ..
+            } => break outcome,
+            JobEvent::Question { reply, .. } => {
+                asked = true;
+                reply.send(lcmd_core::jobs::Answer::Skip).unwrap();
+            }
+            _ => {}
+        }
+    };
+    assert!(asked);
+    assert_ne!(outcome, Outcome::Ok);
+    let copied = std::fs::read_dir(local.0.join("dir")).unwrap().count();
+    assert!(copied > 0 && copied < 2000, "{copied} {outcome:?}");
+    for index in 0..2000 {
+        assert!(server.file(&format!("/dir/file{index:04}")).is_some());
+    }
 }
 
 // ---------------------------------------------------------------------------

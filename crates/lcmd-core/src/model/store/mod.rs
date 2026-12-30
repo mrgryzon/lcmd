@@ -995,10 +995,10 @@ fn reduce_message(state: &mut AppState, message: Msg) -> (Vec<Effect>, Option<St
             };
             tab.origin = None;
             tab.waiting = false;
-            if tab.fresh.take().is_some() {
-                // The cached entries are not shown under the error.
-                Arc::make_mut(&mut tab.listing).entries.clear();
-            }
+            tab.fresh = None;
+            // Neither cached entries nor those that arrived before the error
+            // stay under it: nothing may take them for the folder.
+            Arc::make_mut(&mut tab.listing).entries.clear();
             let location = tab.location.clone();
             state.listing_cache.remove(&location);
             (

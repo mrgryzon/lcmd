@@ -24,6 +24,7 @@ pub use lcmd_vfs::info::{
     NameProblem, NameRules, PathStyle, PermissionModel, ReadOnlyReason, WINDOWS_FORBIDDEN_CHARS,
     WINDOWS_RESERVED_NAMES,
 };
+pub use lcmd_vfs::listing;
 pub use lcmd_vfs::vfs::{
     CancelToken, DirectorySize, ListingDelta, ReadOnlyFolders, ReadSeek, TrashArrivals, Vfs,
     VfsCaps, WriteOpts, calculate_directory_size, closes_to_others, mode_while_written,

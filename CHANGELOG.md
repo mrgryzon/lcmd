@@ -27,6 +27,9 @@
 - BMP and ICO pictures are shown on Windows too: in the viewer, Quick View and as
   thumbnails. On every system, icon files show their largest picture with its
   transparency, and cursor files (CUR) are shown as pictures.
+- A large folder on a server is shown while it loads, also with the built-in SFTP
+  and FTP clients. A folder that could not be read to the end shows the error
+  alone.
 
 ## 1.0.0-beta.2 - 2026-12-29
 

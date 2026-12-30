@@ -4,10 +4,11 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::future::Future;
 use std::io::{self, Write};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::{Duration, SystemTime};
 
 use lcmd_core::job_scope::Patience;
+use lcmd_core::vfs::listing::{self, Part};
 use lcmd_core::vfs::{
     CaseSensitivity, FsInfo, FsKind, FsTraits, NameRules, PermissionModel, ReadOnlyFolders,
     ReadSeek,
@@ -27,8 +28,6 @@ use crate::uri::{ConnKey, FtpUri, Security};
 
 /// How often a blocked call looks at its cancellation token.
 pub(crate) const CANCEL_POLL: Duration = Duration::from_millis(50);
-/// Entries per batch handed to a listing's sink.
-const BATCH: usize = 256;
 
 /// The limits of the client.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -357,6 +356,15 @@ impl FtpVfs {
     }
 }
 
+/// Cancels the token when it goes.
+struct StopOnDrop<'a>(&'a CancelToken);
+
+impl Drop for StopOnDrop<'_> {
+    fn drop(&mut self) {
+        self.0.cancel();
+    }
+}
+
 /// Notes a change the job stopped waiting for: it may or may not happen.
 fn noting_unfinished(
     result: Result<(), VfsError>,
@@ -436,24 +444,29 @@ impl Vfs for FtpVfs {
         sink: &mut dyn FnMut(Vec<Entry>),
     ) -> Result<(), VfsError> {
         let uri = Self::parse(location)?;
-        // Complete before the sink sees anything: the sink of a job copies
-        // files, which needs the connection.
-        let mut entries = self
-            .on_server(&uri, Some(cancel), async |conn, server| {
-                ops::read_folder(conn, server, &uri).await
-            })?
-            .into_iter();
-        loop {
-            if cancel.is_cancelled() {
-                return Err(VfsError::Cancelled);
-            }
-            let batch: Vec<Entry> = entries.by_ref().take(BATCH).collect();
-            if batch.is_empty() {
-                return Ok(());
-            }
-            cancel.add_progress(batch.len() as u64);
-            sink(batch);
+        if cancel.is_cancelled() {
+            return Err(VfsError::Cancelled);
         }
+        // The listing runs on a thread of its own and does not wait for the
+        // sink: the sink of a job copies files, which may need the very
+        // connection that is listing.
+        let (sender, parts) = mpsc::channel();
+        let stop = CancelToken::default();
+        let mut patience = Patience::new("ftp".to_owned());
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let found = ops::Found::new(sender.clone());
+                let result = self.on_server(&uri, Some(&stop), async |conn, server| {
+                    ops::read_folder(conn, server, &uri, &found).await
+                });
+                // Nobody listens when the caller has given up.
+                let _ = sender.send(Part::Done(result));
+            });
+            // Ends the thread when the sink panics too.
+            let _stop = StopOnDrop(&stop);
+            listing::receive(&parts, cancel, sink, || patience.over())
+                .unwrap_or(Err(VfsError::Cancelled))
+        })
     }
 
     fn stat(&self, location: &Location) -> Result<Entry, VfsError> {

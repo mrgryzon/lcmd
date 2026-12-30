@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use lcmd_core::job_scope::Patience;
+use lcmd_core::vfs::listing::{self, Part};
 use lcmd_core::vfs::{FsInfo, FsKind, FsTraits, ReadOnlyFolders, ReadSeek};
 use lcmd_core::{
     Attrs, CancelToken, Entry, EntryKind, Location, Properties, Vfs, VfsCaps, VfsError, WriteOpts,
@@ -30,8 +31,6 @@ const CLOSE_GRACE: Duration = Duration::from_secs(2);
 
 /// How often a blocked call looks at its cancellation token.
 const CANCEL_POLL: Duration = Duration::from_millis(50);
-/// Entries per batch handed to a listing's sink.
-const BATCH: usize = 256;
 
 const S_IFMT: u32 = 0o170_000;
 const S_IFDIR: u32 = 0o040_000;
@@ -385,8 +384,9 @@ fn entry_of(uri: &SftpUri, attrs: &FileAttributes) -> Entry {
 }
 
 /// Completes a symbolic link's entry: its target, and whether it ends at a
-/// folder (`stat` follows it).
-async fn resolve_link(conn: &Conn, uri: &SftpUri, entry: &mut Entry) {
+/// folder (`stat` follows it). A link that cannot be followed is broken; the
+/// error says that the connection is gone, so that the entry may be wrong.
+async fn resolve_link(conn: &Conn, uri: &SftpUri, entry: &mut Entry) -> Result<(), SftpError> {
     let path = SftpString::from(uri.path.clone());
     let target = conn
         .sftp
@@ -396,7 +396,15 @@ async fn resolve_link(conn: &Conn, uri: &SftpUri, entry: &mut Entry) {
         .and_then(|name| name.files.into_iter().next())
         .map(|file| os_name(file.filename.as_bytes()))
         .unwrap_or_default();
-    let followed = conn.sftp.stat(path).await.ok().map(|attrs| attrs.attrs);
+    let (followed, lost) = match conn.sftp.stat(path).await {
+        Ok(attrs) => (Some(attrs.attrs), None),
+        Err(error) => {
+            let answered = matches!(error, SftpError::Status(_) | SftpError::Timeout)
+                && !is_connection_lost(&error)
+                && !conn.is_closed();
+            (None, (!answered).then_some(error))
+        }
+    };
     entry.kind = EntryKind::Symlink {
         target,
         broken: followed.is_none(),
@@ -413,6 +421,7 @@ async fn resolve_link(conn: &Conn, uri: &SftpUri, entry: &mut Entry) {
     {
         entry.size = attrs.size;
     }
+    lost.map_or(Ok(()), Err)
 }
 
 async fn stat_entry(conn: &Conn, uri: &SftpUri) -> Result<Entry, VfsError> {
@@ -425,7 +434,8 @@ async fn stat_entry(conn: &Conn, uri: &SftpUri) -> Result<Entry, VfsError> {
         .attrs;
     let mut entry = entry_of(uri, &attrs);
     if matches!(entry.kind, EntryKind::Symlink { .. }) {
-        resolve_link(conn, uri, &mut entry).await;
+        // Shown as broken when the connection is lost.
+        let _ = resolve_link(conn, uri, &mut entry).await;
     }
     Ok(entry)
 }
@@ -588,10 +598,40 @@ async fn read_folder(
     result
 }
 
-/// What a listing worker sends to the calling thread.
-enum Listed {
-    Batch(Vec<Entry>),
-    Done(Result<(), VfsError>),
+/// Sends the entries of the folder `uri` as the server names them, looking at
+/// its links on the way; several requests go over one connection at once.
+async fn send_folder(
+    conn: &Conn,
+    uri: &SftpUri,
+    cancel: &CancelToken,
+    parts: &mpsc::Sender<Part>,
+) -> Result<(), VfsError> {
+    let (found, mut answers) = tokio::sync::mpsc::unbounded_channel();
+    let read = read_folder(conn, uri, cancel, move |answer| {
+        let _ = found.send(answer);
+    });
+    let resolve = async {
+        while let Some(answer) = answers.recv().await {
+            let mut entries = Vec::with_capacity(answer.len());
+            for (child, attrs) in answer {
+                if cancel.is_cancelled() {
+                    return Err(VfsError::Cancelled);
+                }
+                let mut entry = entry_of(&child, &attrs);
+                if matches!(entry.kind, EntryKind::Symlink { .. }) {
+                    resolve_link(conn, &child, &mut entry)
+                        .await
+                        .map_err(|error| from_sftp(&uri.to_uri(), error))?;
+                }
+                entries.push(entry);
+            }
+            // Nobody listens when the caller has given up.
+            let _ = parts.send(Part::Entries(entries));
+        }
+        Ok(())
+    };
+    let (read, resolved) = tokio::join!(read, resolve);
+    read.and(resolved)
 }
 
 impl SftpVfs {
@@ -1028,7 +1068,7 @@ impl Vfs for SftpVfs {
         if cancel.is_cancelled() {
             return Err(VfsError::Cancelled);
         }
-        let (sender, receiver) = mpsc::sync_channel::<Listed>(4);
+        let (sender, parts) = mpsc::channel();
         let inner = self.inner.clone();
         let worker_cancel = cancel.clone();
         let task = self.inner.runtime.spawn(async move {
@@ -1047,61 +1087,28 @@ impl Vfs for SftpVfs {
                 } else {
                     conn
                 };
-                let mut pending: Vec<(SftpUri, FileAttributes)> = Vec::new();
-                let read = read_folder(&conn, &uri, &worker_cancel, |batch| {
-                    pending.extend(batch);
-                })
-                .await;
-                read?;
-                for chunk in pending.chunks(BATCH) {
-                    if worker_cancel.is_cancelled() {
-                        return Err(VfsError::Cancelled);
-                    }
-                    let mut entries = Vec::with_capacity(chunk.len());
-                    for (child, attrs) in chunk {
-                        let mut entry = entry_of(child, attrs);
-                        if matches!(entry.kind, EntryKind::Symlink { .. }) {
-                            resolve_link(&conn, child, &mut entry).await;
-                        }
-                        entries.push(entry);
-                    }
-                    let sender = sender.clone();
-                    let _ =
-                        tokio::task::spawn_blocking(move || sender.send(Listed::Batch(entries)))
-                            .await;
-                }
-                Ok(())
+                send_folder(&conn, &uri, &worker_cancel, &sender).await
             }
             .await;
-            let _ = tokio::task::spawn_blocking(move || sender.send(Listed::Done(result))).await;
+            let _ = sender.send(Part::Done(result));
         });
-        loop {
-            match receiver.recv_timeout(CANCEL_POLL) {
-                Ok(Listed::Batch(entries)) => {
-                    if cancel.is_cancelled() {
-                        task.abort();
-                        return Err(VfsError::Cancelled);
-                    }
-                    cancel.add_progress(entries.len() as u64);
-                    sink(entries);
-                }
-                Ok(Listed::Done(result)) => return result,
-                Err(RecvTimeoutError::Timeout) => {
-                    if cancel.is_cancelled() {
-                        task.abort();
-                        return Err(VfsError::Cancelled);
-                    }
-                }
-                Err(RecvTimeoutError::Disconnected) => {
-                    return Err(VfsError::Io {
-                        location: location.to_string(),
-                        source: io::Error::other(lcmd_core::i18n::gettext(
-                            "the SFTP request ended unexpectedly",
-                        )),
-                    });
-                }
-            }
+        let result = listing::receive(&parts, cancel, sink, || false);
+        if !task.is_finished() {
+            // The worker closes the folder when it sees the token; what hangs,
+            // a login or a silent server, is ended after a while.
+            self.inner.runtime.spawn(async move {
+                tokio::time::sleep(CLOSE_GRACE).await;
+                task.abort();
+            });
         }
+        result.unwrap_or_else(|| {
+            Err(VfsError::Io {
+                location: location.to_string(),
+                source: io::Error::other(lcmd_core::i18n::gettext(
+                    "the SFTP request ended unexpectedly",
+                )),
+            })
+        })
     }
 
     fn stat(&self, location: &Location) -> Result<Entry, VfsError> {

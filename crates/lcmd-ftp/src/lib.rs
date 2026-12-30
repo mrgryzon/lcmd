@@ -45,7 +45,9 @@
 //! **Listings** are read with `MLSD` where the server has it, else with `LIST`,
 //! whose format nothing defines: Unix and Windows styles are understood. A line
 //! that is not understood fails the listing, rather than hiding a file from a
-//! copy or a synchronization. Times of `LIST` are good to a day only.
+//! copy or a synchronization. Times of `LIST` are good to a day only. Entries
+//! are passed on while the listing arrives; an error at any point, also after
+//! some were passed on, says that the list is not complete.
 //!
 //! # Why no FTP library
 //!

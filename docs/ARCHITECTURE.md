@@ -423,7 +423,8 @@ are released in idle callbacks.
 is a bounded LRU (32 folders, 200,000 entries in all) of completed listings of
 `Location::Local` folders, sharing the entries by `Arc`. A tab stores its
 listing (with its sort and cursor) when it leaves a folder, is closed, or
-finishes a read (`ListingDone`); a failed read drops the entry. `navigate_tab`
+finishes a read (`ListingDone`); a failed read drops the entry, and the tab keeps
+none of what arrived before the failure. `navigate_tab`
 (not for a refresh of the folder shown, but for a new tab of it) fills the tab
 from the cache: the cached entries are shown at once (re-sorted when the sort
 differs), the state is `Loading` as usual and the effect `LoadListing` starts
@@ -2483,7 +2484,9 @@ GVfs does not serve it (Windows, or Linux without the backend) and else only
 with `network.sftp_builtin` (GVfs is the default there). It owns a
 small Tokio runtime and blocks the calling worker thread, like `CloudVfs`. One
 connection per user, host and port serves every panel and job; a lost one is
-made again without questions and the operation tried once more. The rules
+made again without questions and the operation tried once more; a folder
+listing is not, and ends with the error, as part of it may have been given (each
+`READDIR` answer is passed on as it arrives). The rules
 both SFTP paths follow (`lcmd-core/src/network/ssh.rs`, `known_hosts.rs`):
 
 - *The agent first.* lcmd never asks for a passphrase the agent can answer,
@@ -2524,6 +2527,12 @@ library are in the crate documentation, which also describes the rest. In short:
 - *Nothing is lost silently*: a line of a listing that is not understood fails
   the listing; a transfer counts only with the server's final reply and the
   right size; a command never contains a line break.
+- *Listings are given as they arrive* (`lcmd_core::vfs::listing`), from a
+  thread that does not wait for the sink, so that a sink may use the same server.
+  Links are looked at after the transfer, which keeps the control connection
+  busy. A listing that lost its connection is read once more, and what was
+  given before is not given again. With `LIST -a`, nothing is given until `.`
+  or `..` shows that `-a` was understood.
 - *Times* are to the second with `MLSD`; those of `LIST` have no time zone, so
   `FsTraits::mtime_resolution` is a day there.
 - *Tests*: a scripted server in Rust that misbehaves on request, and vsftpd and

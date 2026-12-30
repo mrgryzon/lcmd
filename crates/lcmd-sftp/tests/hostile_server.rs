@@ -7,11 +7,12 @@ mod common;
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io::Write as _;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use common::{KEYGEN, Scripted, TempFolder, backend, connect, keygen, public_key};
-use lcmd_core::{CancelToken, Location, Vfs as _};
+use lcmd_core::{CancelToken, Location, Vfs as _, VfsError};
 use lcmd_sftp::{AgentSource, Login, SshSettings};
 use russh::server::{Auth, ChannelOpenHandle, Handle, Msg, Session};
 use russh::{Channel, ChannelId, kex};
@@ -31,6 +32,22 @@ enum Attributes {
     NotStored,
 }
 
+/// A folder of [`Listing::ANSWERS`] answers of [`Listing::EACH`] files.
+#[derive(Default)]
+struct Listing {
+    /// So many answers are given; the next waits until this grows.
+    allowed: AtomicUsize,
+    /// Answers given to the folder that is open.
+    given: AtomicUsize,
+    closed: AtomicUsize,
+}
+
+impl Listing {
+    const ANSWERS: usize = 200;
+    const EACH: usize = 100;
+    const ALL: usize = Self::ANSWERS * Self::EACH;
+}
+
 /// The requests about files, in order.
 type Requests = Arc<Mutex<Vec<String>>>;
 
@@ -38,6 +55,7 @@ type Requests = Arc<Mutex<Vec<String>>>;
 struct Files {
     attributes: Attributes,
     requests: Requests,
+    listing: Arc<Listing>,
 }
 
 impl Files {
@@ -120,11 +138,55 @@ impl russh_sftp::server::Handler for Files {
         std::future::ready(Ok(Self::ok(id)))
     }
 
-    fn close(
+    fn opendir(
+        &mut self,
+        id: u32,
+        _path: SftpString,
+    ) -> impl Future<Output = Result<protocol::Handle, Self::Error>> + Send {
+        self.listing.given.store(0, Ordering::SeqCst);
+        std::future::ready(Ok(protocol::Handle {
+            id,
+            handle: "d".to_owned().into(),
+        }))
+    }
+
+    fn readdir(
         &mut self,
         id: u32,
         _handle: SftpHandle,
+    ) -> impl Future<Output = Result<protocol::Name, Self::Error>> + Send {
+        let listing = Arc::clone(&self.listing);
+        async move {
+            let answer = listing.given.load(Ordering::SeqCst);
+            if answer == Listing::ANSWERS {
+                return Err(StatusCode::Eof);
+            }
+            while listing.allowed.load(Ordering::SeqCst) <= answer {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            listing.given.store(answer + 1, Ordering::SeqCst);
+            let files = (0..Listing::EACH)
+                .map(|file| protocol::File {
+                    filename: format!("{answer:03}-{file:03}").into(),
+                    longname: String::new(),
+                    attrs: FileAttributes {
+                        permissions: Some(0o100_644),
+                        ..FileAttributes::empty()
+                    },
+                })
+                .collect();
+            Ok(protocol::Name { id, files })
+        }
+    }
+
+    fn close(
+        &mut self,
+        id: u32,
+        handle: SftpHandle,
     ) -> impl Future<Output = Result<Status, Self::Error>> + Send {
+        if handle.as_bytes() == b"d" {
+            self.listing.closed.fetch_add(1, Ordering::SeqCst);
+        }
         std::future::ready(if self.attributes == Attributes::NotStored {
             Err(StatusCode::Failure)
         } else {
@@ -185,6 +247,7 @@ struct Scripting {
     port: u16,
     ready: mpsc::Receiver<Handle>,
     requests: Requests,
+    listing: Arc<Listing>,
 }
 
 impl Scripting {
@@ -219,9 +282,11 @@ impl Scripting {
         let port = listener.local_addr().unwrap().port();
         let (sender, ready) = mpsc::channel();
         let requests = Requests::default();
+        let listing = Arc::new(Listing::default());
         let files = Files {
             attributes,
             requests: Arc::clone(&requests),
+            listing: Arc::clone(&listing),
         };
         runtime.spawn(async move {
             let (socket, _) = listener.accept().await.unwrap();
@@ -241,7 +306,36 @@ impl Scripting {
             port,
             ready,
             requests,
+            listing,
         })
+    }
+
+    fn folder_location(&self) -> Location {
+        Location::Remote {
+            uri: format!("sftp://tester@127.0.0.1:{}/folder", self.port),
+        }
+    }
+
+    /// Lists the scripted folder; `first` is run when the first batch arrives.
+    fn listed(
+        &self,
+        vfs: &lcmd_sftp::SftpVfs,
+        cancel: &CancelToken,
+        first: impl FnOnce(),
+    ) -> (Vec<String>, Result<(), VfsError>) {
+        let mut names = Vec::new();
+        let mut first = Some(first);
+        let result = vfs.read_dir(&self.folder_location(), cancel, &mut |batch| {
+            names.extend(
+                batch
+                    .into_iter()
+                    .map(|entry| entry.name.to_string_lossy().into_owned()),
+            );
+            if let Some(first) = first.take() {
+                first();
+            }
+        });
+        (names, result)
     }
 
     /// Connects the client of lcmd to the server.
@@ -390,4 +484,67 @@ fn an_upload_the_server_cannot_close_is_a_failure() {
         .unwrap();
     writer.write_all(b"content").unwrap();
     assert!(writer.flush().is_err());
+}
+
+#[test]
+fn entries_are_shown_before_the_listing_ends() {
+    let Some(server) = Scripting::start("listing", &[]) else {
+        return;
+    };
+    let (vfs, _handle) = server.connect();
+    server.listing.allowed.store(1, Ordering::SeqCst);
+    // Without the first batch the server never goes on.
+    let (mut names, result) = server.listed(&vfs, &CancelToken::default(), || {
+        server.listing.allowed.store(usize::MAX, Ordering::SeqCst);
+    });
+    result.unwrap();
+    assert_eq!(names.len(), Listing::ALL);
+    names.sort();
+    names.dedup();
+    assert_eq!(names.len(), Listing::ALL);
+}
+
+#[test]
+fn a_cancelled_listing_closes_the_folder_and_keeps_the_connection() {
+    let Some(server) = Scripting::start("cancelled", &[]) else {
+        return;
+    };
+    let (vfs, _handle) = server.connect();
+    server.listing.allowed.store(1, Ordering::SeqCst);
+    let cancel = CancelToken::default();
+    let (names, result) = server.listed(&vfs, &cancel, || cancel.cancel());
+    assert!(matches!(result, Err(VfsError::Cancelled)), "{result:?}");
+    assert!(names.len() < Listing::ALL);
+    server.listing.allowed.store(usize::MAX, Ordering::SeqCst);
+    let start = Instant::now();
+    while server.listing.closed.load(Ordering::SeqCst) == 0 {
+        assert!(start.elapsed() < Duration::from_secs(5), "not closed");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // The server accepts one connection only.
+    let (names, result) = server.listed(&vfs, &CancelToken::default(), || {});
+    result.unwrap();
+    assert_eq!(names.len(), Listing::ALL);
+}
+
+#[test]
+fn a_listing_whose_connection_breaks_is_an_error() {
+    let Some(server) = Scripting::start("broken", &[]) else {
+        return;
+    };
+    let (vfs, handle) = server.connect();
+    server.listing.allowed.store(1, Ordering::SeqCst);
+    let (names, result) = server.listed(&vfs, &CancelToken::default(), || {
+        server
+            .runtime
+            .block_on(handle.disconnect(
+                russh::Disconnect::ByApplication,
+                String::new(),
+                String::new(),
+            ))
+            .unwrap();
+    });
+    let error = result.unwrap_err();
+    assert!(!matches!(error, VfsError::Cancelled), "{error}");
+    assert_eq!(names.len(), Listing::EACH);
 }

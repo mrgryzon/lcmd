@@ -363,7 +363,7 @@ fewer. Servers without `MLSD` give file times that are only good to a day.
 
 | Works | Notes |
 |---|---|
-| Browsing, sorting, filtering, the quick filter | |
+| Browsing, sorting, filtering, the quick filter | A large folder is shown while it loads. When reading it fails half way, only the error is shown: press **Ctrl+R** to read it again. An FTP server that lists with `LIST` and leaves out the entries `.` and `..` sends the whole list first |
 | Copy and move to and from the server (**F5**, **F6**) | Uploads are written under a temporary name and renamed when complete, so the server must support renaming |
 | Rename, delete, new folder | As your server and account allow. Delete is permanent, after a question |
 | Open a file (**Enter**) | Over GVfs the desktop's application gets the file's address. A program cannot read the address of a file of the built-in SFTP or FTP client, so lcmd copies the file to a temporary folder and opens the copy, after asking (**Copy and open**). Changes made to the copy are not sent back; to edit a file, copy it to a local folder and back. A file of a cloud drive opens in lcmd's viewer |

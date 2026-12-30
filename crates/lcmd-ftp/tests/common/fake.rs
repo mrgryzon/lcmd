@@ -1,7 +1,7 @@
 //! An FTP server with a file system in memory, that can be told to answer
 //! and to misbehave as real ones do. It listens on 127.0.0.1 only.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -60,6 +60,15 @@ pub enum Cut {
     Hang(usize),
 }
 
+/// What happens in the middle of a listing, after so many bytes of it.
+#[derive(Clone, Debug)]
+pub enum Halt {
+    /// Both connections close.
+    Break(usize),
+    /// Nothing until the flag is set, then the rest.
+    Pause(usize, Arc<AtomicBool>),
+}
+
 #[derive(Clone)]
 pub struct Rules {
     pub style: Style,
@@ -85,6 +94,8 @@ pub struct Rules {
     pub cut: Option<Cut>,
     /// Sent instead of any listing.
     pub listing: Option<Vec<u8>>,
+    /// What happens to the next listings, one each.
+    pub halts: VecDeque<Option<Halt>>,
     /// Answers leave one byte at a time.
     pub dribble: bool,
     /// Close the control connection after an upload instead of answering.
@@ -123,6 +134,7 @@ impl Default for Rules {
             utf8: true,
             cut: None,
             listing: None,
+            halts: VecDeque::new(),
             dribble: false,
             no_final_reply: false,
             lossy: false,
@@ -676,6 +688,35 @@ impl Session {
         self.say("226 Transfer complete")
     }
 
+    /// [`Self::send`] that stops in the middle. `false`: the control
+    /// connection is to close too.
+    fn send_halting(&mut self, content: &[u8], halt: &Halt) -> io::Result<bool> {
+        let Some(mut wire) = self.data()? else {
+            return Ok(true);
+        };
+        let (Halt::Break(count) | Halt::Pause(count, _)) = halt;
+        let (first, rest) = content.split_at((*count).min(content.len()));
+        wire.write_all(first)?;
+        wire.flush()?;
+        match halt {
+            Halt::Break(_) => {
+                wire.close();
+                Ok(false)
+            }
+            Halt::Pause(_, go) => {
+                while !go.load(Ordering::Relaxed) && !self.stop.load(Ordering::Relaxed) {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                if wire.write_all(rest).is_ok() {
+                    wire.close();
+                }
+                drop(wire);
+                self.say("226 Transfer complete")?;
+                Ok(true)
+            }
+        }
+    }
+
     fn serve(&mut self) -> io::Result<()> {
         let rules = self.rules();
         if let Some(tls) = rules.tls.as_ref().filter(|tls| tls.implicit) {
@@ -872,7 +913,11 @@ impl Session {
                 let content = rules
                     .listing
                     .unwrap_or_else(|| self.listing(&folder, hidden));
-                self.send(&content)?;
+                let halt = self.rules.lock().unwrap().halts.pop_front().flatten();
+                match halt {
+                    Some(halt) => return self.send_halting(&content, &halt),
+                    None => self.send(&content)?,
+                }
             }
             "MLST" if facts => {
                 let path = self.path(argument);

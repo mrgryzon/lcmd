@@ -1,11 +1,14 @@
 //! What lcmd does on a server, as commands of one connection.
 
-use std::collections::HashMap;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::ffi::OsString;
 use std::io::ErrorKind;
-use std::sync::Arc;
+use std::sync::{Arc, mpsc};
 use std::time::SystemTime;
 
 use lcmd_core::i18n::gettext;
+use lcmd_core::vfs::listing::Part;
 use lcmd_core::{Attrs, CancelToken, Entry, EntryKind, Location, Properties, VfsError};
 
 use crate::cache::{Known, find};
@@ -39,11 +42,34 @@ fn accepted(reply: Reply) -> Result<Reply, Failure> {
 // ---------------------------------------------------------------------------
 // Listings
 
+/// Takes entries of a listing while it arrives.
+type Early<'a> = dyn FnMut(&[Listed]) -> Result<(), Failure> + 'a;
+
+/// Who hears of the entries before the listing is complete.
+struct Watcher<'a, 'b> {
+    early: &'a mut Early<'b>,
+    /// How many entries of the listing it was given.
+    given: usize,
+}
+
+impl Watcher<'_, '_> {
+    fn hear(&mut self, entries: &[Listed]) -> Result<(), Failure> {
+        let new = &entries[self.given.min(entries.len())..];
+        self.given = entries.len();
+        (self.early)(new)
+    }
+}
+
+/// Runs one listing. With a `watcher`, the entries of complete lines are given
+/// to it as they arrive, once `ready` says that the listing is the one asked
+/// for.
 async fn transfer_listing(
     conn: &mut Conn,
     verb: &str,
     argument: Option<&[u8]>,
     format: Format,
+    mut watcher: Option<&mut Watcher<'_, '_>>,
+    ready: impl Fn(&ListingReader) -> bool,
 ) -> Result<ListingReader, Failure> {
     let mut data = conn.open_data(verb, argument, 0).await?;
     let mut reader = ListingReader::new(format);
@@ -55,9 +81,15 @@ async fn transfer_listing(
         } else {
             reader.push(&buffer[..count])
         };
-        if let Err(bad) = read {
+        let read = read.map_err(Failure::Listing).and_then(|()| {
+            match watcher.as_deref_mut().filter(|_| ready(&reader)) {
+                Some(watcher) => watcher.hear(&reader.entries),
+                None => Ok(()),
+            }
+        });
+        if let Err(failure) = read {
             conn.give_up(data).await;
-            return Err(Failure::Listing(bad));
+            return Err(failure);
         }
     }
     // The server's word first: a listing cut off in a line is a lost
@@ -67,12 +99,40 @@ async fn transfer_listing(
     Ok(reader)
 }
 
-/// Every entry of the folder `uri`, without `.` and `..`.
-async fn list(conn: &mut Conn, uri: &FtpUri) -> Result<Vec<Listed>, Failure> {
+/// Every entry of the folder `uri`, without `.` and `..`. `early` is given
+/// each of them once, in order: as they arrive where it is clear that they
+/// belong to the result, else at the end.
+async fn list(
+    conn: &mut Conn,
+    uri: &FtpUri,
+    early: &mut Early<'_>,
+) -> Result<Vec<Listed>, Failure> {
+    let mut watcher = Watcher { early, given: 0 };
+    let entries = list_watched(conn, uri, &mut watcher).await?;
+    watcher.hear(&entries)?;
+    Ok(entries)
+}
+
+async fn list_watched(
+    conn: &mut Conn,
+    uri: &FtpUri,
+    watcher: &mut Watcher<'_, '_>,
+) -> Result<Vec<Listed>, Failure> {
     if conn.caps().mlsd {
         let path = conn.server_path(&uri.path)?;
-        match transfer_listing(conn, "MLSD", Some(&path), Format::Facts).await {
-            Err(Failure::Refused(reply)) if meaning(&reply) == Meaning::NotOffered => {
+        let listed = transfer_listing(
+            conn,
+            "MLSD",
+            Some(&path),
+            Format::Facts,
+            Some(&mut *watcher),
+            |_| true,
+        )
+        .await;
+        match listed {
+            Err(Failure::Refused(reply))
+                if watcher.given == 0 && meaning(&reply) == Meaning::NotOffered =>
+            {
                 conn.learn(|caps| caps.mlsd = false);
             }
             result => return result.map(|reader| reader.entries),
@@ -86,9 +146,26 @@ async fn list(conn: &mut Conn, uri: &FtpUri) -> Result<Vec<Listed>, Failure> {
     let everything = if known == Some(false) {
         None
     } else {
-        match transfer_listing(conn, "LIST", Some(b"-a"), Format::List { now }).await {
+        // Until `.` or `..` shows up, the server may have taken `-a` for the
+        // name of a file.
+        let ready = |reader: &ListingReader| known == Some(true) || reader.saw_itself;
+        let format = Format::List { now };
+        match transfer_listing(
+            conn,
+            "LIST",
+            Some(b"-a"),
+            format,
+            Some(&mut *watcher),
+            ready,
+        )
+        .await
+        {
             Ok(reader) => Some(reader),
-            Err(Failure::Refused(reply)) if reply.code >= 500 || no_files(&reply) => None,
+            Err(Failure::Refused(reply))
+                if watcher.given == 0 && (reply.code >= 500 || no_files(&reply)) =>
+            {
+                None
+            }
             Err(failure) => return Err(failure),
         }
     };
@@ -98,9 +175,14 @@ async fn list(conn: &mut Conn, uri: &FtpUri) -> Result<Vec<Listed>, Failure> {
         conn.learn(|caps| caps.list_all = Some(true));
         return Ok(everything.map(|reader| reader.entries).unwrap_or_default());
     }
-    let visible = match transfer_listing(conn, "LIST", None, Format::List { now }).await {
+    // With a listing of `-a` to compare with, it is not yet known which of the
+    // two is the result.
+    let alone = everything.is_none();
+    let format = Format::List { now };
+    let listed = transfer_listing(conn, "LIST", None, format, Some(&mut *watcher), |_| alone).await;
+    let visible = match listed {
         Ok(reader) => reader.entries,
-        Err(Failure::Refused(reply)) if no_files(&reply) => Vec::new(),
+        Err(Failure::Refused(reply)) if watcher.given == 0 && no_files(&reply) => Vec::new(),
         Err(failure) => return Err(failure),
     };
     // Without `.` and `..` it is not certain that `-a` was understood: a
@@ -126,8 +208,10 @@ async fn list_folder(
     conn: &mut Conn,
     server: &Server,
     uri: &FtpUri,
+    early: &mut Early<'_>,
 ) -> Result<Vec<Listed>, Failure> {
-    let entries = list(conn, uri).await?;
+    // Only a complete listing gets as far as being remembered.
+    let entries = list(conn, uri, early).await?;
     if !conn.caps().mlst {
         lock(&server.folders).store(&uri.path, by_name(conn, &entries));
     }
@@ -204,34 +288,83 @@ async fn resolve_link(conn: &mut Conn, uri: &FtpUri, entry: &mut Entry) -> Resul
     Ok(())
 }
 
+/// Where the entries of a listing go while it is read. A listing that lost its
+/// connection is read once more (see [`Server::run`]): what was sent before is
+/// not sent again.
+pub(crate) struct Found {
+    sender: mpsc::Sender<Part>,
+    /// The names sent by attempts before this one.
+    before: RefCell<HashSet<OsString>>,
+    /// The names sent by this one.
+    sent: RefCell<Vec<OsString>>,
+}
+
+impl Found {
+    pub(crate) fn new(sender: mpsc::Sender<Part>) -> Self {
+        Self {
+            sender,
+            before: RefCell::default(),
+            sent: RefCell::default(),
+        }
+    }
+
+    fn start_attempt(&self) {
+        self.before.borrow_mut().extend(self.sent.take());
+    }
+
+    fn send(&self, mut entries: Vec<Entry>) {
+        let before = self.before.borrow();
+        entries.retain(|entry| !before.contains(&entry.name));
+        if entries.is_empty() {
+            return;
+        }
+        self.sent
+            .borrow_mut()
+            .extend(entries.iter().map(|entry| entry.name.clone()));
+        // Nobody listens when the caller has given up.
+        let _ = self.sender.send(Part::Entries(entries));
+    }
+}
+
+/// Sends the entries of the folder `uri` to `found`. Links are looked at after
+/// the listing, as the connection is busy until then, and sent then.
 pub(crate) async fn read_folder(
     conn: &mut Conn,
     server: &Server,
     uri: &FtpUri,
-) -> Result<Vec<Entry>, Failure> {
-    let listed = match list_folder(conn, server, uri).await {
-        Ok(listed) => listed,
-        Err(failure) => return Err(explain(conn, server, uri, failure).await),
-    };
-    let mut entries = Vec::with_capacity(listed.len());
-    let mut links = 0;
-    for listed in &listed {
-        let name = conn.names.of_server(&listed.name);
-        let Some(child) = uri.child(&name) else {
-            // Names were checked: the path is too long.
-            return Err(Failure::Other(
-                ErrorKind::InvalidFilename,
-                gettext("the path is too long"),
-            ));
-        };
-        let mut entry = entry_of(&child, listed);
-        if entry.is_link() && links < MAX_LINKS {
-            links += 1;
-            resolve_link(conn, &child, &mut entry).await?;
+    found: &Found,
+) -> Result<(), Failure> {
+    found.start_attempt();
+    let names = conn.names;
+    let mut links = Vec::new();
+    let mut early = |listed: &[Listed]| {
+        let mut entries = Vec::with_capacity(listed.len());
+        for listed in listed {
+            let Some(child) = uri.child(&names.of_server(&listed.name)) else {
+                // Names were checked: the path is too long.
+                return Err(Failure::Other(
+                    ErrorKind::InvalidFilename,
+                    gettext("the path is too long"),
+                ));
+            };
+            let entry = entry_of(&child, listed);
+            if entry.is_link() && links.len() < MAX_LINKS {
+                links.push((child, entry));
+            } else {
+                entries.push(entry);
+            }
         }
-        entries.push(entry);
+        found.send(entries);
+        Ok(())
+    };
+    if let Err(failure) = list_folder(conn, server, uri, &mut early).await {
+        return Err(explain(conn, server, uri, failure).await);
     }
-    Ok(entries)
+    for (child, mut entry) in links {
+        resolve_link(conn, &child, &mut entry).await?;
+        found.send(vec![entry]);
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -267,7 +400,7 @@ async fn look(conn: &mut Conn, server: &Server, uri: &FtpUri) -> Result<Option<L
     let found = match known {
         Known::There(listed) => Some(listed),
         Known::Missing => None,
-        Known::Nothing => match list_folder(conn, server, &parent).await {
+        Known::Nothing => match list_folder(conn, server, &parent, &mut |_| Ok(())).await {
             Ok(entries) => find(&by_name(conn, &entries), uri.name(), fold).cloned(),
             // A folder that may not be listed can have files one may read.
             Err(Failure::Refused(_)) => None,
@@ -470,7 +603,7 @@ pub(crate) async fn remove_tree(
             cancel.add_progress(1);
             continue;
         }
-        let listed = list(conn, &uri).await;
+        let listed = list(conn, &uri, &mut |_| Ok(())).await;
         let Some(children) = noted(listed, &uri, &mut first)? else {
             continue;
         };
