@@ -82,7 +82,7 @@ A plugin that adds commands starts from CommandPlugin:
                     count += sum(1 for _ in file)
             return {"message": "%d lines" % count}
 
-Forms and settings need lcmd 1.1: request.features has "forms" then,
+Forms and settings need lcmd 1.0.0-beta.3: request.features has "forms" then,
 request.settings holds the values of [settings] of the manifest, request.form()
 shows a form during a command, and request.password() takes field=, setting= and
 of="folder". Without the feature these raise the error "unsupported" instead of
@@ -836,7 +836,7 @@ class Request:
 
     def _need_forms(self):
         if FORMS not in self.features:
-            raise Error("unsupported", "This needs lcmd 1.1 or newer.")
+            raise Error("unsupported", "This needs lcmd 1.0.0-beta.3 or newer.")
 
     @property
     def cancelled(self):

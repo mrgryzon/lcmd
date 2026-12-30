@@ -3,7 +3,7 @@
 //! [`metadata`] with fields of files, [`viewer`] with what the viewer shows,
 //! [`command`] with commands.
 //!
-//! Forms and settings need lcmd 1.1: [`Request::features`] says whether it has them.
+//! Forms and settings need lcmd 1.0.0-beta.3: [`Request::features`] says whether it has them.
 //! [`Request::settings`] holds the settings of the plugin, [`Request::form`] shows a
 //! form during a command, and [`Request::password_field`],
 //! [`Request::password_setting`] and [`Request::password_of_folder`] name a password.
@@ -580,7 +580,7 @@ impl Request {
         } else {
             Err(ErrorReply::new(
                 ErrorCode::Unsupported,
-                "This needs lcmd 1.1 or newer.",
+                "This needs lcmd 1.0.0-beta.3 or newer.",
             ))
         }
     }

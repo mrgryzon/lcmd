@@ -145,7 +145,7 @@ def command(files, command):
     """"Search on the server": asks what to look for and opens what was found."""
     request = command.request
     if "forms" not in request.features:
-        raise lcmd_plugin.Error("unsupported", "Searching on the server needs lcmd 1.1 or newer.")
+        raise lcmd_plugin.Error("unsupported", "Searching on the server needs lcmd 1.0.0-beta.3 or newer.")
     place = command.folder.get("place")
     if not place or place["scheme"] != "imap":
         raise lcmd_plugin.Error("unsupported", "Open a folder of an IMAP mailbox first.")

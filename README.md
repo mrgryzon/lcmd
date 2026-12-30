@@ -51,8 +51,8 @@ bad, so I wanted to share it.
 - **Copying in the background.** Copy, move and delete run as jobs that you can
   queue. lcmd asks about files that already exist, can verify copies, and can
   undo. [Working with files](docs/guide/files.md)
-- **Archives as folders.** ZIP, TAR, 7z and RAR open like folders; pack, unpack
-  and test them. 7z and RAR need an outside program.
+- **Archives as folders.** ZIP, TAR, 7z, RAR, e-mail messages and mailboxes
+  open like folders; pack, unpack and test. 7z and RAR need an outside program.
   [Archives](docs/guide/archives.md)
 - **Disk images.** ISO files, floppy images and virtual hard disks open like
   folders, also encrypted volumes such as LUKS and BitLocker.
@@ -64,7 +64,7 @@ bad, so I wanted to share it.
 - **Viewer.** F3 shows text, hex, pictures, Markdown and file details. Quick
   View (Ctrl+Q) shows them in the other panel. [Viewer](docs/guide/viewer.md)
 - **Terminal.** A terminal and a command line inside the window, which follow
-  the folder of the panel. [Terminal](docs/guide/terminal.md)
+  the folder of the panel, also in WSL. [Terminal](docs/guide/terminal.md)
 - **Servers and cloud.** SFTP and FTP/FTPS (also with clients built into lcmd),
   SMB and WebDAV on Linux, Windows shares on Windows, S3 and Azure storage.
   [Network places](docs/guide/network.md), [cloud storage](docs/guide/cloud.md)

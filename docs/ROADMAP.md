@@ -6,8 +6,7 @@ votes are welcome as issues; what several people need comes first.
 
 ## Before version 1.0
 
-lcmd is in beta. No new features until 1.0: the work goes into what the beta
-shows.
+lcmd is in beta. Before 1.0 the work goes into what the betas show.
 
 - **Bugs that testers report,** above all anything that loses or damages a file.
 - **More tests of failures:** copy, move, delete, synchronize, pack and unpack
@@ -27,8 +26,6 @@ Each of these waits until somebody needs it; an issue that says what for helps.
   clipboard or by dragging. Within lcmd this works.
 - **Photo, music and video details as panel columns.** Multi-rename and
   Properties have them.
-- **FTP and SFTP:** show a large folder while its list is still loading.
-- **Plugins:** forms for their settings and questions.
 - **An editor** inside lcmd, for small text files.
 - **Preferences and the toolbar** in very narrow windows (360 px).
 - **Packages:** ARM64 for Linux, smaller executables, a signed Windows

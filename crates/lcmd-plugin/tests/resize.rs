@@ -417,7 +417,7 @@ fn an_lcmd_without_forms_and_a_missing_pillow_are_said() {
                 forms: false,
                 ..Setup::default()
             },
-            "needs lcmd 1.1",
+            "needs lcmd 1.0.0-beta.3",
         ),
         (
             Setup {

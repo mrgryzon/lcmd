@@ -343,8 +343,8 @@ volume with **Enter** or **Ctrl+Page Down**.
 
 **Ctrl+Page Down** is the command **Browse inside** (Files menu, **Open with**
 in a file's context menu, command palette; you can change the key). It opens any file as a folder
-by its content, whatever its name. A file that is not recognised says "Not an
-archive or disk image".
+by its content, whatever its name. It also works on files inside archives and on
+servers. A file that is not recognised says "Not an archive or disk image".
 
 **Self-extracting archives** are programs (`.exe` or Linux programs) with a
 7z, ZIP or RAR archive after them. **Enter** treats them as programs, so you

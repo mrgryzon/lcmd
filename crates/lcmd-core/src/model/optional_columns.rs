@@ -163,7 +163,7 @@ mod tests {
             .collect()
     }
 
-    /// A view as lcmd 1.0 wrote it: the optional columns listed, hidden.
+    /// A view as the first betas of lcmd wrote it: the optional columns listed, hidden.
     fn old_view() -> ViewModeConfig {
         toml::from_str(
             r#"

@@ -22,7 +22,7 @@ can = ["write", "atomic_write", "create_folder", "copy", "remove"]
 remove_note = "Messages are only marked as deleted; a mail program removes them for good."
 requests = "one_per_connection"
 
-# Fields of the folded group "Advanced" (lcmd 1.1).
+# Fields of the folded group "Advanced" (lcmd 1.0.0-beta.3).
 [[provides.groups]]
 id = "advanced"
 label = "Advanced"
@@ -44,7 +44,7 @@ choices = [
   { value = "starttls", label = "STARTTLS" },
 ]
 
-# No "default": lcmd 1.0 would send it with STARTTLS too. Empty there, and the
+# No "default": an older lcmd would send it with STARTTLS too. Empty there, and the
 # plugin takes the usual port.
 [[provides.fields]]
 key = "port"
@@ -83,7 +83,7 @@ description = "Searches the open mail folder on the server and shows what was fo
 icon = "system-search-symbolic"
 for = "none"
 
-# The settings page of the plugin (lcmd 1.1).
+# The settings page of the plugin (lcmd 1.0.0-beta.3).
 [settings]
 
 [[settings.fields]]

@@ -112,8 +112,8 @@
   menu, so an entry that crashes or hangs does not take lcmd with it.
 - For plugin authors: manifests may declare `[settings]` and more kinds of
   fields, lcmd has a `form` method and passwords by field, and the Python and
-  Rust helpers use them. lcmd 1.0 ignores most of this, but refuses a plugin
-  whose connection form has several choices or a second password; see
+  Rust helpers use them. The first two betas ignore most of this, but refuse a
+  plugin whose connection form has several choices or a second password; see
   [Writing a plugin](docs/PLUGINS.md#forms-settings-and-passwords).
 
 ## 1.0.0-beta.2 - 2026-12-29

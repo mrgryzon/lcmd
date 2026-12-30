@@ -265,7 +265,7 @@ which is 132 (`0x84`) bytes long, so the frame is these 141 bytes:
 This is the handshake without `features`. An lcmd that has [forms](#forms) sends, for example:
 
 ```json hello features
-{"type":"request","method":"hello","params":{"protocols":[1],"language":"en","lcmd_version":"1.1.0","plugin_id":"org.example.echo","features":["forms"]}}
+{"type":"request","method":"hello","params":{"protocols":[1],"language":"en","lcmd_version":"1.0.0-beta.3","plugin_id":"org.example.echo","features":["forms"]}}
 ```
 
 The plugin answers
@@ -370,7 +370,7 @@ three places:
 | The settings page of the plugin | `[settings]` of the manifest | [`settings`](#settings) |
 | A form before a [command](#commands) does its work | the method [`form`](#form) | its result |
 
-Forms in this wider shape come with **lcmd 1.1**: `[settings]`, the method `form`, the field
+Forms in this wider shape come with **lcmd 1.0.0-beta.3**: `[settings]`, the method `form`, the field
 kind `choices`, groups and every key of a field beyond `key`, `type`, `label`, `labels`,
 `required`, `default`, `min`, `max` and `choices`. [Versions](#versions) says what an older lcmd
 does with them. lcmd says in the [handshake](#handshake) that it has them, with `"forms"` in
@@ -1591,7 +1591,7 @@ ignored and unknown methods answered with an error. New message types, frame
 kinds or rules do; lcmd then offers several versions in `protocols`, so that old
 plugins keep working.
 
-[Forms](#forms), which come with lcmd 1.1, are such additions, with one exception: a new kind of
+[Forms](#forms), which come with lcmd 1.0.0-beta.3, are such additions, with one exception: a new kind of
 field (`choices`) and a second `secret` in a connection form are refused by an older lcmd, and
 with them the whole plugin.
 
@@ -1603,7 +1603,7 @@ plain text field.
 | `[settings]` | ignores it; there is no settings page and no `settings`, so the plugin must work with its own defaults |
 | new keys of a field (`help`, `browse`, `show_if` and the others) | ignores them and shows plain fields; it asks for a hidden `required` field, and sends the `default` also where `default_when` would give another |
 | `choices` or a second `secret` in a connection form | refuses the whole plugin and says why on the Plugins page |
-| `form` | answers `unknown_method`; use defaults, or say that the command needs lcmd 1.1 |
+| `form` | answers `unknown_method`; use defaults, or say that the command needs lcmd 1.0.0-beta.3 |
 | `field`, `setting`, `of` of `password` | ignores them and may give **another** password: never send them without the feature `forms` |
 | `field` of an error | ignores it |
 

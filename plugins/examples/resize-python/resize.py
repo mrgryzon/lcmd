@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A sample plugin for lcmd: smaller copies of pictures. It shows a form before
 a command, a settings page and the refresh of folders (docs/PLUGINS.md). Needs
-lcmd 1.1, Pillow and lcmd_plugin.py next to it.
+lcmd 1.0.0-beta.3, Pillow and lcmd_plugin.py next to it.
 
 This file is part of lcmd (GPL-3.0-or-later).
 """
@@ -171,7 +171,7 @@ class Resize(lcmd_plugin.CommandPlugin):
 
     def run(self, command):
         if "forms" not in command.request.features:
-            raise lcmd_plugin.Error("unsupported", "Resizing pictures needs lcmd 1.1 or newer.")
+            raise lcmd_plugin.Error("unsupported", "Resizing pictures needs lcmd 1.0.0-beta.3 or newer.")
         pillow()  # Say what is missing before the user fills in the form.
         answers = self.ask(command)
         keep_data = command.request.settings.get("keep_data", False)

@@ -25,7 +25,7 @@ key = "folder"
 type = "text"
 label = "Folder"
 required = true
-# A button that opens the system's folder chooser (lcmd 1.1).
+# A button that opens the system's folder chooser (lcmd 1.0.0-beta.3).
 browse = "folder"
 
 [[provides.fields]]

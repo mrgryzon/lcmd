@@ -492,19 +492,21 @@ request.password(setting="api_key")
 request.password(of="folder")
 ```
 
-### lcmd 1.0
+### Older versions of lcmd
 
-The forms came with lcmd 1.1. The `hello` of the handshake then has the feature
+The forms came with lcmd 1.0.0-beta.3. The `hello` of the handshake then has the feature
 `forms` (`request.features` in Python), and the helpers refuse to send the new
-parameters without it, because lcmd 1.0 would ignore them and hand over another
-password. What lcmd 1.0 does with a newer plugin:
+parameters without it, because an older lcmd (1.0.0-beta.1 or beta.2) would
+ignore them and hand over another password. What such a version does with a
+newer plugin:
 
 - `[settings]` and new keys of fields are ignored: there is no settings page,
   and fields are plain. Give defaults in your program too.
 - `form` is answered with `unknown_method`: use defaults, or say that the
-  command needs lcmd 1.1.
-- A connection form with a `choices` field or a second `secret` makes lcmd 1.0
-  **refuse the whole plugin**. Use them only if your plugin needs lcmd 1.1.
+  command needs lcmd 1.0.0-beta.3.
+- A connection form with a `choices` field or a second `secret` makes it
+  **refuse the whole plugin**. Use them only if your plugin needs lcmd
+  1.0.0-beta.3.
 - A hidden `required` field is asked for all the same, and `default_when` is
   unknown: do not combine `required` with `show_if`, and do not give a `default`
   that is wrong for one of the cases.

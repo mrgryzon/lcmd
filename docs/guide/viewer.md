@@ -184,8 +184,8 @@ that is not wrapped is cut at 64 KiB.
 type. They cover configuration files (INI, TOML, JSON, YAML, `.desktop` and
 others), scripts and source code, HTML, XML, CSS, Markdown, diffs, logs, CSV and
 TSV (one colour per column), subtitles and more. In the source of an e-mail
-message (`.eml`, and the files of a Maildir) headers, quoted lines and the
-borders between parts stand out. Press **S** to choose another syntax or "Plain
+message (`.eml`, and the files of a Maildir) header names and values, quoted
+lines, the signature and the borders between parts stand out. Press **S** to choose another syntax or "Plain
 text" for the current file.
 
 Preferences > Windows has "Color text by syntax in the viewer" (on by default)

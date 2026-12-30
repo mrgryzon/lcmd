@@ -222,12 +222,16 @@ has colours, selection (drag, double click a word, triple click a line),
 scrollback (mouse wheel, scrollbar, **Shift+Page Up/Down**, **Shift+Home/End**),
 mouse support for full-screen programs and input methods (IME).
 
-The panel follows the folder as on Linux, with two differences:
+The panel follows the folder as on Linux, with three differences:
 
 - When the panel changes folder, lcmd types the command at the idle prompt and
   clears what you had typed there first.
 - lcmd treats the shell as busy from your **Enter** until the next prompt, so a
   folder change made meanwhile waits.
+- The panel follows the shell to folders on drive letters only. After a `cd` to a
+  share in the terminal (`cd \\server\share`) the panel stays where it is: text
+  printed in a terminal could otherwise make lcmd contact another computer and
+  send it your Windows sign-in.
 
 A folder whose name cannot be quoted safely (control characters; `%` or `"` for
 `cmd`) is refused with a message.

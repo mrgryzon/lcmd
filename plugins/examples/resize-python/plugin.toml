@@ -18,7 +18,7 @@ for = "files"
 suffixes = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff"]
 local = true
 
-# The settings page of the plugin (lcmd 1.1).
+# The settings page of the plugin (lcmd 1.0.0-beta.3).
 [settings]
 
 [[settings.fields]]

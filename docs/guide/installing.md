@@ -230,7 +230,7 @@ nothing.
   uses Preview until you choose.
 
 **Privacy:** the check is one request to `api.github.com` with the name and
-version of lcmd (`lcmd/1.2.0`) and nothing about you or your files. As with any
+version of lcmd (`lcmd/1.0.0`) and nothing about you or your files. As with any
 connection, GitHub sees your network address. The proxy of Windows' settings is
 used (a proxy configuration script is not), and certificates are checked by
 Windows.

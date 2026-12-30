@@ -21,17 +21,19 @@ It needs Python 3 (on Windows, from python.org).
 3. In Preferences > Plugins choose **Look for plugins again** and turn the plugin
    on.
 4. Under **Network locations** add a location with the protocol **IMAP mailbox**:
-   server, security (TLS, or STARTTLS), port, user name and password. lcmd 1.1
+   server, security (TLS, or STARTTLS), port, user name and password. lcmd
    fills in the port for the chosen security (993, or 143 with STARTTLS); it may
    also stay empty.
 
 There is no unencrypted connection. If the system does not trust the server's
-certificate, lcmd 1.1 shows the server, the reason and the certificate's SHA-256
+certificate, lcmd shows the server, the reason and the certificate's SHA-256
 fingerprint and asks: connect once, always trust this certificate, or cancel.
 Say yes only if the fingerprint is the server's: ask whoever runs it. The password
 is sent only after your answer. "Always" is kept with the location, for this
-server, port and certificate; another certificate is asked about again. With
-lcmd 1.0 such a server cannot be used.
+server, port and certificate; another certificate is asked about again.
+
+This plugin's forms, settings and search need lcmd 1.0.0-beta.3 or newer. With
+an older lcmd a server with such a certificate cannot be used.
 
 **No OAuth.** The plugin logs in with a password only. Providers such as Gmail
 need an "app password" made for this in the account's settings; Microsoft 365
@@ -43,7 +45,7 @@ does not allow password logins to IMAP, so it does not work.
 |---|---|
 | Browse, view (F3), copy out | Folders are read with `EXAMINE`, messages with `BODY.PEEK`: nothing changes, not even the "read" mark. |
 | Open a message (Ctrl+Page Down) | lcmd opens e-mail messages itself: the text, headers and attachments. |
-| **Search on the server** (command palette) | The messages that have the text, as a folder (lcmd 1.1). |
+| **Search on the server** (command palette) | The messages that have the text, as a folder. |
 | Copy messages or folders in (F5) | The message is added, byte for byte. |
 | New folder (F7) | A mail folder is made. |
 | Delete (F8) | The message is **marked as deleted** (see below). |
@@ -59,7 +61,7 @@ Message-ID, date and size. So the same message has the same name in every
 mailbox: copying it again asks what to do about the existing file (skip it;
 overwriting is refused). Two equal messages in one folder are numbered `(2)`.
 
-In the plugin's settings (lcmd 1.1, **Preferences > Plugins**) **Message names**
+In the plugin's settings (**Preferences > Plugins**) **Message names**
 can be set to the subject alone.
 
 A file copied in under another name (`note.eml`, or a name you typed in the copy
@@ -125,7 +127,7 @@ folders out works. To delete the messages of a folder, open it and mark them.
 ## Limits
 
 - Messages larger than 256 MiB are listed, but cannot be opened, copied out or
-  copied in. The settings of the plugin change the limit (lcmd 1.1).
+  copied in. The settings of the plugin change the limit.
 - A message is downloaded whole before lcmd shows it.
 - Messages arriving or expunged by others during a listing may be missed until
   the next one.

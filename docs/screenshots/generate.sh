@@ -253,6 +253,27 @@ with zipfile.ZipFile(sys.argv[1], "w") as archive:
 PY
 touch -d "2026-11-21 18:00" "$HOME/Downloads/website.zip"
 
+# An e-mail message to open like a folder, with made-up people.
+python3 - "$HOME/Downloads/Trip to the Alps.eml" "$docs/Photos/IMG_4203.png" <<'PY'
+import sys
+from email.message import EmailMessage
+
+message = EmailMessage()
+message["From"] = "Ann Smith <ann@example.org>"
+message["To"] = "Bob Brown <bob@example.com>"
+message["Subject"] = "Trip to the Alps"
+message["Date"] = "Sat, 21 Nov 2026 18:05:00 +0000"
+message.set_content("Hi Bob,\n\nhere are the plan and a picture from last year.\n\nAnn\n")
+message.add_alternative("<p>Hi Bob,</p><p>here are the plan and a picture from last year.</p><p>Ann</p>", subtype="html")
+with open(sys.argv[2], "rb") as picture:
+    message.add_attachment(picture.read(), maintype="image", subtype="png", filename="summit.png")
+message.add_attachment(b"%PDF-1.4\n" + b" " * 48213, maintype="application", subtype="pdf", filename="itinerary.pdf")
+message.add_attachment("Boots\nRain jacket\nMap\n", filename="packing-list.txt")
+with open(sys.argv[1], "wb") as out:
+    out.write(message.as_bytes())
+PY
+touch -d "2026-11-21 18:05" "$HOME/Downloads/Trip to the Alps.eml"
+
 # The example plugins, each in a folder named by its id, for the Plugins page.
 mkdir -p "$XDG_DATA_HOME/lcmd/plugins"
 for example in "$repo"/plugins/examples/*-python; do
@@ -362,6 +383,8 @@ columns = [
 ]'
 shot_as custom-columns full "$columns"
 shot_as archive archive ""
+LCMD_DOC_ARCHIVE="$HOME/Downloads/Trip to the Alps.eml" shot_as message archive "" \
+    --left "$HOME/Downloads" --right "$backup"
 shot_as quick-view quick-view "" --left "$docs/Photos" --right "$docs"
 shot_as command-palette palette ""
 shot_as search search ""

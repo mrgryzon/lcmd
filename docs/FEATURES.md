@@ -52,7 +52,8 @@ to the full table.
 
 Add your own columns with a short template, such as the file type, the month of
 the last change or the permissions, in **Preferences > Panels and layout**.
-**Ctrl+Shift+F1** switches to a view of your own.
+**Ctrl+Shift+F1** switches to a view of your own. **Add column…** also offers
+ready-made ones, such as the sender and subject of e-mail messages.
 
 ![Panels with columns for type, month and permissions](screenshots/custom-columns.png)
 
@@ -90,14 +91,25 @@ next and previous file, which makes a slideshow by hand.
 
 **Enter** opens an archive like a folder: view files, and copy them out with
 **F5**. **Alt+F5** packs and **Alt+F9** unpacks. ZIP, TAR, 7z, RAR and more are
-supported; 7z and RAR need 7-Zip (RAR also works with `unrar`). E-mail messages,
-also those saved by Outlook, open with their text and attachments, and a mailbox in one
-file (mbox) with its messages. ISO, floppy and virtual disk images open the same way,
-also encrypted LUKS and BitLocker volumes.
+supported; 7z and RAR need 7-Zip (RAR also works with `unrar`). **F8** deletes
+files inside ZIP and TAR archives. ISO, floppy and virtual disk images open the
+same way, also encrypted LUKS and BitLocker volumes.
 
 ![The inside of a ZIP file in the right panel](screenshots/archive.png)
 
 [Archives](guide/archives.md) and [disk images](guide/disk-images.md)
+
+## E-mail messages
+
+**Ctrl+Page Down** opens an e-mail message like a folder: the text, the headers,
+the attachments and attached messages. This works for `.eml` files, messages
+saved by Outlook (`.msg`, `.oft`) and the files of a mail server's Maildir. A
+mailbox in one file (mbox) opens with one `.eml` file for each message. Nothing
+is changed.
+
+![An e-mail message opened like a folder in the right panel](screenshots/message.png)
+
+[E-mail messages](guide/archives.md#e-mail-messages)
 
 ## Search
 
@@ -154,9 +166,10 @@ Set them up in **Preferences > User commands** and give them a shortcut.
 
 ## Plugins
 
-Plugins add archive types, places, file fields, viewers and commands. They are
-off until you turn them on in **Preferences > Plugins**. A plugin runs with all
-your rights, so use only those you trust.
+Plugins add archive types, places, file fields, viewers and commands, and can
+have settings pages and forms of their own. They are off until you turn them on
+in **Preferences > Plugins**. A plugin runs with all your rights, so use only
+those you trust.
 
 ![The Plugins page of Preferences with example plugins](screenshots/plugins.png)
 
@@ -195,6 +208,14 @@ The translations were made by machine and are not all reviewed by native
 speakers. Corrections are welcome.
 
 [Languages](guide/customization.md#languages)
+
+## On Windows
+
+The right-click menu also offers Explorer's own menu (**More > System menu**),
+with the entries of other programs. A WSL distribution can be the shell of the
+terminal panel, and lcmd tells you when there is a newer release.
+
+[Windows](guide/windows.md)
 
 ## Installing
 
