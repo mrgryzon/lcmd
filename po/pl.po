@@ -796,6 +796,11 @@ msgstr "Skrypt"
 msgid "A script of the same name is replaced."
 msgstr "Skrypt o tej samej nazwie zostanie zastąpiony."
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr "Poprawka bezpieczeństwa panelu terminala w systemie Windows."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "A share or file system of this name is still being deleted. Try again in a "
@@ -809,7 +814,9 @@ msgstr ""
 msgid ""
 "A shell of {name} runs in the terminal. WSL may hold the drive for as long "
 "as a distribution runs."
-msgstr "W terminalu działa powłoka dystrybucji {name}. WSL może trzymać dysk tak długo, jak działa dystrybucja."
+msgstr ""
+"W terminalu działa powłoka dystrybucji {name}. WSL może trzymać dysk tak "
+"długo, jak działa dystrybucja."
 
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
@@ -5167,6 +5174,17 @@ msgstr "Wiadomość e-mail"
 msgid "E-mail messages"
 msgstr "Wiadomości e-mail"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"E-mail messages and mailboxes open like folders, plugins have forms and "
+"settings pages, Windows gets WSL shells and the system's context menu, and "
+"many faults are fixed."
+msgstr ""
+"Wiadomości e-mail i skrzynki pocztowe otwierają się jak foldery, wtyczki "
+"mają formularze i strony ustawień, Windows zyskuje powłoki WSL i menu "
+"kontekstowe systemu, a wiele błędów zostało naprawionych."
+
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
 msgstr "Wiadomości e-mail są tylko do odczytu"
@@ -6367,7 +6385,9 @@ msgstr "Poprzednio zaufany odcisk"
 msgid ""
 "Finish setting up {name} in the terminal, then end its shell with “exit” and "
 "open the terminal again"
-msgstr "Dokończ konfigurację dystrybucji {name} w terminalu, następnie zakończ jej powłokę poleceniem „exit” i otwórz terminal ponownie"
+msgstr ""
+"Dokończ konfigurację dystrybucji {name} w terminalu, następnie zakończ jej "
+"powłokę poleceniem „exit” i otwórz terminal ponownie"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15141,7 +15161,9 @@ msgstr "Obraz VMDK nie może już rosnąć"
 msgid ""
 "The WSL distribution {name} is not installed. Choose another shell in "
 "Preferences."
-msgstr "Dystrybucja WSL {name} nie jest zainstalowana. Wybierz inną powłokę w Preferencjach."
+msgstr ""
+"Dystrybucja WSL {name} nie jest zainstalowana. Wybierz inną powłokę w "
+"Preferencjach."
 
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
@@ -27412,10 +27434,10 @@ msgstr ""
 msgid "{location} is not reachable from {name}"
 msgstr "{location} nie jest dostępne z {name}"
 
-#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/window/terminal_panel.rs
 msgid "{location} is not reachable from {name}: the terminal stays where it is"
-msgstr "{location} nie jest dostępne z {name}: terminal zostaje tam, gdzie jest"
+msgstr ""
+"{location} nie jest dostępne z {name}: terminal zostaje tam, gdzie jest"
 
 #. Translators: the file system of a partition that is a member of a volume group; {manager} is a volume manager such as LVM2, {group} the name of the group.
 #. Translators: as above, the volume group a partition belongs to.

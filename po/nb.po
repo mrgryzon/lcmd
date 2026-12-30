@@ -741,6 +741,11 @@ msgstr "Et skript"
 msgid "A script of the same name is replaced."
 msgstr "Et skript med samme navn blir erstattet."
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr "En sikkerhetsrettelse for terminalpanelet i Windows."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "A share or file system of this name is still being deleted. Try again in a "
@@ -754,7 +759,9 @@ msgstr ""
 msgid ""
 "A shell of {name} runs in the terminal. WSL may hold the drive for as long "
 "as a distribution runs."
-msgstr "Et skall fra {name} kjører i terminalen. WSL kan holde på stasjonen så lenge en distribusjon kjører."
+msgstr ""
+"Et skall fra {name} kjører i terminalen. WSL kan holde på stasjonen så lenge "
+"en distribusjon kjører."
 
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
@@ -5095,6 +5102,17 @@ msgstr "E-postmelding"
 msgid "E-mail messages"
 msgstr "E-postmeldinger"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"E-mail messages and mailboxes open like folders, plugins have forms and "
+"settings pages, Windows gets WSL shells and the system's context menu, and "
+"many faults are fixed."
+msgstr ""
+"E-postmeldinger og postbokser åpnes som mapper, programtillegg har skjemaer "
+"og innstillingssider, Windows får WSL-skall og systemets hurtigmeny, og "
+"mange feil er rettet."
+
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
 msgstr "E-postmeldinger er skrivebeskyttet"
@@ -6284,7 +6302,9 @@ msgstr "Tidligere klarert fingeravtrykk"
 msgid ""
 "Finish setting up {name} in the terminal, then end its shell with “exit” and "
 "open the terminal again"
-msgstr "Fullfør oppsettet av {name} i terminalen, avslutt så skallet med «exit» og åpne terminalen på nytt"
+msgstr ""
+"Fullfør oppsettet av {name} i terminalen, avslutt så skallet med «exit» og "
+"åpne terminalen på nytt"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15002,7 +15022,9 @@ msgstr "VMDK-avbildningen kan ikke vokse mer"
 msgid ""
 "The WSL distribution {name} is not installed. Choose another shell in "
 "Preferences."
-msgstr "WSL-distribusjonen {name} er ikke installert. Velg et annet skall i Brukervalg."
+msgstr ""
+"WSL-distribusjonen {name} er ikke installert. Velg et annet skall i "
+"Brukervalg."
 
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
@@ -27156,7 +27178,6 @@ msgstr ""
 msgid "{location} is not reachable from {name}"
 msgstr "{location} kan ikke nås fra {name}"
 
-#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/window/terminal_panel.rs
 msgid "{location} is not reachable from {name}: the terminal stays where it is"
 msgstr "{location} kan ikke nås fra {name}: terminalen blir der den er"

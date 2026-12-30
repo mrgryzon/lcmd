@@ -2,7 +2,7 @@
 pkgname=lcmd
 # The version as Cargo.toml and the tag write it; a pkgver cannot contain `-`,
 # and pacman sorts 1.0.0beta.1 before 1.0.0.
-_version=1.0.0-beta.2
+_version=1.0.0-beta.3
 pkgver=${_version//-/}
 pkgrel=1
 pkgdesc='Dual-pane file manager written in Rust with GTK4 and libadwaita'

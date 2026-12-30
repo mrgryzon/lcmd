@@ -792,6 +792,11 @@ msgstr "Scenarijus"
 msgid "A script of the same name is replaced."
 msgstr "Scenarijus tuo pačiu pavadinimu bus pakeistas."
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr "Terminalo skydelio saugumo pataisa sistemoje „Windows“."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "A share or file system of this name is still being deleted. Try again in a "
@@ -805,7 +810,9 @@ msgstr ""
 msgid ""
 "A shell of {name} runs in the terminal. WSL may hold the drive for as long "
 "as a distribution runs."
-msgstr "Terminale veikia {name} apvalkalas. WSL gali laikyti diską tol, kol veikia distribucija."
+msgstr ""
+"Terminale veikia {name} apvalkalas. WSL gali laikyti diską tol, kol veikia "
+"distribucija."
 
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
@@ -5160,6 +5167,17 @@ msgstr "El. laiškas"
 msgid "E-mail messages"
 msgstr "El. laiškai"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"E-mail messages and mailboxes open like folders, plugins have forms and "
+"settings pages, Windows gets WSL shells and the system's context menu, and "
+"many faults are fixed."
+msgstr ""
+"El. laiškai ir pašto dėžutės atveriami kaip aplankai, įskiepiai turi formas "
+"ir nuostatų puslapius, „Windows“ gauna WSL apvalkalus ir sistemos "
+"kontekstinį meniu, ištaisyta daug klaidų."
+
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
 msgstr "El. laiškai tik skaitomi"
@@ -6353,7 +6371,9 @@ msgstr "Anksčiau patikėtas kontrolinis kodas"
 msgid ""
 "Finish setting up {name} in the terminal, then end its shell with “exit” and "
 "open the terminal again"
-msgstr "Baikite {name} sąranką terminale, tada užverkite jos apvalkalą komanda „exit“ ir atverkite terminalą iš naujo"
+msgstr ""
+"Baikite {name} sąranką terminale, tada užverkite jos apvalkalą komanda "
+"„exit“ ir atverkite terminalą iš naujo"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15125,7 +15145,8 @@ msgstr "VMDK atvaizdas nebegali didėti"
 msgid ""
 "The WSL distribution {name} is not installed. Choose another shell in "
 "Preferences."
-msgstr "WSL distribucija {name} neįdiegta. Pasirinkite kitą apvalkalą nuostatose."
+msgstr ""
+"WSL distribucija {name} neįdiegta. Pasirinkite kitą apvalkalą nuostatose."
 
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
@@ -27360,7 +27381,6 @@ msgstr ""
 msgid "{location} is not reachable from {name}"
 msgstr "{location} nepasiekiama iš {name}"
 
-#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/window/terminal_panel.rs
 msgid "{location} is not reachable from {name}: the terminal stays where it is"
 msgstr "{location} nepasiekiama iš {name}: terminalas lieka, kur buvęs"

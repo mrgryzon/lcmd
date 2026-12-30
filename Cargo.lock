@@ -2554,7 +2554,7 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "lcmd-app"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "alacritty_terminal",
  "async-channel",
@@ -2590,7 +2590,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-cloud"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2609,7 +2609,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-core"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "base64 0.23.1",
  "blake3",
@@ -2666,7 +2666,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-formats"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "aes",
  "argon2",
@@ -2710,7 +2710,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-ftp"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "lcmd-core",
  "proptest",
@@ -2726,7 +2726,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-gio"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "async-io",
  "futures-lite",
@@ -2740,7 +2740,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-helper"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "lcmd-core",
  "tempfile",
@@ -2748,7 +2748,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-plugin"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "base64 0.23.1",
  "lcmd-core",
@@ -2762,7 +2762,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-plugin-host"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "lcmd-plugin-protocol",
  "lcmd-vfs",
@@ -2772,7 +2772,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-plugin-protocol"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "proptest",
  "serde",
@@ -2782,7 +2782,7 @@ dependencies = [
 
 [[package]]
 name = "lcmd-sftp"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "base64 0.23.1",
  "getrandom 0.4.4",
@@ -2796,14 +2796,14 @@ dependencies = [
 
 [[package]]
 name = "lcmd-shellmenu"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "windows",
 ]
 
 [[package]]
 name = "lcmd-vfs"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "bitflags",
  "serde",
@@ -5926,7 +5926,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "anyhow",
  "lcmd-plugin-host",

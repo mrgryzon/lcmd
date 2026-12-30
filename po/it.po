@@ -750,6 +750,11 @@ msgstr "Uno script"
 msgid "A script of the same name is replaced."
 msgstr "Uno script con lo stesso nome viene sostituito."
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr "Una correzione di sicurezza per il pannello del terminale su Windows."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "A share or file system of this name is still being deleted. Try again in a "
@@ -763,7 +768,9 @@ msgstr ""
 msgid ""
 "A shell of {name} runs in the terminal. WSL may hold the drive for as long "
 "as a distribution runs."
-msgstr "Nel terminale è in esecuzione una shell di {name}. WSL può trattenere l’unità finché una distribuzione è in esecuzione."
+msgstr ""
+"Nel terminale è in esecuzione una shell di {name}. WSL può trattenere "
+"l’unità finché una distribuzione è in esecuzione."
 
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
@@ -2460,7 +2467,8 @@ msgstr "Impossibile eseguire comandi in {location}: non è una cartella locale"
 #. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/terminal/terminal.rs
 msgid "Cannot execute commands in {location}: not reachable from {name}"
-msgstr "Impossibile eseguire comandi in {location}: non è raggiungibile da {name}"
+msgstr ""
+"Impossibile eseguire comandi in {location}: non è raggiungibile da {name}"
 
 #. Translators: {error} is the reason the text could not be formatted.
 #: crates/lcmd-app/src/viewer/viewer_widget/formatted.rs
@@ -5136,6 +5144,18 @@ msgstr "Messaggio e-mail"
 msgid "E-mail messages"
 msgstr "Messaggi di posta elettronica"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"E-mail messages and mailboxes open like folders, plugins have forms and "
+"settings pages, Windows gets WSL shells and the system's context menu, and "
+"many faults are fixed."
+msgstr ""
+"I messaggi di posta elettronica e le caselle di posta si aprono come "
+"cartelle, le estensioni hanno moduli e pagine di impostazioni, Windows "
+"ottiene le shell di WSL e il menu contestuale del sistema, e sono stati "
+"corretti molti difetti."
+
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
 msgstr "I messaggi e-mail sono in sola lettura"
@@ -6339,7 +6359,9 @@ msgstr "Impronta considerata attendibile in precedenza"
 msgid ""
 "Finish setting up {name} in the terminal, then end its shell with “exit” and "
 "open the terminal again"
-msgstr "Completare la configurazione di {name} nel terminale, quindi chiudere la sua shell con «exit» e riaprire il terminale"
+msgstr ""
+"Completare la configurazione di {name} nel terminale, quindi chiudere la sua "
+"shell con «exit» e riaprire il terminale"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15141,7 +15163,9 @@ msgstr "L'immagine VMDK non può più crescere"
 msgid ""
 "The WSL distribution {name} is not installed. Choose another shell in "
 "Preferences."
-msgstr "La distribuzione WSL {name} non è installata. Scegliere un’altra shell nelle Preferenze."
+msgstr ""
+"La distribuzione WSL {name} non è installata. Scegliere un’altra shell nelle "
+"Preferenze."
 
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
@@ -27527,7 +27551,6 @@ msgstr ""
 msgid "{location} is not reachable from {name}"
 msgstr "{location} non è raggiungibile da {name}"
 
-#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/window/terminal_panel.rs
 msgid "{location} is not reachable from {name}: the terminal stays where it is"
 msgstr "{location} non è raggiungibile da {name}: il terminale resta dov’è"

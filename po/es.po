@@ -748,6 +748,11 @@ msgstr "Un script"
 msgid "A script of the same name is replaced."
 msgstr "Se sustituye un script con el mismo nombre."
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr "Una corrección de seguridad para el panel de terminal en Windows."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "A share or file system of this name is still being deleted. Try again in a "
@@ -761,7 +766,9 @@ msgstr ""
 msgid ""
 "A shell of {name} runs in the terminal. WSL may hold the drive for as long "
 "as a distribution runs."
-msgstr "En el terminal se ejecuta un shell de {name}. WSL puede retener la unidad mientras una distribución esté en ejecución."
+msgstr ""
+"En el terminal se ejecuta un shell de {name}. WSL puede retener la unidad "
+"mientras una distribución esté en ejecución."
 
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
@@ -2456,7 +2463,8 @@ msgstr "No se pueden ejecutar comandos en {location}: no es una carpeta local"
 #. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/terminal/terminal.rs
 msgid "Cannot execute commands in {location}: not reachable from {name}"
-msgstr "No se pueden ejecutar comandos en {location}: no es accesible desde {name}"
+msgstr ""
+"No se pueden ejecutar comandos en {location}: no es accesible desde {name}"
 
 #. Translators: {error} is the reason the text could not be formatted.
 #: crates/lcmd-app/src/viewer/viewer_widget/formatted.rs
@@ -5125,6 +5133,18 @@ msgstr "Mensaje de correo electrónico"
 msgid "E-mail messages"
 msgstr "Mensajes de correo electrónico"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"E-mail messages and mailboxes open like folders, plugins have forms and "
+"settings pages, Windows gets WSL shells and the system's context menu, and "
+"many faults are fixed."
+msgstr ""
+"Los mensajes de correo y los buzones se abren como carpetas, los "
+"complementos tienen formularios y páginas de ajustes, Windows incorpora los "
+"shells de WSL y el menú contextual del sistema, y se han corregido muchos "
+"fallos."
+
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
 msgstr "Los mensajes de correo electrónico son de solo lectura"
@@ -6332,7 +6352,9 @@ msgstr "Huella en la que se confiaba antes"
 msgid ""
 "Finish setting up {name} in the terminal, then end its shell with “exit” and "
 "open the terminal again"
-msgstr "Termine de configurar {name} en el terminal, después cierre su shell con «exit» y vuelva a abrir el terminal"
+msgstr ""
+"Termine de configurar {name} en el terminal, después cierre su shell con "
+"«exit» y vuelva a abrir el terminal"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15145,7 +15167,9 @@ msgstr "La imagen VMDK no puede crecer más"
 msgid ""
 "The WSL distribution {name} is not installed. Choose another shell in "
 "Preferences."
-msgstr "La distribución de WSL {name} no está instalada. Elija otro shell en Preferencias."
+msgstr ""
+"La distribución de WSL {name} no está instalada. Elija otro shell en "
+"Preferencias."
 
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
@@ -27561,10 +27585,11 @@ msgstr ""
 msgid "{location} is not reachable from {name}"
 msgstr "No se puede acceder a {location} desde {name}"
 
-#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/window/terminal_panel.rs
 msgid "{location} is not reachable from {name}: the terminal stays where it is"
-msgstr "No se puede acceder a {location} desde {name}: el terminal se queda donde está"
+msgstr ""
+"No se puede acceder a {location} desde {name}: el terminal se queda donde "
+"está"
 
 #. Translators: the file system of a partition that is a member of a volume group; {manager} is a volume manager such as LVM2, {group} the name of the group.
 #. Translators: as above, the volume group a partition belongs to.

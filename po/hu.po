@@ -744,6 +744,11 @@ msgstr "Parancsfájl"
 msgid "A script of the same name is replaced."
 msgstr "Az azonos nevű parancsfájl lecserélődik."
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr "Biztonsági javítás a Windows terminálpaneljéhez."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "A share or file system of this name is still being deleted. Try again in a "
@@ -757,7 +762,9 @@ msgstr ""
 msgid ""
 "A shell of {name} runs in the terminal. WSL may hold the drive for as long "
 "as a distribution runs."
-msgstr "A terminálban a(z) {name} parancsértelmezője fut. A WSL addig foghatja a meghajtót, amíg egy disztribúció fut."
+msgstr ""
+"A terminálban a(z) {name} parancsértelmezője fut. A WSL addig foghatja a "
+"meghajtót, amíg egy disztribúció fut."
 
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
@@ -2449,7 +2456,9 @@ msgstr "Parancsok itt nem hajthatók végre: {location}, mert nem helyi mappa"
 #. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/terminal/terminal.rs
 msgid "Cannot execute commands in {location}: not reachable from {name}"
-msgstr "Parancsok itt nem hajthatók végre: {location}, mert innen nem érhető el: {name}"
+msgstr ""
+"Parancsok itt nem hajthatók végre: {location}, mert innen nem érhető el: "
+"{name}"
 
 #. Translators: {error} is the reason the text could not be formatted.
 #: crates/lcmd-app/src/viewer/viewer_widget/formatted.rs
@@ -5113,6 +5122,17 @@ msgstr "E-mail-üzenet"
 msgid "E-mail messages"
 msgstr "E-mail üzenetek"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"E-mail messages and mailboxes open like folders, plugins have forms and "
+"settings pages, Windows gets WSL shells and the system's context menu, and "
+"many faults are fixed."
+msgstr ""
+"Az e-mail üzenetek és a postafiókok mappaként nyílnak meg, a bővítményeknek "
+"űrlapjaik és beállítási oldalaik vannak, Windowson elérhetők a WSL "
+"parancsértelmezői és a rendszer helyi menüje, és sok hiba javult."
+
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
 msgstr "Az e-mail-üzenetek írásvédettek"
@@ -6307,7 +6327,9 @@ msgstr "Korábban megbízhatónak tartott ujjlenyomat"
 msgid ""
 "Finish setting up {name} in the terminal, then end its shell with “exit” and "
 "open the terminal again"
-msgstr "Fejezze be a(z) {name} beállítását a terminálban, majd lépjen ki a parancsértelmezőjéből az „exit” paranccsal, és nyissa meg újra a terminált"
+msgstr ""
+"Fejezze be a(z) {name} beállítását a terminálban, majd lépjen ki a "
+"parancsértelmezőjéből az „exit” paranccsal, és nyissa meg újra a terminált"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15067,7 +15089,9 @@ msgstr "A VMDK képfájl nem növelhető tovább"
 msgid ""
 "The WSL distribution {name} is not installed. Choose another shell in "
 "Preferences."
-msgstr "A(z) {name} WSL-disztribúció nincs telepítve. Válasszon másik parancsértelmezőt a Beállításokban."
+msgstr ""
+"A(z) {name} WSL-disztribúció nincs telepítve. Válasszon másik "
+"parancsértelmezőt a Beállításokban."
 
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
@@ -27348,10 +27372,11 @@ msgstr ""
 msgid "{location} is not reachable from {name}"
 msgstr "Ez a hely: {location}, nem érhető el innen: {name}"
 
-#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/window/terminal_panel.rs
 msgid "{location} is not reachable from {name}: the terminal stays where it is"
-msgstr "Ez a hely: {location}, nem érhető el innen: {name}. A terminál ott marad, ahol van"
+msgstr ""
+"Ez a hely: {location}, nem érhető el innen: {name}. A terminál ott marad, "
+"ahol van"
 
 #. Translators: the file system of a partition that is a member of a volume group; {manager} is a volume manager such as LVM2, {group} the name of the group.
 #. Translators: as above, the volume group a partition belongs to.

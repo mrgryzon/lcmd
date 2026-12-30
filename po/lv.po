@@ -788,6 +788,11 @@ msgstr "Skripts"
 msgid "A script of the same name is replaced."
 msgstr "Skripts ar tādu pašu nosaukumu tiks aizstāts."
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr "Termināļa paneļa drošības labojums sistēmā Windows."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "A share or file system of this name is still being deleted. Try again in a "
@@ -801,7 +806,9 @@ msgstr ""
 msgid ""
 "A shell of {name} runs in the terminal. WSL may hold the drive for as long "
 "as a distribution runs."
-msgstr "Terminālī darbojas {name} čaula. WSL var turēt disku, kamēr darbojas kāds distributīvs."
+msgstr ""
+"Terminālī darbojas {name} čaula. WSL var turēt disku, kamēr darbojas kāds "
+"distributīvs."
 
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
@@ -5136,6 +5143,17 @@ msgstr "E-pasta ziņojums"
 msgid "E-mail messages"
 msgstr "E-pasta vēstules"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"E-mail messages and mailboxes open like folders, plugins have forms and "
+"settings pages, Windows gets WSL shells and the system's context menu, and "
+"many faults are fixed."
+msgstr ""
+"E-pasta vēstules un pastkastes atveras kā mapes, spraudņiem ir veidlapas un "
+"iestatījumu lapas, Windows iegūst WSL čaulas un sistēmas konteksta izvēlni, "
+"un ir novērstas daudzas kļūdas."
+
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
 msgstr "E-pasta ziņojumi ir tikai lasāmi"
@@ -6333,7 +6351,9 @@ msgstr "Iepriekš uzticētais pirkstu nospiedums"
 msgid ""
 "Finish setting up {name} in the terminal, then end its shell with “exit” and "
 "open the terminal again"
-msgstr "Pabeidziet {name} iestatīšanu terminālī, tad beidziet tā čaulu ar “exit” un atveriet termināli vēlreiz"
+msgstr ""
+"Pabeidziet {name} iestatīšanu terminālī, tad beidziet tā čaulu ar “exit” un "
+"atveriet termināli vēlreiz"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15060,7 +15080,8 @@ msgstr "VMDK attēls vairs nevar augt"
 msgid ""
 "The WSL distribution {name} is not installed. Choose another shell in "
 "Preferences."
-msgstr "WSL distributīvs {name} nav instalēts. Iestatījumos izvēlieties citu čaulu."
+msgstr ""
+"WSL distributīvs {name} nav instalēts. Iestatījumos izvēlieties citu čaulu."
 
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
@@ -27205,7 +27226,6 @@ msgstr ""
 msgid "{location} is not reachable from {name}"
 msgstr "{location} nav sasniedzama no {name}"
 
-#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/window/terminal_panel.rs
 msgid "{location} is not reachable from {name}: the terminal stays where it is"
 msgstr "{location} nav sasniedzama no {name}: terminālis paliek, kur ir"

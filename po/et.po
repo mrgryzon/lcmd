@@ -737,6 +737,11 @@ msgstr "Skript"
 msgid "A script of the same name is replaced."
 msgstr "Sama nimega skript asendatakse."
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr "Terminali paneeli turvaparandus Windowsis."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "A share or file system of this name is still being deleted. Try again in a "
@@ -750,7 +755,9 @@ msgstr ""
 msgid ""
 "A shell of {name} runs in the terminal. WSL may hold the drive for as long "
 "as a distribution runs."
-msgstr "Terminalis töötab distributsiooni {name} kest. WSL võib ketast kinni hoida seni, kuni mõni distributsioon töötab."
+msgstr ""
+"Terminalis töötab distributsiooni {name} kest. WSL võib ketast kinni hoida "
+"seni, kuni mõni distributsioon töötab."
 
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
@@ -2428,7 +2435,9 @@ msgstr "Asukohas {location} ei saa käske täita: see pole kohalik kaust"
 #. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/terminal/terminal.rs
 msgid "Cannot execute commands in {location}: not reachable from {name}"
-msgstr "Asukohas {location} ei saa käske täita: distributsioonist {name} pole see ligipääsetav"
+msgstr ""
+"Asukohas {location} ei saa käske täita: distributsioonist {name} pole see "
+"ligipääsetav"
 
 #. Translators: {error} is the reason the text could not be formatted.
 #: crates/lcmd-app/src/viewer/viewer_widget/formatted.rs
@@ -5081,6 +5090,17 @@ msgstr "E-kiri"
 msgid "E-mail messages"
 msgstr "E-kirjad"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"E-mail messages and mailboxes open like folders, plugins have forms and "
+"settings pages, Windows gets WSL shells and the system's context menu, and "
+"many faults are fixed."
+msgstr ""
+"E-kirjad ja postkastid avanevad nagu kaustad, pluginatel on vormid ja "
+"seadistuste lehed, Windows saab WSL-i kestad ja süsteemi kontekstimenüü ning "
+"parandatud on palju vigu."
+
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
 msgstr "E-kirjad on kirjutuskaitstud"
@@ -6268,7 +6288,9 @@ msgstr "Varem usaldatud sõrmejälg"
 msgid ""
 "Finish setting up {name} in the terminal, then end its shell with “exit” and "
 "open the terminal again"
-msgstr "Viige terminalis distributsiooni {name} seadistamine lõpule, seejärel lõpetage selle kest käsuga „exit“ ja avage terminal uuesti"
+msgstr ""
+"Viige terminalis distributsiooni {name} seadistamine lõpule, seejärel "
+"lõpetage selle kest käsuga „exit“ ja avage terminal uuesti"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -14970,7 +14992,8 @@ msgstr "VMDK-tõmmis ei saa enam suureneda"
 msgid ""
 "The WSL distribution {name} is not installed. Choose another shell in "
 "Preferences."
-msgstr "WSL-i distributsioon {name} pole paigaldatud. Valige eelistustes teine kest."
+msgstr ""
+"WSL-i distributsioon {name} pole paigaldatud. Valige eelistustes teine kest."
 
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
@@ -27049,10 +27072,11 @@ msgstr ""
 msgid "{location} is not reachable from {name}"
 msgstr "{location} pole distributsioonist {name} ligipääsetav"
 
-#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/window/terminal_panel.rs
 msgid "{location} is not reachable from {name}: the terminal stays where it is"
-msgstr "{location} pole distributsioonist {name} ligipääsetav: terminal jääb sinna, kus on"
+msgstr ""
+"{location} pole distributsioonist {name} ligipääsetav: terminal jääb sinna, "
+"kus on"
 
 #. Translators: the file system of a partition that is a member of a volume group; {manager} is a volume manager such as LVM2, {group} the name of the group.
 #. Translators: as above, the volume group a partition belongs to.

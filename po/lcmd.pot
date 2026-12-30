@@ -656,6 +656,11 @@ msgstr ""
 msgid "A script of the same name is replaced."
 msgstr ""
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr ""
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "A share or file system of this name is still being deleted. Try again in a minute."
 msgstr ""
@@ -4803,6 +4808,11 @@ msgstr ""
 #: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgid "E-mail messages"
+msgstr ""
+
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "E-mail messages and mailboxes open like folders, plugins have forms and settings pages, Windows gets WSL shells and the system's context menu, and many faults are fixed."
 msgstr ""
 
 #: crates/lcmd-app/src/operations/policy_ui.rs

@@ -2,81 +2,26 @@
 
 ## Unreleased
 
-- In **Connect to server**, the protocol follows a scheme typed in the address,
-  such as `ftp://`, and an error no longer stays after you choose another
-  protocol.
-- On the settings page of a plugin, a screen reader reads with a password field
-  whether a password is saved, and says when that changes.
-- While a column is dragged to another place in Preferences, the pointer shows
-  the column's title, not its internal name.
-- The right-click menu of a file of cloud storage, of lcmd's own SFTP or FTP
-  client or of a place of a plugin has **Open** and **Open with**.
-- On Windows, the tooltip of a button that opens a file or folder chooser no
-  longer stays on top of the chooser.
-- In a place of a plugin, a file or folder can be renamed to its own name in
-  another case also where the folder behind the place ignores case, as a folder
-  on Windows does. It said that the file already exists.
-- A cloud location that cannot be reached says why, for example that the
-  server's name could not be looked up, instead of "The server did not answer
-  in time."
-- The free space under a list in a place of a plugin, or on an SFTP server
-  reached through an alias, names the place as the path bar does instead of
-  showing an internal address.
-- Split, Combine and Encode no longer answer "Enter a folder." to the
-  folder they suggest themselves, when it is on a server reached with a user
-  name or opened through `admin:///`.
-- Enter on a file of a server mounted by the system (such as SFTP) whose name
-  says nothing about its type opens "Open with" instead of reporting that no
-  default application was found.
-- A folder typed as the target of Copy, Move, Split, Combine, Encode or Decode
-  may be on a server reached with a user name (`sftp://ann@host/folder`), also
-  as a path relative to such a folder. Passwords in addresses are still refused.
-- lcmd starts faster with many tabs open: a tab is set up when it is first
-  shown.
-- Closing or moving the shown tab could leave an empty list, when the tab that
-  took its place had not been shown since lcmd started.
-- Files could be dragged out of a list only in the tabs that were shown when
-  the window opened.
-- A tab dragged to the other panel kept acting for the panel it came from:
-  clicks, marks, opening a folder and the context menu.
-- Windows: lcmd starts faster, by about a third of a second.
-- In the Brief view, a file that changed while you were typing its new name
-  could be renamed to what you had typed so far.
-- The form of a network location no longer makes Tab stop at notes on which
-  there is nothing to do, such as the warning that FTP is not encrypted. A screen
-  reader says such a note with the field it is about.
-- A server whose name cannot be looked up is now reported as such, with a note
-  that the name may be wrong or that there may be no network connection.
-  Without a network, SFTP used to say that no SSH key was found.
-- Windows: lcmd tells you when there is a newer release. About once a day it asks
-  GitHub, sending nothing about you or your files, and announces a new version
-  once, with a button that opens its download page; nothing is downloaded or
-  installed by itself. **Help > Check for updates…** asks at any time.
-  Preferences > General > Updates turns the automatic check off and chooses the
-  Stable or Preview channel.
-- Windows: each WSL distribution can be the shell of the terminal panel
-  (Preferences > Terminal > Shell, such as "Ubuntu (WSL)"). The panel and its
-  bash, zsh or fish follow each other, and `cd` and inserted names in the
-  command line use the distribution's paths.
-- Windows: `cd C:\Windows` in the command line works; a backslash separates
-  folders there and no longer escapes, and a path with spaces needs no quotes.
-- Windows: the panel follows the embedded terminal to folders on drive letters
-  only. Text printed in the terminal could make lcmd open a folder on another
-  computer, which sends your Windows sign-in there.
-- Windows: a folder or file can be renamed to another upper or lower case with
-  Move (F6) too, not only with F2. A copy that would differ from its original
-  only in case now says so.
-- After Copy here (Shift+F5), a new file or folder or a rename, the list could
-  stay where it was with the new item just below the visible part.
-- **Browse inside** (Ctrl+Page Down) also works for files inside archives and on
-  SFTP and FTP servers, where the command was off.
-- Terminal panel: after changing folders several times in quick succession and
-  going back to one of them, the panel could jump to a folder visited in
-  between.
-- Packing, also in administrator mode, no longer replaces a file that appeared
-  under the name of the archive or of one of its volumes while the job ran.
-- Windows: restoring from the Recycle Bin or deleting from it no longer leaves
-  the item's record behind, which made later listings of the bin slower.
+## 1.0.0-beta.3 - 2026-12-30
+
+The largest update since the first beta: e-mail messages and mailboxes open like
+folders, plugins have forms and settings pages, and on Windows there are WSL
+shells, the system's context menu and a notice of new releases. It also fixes a
+security problem of the terminal on Windows. Your settings and tabs stay when you
+update.
+
+### Security
+
+- Windows: text printed in the terminal panel, such as a file you show or the
+  output of a server you are connected to, could make lcmd open a folder on another
+  computer. Windows offers your sign-in to that computer then. The panel now
+  follows the terminal only to folders on drive letters. Both earlier betas have
+  this problem on Windows; Linux is not affected.
+
+### New
+
+#### E-mail messages and mailboxes
+
 - E-mail messages open like a folder with Ctrl+Page Down, and with Right in the
   Full view: `.eml` files, messages saved by Outlook (`.msg`, `.oft`) and the files
   of a mail server's Maildir, also those that Dovecot compressed. Inside are the
@@ -84,59 +29,19 @@
   View them with F3, copy them out with F5, or search them with "Search inside
   archives". F3 on a message of Outlook shows its header and text. Nothing is
   changed. Enter opens a message in its application, as before.
+- Mailboxes in one file (mbox) open like a folder with one `.eml` file for each
+  message: those of a mail server (`/var/mail/ann`), of Thunderbird, and exported
+  `.mbox` files. The names say when a message was sent, by whom and its subject.
+  Each message opens again with its text and attachments. The mailbox is never
+  changed.
 - Columns for the sender, subject and date of e-mail messages. Add them to a view
   in Preferences > Panels and layout > View modes. Only the messages in view are
   read, or all of them when you sort by one of the columns.
-- A view lists only the columns it shows, plus Name, Ext, Size, Date and Attr.
-  **Add column…** offers the others, with a short text for each and a search
-  field: Owner, Comment, Git, the columns of e-mail messages and your custom
-  columns. A button in the column's row removes it again, and a column the panels
-  have no room for says so. Columns you had turned on stay as
-  they are. The button for making a column of your own is now called **New custom
-  column…**.
-- Mailboxes in one file (mbox) open like a folder with one `.eml` file for each message:
-  those of a mail server (`/var/mail/ann`), of Thunderbird, and exported `.mbox` files.
-  The names say when a message was sent, by whom and its subject. Each message opens
-  again with its text and attachments. The mailbox is never changed.
 - The viewer (F3) colours the source of an e-mail message: header names and
   values, quoted lines, the signature and the borders between parts.
-- Split, Combine and Encode offer earlier targets in their folder field, accept
-  `~` and make a folder that does not exist yet. Decode now asks for the folder
-  too, with the other panel's filled in.
-- BMP and ICO pictures are shown on Windows too: in the viewer, Quick View and as
-  thumbnails. On every system, icon files show their largest picture with its
-  transparency, and cursor files (CUR) are shown as pictures.
-- A large folder on a server is shown while it loads, also with the built-in SFTP
-  and FTP clients. A folder that could not be read to the end shows the error
-  alone.
-- **F8** deletes files and folders inside TAR archives, also compressed ones. The
-  other files keep their names, times and owners, and hard links to a deleted
-  file keep its content.
-- Copying several files out of a solid 7z or RAR archive (F5, drag, paste) is many
-  times faster: the archive is unpacked once, not once for every file. A RAR
-  archive with a password is the exception.
-- On Windows, Multi-rename says with lcmd's own sentence that another program has a
-  file or folder open when it finds that out while checking the new names.
-- "Open with" opens a temporary copy of a file of cloud storage, of lcmd's own
-  SFTP or FTP client or of a place of a plugin, as Enter does. The application
-  used to get an address it could not read. Several marked files are asked about
-  once and opened together.
-- File comments, checksums, Split and Encode work on addresses without a host,
-  such as `admin:///`. They failed with "unsupported operation".
-- The Recycle Bin on Windows with thousands of items shows the first ones at once
-  and the rest while it is read, instead of after most of a minute. A recycled
-  ZIP file is listed as a file, not as a folder.
-- Where lcmd says that the places of a plugin are read-only, or cannot do
-  something, it spells their name correctly ("mailboxes", not "mailboxs").
-- The sample plugin for IMAP mailboxes searches on the server, asks about a
-  certificate the system does not trust, sets the port by the security choice and
-  has a settings page. Its own archive type for `.eml` files is gone: lcmd opens
-  messages itself.
-- The sample plugin "Folder places" can also change files. A place is read only
-  until you untick "Read only" in its connection, and nothing outside the chosen
-  folder is read or changed.
-- A new sample plugin, "Jupyter notebooks", shows notebooks (`.ipynb`) in the
-  viewer and adds columns for their language and cells, also in Polish.
+
+#### Plugins
+
 - Plugins have settings pages (**Preferences > Plugins**, the plugin,
   **Settings…**), and **Remove saved settings…** clears what was saved, also for
   plugins that are gone.
@@ -145,21 +50,150 @@
 - The connection forms of plugins can explain a field, choose a file or folder,
   show fields only when needed, fold rarely used ones under **Advanced**, take
   several passwords and mark the field that a server refused.
-- A new sample plugin, "Resize pictures", makes smaller copies of the marked
-  pictures. It needs Python with the Pillow library.
-- Windows: the system's own context menu, with the entries of 7-Zip, Git and other
-  programs, **Share**, **Restore previous versions** and so on. It opens from
-  **System menu** in the right-click menu: under **More** for files and folders, at
-  the end for the empty space of a panel. **Right click opens** (Preferences >
-  Panels and layout) makes it the only menu or leaves the entry out; Shift+right
-  click always opens lcmd's menu.
-  The command "System menu" can be given a shortcut. A program of its own shows the
-  menu, so an entry that crashes or hangs does not take lcmd with it.
+- New sample plugins: "Jupyter notebooks" shows notebooks (`.ipynb`) in the viewer
+  and adds columns for their language and cells, also in Polish. "Resize
+  pictures" makes smaller copies of the marked pictures; it needs Python with the
+  Pillow library.
+- The sample plugin for IMAP mailboxes searches on the server, asks about a
+  certificate the system does not trust, sets the port by the security choice and
+  has a settings page. Its own archive type for `.eml` files is gone: lcmd opens
+  messages itself.
+- The sample plugin "Folder places" can also change files. A place is read only
+  until you untick "Read only" in its connection, and nothing outside the chosen
+  folder is read or changed.
 - For plugin authors: manifests may declare `[settings]` and more kinds of
   fields, lcmd has a `form` method and passwords by field, and the Python and
   Rust helpers use them. The first two betas ignore most of this, but refuse a
   plugin whose connection form has several choices or a second password; see
-  [Writing a plugin](docs/PLUGINS.md#forms-settings-and-passwords).
+  [Writing a plugin](https://github.com/mrgryzon/lcmd/blob/v1.0.0-beta.3/docs/PLUGINS.md#forms-settings-and-passwords).
+
+#### Windows
+
+- Each WSL distribution can be the shell of the terminal panel (Preferences >
+  Terminal > Shell, such as "Ubuntu (WSL)"). The panel and its bash, zsh or fish
+  follow each other, and `cd` and inserted names in the command line use the
+  distribution's paths. Known limit: with bash in a distribution, the command that
+  lcmd uses to change the folder can stay visible in the terminal after a
+  background job has ended.
+- The system's own context menu, with the entries of 7-Zip, Git and other
+  programs, **Share**, **Restore previous versions** and so on. It opens from
+  **System menu** in the right-click menu: under **More** for files and folders, at
+  the end for the empty space of a panel. **Right click opens** (Preferences >
+  Panels and layout) makes it the only menu or leaves the entry out; Shift+right
+  click always opens lcmd's menu. The command "System menu" can be given a
+  shortcut. A program of its own shows the menu, so an entry that crashes or hangs
+  does not take lcmd with it.
+- lcmd tells you when there is a newer release. About once a day it asks GitHub,
+  sending nothing about you or your files, and announces a new version once, with a
+  button that opens its download page; nothing is downloaded or installed by
+  itself. **Help > Check for updates…** asks at any time. Preferences > General >
+  Updates turns the automatic check off and chooses the Stable or Preview channel.
+
+#### Columns
+
+- A view lists only the columns it shows, plus Name, Ext, Size, Date and Attr.
+  **Add column…** offers the others, with a short text for each and a search
+  field: Owner, Comment, Git, the columns of e-mail messages and your custom
+  columns. A button in the column's row removes it again, and a column the panels
+  have no room for says so. Columns you had turned on stay as they are. The button
+  for making a column of your own is now called **New custom column…**.
+
+#### Files, servers and pictures
+
+- **F8** deletes files and folders inside TAR archives, also compressed ones. The
+  other files keep their names, times and owners, and hard links to a deleted
+  file keep its content.
+- A large folder on a server is shown while it loads, also with the built-in SFTP
+  and FTP clients. A folder that could not be read to the end shows the error
+  alone.
+- Split, Combine and Encode offer earlier targets in their folder field, accept
+  `~` and make a folder that does not exist yet. Decode now asks for the folder
+  too, with the other panel's filled in.
+- BMP and ICO pictures are shown on Windows too: in the viewer, Quick View and as
+  thumbnails. On every system, icon files show their largest picture with its
+  transparency, and cursor files (CUR) are shown as pictures.
+
+### Faster
+
+- lcmd starts faster with many tabs open: a tab is set up when it is first shown.
+- Windows: lcmd starts faster, by about a third of a second.
+- Copying several files out of a solid 7z or RAR archive (F5, drag, paste) is many
+  times faster: the archive is unpacked once, not once for every file. A RAR
+  archive with a password is the exception.
+- Windows: a Recycle Bin with thousands of items shows the first ones at once and
+  the rest while it is read, instead of after most of a minute. A recycled ZIP
+  file is listed as a file, not as a folder.
+
+### Fixes
+
+- Undo could move the wrong file to the trash after a later operation had replaced
+  what an earlier one left, for example when you copied a file, moved the original
+  onto the copy with Overwrite and pressed Ctrl+Z. The earlier step now leaves the
+  undo history.
+- Packing, also in administrator mode, no longer replaces a file that appeared
+  under the name of the archive or of one of its volumes while the job ran.
+- Tabs: closing or moving the shown tab could leave an empty list, when the tab
+  that took its place had not been shown since lcmd started. Files could be
+  dragged out of a list only in the tabs that were shown when the window opened. A
+  tab dragged to the other panel kept acting for the panel it came from: clicks,
+  marks, opening a folder and the context menu.
+- After Copy here (Shift+F5), a new file or folder or a rename, the list could
+  stay where it was with the new item just below the visible part.
+- In the Brief view, a file that changed while you were typing its new name
+  could be renamed to what you had typed so far.
+- **Browse inside** (Ctrl+Page Down) also works for files inside archives and on
+  SFTP and FTP servers, where the command was off.
+- Terminal panel: after changing folders several times in quick succession and
+  going back to one of them, the panel could jump to a folder visited in
+  between.
+- Windows: `cd C:\Windows` in the command line works; a backslash separates
+  folders there and no longer escapes, and a path with spaces needs no quotes.
+- Windows: a folder or file can be renamed to another upper or lower case with
+  Move (F6) too, not only with F2. A copy that would differ from its original
+  only in case now says so.
+- In a place of a plugin, a file or folder can be renamed to its own name in
+  another case also where the folder behind the place ignores case, as a folder
+  on Windows does. It said that the file already exists.
+- A folder typed as the target of Copy, Move, Split, Combine, Encode or Decode
+  may be on a server reached with a user name (`sftp://ann@host/folder`), also
+  as a path relative to such a folder. Passwords in addresses are still refused.
+- Split, Combine and Encode no longer answer "Enter a folder." to the folder they
+  suggest themselves, when it is on a server reached with a user name or opened
+  through `admin:///`.
+- File comments, checksums, Split and Encode work on addresses without a host,
+  such as `admin:///`. They failed with "unsupported operation".
+- A server or cloud location that cannot be reached says why. A server whose name
+  cannot be looked up is reported as such, with a note that the name may be wrong
+  or that there may be no network connection; without a network, SFTP used to say
+  that no SSH key was found, and cloud storage "The server did not answer in
+  time."
+- In **Connect to server**, the protocol follows a scheme typed in the address,
+  such as `ftp://`, and an error no longer stays after you choose another
+  protocol.
+- The form of a network location no longer makes Tab stop at notes on which
+  there is nothing to do, such as the warning that FTP is not encrypted. A screen
+  reader says such a note with the field it is about.
+- "Open with" opens a temporary copy of a file of cloud storage, of lcmd's own
+  SFTP or FTP client or of a place of a plugin, as Enter does. The application
+  used to get an address it could not read. Several marked files are asked about
+  once and opened together. The right-click menu of such a file has **Open** and
+  **Open with**.
+- Enter on a file of a server mounted by the system (such as SFTP) whose name
+  says nothing about its type opens "Open with" instead of reporting that no
+  default application was found.
+- The free space under a list in a place of a plugin, or on an SFTP server
+  reached through an alias, names the place as the path bar does instead of
+  showing an internal address.
+- Where lcmd says that the places of a plugin are read-only, or cannot do
+  something, it spells their name correctly ("mailboxes", not "mailboxs").
+- While a column is dragged to another place in Preferences, the pointer shows
+  the column's title, not its internal name.
+- Windows: restoring from the Recycle Bin or deleting from it no longer leaves
+  the item's record behind.
+- Windows: the tooltip of a button that opens a file or folder chooser no longer
+  stays on top of the chooser.
+- On Windows, Multi-rename says with lcmd's own sentence that another program has a
+  file or folder open when it finds that out while checking the new names.
 
 ## 1.0.0-beta.2 - 2026-12-29
 

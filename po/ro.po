@@ -799,6 +799,11 @@ msgstr "Un script"
 msgid "A script of the same name is replaced."
 msgstr "Un script cu același nume este înlocuit."
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr "O remediere de securitate pentru panoul terminalului în Windows."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "A share or file system of this name is still being deleted. Try again in a "
@@ -812,7 +817,9 @@ msgstr ""
 msgid ""
 "A shell of {name} runs in the terminal. WSL may hold the drive for as long "
 "as a distribution runs."
-msgstr "În terminal rulează un shell din {name}. WSL poate reține unitatea cât timp rulează o distribuție."
+msgstr ""
+"În terminal rulează un shell din {name}. WSL poate reține unitatea cât timp "
+"rulează o distribuție."
 
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
@@ -5179,6 +5186,17 @@ msgstr "Mesaj e-mail"
 msgid "E-mail messages"
 msgstr "Mesaje de e-mail"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"E-mail messages and mailboxes open like folders, plugins have forms and "
+"settings pages, Windows gets WSL shells and the system's context menu, and "
+"many faults are fixed."
+msgstr ""
+"Mesajele de e-mail și cutiile poștale se deschid ca dosarele, pluginurile au "
+"formulare și pagini de setări, Windows primește shell-urile WSL și meniul "
+"contextual al sistemului, iar multe erori au fost remediate."
+
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
 msgstr "Mesajele e-mail sunt doar pentru citire"
@@ -6383,7 +6401,9 @@ msgstr "Amprentă de încredere anterioară"
 msgid ""
 "Finish setting up {name} in the terminal, then end its shell with “exit” and "
 "open the terminal again"
-msgstr "Încheiați configurarea {name} în terminal, apoi închideți shell-ul cu „exit” și deschideți din nou terminalul"
+msgstr ""
+"Încheiați configurarea {name} în terminal, apoi închideți shell-ul cu „exit” "
+"și deschideți din nou terminalul"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15197,7 +15217,8 @@ msgstr "Imaginea VMDK nu mai poate crește"
 msgid ""
 "The WSL distribution {name} is not installed. Choose another shell in "
 "Preferences."
-msgstr "Distribuția WSL {name} nu este instalată. Alegeți alt shell în Preferințe."
+msgstr ""
+"Distribuția WSL {name} nu este instalată. Alegeți alt shell în Preferințe."
 
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
@@ -27597,7 +27618,6 @@ msgstr ""
 msgid "{location} is not reachable from {name}"
 msgstr "{location} nu este accesibil din {name}"
 
-#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/window/terminal_panel.rs
 msgid "{location} is not reachable from {name}: the terminal stays where it is"
 msgstr "{location} nu este accesibil din {name}: terminalul rămâne unde este"

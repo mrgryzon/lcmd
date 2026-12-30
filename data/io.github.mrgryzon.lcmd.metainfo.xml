@@ -70,6 +70,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.0.0~beta.3" date="2026-12-30" type="development">
+      <description>
+        <p>A security fix for the terminal panel on Windows.</p>
+        <p>E-mail messages and mailboxes open like folders, plugins have forms and settings pages, Windows gets WSL shells and the system's context menu, and many faults are fixed.</p>
+      </description>
+    </release>
     <release version="1.0.0~beta.2" date="2026-12-29" type="development">
       <description>
         <p>Fixes for the first beta, above all for cases where a file could be lost or replaced when something went wrong.</p>

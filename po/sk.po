@@ -790,6 +790,11 @@ msgstr "Skript"
 msgid "A script of the same name is replaced."
 msgstr "Skript s rovnakým názvom sa nahradí."
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr "Bezpečnostná oprava panela terminálu vo Windows."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "A share or file system of this name is still being deleted. Try again in a "
@@ -803,7 +808,9 @@ msgstr ""
 msgid ""
 "A shell of {name} runs in the terminal. WSL may hold the drive for as long "
 "as a distribution runs."
-msgstr "V termináli beží shell distribúcie {name}. WSL môže disk držať, kým distribúcia beží."
+msgstr ""
+"V termináli beží shell distribúcie {name}. WSL môže disk držať, kým "
+"distribúcia beží."
 
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
@@ -5151,6 +5158,17 @@ msgstr "E-mailová správa"
 msgid "E-mail messages"
 msgstr "E-mailové správy"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"E-mail messages and mailboxes open like folders, plugins have forms and "
+"settings pages, Windows gets WSL shells and the system's context menu, and "
+"many faults are fixed."
+msgstr ""
+"E-mailové správy a poštové schránky sa otvárajú ako priečinky, zásuvné "
+"moduly majú formuláre a stránky nastavení, Windows získava shelly WSL a "
+"kontextovú ponuku systému a je opravených veľa chýb."
+
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
 msgstr "E-mailové správy sú iba na čítanie"
@@ -6350,7 +6368,9 @@ msgstr "Predtým dôveryhodný odtlačok"
 msgid ""
 "Finish setting up {name} in the terminal, then end its shell with “exit” and "
 "open the terminal again"
-msgstr "Dokončite v termináli nastavenie distribúcie {name}, potom jej shell ukončite príkazom „exit“ a otvorte terminál znova"
+msgstr ""
+"Dokončite v termináli nastavenie distribúcie {name}, potom jej shell "
+"ukončite príkazom „exit“ a otvorte terminál znova"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15097,7 +15117,8 @@ msgstr "Obraz VMDK už nemôže rásť"
 msgid ""
 "The WSL distribution {name} is not installed. Choose another shell in "
 "Preferences."
-msgstr "Distribúcia WSL {name} nie je nainštalovaná. Vyberte v Predvoľbách iný shell."
+msgstr ""
+"Distribúcia WSL {name} nie je nainštalovaná. Vyberte v Predvoľbách iný shell."
 
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
@@ -27289,7 +27310,6 @@ msgstr ""
 msgid "{location} is not reachable from {name}"
 msgstr "{location} nie je z {name} dostupné"
 
-#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/window/terminal_panel.rs
 msgid "{location} is not reachable from {name}: the terminal stays where it is"
 msgstr "{location} nie je z {name} dostupné: terminál zostáva, kde je"

@@ -756,6 +756,11 @@ msgstr "Ein Skript"
 msgid "A script of the same name is replaced."
 msgstr "Ein Skript gleichen Namens wird ersetzt."
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid "A security fix for the terminal panel on Windows."
+msgstr "Eine Sicherheitskorrektur für das Terminalfeld unter Windows."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid ""
 "A share or file system of this name is still being deleted. Try again in a "
@@ -769,7 +774,9 @@ msgstr ""
 msgid ""
 "A shell of {name} runs in the terminal. WSL may hold the drive for as long "
 "as a distribution runs."
-msgstr "Im Terminal läuft eine Shell von {name}. WSL kann das Laufwerk belegen, solange eine Distribution läuft."
+msgstr ""
+"Im Terminal läuft eine Shell von {name}. WSL kann das Laufwerk belegen, "
+"solange eine Distribution läuft."
 
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
@@ -2473,7 +2480,9 @@ msgstr ""
 #. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/terminal/terminal.rs
 msgid "Cannot execute commands in {location}: not reachable from {name}"
-msgstr "In {location} können keine Befehle ausgeführt werden: von {name} aus nicht erreichbar"
+msgstr ""
+"In {location} können keine Befehle ausgeführt werden: von {name} aus nicht "
+"erreichbar"
 
 #. Translators: {error} is the reason the text could not be formatted.
 #: crates/lcmd-app/src/viewer/viewer_widget/formatted.rs
@@ -5152,6 +5161,17 @@ msgstr "E-Mail-Nachricht"
 msgid "E-mail messages"
 msgstr "E-Mail-Nachrichten"
 
+#. Translators: a paragraph or list item of the description in software centres (AppStream). Keep the markup tags such as <em> and <code> and translate the text between them.
+#: data/io.github.mrgryzon.lcmd.metainfo.xml
+msgid ""
+"E-mail messages and mailboxes open like folders, plugins have forms and "
+"settings pages, Windows gets WSL shells and the system's context menu, and "
+"many faults are fixed."
+msgstr ""
+"E-Mail-Nachrichten und Postfächer öffnen sich wie Ordner, Plugins haben "
+"Formulare und Einstellungsseiten, Windows erhält WSL-Shells und das "
+"Kontextmenü des Systems, und viele Fehler sind behoben."
+
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "E-mail messages are read-only"
 msgstr "E-Mail-Nachrichten sind schreibgeschützt"
@@ -6367,7 +6387,9 @@ msgstr "Zuvor vertrauter Fingerabdruck"
 msgid ""
 "Finish setting up {name} in the terminal, then end its shell with “exit” and "
 "open the terminal again"
-msgstr "Schließen Sie die Einrichtung von {name} im Terminal ab, beenden Sie dann die Shell mit „exit“ und öffnen Sie das Terminal erneut"
+msgstr ""
+"Schließen Sie die Einrichtung von {name} im Terminal ab, beenden Sie dann "
+"die Shell mit „exit“ und öffnen Sie das Terminal erneut"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15212,7 +15234,9 @@ msgstr "Das VMDK-Abbild kann nicht weiter wachsen"
 msgid ""
 "The WSL distribution {name} is not installed. Choose another shell in "
 "Preferences."
-msgstr "Die WSL-Distribution {name} ist nicht installiert. Wählen Sie in den Einstellungen eine andere Shell."
+msgstr ""
+"Die WSL-Distribution {name} ist nicht installiert. Wählen Sie in den "
+"Einstellungen eine andere Shell."
 
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
@@ -27750,10 +27774,11 @@ msgstr ""
 msgid "{location} is not reachable from {name}"
 msgstr "{location} ist von {name} aus nicht erreichbar"
 
-#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
 #: crates/lcmd-app/src/window/terminal_panel.rs
 msgid "{location} is not reachable from {name}: the terminal stays where it is"
-msgstr "{location} ist von {name} aus nicht erreichbar: Das Terminal bleibt, wo es ist"
+msgstr ""
+"{location} ist von {name} aus nicht erreichbar: Das Terminal bleibt, wo es "
+"ist"
 
 #. Translators: the file system of a partition that is a member of a volume group; {manager} is a volume manager such as LVM2, {group} the name of the group.
 #. Translators: as above, the volume group a partition belongs to.
