@@ -727,6 +727,9 @@ impl Operation for Link {
             };
             match created {
                 Ok(()) => {
+                    if replace {
+                        ctx.replaced(&Location::local(&item.link));
+                    }
                     // A replaced link or file is gone for good: only new ones are journaled.
                     if !replace && let Some(recorder) = &self.undo {
                         recorder.created(

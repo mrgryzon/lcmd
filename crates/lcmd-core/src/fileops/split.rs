@@ -642,7 +642,11 @@ impl Staged {
             }
             return vfs.rename_new(&self.written, target);
         }
-        crate::ops::move_into_place(&*vfs, &self.written, target, ctx)
+        crate::ops::move_into_place(&*vfs, &self.written, target, ctx)?;
+        if self.replacing && *target == self.target {
+            ctx.replaced(target);
+        }
+        Ok(())
     }
 
     /// Removes what was written, after a failure.

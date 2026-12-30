@@ -852,10 +852,14 @@ fn finish_temp(
     ready()?;
     fault::hit(Point::Rename, output).map_err(|error| io_error(output, error))?;
     if replace {
+        let over = output.exists();
         temporary
             .file
             .persist(output)
             .map_err(|error| io_error(output, error.error))?;
+        if over {
+            ctx.replaced(&Location::local(output));
+        }
     } else {
         place_new(temporary, output)?;
     }

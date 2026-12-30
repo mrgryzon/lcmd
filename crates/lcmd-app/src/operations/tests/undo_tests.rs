@@ -468,6 +468,40 @@ fn undoing_a_copy_moves_the_copy_to_the_trash_unless_it_changed() {
     assert!(h.wait(&|| !h.undo_enabled()));
 }
 
+/// The moved original and the copy it replaced look the same: undoing the copy
+/// would take the original away.
+#[test]
+#[ignore = "requires a graphical display and a dedicated GTK thread"]
+fn ctrl_z_leaves_a_file_that_was_moved_onto_its_own_copy() {
+    let h = Harness::new("undoreplaced");
+    h.select(Side::Left, "a.txt");
+    h.press(&["F5"]);
+    assert!(h.wait(&|| h.window.operations().test_has_form()));
+    h.press(&["Return"]);
+    assert!(h.wait(&|| h.right.join("a.txt").exists() && h.jobs_idle()));
+    assert!(h.wait(&|| h.undo_enabled()));
+
+    h.select(Side::Left, "a.txt");
+    h.press(&["F6"]);
+    assert!(h.wait(&|| h.window.operations().test_has_form()));
+    h.press(&["Return"]);
+    assert!(h.wait(&|| h.window.operations().test_question().is_some()));
+    let question = h.window.operations().test_question().unwrap();
+    question.emit_by_name::<()>("response", &[&"overwrite"]);
+    question.close();
+    assert!(h.wait(&|| !h.left.join("a.txt").exists() && h.jobs_idle()));
+
+    h.select(Side::Right, "a.txt");
+    h.press(&["Control_L+z"]);
+    assert!(h.wait(&|| h.jobs_idle()));
+    assert_eq!(
+        std::fs::read_to_string(h.right.join("a.txt")).expect("the file stays"),
+        "a.txt"
+    );
+    assert!(h.wait(&|| !h.undo_enabled()));
+    assert_eq!(h.menu_label(), "Undo");
+}
+
 /// A slow undo gets the progress window after a moment; cancelled, it says how
 /// far it got and can be undone still.
 #[test]

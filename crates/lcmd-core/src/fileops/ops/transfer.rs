@@ -924,7 +924,7 @@ fn copy_entry(
                             to_fs,
                         ) else {
                             if let Some(old) = &mut aside {
-                                old.keep();
+                                old.keep_unrecorded(ctx);
                             }
                             break;
                         };
@@ -1109,7 +1109,7 @@ fn copy_entry(
     if done.is_ok()
         && let Some(old) = &mut aside
     {
-        old.keep();
+        old.keep_unrecorded(ctx);
     }
     // For the note of a move, which knows it by the name it was to have.
     if done.is_ok() && dst != asked {
@@ -2464,7 +2464,7 @@ pub(super) fn copy_atomic_replace(
     source: &crate::Entry,
 ) -> Result<(), VfsError> {
     let dst_vfs = to_fs.vfs;
-    match dst_vfs.stat_with_cancel(dst, &ctx.cancel) {
+    let over = match dst_vfs.stat_with_cancel(dst, &ctx.cancel) {
         Ok(entry) if entry.is_dir() => {
             return Err(VfsError::Io {
                 location: dst.to_string(),
@@ -2473,10 +2473,10 @@ pub(super) fn copy_atomic_replace(
                 )),
             });
         }
-        Ok(_) => {}
-        Err(missing) if missing.is_not_found() => {}
+        Ok(_) => true,
+        Err(missing) if missing.is_not_found() => false,
         Err(error) => return Err(error),
-    }
+    };
     let mut output = dst_vfs.open_write_with_cancel(dst, crate::WriteOpts, &ctx.cancel)?;
     let mut buffer = vec![0u8; options.buffer_size];
     let mut hash = blake3::Hasher::new();
@@ -2517,6 +2517,9 @@ pub(super) fn copy_atomic_replace(
             .flush()
             .map_err(|error| upload_failed(ctx, dst, error))?;
         drop(output);
+    }
+    if over {
+        ctx.replaced(dst);
     }
     keep_modified(dst_vfs, dst, source.modified, options)?;
     if options.verify {

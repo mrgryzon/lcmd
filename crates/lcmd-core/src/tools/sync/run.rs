@@ -432,6 +432,7 @@ fn put_back(ctx: &JobCtx, replacement: &Replacement, state: &mut State) {
 
 /// Deletes the old item: the new one is in its place.
 fn delete_old(ctx: &mut JobCtx, replacement: &Replacement, state: &mut State) {
+    ctx.replaced(&replacement.original);
     let mut delete = Delete::with_options(
         vec![replacement.aside.clone()],
         DeleteOptions {

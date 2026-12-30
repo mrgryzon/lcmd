@@ -604,6 +604,9 @@ impl Move {
                     let to = target_vfs.as_ref();
                     match in_place::rename_through(ctx, src, folder, to, &dst, fresh) {
                         InPlace::Renamed => {
+                            if !fresh {
+                                ctx.replaced(&dst);
+                            }
                             batch.moved(src, &dst, replaced);
                             record_moved(self.undo.as_ref(), ctx, src, &dst, fresh, &mut aside);
                             continue;
@@ -612,7 +615,7 @@ impl Move {
                         InPlace::Taken => {
                             // Something came there meanwhile: from the start.
                             if let Some(renamed) = &mut aside {
-                                renamed.keep();
+                                renamed.keep_unrecorded(ctx);
                             }
                             (next, counted, counted_bytes) = (index, before, before_bytes);
                             continue;
@@ -657,6 +660,9 @@ impl Move {
                     let folder = metadata.is_dir();
                     match in_place::rename_local(ctx, src, folder, src_path, dst_path, fresh) {
                         InPlace::Renamed => {
+                            if !fresh {
+                                ctx.replaced(&dst);
+                            }
                             batch.moved(src, &dst, replaced);
                             record_moved(self.undo.as_ref(), ctx, src, &dst, fresh, &mut aside);
                             continue;
@@ -665,7 +671,7 @@ impl Move {
                         InPlace::Taken => {
                             // Something came there meanwhile: from the start.
                             if let Some(renamed) = &mut aside {
-                                renamed.keep();
+                                renamed.keep_unrecorded(ctx);
                             }
                             (next, counted, counted_bytes) = (index, before, before_bytes);
                             continue;
@@ -694,7 +700,7 @@ impl Move {
                 match target_vfs.rename(src, &dst) {
                     Ok(()) => {
                         if let Some(renamed) = &mut aside {
-                            renamed.keep();
+                            renamed.keep_unrecorded(ctx);
                         }
                         continue;
                     }
@@ -757,7 +763,10 @@ impl Move {
                             &to_fs,
                         )
                     }) {
-                        Ok(Resumed::Done) => Ok(()),
+                        Ok(Resumed::Done) => {
+                            ctx.replaced(&dst);
+                            Ok(())
+                        }
                         Ok(Resumed::NotPartial) => {
                             match ctx.ask_not_partial_copy(src.clone(), dst.clone()) {
                                 Answer::Overwrite => {
@@ -961,7 +970,7 @@ fn finish_waiting(
     };
     let Some(durable) = durable else {
         for copied in waiting.drain(..) {
-            give_up(copied, batch, report);
+            give_up(copied, ctx, batch, report);
         }
         return;
     };
@@ -970,10 +979,10 @@ fn finish_waiting(
             report
                 .errors
                 .push(durable::kept_unwritten(&copied.src, error));
-            keep_source(copied, batch, report);
+            keep_source(copied, ctx, batch, report);
         } else if !cancelled_before && ctx.cancel.is_cancelled() {
             // Both are whole, and no source is removed after a Cancel.
-            keep_source(copied, batch, report);
+            keep_source(copied, ctx, batch, report);
         } else {
             remove_copy_source(copied, ctx, batch, undo, report);
         }
@@ -981,7 +990,7 @@ fn finish_waiting(
 }
 
 /// The source of `copied` stays: that makes it a copy, for the comments too.
-fn keep_source(mut copied: Copied, batch: &mut CommentBatch, report: &mut Report) {
+fn keep_source(mut copied: Copied, ctx: &JobCtx, batch: &mut CommentBatch, report: &mut Report) {
     report.errors.append(&mut copied.skipped);
     report.errors.append(&mut copied.same);
     batch.copied(&copied.src, &copied.dst, copied.replaced);
@@ -990,13 +999,13 @@ fn keep_source(mut copied: Copied, batch: &mut CommentBatch, report: &mut Report
         report.skipped.extend(merged.kept_without(&report.errors));
     }
     if let Some(renamed) = &mut copied.aside {
-        renamed.keep();
+        renamed.keep_unrecorded(ctx);
     }
 }
 
 /// A copy that is not known to be on its disk when the job is cancelled: it is
 /// removed where it is all new, else named. The source stays.
-fn give_up(copied: Copied, batch: &mut CommentBatch, report: &mut Report) {
+fn give_up(copied: Copied, ctx: &JobCtx, batch: &mut CommentBatch, report: &mut Report) {
     let local = matches!(copied.dst, Location::Local(_));
     if local
         && copied.fresh
@@ -1016,7 +1025,7 @@ fn give_up(copied: Copied, batch: &mut CommentBatch, report: &mut Report) {
             .unfinished
             .push(durable::unfinished_copy(&copied.dst));
     }
-    keep_source(copied, batch, report);
+    keep_source(copied, ctx, batch, report);
 }
 
 fn remove_copy_source(
@@ -1079,7 +1088,7 @@ fn remove_copy_source(
         // A source that stayed behind makes this a copy, not a move.
         batch.copied(&src, &dst, copied.replaced);
         if let Some(renamed) = &mut copied.aside {
-            renamed.keep();
+            renamed.keep_unrecorded(ctx);
         }
     }
 }

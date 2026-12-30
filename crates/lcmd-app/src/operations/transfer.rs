@@ -456,7 +456,6 @@ impl Operations {
             title: nothing_done_title(operation.kind()),
         });
         let recorder = lcmd_core::undo::UndoRecorder::new();
-        operation.set_undo(recorder.clone());
         // Comments follow the files of copies, moves, renames and deletes.
         if !self.next_without_comments.take()
             && let Some(sync) =
@@ -464,10 +463,13 @@ impl Operations {
         {
             operation.set_comment_sync(sync);
         }
-        let id = self.manager.submit(Gated {
+        let mut operation = Gated {
             inner: operation,
             gate: self.start_gate.borrow().clone(),
-        });
+            recorder: recorder.clone(),
+        };
+        operation.set_undo(recorder.clone());
+        let id = self.manager.submit(operation);
         if let Some(done) = self.next_success.borrow_mut().take() {
             self.after_success.borrow_mut().insert(id, done);
         }
@@ -530,9 +532,12 @@ impl Operations {
         let side = window.active();
         let rows = lcmd_core::SyncStep::rows(&steps);
         let roots_shown = roots.clone();
-        let id = self
-            .manager
-            .submit(lcmd_core::SyncRun::new(steps, roots.clone(), files, bytes));
+        let recorder = lcmd_core::undo::UndoRecorder::new();
+        let id = self.manager.submit(Gated {
+            inner: lcmd_core::SyncRun::new(steps, roots.clone(), files, bytes),
+            gate: None,
+            recorder: recorder.clone(),
+        });
         self.jobs.borrow_mut().insert(
             id,
             Job {
@@ -560,7 +565,7 @@ impl Operations {
                 destination: None,
                 show: None,
                 archive: None,
-                recorder: lcmd_core::undo::UndoRecorder::new(),
+                recorder,
                 undo: None,
                 count: Some(rows),
                 says_progress: false,

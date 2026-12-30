@@ -578,6 +578,10 @@ impl Conflicts {
             return Ok(Decision::Fail);
         }
         self.folders.add_parents(&destination)?;
+        // For the undo journal: what is written over now is replaced.
+        if replace && exists(&destination) {
+            ctx.replaced(&Location::local(&destination));
+        }
         self.wrote(&destination);
         self.dated(&destination, member.modified);
         Ok(Decision::Write(Destination {

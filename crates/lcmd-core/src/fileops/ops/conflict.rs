@@ -354,6 +354,13 @@ impl RenamedAside {
     pub(super) fn keep(&mut self) {
         self.kept = true;
     }
+
+    /// [`Self::keep`] where the undo journal records nothing of it: what was
+    /// at the old name counts as replaced.
+    pub(super) fn keep_unrecorded(&mut self, ctx: &JobCtx) {
+        ctx.replaced(&self.original);
+        self.keep();
+    }
 }
 
 impl Drop for RenamedAside {

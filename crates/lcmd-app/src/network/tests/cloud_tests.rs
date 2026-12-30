@@ -147,6 +147,14 @@ impl Harness {
         Self::pump(Duration::from_millis(100));
     }
 
+    /// The Connect to server dialog, opened for `initial`. It can come a
+    /// moment later: a built-in client is first asked for a connection.
+    fn connect_dialog(&self, initial: Option<&str>) -> adw::Dialog {
+        crate::network::present(&self.window, Side::Left, initial);
+        self.wait("Connect dialog", &|| self.window.visible_dialog().is_some());
+        self.window.visible_dialog().unwrap()
+    }
+
     fn activate(&self, action: &str) {
         gio::prelude::ActionGroupExt::activate_action(&self.window, action, None);
     }
@@ -355,6 +363,51 @@ fn cloud_bucket_lists_copies_in_and_out_and_deletes_folders() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn cloud_open_with_menu_gives_the_application_a_temporary_copy() {
+    use crate::archives::archive_open::seam;
+    use crate::network::gui_tests::ftp_tests::{choose_in_submenu, fake_application};
+
+    let marker = fake_application("%U");
+    let backend = crate::network::cloud::backend().expect("cloud backend");
+    let bucket = CloudUri::parse(BUCKET).unwrap();
+    backend.insert_store(&bucket, Arc::new(InMemory::new()));
+    write_object(backend, "s3://lcmd-test-bucket/top.txt", b"in the bucket");
+
+    let harness = Harness::new(
+        "cloudopenmenu",
+        Location::Remote {
+            uri: BUCKET.to_owned(),
+        },
+    );
+    seam::set_base(&harness.directory.join("open"));
+    harness.wait("bucket listing", &|| {
+        harness.loaded(Side::Right) && harness.names(Side::Right) == ["top.txt"]
+    });
+    harness.select(Side::Right, "top.txt");
+    choose_in_submenu(&harness.window);
+    let question = || {
+        let dialogs = harness.window.dialogs();
+        (0..dialogs.n_items()).find_map(|index| {
+            dialogs
+                .item(index)
+                .and_downcast::<crate::dialogs::question_dialog::QuestionDialog>()
+        })
+    };
+    harness.wait("the question", &|| question().is_some());
+    question().unwrap().respond("open");
+    let started = || std::fs::read_to_string(&marker).unwrap_or_default();
+    harness.wait("the application", &|| started().ends_with("top.txt\n"));
+    let copy = PathBuf::from(started().lines().last().unwrap());
+    assert!(copy.starts_with(harness.directory.join("open")), "{copy:?}");
+    assert_eq!(std::fs::read(&copy).unwrap(), b"in the bucket");
+    harness.wait("jobs done", &|| {
+        harness.window.operations().test_jobs_idle()
+    });
+}
+
 #[test]
 #[ignore = "requires isolated X11 and a dedicated GTK thread"]
 fn cloud_account_level_lists_creates_and_deletes_containers() {
@@ -465,8 +518,7 @@ fn cloud_connect_dialog_and_edit_form_show_fields_per_type_and_keep_secrets_out_
     let harness = Harness::new("cloudconnect", Location::local(std::env::temp_dir()));
 
     // Connect to server: S3 shows its fields, Azure its own.
-    crate::network::present(&harness.window, Side::Left, None);
-    let dialog = harness.window.visible_dialog().expect("Connect dialog");
+    let dialog = harness.connect_dialog(None);
     let root: gtk::Widget = dialog.clone().upcast();
     let types = widgets_of::<gtk::DropDown>(&root)
         .into_iter()
@@ -734,8 +786,7 @@ fn assert_fully_visible(root: &gtk::Widget, label: &gtk::Label) {
 fn failed_connection_test_shows_selectable_details_without_secrets() {
     let harness = Harness::new("clouddetails", Location::local(std::env::temp_dir()));
     let endpoint = forbidden_server();
-    crate::network::present(&harness.window, Side::Left, None);
-    let dialog = harness.window.visible_dialog().expect("Connect dialog");
+    let dialog = harness.connect_dialog(None);
     let root: gtk::Widget = dialog.clone().upcast();
     let types = widgets_of::<gtk::DropDown>(&root)
         .into_iter()
@@ -861,8 +912,14 @@ fn network_locations_test_connection_shows_failure_details() {
 #[ignore = "requires isolated X11 and a dedicated GTK thread"]
 fn the_protocol_of_the_connect_dialog_follows_the_address_and_drops_an_old_error() {
     let harness = Harness::new("connectscheme", Location::local(std::env::temp_dir()));
-    crate::network::present(&harness.window, Side::Left, Some("sftp://"));
-    let dialog = harness.window.visible_dialog().expect("Connect dialog");
+    // As on Windows: with the built-in client the dialog comes a moment
+    // after `present` returns, once it knows no connection is open.
+    harness
+        .window
+        .save_config_setting("network.sftp_builtin", &true)
+        .unwrap();
+    harness.window.apply_settings_update("network.sftp_builtin");
+    let dialog = harness.connect_dialog(Some("sftp://"));
     let root: gtk::Widget = dialog.clone().upcast();
     let types = widgets_of::<gtk::DropDown>(&root)
         .into_iter()
@@ -908,8 +965,7 @@ fn connect_dialog_fits_a_1024_by_768_screen_for_every_type_and_explains_remember
     let harness = Harness::new("connectfit", Location::local(std::env::temp_dir()));
     harness.window.set_default_size(1024, 768);
     Harness::pump(Duration::from_millis(300));
-    crate::network::present(&harness.window, Side::Left, None);
-    let dialog = harness.window.visible_dialog().expect("Connect dialog");
+    let dialog = harness.connect_dialog(None);
     let root: gtk::Widget = dialog.clone().upcast();
     let types = widgets_of::<gtk::DropDown>(&root)
         .into_iter()

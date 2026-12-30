@@ -677,6 +677,8 @@ pub struct JobCtx {
     /// Folders whose file system is synced when the job ends, because files
     /// were replaced there ([`crate::fileops::ops::replacing`]).
     to_sync: Mutex<Vec<PathBuf>>,
+    /// The locations whose existing item the job replaced, for the undo journal.
+    replaced: Mutex<Vec<Location>>,
     /// Folders the job works in that the user must not have to know about,
     /// and the user's own paths they stand for, the longest first (see
     /// [`JobCtx::show_as`]).
@@ -931,11 +933,25 @@ impl JobCtx {
             leftovers: Mutex::default(),
             set_aside: Mutex::default(),
             to_sync: Mutex::default(),
+            replaced: Mutex::default(),
             shown_paths: Mutex::default(),
             staged: None,
             owners: OnceLock::new(),
             target_folders: crate::fileops::ops::TargetFolders::default(),
         }
+    }
+
+    /// Notes that what was at `location` has been replaced: an older step of the
+    /// undo journal that left it there cannot be reversed any more.
+    pub(crate) fn replaced(&self, location: &Location) {
+        poison_safe_lock(&self.replaced).push(location.clone());
+    }
+
+    /// What was noted as replaced so far, also by a job that was cancelled or
+    /// failed; empties the list.
+    #[must_use]
+    pub fn take_replaced(&self) -> Vec<Location> {
+        std::mem::take(&mut *poison_safe_lock(&self.replaced))
     }
 
     /// From now on the job names `staged` (and what is below it) as `real`,
@@ -3041,6 +3057,7 @@ impl JobManager {
                     leftovers: Mutex::default(),
                     set_aside: Mutex::default(),
                     to_sync: Mutex::default(),
+                    replaced: Mutex::default(),
                     shown_paths: Mutex::default(),
                     staged: None,
                     owners: OnceLock::new(),

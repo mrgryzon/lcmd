@@ -711,6 +711,12 @@ move out of the trash, Ctrl+Z first says that it cannot be undone and names what
 the next Ctrl+Z takes; restored items are no longer part of an older move to the
 trash.
 
+When a later job replaces what an earlier operation left somewhere (you copy a
+file, then move the original onto that copy with Overwrite), that part of the
+earlier operation can no longer be undone and leaves the history; so does a new
+or copied folder in which a file was replaced. The menu says what Ctrl+Z takes
+now.
+
 - lcmd checks first that the item is still where the operation left it, with the
   same size and time (a moved folder is still a folder; a copied or new folder
   has the same contents). If another program changed it, that step is skipped,
@@ -937,11 +943,12 @@ application…** (and **Browse inside** and the other ways to open the item).
 That command is also in the command palette and on **Shift+F3**.
 Both take the marked files. Marked files of one content type are opened by one
 application; with different types only the file under the cursor is opened.
-A file of cloud storage, or of a server reached with lcmd's own SFTP or FTP
-client, is copied to a temporary folder first and opened from there, as with
-**Enter**: no other program can read its address. Changes to the copy are not
-sent back. Several such files marked are asked about once, copied together and given
-to the application in one start; a file that cannot be copied is left out.
+A file of cloud storage, of a server reached with lcmd's own SFTP or FTP client,
+or of a place of a plugin, is copied to a temporary folder first and opened from
+there, as with **Enter**: no other program can read its address. Changes to the
+copy are not sent back. Several such files marked are asked about once, copied
+together and given to the application in one start; a file that cannot be copied
+is left out.
 
 In the dialog, the "Recommended" applications come first, then all others. Type
 to filter the list (every word must be in the name), move with **Up** and

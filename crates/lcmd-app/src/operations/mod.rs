@@ -225,6 +225,8 @@ impl AllSkipped {
 struct Gated<T> {
     inner: T,
     gate: Option<StartGate>,
+    /// Told what the job replaced, whatever its operation is.
+    recorder: lcmd_core::undo::UndoRecorder,
 }
 
 impl<T: Operation> Operation for Gated<T> {
@@ -259,10 +261,14 @@ impl<T: Operation> Operation for Gated<T> {
         if let Some(gate) = &self.gate {
             gate.wait(ctx);
         }
-        self.inner.run(ctx)
+        let outcome = self.inner.run(ctx);
+        // Also after a Cancel or a failure: what was replaced until then counts.
+        self.recorder.replaced(ctx.take_replaced());
+        outcome
     }
 
     fn set_undo(&mut self, recorder: lcmd_core::undo::UndoRecorder) {
+        self.recorder = recorder.clone();
         self.inner.set_undo(recorder);
     }
 

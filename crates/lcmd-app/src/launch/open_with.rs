@@ -454,8 +454,6 @@ pub(crate) fn targets(window: &LcmdWindow) -> Vec<Arc<Entry>> {
             .filter(|entry| {
                 !entry.is_dir_like()
                     && matches!(entry.location, Location::Local(_) | Location::Remote { .. })
-                    // Opened through a temporary copy (Enter).
-                    && !crate::plugins::places::is_place(&entry.location)
             })
             .collect()
     };
@@ -580,6 +578,51 @@ fn start_copy(app: gio::AppInfo, remember: Option<AlwaysUse>) -> Chosen {
             );
         });
     })
+}
+
+/// Starts `app` for `targets`, from temporary copies for those whose address
+/// no application can read, and then remembers it if `remember` says so.
+pub(crate) fn start_application(
+    window: &LcmdWindow,
+    app: &gio::AppInfo,
+    targets: &[Arc<Entry>],
+    remember: Option<AlwaysUse>,
+) {
+    let locations = open_copies(window, targets, &start_copy(app.clone(), remember.clone()));
+    if locations.is_empty() {
+        return;
+    }
+    if let Some(message) = out_of_reach_message(app, &locations) {
+        notify(window, &message);
+        return;
+    }
+    let app = app.clone();
+    let paths = start_paths(&app, &locations);
+    let name = app.display_name();
+    super::slow_lookup::before_start(window, &name, paths, move |window| {
+        let weak = window.downgrade();
+        let opened = app.clone();
+        lcmd_gio::GioPlatform::launch_async(
+            &app,
+            &locations,
+            Some(&crate::launch::launch_context::for_widget(window)),
+            move |result| {
+                let Some(window) = weak.upgrade() else {
+                    return;
+                };
+                if let Err(error) = result {
+                    // Translators: {app} is an application name, {error} the system's error message.
+                    notify(
+                        &window,
+                        &gettext("Could not open with {app}: {error}")
+                            .fill(&[("app", &opened.display_name()), ("error", &error)]),
+                    );
+                } else if let Some(remember) = remember {
+                    Chooser::remember_app(&window, &opened, &remember);
+                }
+            },
+        );
+    });
 }
 
 /// Takes what [`pick_application`] picked; `None` when it was cancelled.
@@ -1202,45 +1245,7 @@ impl Chooser {
                 let Some((_, app)) = self.apps.get(*index) else {
                     return;
                 };
-                let locations = open_copies(
-                    &window,
-                    &self.targets,
-                    &start_copy(app.clone(), remember.clone()),
-                );
-                if locations.is_empty() {
-                } else if let Some(message) = out_of_reach_message(app, &locations) {
-                    notify(&window, &message);
-                } else {
-                    let app = app.clone();
-                    let paths = start_paths(&app, &locations);
-                    let name = app.display_name();
-                    super::slow_lookup::before_start(&window, &name, paths, move |window| {
-                        let weak = window.downgrade();
-                        let opened = app.clone();
-                        lcmd_gio::GioPlatform::launch_async(
-                            &app,
-                            &locations,
-                            Some(&crate::launch::launch_context::for_widget(window)),
-                            move |result| {
-                                let Some(window) = weak.upgrade() else {
-                                    return;
-                                };
-                                if let Err(error) = result {
-                                    // Translators: {app} is an application name, {error} the system's error message.
-                                    notify(
-                                        &window,
-                                        &gettext("Could not open with {app}: {error}").fill(&[
-                                            ("app", &opened.display_name()),
-                                            ("error", &error),
-                                        ]),
-                                    );
-                                } else if let Some(remember) = remember {
-                                    Self::remember_app(&window, &opened, &remember);
-                                }
-                            },
-                        );
-                    });
-                }
+                start_application(&window, app, &self.targets, remember);
             }
             Choice::Custom(command) => self.run_custom(&window, command, remember),
         }

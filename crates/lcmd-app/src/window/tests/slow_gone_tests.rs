@@ -24,6 +24,11 @@ use crate::window::{LcmdWindow, WindowOptions};
 /// A read that never ends.
 const STALLED: Duration = Duration::from_secs(3600);
 
+/// The clock of a read whose panel is to be seen waiting: that lasts from ten
+/// seconds to a minute, so ten seconds here. A faster clock made it so short
+/// that a busy computer went past it between two looks.
+const WAITING_SPEED: u32 = 5;
+
 struct Harness {
     window: LcmdWindow,
     left: PathBuf,
@@ -240,11 +245,12 @@ fn a_silent_read_says_it_waits_and_is_given_up() {
     assert!(h.window.with_active_tab(Side::Left, |tab| !tab.waiting
         && matches!(tab.load, LoadState::Loading { .. })));
     question.force_close();
-    QUIET_SPEED.set(20);
+    QUIET_SPEED.set(WAITING_SPEED);
     h.wait("waiting", &|| {
         h.window.with_active_tab(Side::Left, |tab| tab.waiting)
     });
     assert_eq!(h.page(), "loading");
+    QUIET_SPEED.set(100);
     h.wait("given up", &|| h.page() == "error");
     let (_, description, _) = h.window.panel(Side::Left).error_page_state().unwrap();
     assert!(description.contains("No answer"), "{description}");
@@ -535,7 +541,7 @@ fn slow_and_gone_screenshots() {
     };
     h.window.dispatch(Msg::Navigate(slow));
     h.wait("loading page", &|| h.page() == "loading");
-    QUIET_SPEED.set(50);
+    QUIET_SPEED.set(WAITING_SPEED);
     h.wait("waiting", &|| {
         h.window.with_active_tab(Side::Left, |tab| tab.waiting)
     });

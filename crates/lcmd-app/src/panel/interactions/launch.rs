@@ -328,25 +328,6 @@ impl Interactions {
         {
             files = vec![entry];
         }
-        let locations: Vec<Location> = files.iter().map(|file| file.location.clone()).collect();
-        if let Some(message) = crate::launch::open_with::out_of_reach_message(&app, &locations) {
-            self.show_error(&message);
-            return;
-        }
-        let paths = crate::launch::open_with::start_paths(&app, &locations);
-        before_start(&window, &app.display_name(), paths, move |window| {
-            let context = crate::launch::launch_context::for_widget(window);
-            let weak = window.downgrade();
-            let opened = app.clone();
-            lcmd_gio::GioPlatform::launch_async(&app, &locations, Some(&context), move |result| {
-                if let (Err(error), Some(window)) = (result, weak.upgrade()) {
-                    window.interactions().show_error(
-                        // Translators: {app} is the name of an application, {error} the error message.
-                        &gettext("Could not open with {app}: {error}")
-                            .fill(&[("app", &opened.display_name()), ("error", &error)]),
-                    );
-                }
-            });
-        });
+        crate::launch::open_with::start_application(&window, &app, &files, None);
     }
 }

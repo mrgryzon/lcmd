@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 
 use super::*;
-use crate::jobs::{Answer, JobEvent, JobManager, JobQuestion, JobState};
+use crate::jobs::{Answer, JobCtx, JobEvent, JobKind, JobManager, JobQuestion, JobState, Plan};
 use crate::trash::{SCHEME, TrashBackend, TrashItem, TrashVfs};
 use crate::{
     Capabilities, Copy, Delete, FreeSpace, Mkdir, Move, PlatformServices, UserDirs, VfsRegistry,
@@ -19,6 +19,27 @@ use crate::{Link, LinkItem, LinkKind};
 
 #[cfg(target_os = "linux")]
 mod failure_tests;
+mod replaced_tests;
+
+/// Hands what the job replaced to the recorder, as the application does.
+struct Noting<T>(T, UndoRecorder);
+
+impl<T: Operation> Operation for Noting<T> {
+    fn kind(&self) -> JobKind {
+        self.0.kind()
+    }
+    fn plan(&mut self, ctx: &JobCtx) -> Result<Plan, VfsError> {
+        self.0.plan(ctx)
+    }
+    fn run(&mut self, ctx: &mut JobCtx) -> Outcome {
+        let outcome = self.0.run(ctx);
+        self.1.replaced(ctx.take_replaced());
+        outcome
+    }
+    fn set_undo(&mut self, recorder: UndoRecorder) {
+        self.0.set_undo(recorder);
+    }
+}
 
 /// A trash in a temporary folder: item `n` has its data in `files/<n>`.
 struct FakeTrash {
@@ -243,8 +264,9 @@ impl Fixture {
     ) -> Outcome {
         let recorder = UndoRecorder::new();
         operation.set_undo(recorder.clone());
-        let outcome = self.run(operation, answer);
+        let outcome = self.run(Noting(operation, recorder.clone()), answer);
         journal.forget_trashed(&recorder.take_gone());
+        journal.forget_replaced(&recorder.take_replaced());
         if let Some((action, steps)) = recorder.take() {
             journal.push(action, steps);
         }
@@ -258,9 +280,11 @@ impl Fixture {
         answer: impl FnMut(&JobQuestion) -> Answer,
     ) -> (Outcome, Vec<StepState>) {
         let (id, undo, report) = journal.undo_last().expect("something to undo");
-        let outcome = self.run(undo, answer);
+        let recorder = UndoRecorder::new();
+        let outcome = self.run(Noting(undo, recorder.clone()), answer);
         let states = report.states();
         journal.settle(id, &report);
+        journal.forget_replaced(&recorder.take_replaced());
         (outcome, states)
     }
 }

@@ -686,7 +686,10 @@ impl Copy {
                         src_vfs.as_ref(),
                         &to_fs,
                     ) {
-                        Ok(Resumed::Done) => Ok(()),
+                        Ok(Resumed::Done) => {
+                            ctx.replaced(&destination);
+                            Ok(())
+                        }
                         Ok(Resumed::NotPartial) => {
                             match ctx.ask_not_partial_copy(src.clone(), destination.clone()) {
                                 Answer::Overwrite => {
@@ -745,7 +748,11 @@ impl Copy {
                             break;
                         }
                         if let Some(renamed) = &mut aside {
-                            renamed.keep();
+                            if fresh && matches!(destination, Location::Local(_)) {
+                                renamed.keep();
+                            } else {
+                                renamed.keep_unrecorded(ctx);
+                            }
                         }
                         if let Some(merged) = to_fs.take_merge() {
                             merge::carry_comments(batch, &src, &merged);

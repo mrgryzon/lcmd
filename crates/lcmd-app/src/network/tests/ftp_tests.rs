@@ -519,7 +519,7 @@ fn ftp_builtin_enter_on_a_file_opens_a_temporary_copy() {
 /// with `field` and writes what it gets, one line each, after a line for the
 /// start, to the returned file. To be called before anything lists
 /// applications.
-fn fake_application(field: &str) -> PathBuf {
+pub(crate) fn fake_application(field: &str) -> PathBuf {
     use std::os::unix::fs::PermissionsExt as _;
     let data = std::env::var("XDG_DATA_HOME")
         .expect("XDG_DATA_HOME: run through tools/test-in-container.sh");
@@ -569,6 +569,83 @@ fn open_with_selected(harness: &Harness) {
         .unwrap();
     harness.wait("an application selected", &|| open.is_sensitive());
     open.emit_clicked();
+}
+
+/// Chooses the fake application in the "Open with" submenu of the right-click
+/// menu of the file under the cursor.
+pub(crate) fn choose_in_submenu(window: &LcmdWindow) {
+    let entry = window.panel(window.active()).selected_entry().unwrap();
+    // Builds the menu, as the right click does.
+    window.interactions().test_item_menu(&entry);
+    gio::prelude::ActionGroupExt::activate_action(
+        window,
+        "open-with",
+        Some(&"lcmd-fake.desktop".to_variant()),
+    );
+}
+
+/// The application of the submenu gets copies, as the one of the chooser does:
+/// of one file, and of the marked ones in one start after one question.
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn ftp_builtin_open_with_menu_gives_the_application_temporary_copies() {
+    use crate::archives::archive_open::seam;
+    let marker = fake_application("%U");
+    let harness = Harness::new("ftpopenmenu");
+    seam::set_base(&harness.directory.join("open"));
+    let server = anonymous_server();
+    server.put("/pub/notes.txt", What::File(b"some notes".to_vec()));
+    crate::network::navigate_to(&harness.window, Side::Left, &server.uri("ftp", "/pub"));
+    harness.wait("listing", &|| {
+        harness.loaded(Side::Left) && harness.names(Side::Left).len() == 2
+    });
+    harness.select(Side::Left, "readme.txt");
+    let lines = || -> Vec<String> {
+        std::fs::read_to_string(&marker)
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect()
+    };
+    let contents = || -> Vec<String> {
+        let mut contents: Vec<String> = lines()
+            .iter()
+            .skip(1)
+            .map(|path| {
+                assert!(
+                    std::path::Path::new(path).starts_with(harness.directory.join("open")),
+                    "not a temporary copy: {path}"
+                );
+                std::fs::read_to_string(path).unwrap()
+            })
+            .collect();
+        contents.sort();
+        contents
+    };
+
+    choose_in_submenu(&harness.window);
+    let question = harness.wait_question("Open", None);
+    assert!(texts(&question).contains("copied to a temporary folder"));
+    question.respond("open");
+    harness.wait("the application", &|| lines().len() == 2);
+    assert_eq!(contents(), ["from the server"]);
+    harness.wait("jobs done", &|| {
+        harness.window.operations().test_jobs_idle()
+    });
+
+    std::fs::remove_file(&marker).unwrap();
+    gio::prelude::ActionGroupExt::activate_action(&harness.window, "mark-all", None);
+    Harness::pump(Duration::from_millis(100));
+    choose_in_submenu(&harness.window);
+    let question = harness.wait_question("Open 2 files?", Some(&question));
+    question.respond("open");
+    harness.wait("the application", &|| lines().len() == 3);
+    Harness::pump(Duration::from_millis(500));
+    assert_eq!(lines().len(), 3, "one start: {:?}", lines());
+    assert_eq!(contents(), ["from the server", "some notes"]);
+    harness.wait("jobs done", &|| {
+        harness.window.operations().test_jobs_idle()
+    });
 }
 
 #[test]

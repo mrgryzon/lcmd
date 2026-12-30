@@ -173,6 +173,85 @@ impl Harness {
         Self::pump(Duration::from_millis(200));
     }
 
+    /// [`Self::wait`] for a file a pack job writes; a failure tells what is in
+    /// the folder and what lcmd showed by then.
+    fn wait_archive(&self, what: &str, condition: &dyn Fn() -> bool) {
+        let context = glib::MainContext::default();
+        let deadline = Instant::now() + PATIENCE;
+        while !condition() {
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for {what}\n{}",
+                self.what_is_shown()
+            );
+            while context.pending() {
+                context.iteration(false);
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Waits until the pack job is over and the panel lists the folder as it
+    /// is then. Its file is there before that, and the panel may still list
+    /// the temporary folder of 7z (where dot names are not hidden, as on
+    /// Windows): the next dialog would take that as what to pack.
+    fn wait_settled(&self) {
+        self.wait("the panel after the job", &|| {
+            let listed = self.window.panel(Side::Left).entries();
+            self.window.operations().test_jobs_idle()
+                && std::fs::read_dir(self.work()).is_ok_and(|files| {
+                    let mut files: Vec<_> = files.flatten().map(|file| file.file_name()).collect();
+                    let mut listed: Vec<_> =
+                        listed.iter().map(|entry| entry.name.clone()).collect();
+                    files.sort();
+                    listed.sort();
+                    files == listed
+                })
+        });
+    }
+
+    /// The files of the work folder, the state of the jobs and the texts of
+    /// every window (dialogs, job progress, notices).
+    fn what_is_shown(&self) -> String {
+        use std::fmt::Write as _;
+
+        fn texts(widget: &gtk::Widget, found: &mut Vec<String>) {
+            if let Some(label) = widget.downcast_ref::<gtk::Label>()
+                && widget.is_mapped()
+                && !label.text().is_empty()
+            {
+                found.push(label.text().to_string());
+            }
+            let mut child = widget.first_child();
+            while let Some(current) = child {
+                texts(&current, found);
+                child = current.next_sibling();
+            }
+        }
+        let files: Vec<_> = std::fs::read_dir(self.work())
+            .map(|entries| entries.flatten().map(|entry| entry.file_name()).collect())
+            .unwrap_or_default();
+        let mut shown = format!(
+            "work folder: {files:?}\njobs idle: {}\ncursor: {:?}",
+            self.window.operations().test_jobs_idle(),
+            self.window
+                .panel(Side::Left)
+                .selected_entry()
+                .map(|entry| entry.name.clone()),
+        );
+        for window in gtk::Window::list_toplevels() {
+            let Ok(window) = window.downcast::<gtk::Widget>() else {
+                continue;
+            };
+            let mut found = Vec::new();
+            texts(&window, &mut found);
+            if !found.is_empty() {
+                let _ = write!(shown, "\nwindow {}: {found:?}", window.type_());
+            }
+        }
+        shown
+    }
+
     /// `7z t` with the password on standard input.
     fn seven_zip_ok(archive: &std::path::Path, password: Option<&str>) -> bool {
         use std::io::Write;
@@ -308,6 +387,7 @@ fn pack_dialog_options_follow_the_format_and_pack_an_encrypted_zip() {
     assert!(!Harness::seven_zip_ok(&archive, Some("wrong")));
     assert!(!Harness::seven_zip_ok(&archive, None));
 
+    h.wait_settled();
     // The last format and options are remembered, the password is not.
     let pack = h.window.config_snapshot().pack;
     assert_eq!(pack.format, "zip");
@@ -404,11 +484,12 @@ fn a_typed_ending_and_the_format_never_disagree_unseen() {
     h.get::<gtk::Button>("pack-submit").emit_clicked();
     h.wait("dialog closed", &|| h.closed());
     let kept = h.work().join("backup.dat");
-    h.wait("kept name", &|| {
+    h.wait_archive("kept name", &|| {
         kept.exists() && Harness::seven_zip_ok(&kept, None)
     });
     assert!(!h.work().join("backup.dat.7z").exists());
 
+    h.wait_settled();
     // Without the choice the ending is added, as the line said.
     h.open_pack();
     h.select_format("zip");
@@ -416,7 +497,7 @@ fn a_typed_ending_and_the_format_never_disagree_unseen() {
     h.get::<gtk::Button>("pack-submit").emit_clicked();
     h.wait("dialog closed", &|| h.closed());
     let added = h.work().join("other.dat.zip");
-    h.wait("added ending", &|| added.exists());
+    h.wait_archive("added ending", &|| added.exists());
     assert!(!h.work().join("other.dat").exists());
 }
 

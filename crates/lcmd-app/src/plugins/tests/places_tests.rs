@@ -1108,6 +1108,83 @@ fn the_viewer_and_the_conflict_question_show_a_place_by_its_name() {
     assert!(!shows(&window, "lcmd-plugin:"), "{}", title());
 }
 
+/// The "Open with" submenu and the chooser give an application copies of files
+/// of a place: of one file, and of the marked ones in one start.
+#[cfg(unix)]
+#[test]
+#[ignore = "GUI test; run in its own process on an isolated display"]
+fn open_with_gives_the_application_temporary_copies_of_files_of_a_place() {
+    use crate::archives::archive_open::seam;
+    use crate::network::gui_tests::ftp_tests::{choose_in_submenu, fake_application};
+
+    let marker = fake_application("%U");
+    let harness = Harness::new("places-openwith", true);
+    seam::set_base(&harness.directory.join("open"));
+    std::fs::write(harness.directory.join("place/other.txt"), "other").unwrap();
+    let location = harness.save("Work", &[]);
+    let root = place("", &location);
+    let window = harness.window();
+    crate::network::connect_location(&window, Side::Left, &location);
+    wait_listed(&window, Side::Left, &root, "hello.txt");
+    window.dispatch(Msg::SwitchActiveTo(Side::Left));
+    move_cursor(&window, "hello.txt");
+
+    let lines = || -> Vec<String> {
+        std::fs::read_to_string(&marker)
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect()
+    };
+    let contents = || -> Vec<String> {
+        let mut contents: Vec<String> = lines()
+            .iter()
+            .skip(1)
+            .map(|path| {
+                assert!(
+                    Path::new(path).starts_with(harness.directory.join("open")),
+                    "not a temporary copy: {path}"
+                );
+                std::fs::read_to_string(path).unwrap()
+            })
+            .collect();
+        contents.sort();
+        contents
+    };
+    let question = || {
+        let dialogs = window.dialogs();
+        (0..dialogs.n_items())
+            .find_map(|index| dialogs.item(index).and_downcast::<QuestionDialog>())
+    };
+    let answer = || {
+        pump_until("the question", || question().is_some());
+        respond(&question().unwrap(), "open");
+        pump_until("the question closed", || question().is_none());
+    };
+
+    choose_in_submenu(&window);
+    answer();
+    pump_until("the application", || lines().len() == 2);
+    assert_eq!(contents(), ["hello"]);
+    pump_until("idle", || window.operations().test_jobs_idle());
+
+    std::fs::remove_file(&marker).unwrap();
+    gio::prelude::ActionGroupExt::activate_action(&window, "mark-all", None);
+    pump(Duration::from_millis(100));
+    move_cursor(&window, "hello.txt");
+    choose_in_submenu(&window);
+    answer();
+    pump_until("the application", || lines().len() == 3);
+    pump(Duration::from_millis(500));
+    assert_eq!(lines().len(), 3, "one start: {:?}", lines());
+    assert_eq!(contents(), ["hello", "other"]);
+    pump_until("idle", || window.operations().test_jobs_idle());
+
+    // The chooser takes the same files.
+    let targets = crate::launch::open_with::targets(&window);
+    assert_eq!(targets.len(), 2);
+}
+
 #[test]
 #[ignore = "GUI test; run in its own process on an isolated display"]
 fn the_path_bar_and_bookmarks_know_a_place_by_its_name() {

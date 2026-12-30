@@ -831,6 +831,7 @@ fn removals_due(waiting: &[Removal]) -> bool {
 /// new ones are removed, the others named. The sources stay.
 fn give_up_files(
     waiting: &mut Vec<Removal>,
+    ctx: &JobCtx,
     batch: &mut CommentBatch,
     unfinished: &mut Vec<JobError>,
 ) {
@@ -850,7 +851,7 @@ fn give_up_files(
             unfinished.push(durable::unfinished_copy(&removal.dst));
         }
         if let Some(renamed) = &mut removal.aside {
-            renamed.keep();
+            renamed.keep_unrecorded(ctx);
         }
         batch.copied(&removal.src, &removal.dst, removal.replaced);
     }
@@ -879,7 +880,7 @@ fn remove_copied_files(
         )
     };
     let Some(durable) = durable else {
-        give_up_files(waiting, batch, unfinished);
+        give_up_files(waiting, ctx, batch, unfinished);
         return;
     };
     // Abort: the sources after it stay too.
@@ -887,7 +888,7 @@ fn remove_copied_files(
     for (number, mut removal) in waiting.drain(..).enumerate() {
         let unwritten = durable::why_unwritten(&durable, number);
         if let Some(renamed) = &mut removal.aside {
-            renamed.keep();
+            renamed.keep_unrecorded(ctx);
         }
         // No source is removed after a Cancel, also when its copy is whole.
         aborted |= !cancelled_before && ctx.cancel.is_cancelled() && unwritten.is_none();
@@ -1253,7 +1254,7 @@ pub(super) fn filtered_run(
                     if !matches!(transferred, Transferred::Copied | Transferred::LinkToRemove)
                         && let Some(renamed) = &mut aside
                     {
-                        renamed.keep();
+                        renamed.keep_unrecorded(ctx);
                     }
                     if let Some(via) = file.via {
                         links[via].pending -= 1;
@@ -1329,7 +1330,7 @@ pub(super) fn filtered_run(
     // The last removals may have been aborted.
     if cancelled || ctx.cancel.is_cancelled() {
         // The links are not moved any more.
-        give_up_files(&mut moved_links, batch, &mut unfinished);
+        give_up_files(&mut moved_links, ctx, batch, &mut unfinished);
         return cancelled_move(ctx, errors, skipped, unsafe_links, unfinished);
     }
     if lost {

@@ -583,7 +583,7 @@ impl Restore {
         match moved {
             Ok(()) => {
                 if let Some(aside) = &mut replaced {
-                    aside.keep();
+                    aside.keep_unrecorded(ctx);
                     if discard && let Err(error) = LocalVfs.remove(&aside.aside, false) {
                         errors.push(JobError {
                             location: aside.aside.clone(),

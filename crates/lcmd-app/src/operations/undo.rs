@@ -247,6 +247,10 @@ impl Operations {
         // What left the trash cannot be restored by an older entry any more.
         let gone = job.recorder.take_gone();
         changed |= !gone.is_empty() && self.journal.borrow_mut().forget_trashed(&gone);
+        // Nor can one be reversed whose result this job replaced: before its
+        // own steps are filed.
+        let replaced = job.recorder.take_replaced();
+        changed |= !replaced.is_empty() && self.journal.borrow_mut().forget_replaced(&replaced);
         if let Some((action, steps)) = job.recorder.take() {
             let entry = self.journal.borrow_mut().push(action, steps);
             filed =

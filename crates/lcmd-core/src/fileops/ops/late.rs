@@ -189,7 +189,15 @@ impl CopyDest<'_> {
         mut put: impl FnMut(&Location, bool) -> Result<(), VfsError>,
     ) -> Result<Option<Location>, VfsError> {
         if !self.names.is_free(dst) {
-            return put(dst, true).map(|()| Some(dst.clone()));
+            // Elsewhere than here it is not asked: a step of the journal at a
+            // name that was free has lost its item anyway.
+            let over = *kind != EntryKind::Dir
+                && (!matches!(dst, Location::Local(_)) || self.vfs().stat(dst).is_ok());
+            put(dst, true)?;
+            if over {
+                ctx.replaced(dst);
+            }
+            return Ok(Some(dst.clone()));
         }
         let mut name = dst.clone();
         let mut replace = false;
@@ -208,6 +216,9 @@ impl CopyDest<'_> {
             }
         }
         self.names.allow(&name);
+        if replace && *kind != EntryKind::Dir {
+            ctx.replaced(&name);
+        }
         let mut late = self.names.late.borrow_mut();
         if self.names.at_top() {
             late.replaced |= replace;
@@ -218,7 +229,7 @@ impl CopyDest<'_> {
                 late.aside = aside;
             }
         } else if let Some(old) = &mut aside {
-            old.keep();
+            old.keep_unrecorded(ctx);
         }
         Ok(Some(name))
     }

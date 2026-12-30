@@ -17,7 +17,8 @@
 //!   ([`Step::Created`]), never deleted for good.
 //!
 //! Not undoable: a permanent delete, anything that replaced existing data (the old
-//! data is gone), attribute changes, archive operations, checksum files, a
+//! data is gone; older steps that left something at that place go too,
+//! [`Journal::forget_replaced`]), attribute changes, archive operations, checksum files, a
 //! restore or a move out of the trash. Such
 //! operations record no step for the part they cannot reverse. A restore or
 //! a move out of the trash is still filed, as an entry without steps
@@ -237,6 +238,8 @@ struct Recording {
     left_trash: bool,
     /// The items that are not in the trash any more.
     gone: Vec<Location>,
+    /// The locations whose existing item was replaced.
+    replaced: Vec<Location>,
 }
 
 /// Collects the steps of a running job. Clones share the recording; the job
@@ -385,6 +388,26 @@ impl UndoRecorder {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         std::mem::take(&mut recording.gone)
+    }
+
+    /// Records the locations whose existing item the job replaced.
+    pub fn replaced(&self, locations: impl IntoIterator<Item = Location>) {
+        let mut recording = self
+            .recording
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        recording.replaced.extend(locations);
+    }
+
+    /// The replaced locations, for [`Journal::forget_replaced`]; empties that
+    /// part of the recording.
+    #[must_use]
+    pub fn take_replaced(&self) -> Vec<Location> {
+        let mut recording = self
+            .recording
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        std::mem::take(&mut recording.replaced)
     }
 
     /// [`Self::left_trash`] when one of the `sources` of a finished move was in
@@ -783,6 +806,49 @@ impl Journal {
             entry
                 .steps
                 .retain(|step| !matches!(step, Step::Trashed { item, .. } if gone.contains(item)));
+            let dropped = entry.steps.len() != before;
+            changed |= dropped;
+            !(dropped && entry.steps.is_empty())
+        });
+        changed
+    }
+
+    /// Drops the steps whose result is at or below one of `replaced`, or is a
+    /// new folder with one of them inside: what they left there is gone, and
+    /// reversing them would take away what took its place. Call it before the
+    /// steps of the replacing job are filed. An entry left without steps goes,
+    /// and so does a multi-rename of which one step is concerned, as its own
+    /// undo knows it only whole. Returns whether the journal changed.
+    pub fn forget_replaced(&mut self, replaced: &[Location]) -> bool {
+        let replaced: HashSet<Location> = replaced.iter().cloned().collect();
+        let mut holding = HashSet::new();
+        for location in &replaced {
+            let mut folder = crate::parent_location(location);
+            while let Some(current) = folder {
+                folder = crate::parent_location(&current);
+                if !holding.insert(current) {
+                    break;
+                }
+            }
+        }
+        let at_or_below = |location: &Location| {
+            std::iter::successors(Some(location.clone()), crate::parent_location)
+                .any(|at| replaced.contains(&at))
+        };
+        let lost = |step: &Step| match step {
+            Step::Moved { to, .. } => at_or_below(to),
+            Step::Created { location, .. } => at_or_below(location) || holding.contains(location),
+            Step::Trashed { .. } => false,
+        };
+        let mut changed = false;
+        self.entries.retain_mut(|entry| {
+            let before = entry.steps.len();
+            if entry.action == Action::MultiRename {
+                let concerned = entry.steps.iter().any(lost);
+                changed |= concerned;
+                return !concerned;
+            }
+            entry.steps.retain(|step| !lost(step));
             let dropped = entry.steps.len() != before;
             changed |= dropped;
             !(dropped && entry.steps.is_empty())
