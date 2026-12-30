@@ -1,6 +1,6 @@
-//! A compressed single file (`app.log.1.gz`): the text and hex-free views
-//! show what is inside, unpacked into a temporary file by a worker thread. The
-//! Hex and Metadata views are of the file itself.
+//! A compressed single file (`app.log.1.gz`) or a message saved by Outlook: the text
+//! and hex-free views show the text inside, taken out into a temporary file by a
+//! worker thread. The Hex and Metadata views are of the file itself.
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::thread;
 
 use lcmd_core::CancelToken;
-use lcmd_core::vfs::archive::{Codec, is_memory_limit};
+use lcmd_core::vfs::archive::{Codec, is_memory_limit, may_be_outlook_message, single_compressed};
 use lcmd_core::viewer::syntax::Language;
 use lcmd_core::viewer::{SpooledFile, ViewerFile};
 
@@ -16,8 +16,27 @@ use super::loading::{detect_mode, looks_binary};
 use super::{Event, Found, Inner, ViewerMode};
 use crate::i18n::{Fill, gettext};
 
+/// How the text is in the file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Packed {
+    /// Compressed.
+    Codec(Codec),
+    /// The header and the text of a message saved by Outlook.
+    Message,
+}
+
+impl Packed {
+    /// By the name and the start of the file.
+    pub(super) fn of(name: &str, head: &[u8]) -> Option<Self> {
+        single_compressed(name, head)
+            .map(Self::Codec)
+            .or_else(|| may_be_outlook_message(name, head).then_some(Self::Message))
+    }
+}
+
 /// The content of a compressed file.
 pub(super) struct Unpacked {
+    packed: Packed,
     pub(super) file: Arc<ViewerFile>,
     /// The temporary file, removed with this value.
     pub(super) copy: SpooledFile,
@@ -58,7 +77,7 @@ pub(super) fn start(
     file: Arc<ViewerFile>,
     mut found: Found,
     language: Option<&'static Language>,
-    codec: Codec,
+    packed: Packed,
 ) -> std::io::Result<()> {
     let cancel = inner.open_cancel.borrow().clone();
     let generation = inner.generation.get();
@@ -70,11 +89,13 @@ pub(super) fn start(
     let sender = inner.sender.clone();
     let gate = inner.open_gate.clone();
     inner.busy.set(true);
-    inner.status.set_text(&gettext("Unpacking…"));
+    if packed != Packed::Message {
+        inner.status.set_text(&gettext("Unpacking…"));
+    }
     thread::Builder::new()
         .name("viewer-unpack".into())
         .spawn(move || {
-            let content = read(&path, &name, &encoding, codec, limit, preview, &cancel);
+            let content = read(&path, &name, &encoding, packed, limit, preview, &cancel);
             let (content, language) = match content {
                 Ok(Some((unpacked, mode, inside))) => {
                     found.mode = mode;
@@ -103,12 +124,18 @@ fn read(
     path: &Path,
     name: &Path,
     encoding: &str,
-    codec: Codec,
+    packed: Packed,
     limit: u64,
     preview: bool,
     cancel: &CancelToken,
 ) -> std::io::Result<Option<Content>> {
-    let (copy, damaged) = SpooledFile::unpack(path, codec, limit, cancel)?;
+    let (copy, damaged) = match packed {
+        Packed::Codec(codec) => SpooledFile::unpack(path, codec, limit, cancel)?,
+        Packed::Message => match SpooledFile::outlook_text(path, limit, cancel)? {
+            Some(copy) => (copy, None),
+            None => return Ok(None),
+        },
+    };
     let file = if encoding.is_empty() {
         ViewerFile::open(copy.path(), None)?
     } else {
@@ -126,6 +153,7 @@ fn read(
     let mode = detect_mode(&sample, name.as_os_str());
     let language = super::syntax::detect_language(name, &sample);
     let unpacked = Unpacked {
+        packed,
         cut: copy.truncated().then(|| file.len()),
         file: Arc::new(file),
         copy,
@@ -135,7 +163,7 @@ fn read(
 }
 
 /// The file whose lines the text views show: the content of a compressed
-/// file, else the file itself.
+/// file or the text of a message, else the file itself.
 pub(super) fn text_file(inner: &Inner) -> Option<Arc<ViewerFile>> {
     inner
         .unpacked
@@ -174,7 +202,20 @@ pub(super) fn name(inner: &Inner, member_cut: Option<u64>) -> Option<String> {
         .filter(|_| shows_content(inner.mode.get()))?;
     let size = crate::appearance::size_format::format;
     let path = &inner.shown;
-    Some(if let Some(read) = member_cut {
+    Some(if unpacked.packed == Packed::Message {
+        // Of a file that was only read in part, the end of the text may be missing, too.
+        let cut = unpacked.cut.or(member_cut.map(|_| unpacked.file.len()));
+        if let Some(shown) = cut {
+            // Translators: viewer status; {path} is an e-mail message, {size} the
+            // part of its text that is shown, such as "10 MiB".
+            gettext("{path} (text of the message, first {size} only)")
+                .fill(&[("path", path), ("size", &size(shown))])
+        } else {
+            // Translators: viewer status; {path} is an e-mail message whose text is
+            // shown.
+            gettext("{path} (text of the message)").fill(&[("path", path)])
+        }
+    } else if let Some(read) = member_cut {
         // Translators: viewer status; {path} is a compressed file, {size} the
         // part of it that was read, such as "10 MiB".
         gettext("{path} (unpacked from the first {size} of the compressed file)")

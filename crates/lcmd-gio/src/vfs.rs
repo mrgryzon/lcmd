@@ -747,9 +747,9 @@ impl GioVfs {
 /// `smb://host/share/disk.img`) named `name` is browsed like a folder, as
 /// [`lcmd_core::vfs::archive::is_archive_file`] decides for a local file: by its
 /// name, or for the names that need it by its content
-/// ([`lcmd_core::vfs::archive::probe_archive_reader`], at most about 64 KiB read
-/// through a seekable GIO stream). Blocks on the network: call it off the main
-/// thread.
+/// ([`lcmd_core::vfs::archive::probe_archive_reader`], mostly less than 64 KiB read
+/// through a seekable GIO stream, at most 512 pieces of 4 KiB). Blocks on the network:
+/// call it off the main thread.
 ///
 /// # Errors
 ///
@@ -1284,6 +1284,10 @@ impl Vfs for GioVfs {
 }
 
 #[cfg(test)]
+#[path = "../../lcmd-formats/tests/support/outlook_builder.rs"]
+mod outlook_builder;
+
+#[cfg(test)]
 mod tests {
     use std::fs;
     use std::io::{Read, Write};
@@ -1586,7 +1590,7 @@ mod tests {
         let root = TempDir::new();
         fs::create_dir(root.0.join("cur")).unwrap();
         let message = b"Subject: x\n\ntext".to_vec();
-        let cases: [(&str, Vec<u8>); 13] = [
+        let cases: [(&str, Vec<u8>); 16] = [
             // Archives and images named after a time are no messages.
             ("1700000000.disk.img", mbr_image()),
             ("cur/1700000000.disk.img", mbr_image()),
@@ -1601,6 +1605,9 @@ mod tests {
             ("empty.img", Vec::new()),
             ("data.raw", mbr_image()),
             ("data.txt", mbr_image()),
+            ("a.msg", outlook_builder::message().file()),
+            ("text.msg", b"Subject: x\n\ntext".to_vec()),
+            ("empty.oft", Vec::new()),
         ];
         for (name, bytes) in cases {
             let path = root.0.join(name);
@@ -1615,6 +1622,7 @@ mod tests {
             let local = lcmd_core::vfs::archive::is_archive_file(name, Some(&path));
             assert_eq!(probe_archive(&remote, name).unwrap(), local, "{name}");
             assert!(local || !name.starts_with("1700000000.") || name.contains("M1P2"));
+            assert_eq!(local && name.contains(".msg"), name == "a.msg");
         }
         // Names that need no content decide without reading.
         let missing = Location::Remote {

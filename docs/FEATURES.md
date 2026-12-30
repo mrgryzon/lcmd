@@ -90,8 +90,8 @@ next and previous file, which makes a slideshow by hand.
 
 **Enter** opens an archive like a folder: view files, and copy them out with
 **F5**. **Alt+F5** packs and **Alt+F9** unpacks. ZIP, TAR, 7z, RAR and more are
-supported; 7z and RAR need 7-Zip (RAR also works with `unrar`). E-mail messages
-open with their text and attachments. ISO, floppy and virtual disk images open
+supported; 7z and RAR need 7-Zip (RAR also works with `unrar`). E-mail messages,
+also those saved by Outlook, open with their text and attachments. ISO, floppy and virtual disk images open
 the same way, also encrypted LUKS and BitLocker volumes.
 
 ![The inside of a ZIP file in the right panel](screenshots/archive.png)

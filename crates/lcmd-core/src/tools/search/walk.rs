@@ -12,7 +12,7 @@ use super::{
     SearchDiagnostic, SearchDiagnosticKind, SearchError, SearchEvent, SearchHit, SearchKind,
     SearchQuery, SearchStats, WALK_OPEN_FRAMES, WALK_QUEUE_CAPACITY,
 };
-use crate::vfs::archive::{ArchiveVfs, is_archive_name, is_unmarked_message};
+use crate::vfs::archive::{ArchiveVfs, is_archive_name, is_outlook_name, is_unmarked_message};
 use crate::{CancelToken, Entry, EntryKind, Location, Vfs, VfsError, VfsRegistry};
 
 pub(super) enum ArchiveBackend<'a> {
@@ -28,6 +28,14 @@ impl ArchiveBackend<'_> {
                 Self::Default(archive) => archive.is_plugin_name(name),
                 Self::Registry(registry) => registry.archives().is_plugin_name(name),
             }
+    }
+
+    /// Whether the file at `location` is an e-mail message by its content.
+    fn is_message(&self, location: &Location, cancel: &CancelToken) -> Result<bool, VfsError> {
+        match self {
+            Self::Default(archive) => archive.is_message(location, cancel),
+            Self::Registry(registry) => registry.archives().is_message(location, cancel),
+        }
     }
 
     pub(super) fn resolve(&self, location: &Location) -> Arc<dyn Vfs> {
@@ -538,6 +546,31 @@ pub(super) fn archive_root(container: Location) -> Location {
     }
 }
 
+/// Whether `entry` is looked into: an archive by its name, or a file whose name messages
+/// saved by Outlook share with others ([`is_other_file`] then looks at its content).
+fn may_be_archive(archives: &ArchiveBackend<'_>, entry: &Entry) -> bool {
+    let name = entry.name.to_string_lossy();
+    archives.is_archive_name(&name) || is_outlook_name(&name)
+}
+
+/// Whether `directory` is the root of a file that is only named like a message saved by
+/// Outlook: nothing to look into, and no error.
+fn is_other_file(
+    archives: &ArchiveBackend<'_>,
+    directory: &Location,
+    cancel: &CancelToken,
+) -> Result<bool, VfsError> {
+    let Location::Archive { container, inner } = directory else {
+        return Ok(false);
+    };
+    let named = inner.0.as_os_str().is_empty()
+        && crate::location_name(container).is_some_and(|name| {
+            let name = name.to_string_lossy();
+            is_outlook_name(&name) && !archives.is_archive_name(&name)
+        });
+    Ok(named && !archives.is_message(container, cancel)?)
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn walk_archive(
     root: &Location,
@@ -565,7 +598,7 @@ pub(super) fn walk_archive(
             pending.push((root.clone(), depth));
         } else if query.search_in_archives
             && matches!(entry.kind, EntryKind::File)
-            && archives.is_archive_name(&entry.name.to_string_lossy())
+            && may_be_archive(archives, &entry)
         {
             pending.push((archive_root(root.clone()), depth));
         }
@@ -576,6 +609,14 @@ pub(super) fn walk_archive(
         check_cancel(cancel)?;
         if query.max_depth.is_some_and(|max_depth| depth >= max_depth) {
             continue;
+        }
+        match is_other_file(archives, &directory, cancel) {
+            Ok(false) => {}
+            Ok(true) => continue,
+            Err(error) => {
+                archive_diagnostic(&directory, &error, cancel, sink)?;
+                continue;
+            }
         }
         let child_depth = depth.saturating_add(1);
         let result = archives
@@ -592,7 +633,7 @@ pub(super) fn walk_archive(
                         pending.push((entry.location, child_depth));
                     } else if query.search_in_archives
                         && matches!(entry.kind, EntryKind::File)
-                        && archives.is_archive_name(&entry.name.to_string_lossy())
+                        && may_be_archive(archives, &entry)
                     {
                         pending.push((archive_root(entry.location), child_depth));
                     }

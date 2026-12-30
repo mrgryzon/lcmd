@@ -5,17 +5,23 @@ use std::fs::File;
 use std::io::{self, Cursor, Read, Seek};
 use std::path::Path;
 
+use super::compound;
 use super::header::field_name;
 use super::stored::Storage;
 use crate::archive::{HEAD_BYTES, VIEW_DECODER_MEMORY, is_named_like_other_formats};
+use crate::vfs::CancelToken;
 
 /// The members every message has the same names for.
 pub(in crate::archive) const HEADERS: &str = "headers.txt";
 pub(in crate::archive) const TEXT: &str = "message.txt";
 pub(in crate::archive) const HTML: &str = "message.html";
+pub(in crate::archive) const RTF: &str = "message.rtf";
 pub(in crate::archive) const OMITTED: &str = "omitted.txt";
 
 const SUFFIX: &str = ".eml";
+/// Messages and templates of Outlook.
+pub(in crate::archive) const OUTLOOK_SUFFIX: &str = ".msg";
+const TEMPLATE_SUFFIX: &str = ".oft";
 /// A name stays well below the 255 bytes file systems allow, so that a number still
 /// fits.
 const MAX_NAME: usize = 200;
@@ -35,17 +41,18 @@ pub(in crate::archive) enum MessageName {
     /// have, too: a message in a folder `cur` or `new`. Never the name of an archive or
     /// image (`1700000000.backup.tar.gz`).
     InMaildir,
+    /// `.msg` or `.oft`: a message saved by Outlook, if the content is one. Other
+    /// programs give their files these names, too.
+    Outlook,
 }
 
 impl MessageName {
     pub(in crate::archive) fn of(name: &str) -> Option<Self> {
-        let ending = name.len().checked_sub(SUFFIX.len())?;
-        if ending > 0
-            && name
-                .get(ending..)
-                .is_some_and(|ending| ending.eq_ignore_ascii_case(SUFFIX))
-        {
+        if ends_with(name, SUFFIX) {
             return Some(Self::Message);
+        }
+        if ends_with(name, OUTLOOK_SUFFIX) || ends_with(name, TEMPLATE_SUFFIX) {
+            return Some(Self::Outlook);
         }
         // Seconds since 1970, something unique, the name of the host.
         let (seconds, rest) = name.split_once('.')?;
@@ -85,8 +92,16 @@ impl MessageName {
 
     /// Whether a file of this name in the folder called `folder` may be a message.
     pub(in crate::archive) fn fits(self, folder: Option<&str>) -> bool {
-        self == Self::Message || matches!(folder, Some("cur" | "new"))
+        self != Self::InMaildir || matches!(folder, Some("cur" | "new"))
     }
+}
+
+/// Whether `name` has this ending after something else, in upper or lower case.
+pub(in crate::archive) fn ends_with(name: &str, suffix: &str) -> bool {
+    name.len() > suffix.len()
+        && name
+            .get(name.len() - suffix.len()..)
+            .is_some_and(|ending| ending.eq_ignore_ascii_case(suffix))
 }
 
 /// Whether the file `reader` with a name of the kind `named` is a message by its
@@ -95,7 +110,11 @@ impl MessageName {
 pub(in crate::archive) fn holds_message<R: Read + Seek + ?Sized>(
     named: MessageName,
     reader: &mut R,
+    cancel: &CancelToken,
 ) -> io::Result<bool> {
+    if named == MessageName::Outlook {
+        return compound::holds_message(reader, cancel);
+    }
     reader.rewind()?;
     let mut head = Vec::with_capacity(HEAD_BYTES);
     (&mut *reader)
@@ -187,7 +206,7 @@ pub(in crate::archive) fn probe_file(path: &Path) -> bool {
         return false;
     };
     File::open(path)
-        .and_then(|mut file| holds_message(named, &mut file))
+        .and_then(|mut file| holds_message(named, &mut file, &CancelToken::default()))
         .unwrap_or(true)
 }
 
@@ -251,23 +270,34 @@ pub(in crate::archive) fn file(given: &str, media_type: &str) -> String {
 
 /// `name` as the name of an attached message, which opens again.
 pub(in crate::archive) fn with_eml(name: String) -> String {
-    if name.to_ascii_lowercase().ends_with(SUFFIX) {
+    with_suffix(name, SUFFIX)
+}
+
+/// `name` with the ending `suffix`, which it may have already.
+pub(in crate::archive) fn with_suffix(name: String, suffix: &str) -> String {
+    if name.to_ascii_lowercase().ends_with(suffix) {
         name
     } else {
-        format!("{name}{SUFFIX}")
+        format!("{name}{suffix}")
     }
 }
 
 /// The name of an attached message without one: its subject.
 pub(in crate::archive) fn message(subject: Option<&str>) -> String {
-    let subject = clean(&super::header::readable(subject.unwrap_or_default()));
-    let subject = cut(&subject, MAX_NAME - SUFFIX.len());
+    let subject = super::header::readable(subject.unwrap_or_default());
+    message_called(&subject, SUFFIX)
+}
+
+/// The name with the ending `suffix` of an attached message that is called `subject`.
+pub(in crate::archive) fn message_called(subject: &str, suffix: &str) -> String {
+    let subject = clean(subject);
+    let subject = cut(&subject, MAX_NAME - suffix.len());
     let name = if subject.is_empty() {
         "attached message"
     } else {
         subject
     };
-    format!("{name}{SUFFIX}")
+    format!("{name}{suffix}")
 }
 
 /// The name of an attachment that has none, by its type.

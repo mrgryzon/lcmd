@@ -784,15 +784,30 @@ encoding, then the character set to UTF-8), the first time only to count, so a m
 has exactly the size that was listed. Limits: `MAX_DEPTH`, `MAX_PARTS` and `MAX_HEADER`
 in `mail/mod.rs`, and those of every archive. Damage never fails a message, only a
 compressed file that breaks off does. `mail/stored.rs` opens what Dovecot compressed.
-A format with another structure (such as Outlook's `.msg`) adds a reader of its own
-in place of `mail/mime.rs` and shares `mail/names.rs`, `mail/header.rs`, `mail/text.rs` and
-`crate::charset`.
+
+Messages saved by Outlook (`.msg`, `.oft`) have a reader of their own in place of
+`mail/mime.rs` and share the rest. `mail/compound.rs` reads the compound file (MS-CFB):
+it looks the allocation table up in cached blocks, walks every chain once when the file
+is opened, with no more steps for all of them than the file has sectors, and keeps at
+most `MAX_ENTRIES` entries of the directory. `mail/outlook.rs` finds the texts and
+attachments in the MAPI properties, `mail/rtf.rs` decompresses RTF and takes out the web
+page or text in it. An attached message is a storage of the file; `mail/rebuild.rs`
+gives it as a compound file made while it is read, whose size follows from the
+directory alone, so it opens, is copied and has its limits like any nested archive.
+A member of another archive and a file on a server are copied to memory or a temporary
+file first, as the streams are read in any order. The look at a file that may be a
+message comes before that and has a limit of its own (`PROBE_COST`); a compound file that
+needs more counts as a message until it is opened. A stream whose end is missing is listed as long as it
+is, and reading it ends with an error.
 
 Which files are messages is decided by name and content (`mail/names.rs`). A name with
 `.eml`, or with the size or flags of a Maildir, is an archive name everywhere (search,
 servers, archives in archives). A plain Maildir name counts only in `cur` or `new`, on
 Enter and in the search, where the first bytes are read; no list reads a file for it.
-It is never one that another format or a plugin reads (`1700000000.backup.tar.gz`), and a
+Names with `.msg` and `.oft` belong to other files, too, so they always need a look at the
+content (`needs_content_probe`): on Enter, for files in archives with
+`ArchiveVfs::is_message`, and in the search.
+A Maildir name is never one that another format or a plugin reads (`1700000000.backup.tar.gz`), and a
 compressed file with such a name counts only when a header starts in it
 (`holds_message`, which decompresses at most the first 1 MiB of the file).
 

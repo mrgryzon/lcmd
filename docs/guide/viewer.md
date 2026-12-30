@@ -204,6 +204,10 @@ you see. The Hex view shows the bytes.
 more than 192 MiB of memory to unpack (as from `xz --lzma2=dict=256MiB`) is not
 shown. Compressed TAR files are archives.
 
+**Messages saved by Outlook** (`.msg`, `.oft`) show their header and text; Hex and
+Metadata show the file itself. For the attachments, open the message like a folder
+with **Enter** ([E-mail messages](archives.md#e-mail-messages)).
+
 ## Formatted JSON and XML
 
 A JSON, JSONC or XML file has a **Formatted** button next to Text (key **5**).

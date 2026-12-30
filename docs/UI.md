@@ -1463,6 +1463,13 @@ bzip2 need under 4 MiB whatever a file says. A file asking for more shows
 "(cannot unpack: needs too much memory to show)" and its details as always.
 Browsing and unpacking archives have no such limit. GUI tests: `log_view_tests`.
 
+A message saved by Outlook (`.msg`, `.oft`, told by its content) is shown the same
+way: Text has the header, an empty line and the plain text, or the web page where there
+is no other text. The status line ends in "(text of the message)" or "(text of the
+message, first 10.0 MiB only)". Another file of that name shows what it did before. In
+an archive, Enter on such a file looks at its content first, as on a server
+(`needs_remote_probe`). GUI tests: `log_view_tests`, `message_tests`.
+
 ### Formatted view (JSON, JSONC, XML)
 
 A "Formatted" button next to Text re-indents a minified or badly indented

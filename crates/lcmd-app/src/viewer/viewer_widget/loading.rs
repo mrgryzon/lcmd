@@ -9,7 +9,6 @@ use gtk::prelude::*;
 use lcmd_core::CancelToken;
 use lcmd_core::image::{self, PictureFormat};
 use lcmd_core::plugin_viewer::{HEAD_BYTES, MAX_VIEWS, PluginViewers, Provider, TAIL_BYTES};
-use lcmd_core::vfs::archive::single_compressed;
 use lcmd_core::viewer::ViewerFile;
 
 use super::formatted::mode_file;
@@ -166,11 +165,11 @@ pub(super) fn start_open(inner: &Rc<Inner>, encoding: String, force_text: bool) 
                             detect_mode(&sample, name.as_os_str())
                         };
                         let picture = image::recognise(&sample, name.as_os_str()).is_some();
-                        let compressed = (!picture)
-                            .then(|| single_compressed(&name.to_string_lossy(), &sample))
+                        let packed = (!picture)
+                            .then(|| super::unpacked::Packed::of(&name.to_string_lossy(), &sample))
                             .flatten();
                         let found = Found {
-                            compressed,
+                            packed,
                             stamp,
                             watch,
                             mode,
@@ -397,11 +396,12 @@ pub(super) fn handle_event(inner: &Rc<Inner>, event: Event) {
         }
         Event::Open(Ok((file, found, language))) => {
             // The views of a plugin read the file as it is.
-            if let Some(codec) = found.compressed
+            if let Some(packed) = found.packed
                 && found.plugins.is_empty()
             {
                 let (file_again, found_again) = (Arc::clone(&file), found.clone());
-                if super::unpacked::start(inner, file_again, found_again, language, codec).is_ok() {
+                if super::unpacked::start(inner, file_again, found_again, language, packed).is_ok()
+                {
                     return;
                 }
             }

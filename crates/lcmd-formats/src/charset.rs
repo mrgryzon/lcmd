@@ -61,6 +61,32 @@ impl Charset {
             .map(Self::Dos)
     }
 
+    /// The character set with this number in Windows; `None` when it is not known, or
+    /// says no more than that the text is ASCII.
+    pub(crate) fn of_code_page(number: u32) -> Option<Self> {
+        let name = match number {
+            874 => "windows-874",
+            932 => "shift_jis",
+            936 => "gbk",
+            949 | 51_949 => "euc-kr",
+            950 => "big5",
+            1200 => "utf-16le",
+            1201 => "utf-16be",
+            10_000 => "macintosh",
+            10_007 => "x-mac-cyrillic",
+            20_866 => "koi8-r",
+            21_866 => "koi8-u",
+            20_932 | 51_932 => "euc-jp",
+            50_220..=50_222 => "iso-2022-jp",
+            52_936 | 54_936 => "gb18030",
+            65_001 => "utf-8",
+            1250..=1258 => return Self::named(&format!("windows-{number}")),
+            28_591..=28_606 => return Self::named(&format!("iso-8859-{}", number - 28_590)),
+            _ => return Self::named(&format!("cp{number}")),
+        };
+        Self::named(name)
+    }
+
     /// `bytes` as text; what cannot be read becomes U+FFFD.
     pub(crate) fn decode(self, bytes: &[u8]) -> String {
         let mut text = String::new();

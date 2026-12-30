@@ -962,6 +962,7 @@ mod tests {
             ("archive/rar", "RAR archive", "a.rar", false, false),
             ("archive/iso", "ISO disc image", "a.iso", false, false),
             ("archive/message", "E-mail message", "a.eml", false, false),
+            ("archive/message", "E-mail message", "a.msg", false, false),
             ("archive/udf", "UDF disc image", "a.iso", false, false),
             ("archive/cue", "CUE disc image", "a.cue", false, false),
             ("archive/bin", "Raw CD image", "a.bin", false, false),

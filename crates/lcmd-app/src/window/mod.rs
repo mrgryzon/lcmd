@@ -863,16 +863,21 @@ fn archive_by_name(archives: &lcmd_core::vfs::ArchiveVfs, entry: &lcmd_core::Ent
 /// Whether `entry` is a file of a remote location (`GVfs`, not opened as
 /// administrator: those are read as local files) whose name needs its content
 /// to tell whether it is a disc or disk image ([`opens_as_archive`] cannot
-/// say): [`LcmdWindow::probe_remote_archive`] reads it.
+/// say), or a file in an archive that may be a message saved by Outlook, such as one
+/// attached to another: [`LcmdWindow::probe_remote_archive`] reads it.
 pub(crate) fn needs_remote_probe(entry: &lcmd_core::Entry) -> bool {
-    let Location::Remote { uri } = &entry.location else {
-        return false;
-    };
+    let name = entry.name.to_string_lossy();
     matches!(
         entry.kind,
         lcmd_core::EntryKind::File | lcmd_core::EntryKind::Symlink { to_dir: false, .. }
-    ) && lcmd_gio::admin::local_path(uri).is_none()
-        && lcmd_core::vfs::archive::needs_content_probe(&entry.name.to_string_lossy())
+    ) && match &entry.location {
+        Location::Remote { uri } => {
+            lcmd_gio::admin::local_path(uri).is_none()
+                && lcmd_core::vfs::archive::needs_content_probe(&name)
+        }
+        Location::Archive { .. } => lcmd_core::vfs::archive::is_outlook_name(&name),
+        _ => false,
+    }
 }
 
 /// Whether Ctrl+PgDn may open `entry` as an archive although its name says

@@ -4,9 +4,13 @@
 //! a cap on the memory allocated at the same time and on the time taken. A case fails
 //! on a panic, on an allocation beyond the cap (the test process aborts with "memory
 //! allocation of N bytes failed"), on running too long, or when a member that was
-//! listed does not read as many bytes.
+//! listed does not read as many bytes. Messages saved by Outlook are treated the same
+//! way, with the messages attached to them.
 //!
 //! `LCMD_CORRUPTION_CASES=N` runs more cases than the default.
+
+#[path = "support/outlook_builder.rs"]
+mod outlook_builder;
 
 use std::alloc::System;
 use std::io::{Read, Write};
@@ -18,6 +22,7 @@ use cap::Cap;
 use lcmd_formats::archive::ArchiveVfs;
 use lcmd_vfs::location::ArchivePath;
 use lcmd_vfs::{CancelToken, Location, Vfs, VfsError};
+use outlook_builder::{Mapi, Node};
 use proptest::prelude::*;
 
 /// Most bytes that may be allocated at the same time while a case runs, beyond those of
@@ -83,6 +88,54 @@ fn open(path: &Path) -> Result<Vec<String>, VfsError> {
         let read = std::io::copy(&mut reader, &mut std::io::sink()).unwrap();
         assert_eq!(Some(read), entry.size, "{}", entry.location);
         names.push(entry.name.to_string_lossy().into_owned());
+    }
+    Ok(names)
+}
+
+/// How many bytes were written.
+struct Count(u64);
+
+impl Write for Count {
+    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+        self.0 += data.len() as u64;
+        Ok(data.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// [`open`] for a message saved by Outlook and those attached to it, up to `depth` in
+/// each other. A member may say before its last byte that its end is missing.
+fn open_outlook(container: &Location, depth: usize) -> Result<Vec<String>, VfsError> {
+    let vfs = ArchiveVfs::default();
+    let root = Location::Archive {
+        container: Box::new(container.clone()),
+        inner: ArchivePath("".into()),
+    };
+    let mut entries = Vec::new();
+    vfs.read_dir(&root, &CancelToken::default(), &mut |chunk| {
+        entries.extend(chunk);
+    })?;
+    let mut names = Vec::new();
+    for entry in entries {
+        let Ok(mut reader) = vfs.open_read(&entry.location) else {
+            assert_eq!(entry.size, Some(0), "{}", entry.location);
+            names.push(entry.name.to_string_lossy().into_owned());
+            continue;
+        };
+        let mut count = Count(0);
+        if let Err(error) = std::io::copy(&mut reader, &mut count) {
+            assert_eq!(error.kind(), std::io::ErrorKind::InvalidData, "{error}");
+            count.0 += 1;
+        }
+        assert_eq!(Some(count.0), entry.size, "{}", entry.location);
+        let name = entry.name.to_string_lossy().into_owned();
+        if depth > 0 && Path::new(&name).extension() == Some("msg".as_ref()) {
+            let _ = open_outlook(&entry.location, depth - 1);
+        }
+        names.push(name);
     }
     Ok(names)
 }
@@ -340,4 +393,254 @@ fn a_cancelled_listing_stops() {
     assert!(matches!(error, Err(VfsError::Cancelled)));
     let mut byte = [0];
     assert!(std::fs::File::open(&path).unwrap().read(&mut byte).is_ok());
+}
+
+/// A message with everything the reader knows, in sectors of 512 or 4096 bytes.
+fn outlook(kind: usize) -> Vec<u8> {
+    let rtf = b"{\\rtf1\\ansi\\ansicpg1250\\fromhtml1 \\deff0{\\fonttbl{\\f0\\fcharset238 A;}}\
+        {\\*\\htmltag64 <p>}\\htmlrtf \\par\\htmlrtf0 Za\\'bf\\u322 ?{\\*\\htmltag72 </p>}}";
+    let message = match kind {
+        0 | 1 => outlook_builder::message(),
+        _ => Mapi::default()
+            .text(
+                0x7D,
+                "Subject: x\r\nDate: Tue, 14 Nov 2023 22:13:20 +0000\r\n",
+            )
+            .binary(0x1009, &outlook_builder::compressed_rtf(rtf))
+            .attachment(Mapi::default().text(0x3707, "a").object(vec![Node::Storage(
+                "b".into(),
+                vec![Node::Stream("c".into(), vec![1; 5000])],
+            )])),
+    };
+    outlook_builder::compound(&message.outer(), if kind == 1 { 4096 } else { 512 })
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: cases(), ..ProptestConfig::default() })]
+
+    #[test]
+    fn damaged_messages_of_outlook_fail_cleanly(
+        kind in 0_usize..3,
+        flips in prop::collection::vec((any::<prop::sample::Index>(), any::<u8>()), 0..8),
+        // Numbers in the header, the directory and the allocation tables.
+        numbers in prop::collection::vec(
+            (any::<prop::sample::Index>(), any::<bool>(), prop_oneof![0..400_u32, any::<u32>(), 0xFFFF_FFF0..=u32::MAX]),
+            0..6,
+        ),
+        moved in prop::option::of((any::<prop::sample::Index>(), any::<prop::sample::Index>(), 1_usize..40)),
+        cut in prop::option::weighted(0.2, any::<prop::sample::Index>()),
+    ) {
+        let _serial = serial();
+        let folder = Folder::new("outlook");
+        let mut data = outlook(kind);
+        let tables = data.len() - data.len() / 8;
+        for (at, near_the_end, value) in &numbers {
+            let at = if *near_the_end {
+                tables + at.index(data.len() - tables)
+            } else {
+                at.index(512)
+            };
+            let at = (at / 4 * 4).min(data.len() - 4);
+            data[at..at + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        for (at, value) in &flips {
+            let at = at.index(data.len());
+            data[at] = *value;
+        }
+        if let Some((from, to, count)) = moved {
+            // Entries of the directory over others.
+            let len = count * 128;
+            let from = from.index((data.len() - len) / 128) * 128;
+            let to = to.index((data.len() - len) / 128) * 128;
+            data.copy_within(from..from + len, to);
+        }
+        if let Some(cut) = cut {
+            data.truncate(cut.index(data.len()));
+        }
+        let path = folder.0.join("a.msg");
+        std::fs::write(&path, data).unwrap();
+        let _ = bounded(|| open_outlook(&Location::local(&path), 2));
+    }
+}
+
+/// The places of the streams in the directory of a file with sectors of 512 bytes.
+fn streams_of(data: &[u8]) -> Vec<usize> {
+    (512..data.len() - 127)
+        .step_by(128)
+        .filter(|&at| data[at..].starts_with(b"_\0_\0") && data[at + 66] == 2)
+        .collect()
+}
+
+/// Compound files made to take long or to need much memory.
+#[test]
+#[allow(clippy::too_many_lines)] // One table of messages.
+fn hostile_messages_of_outlook_take_little_time_and_memory() {
+    let _serial = serial();
+    let folder = Folder::new("hostile-outlook");
+    let path = folder.0.join("a.msg");
+    let empty = |count: usize| -> Vec<Node> {
+        (0..count)
+            .map(|number| Node::Stream(format!("__substg1.0_{number:08X}"), Vec::new()))
+            .collect()
+    };
+    let with = |more: Vec<Node>| {
+        let mut nodes = Mapi::default().text(0x37, "x").outer();
+        nodes.extend(more);
+        outlook_builder::compound(&nodes, 512)
+    };
+    let numbered = |prefix: &str, count: usize, nodes: &[Node]| -> Vec<Node> {
+        (0..count)
+            .map(|number| Node::Storage(format!("{prefix}{number:08X}"), nodes.to_vec()))
+            .collect()
+    };
+    let mut deep = Vec::new();
+    for _ in 0..1500 {
+        deep = vec![Node::Storage("a".into(), deep)];
+    }
+    // All streams are the whole file, or say so.
+    let mut shared = with(numbered(
+        "__attach_version1.0_#",
+        900,
+        &Mapi::default().binary(0x3701, &[1; 9000]).inner(),
+    ));
+    for at in streams_of(&shared) {
+        shared[at + 116..at + 120].fill(0);
+        shared[at + 120..at + 124].copy_from_slice(&0x7FFF_FFFF_u32.to_le_bytes());
+    }
+    // Every sector is followed by the first.
+    let mut looped = outlook_builder::message()
+        .attachment(Mapi::default().binary(0x3701, &vec![1; 8 << 20]))
+        .file();
+    let tables = u32::from_le_bytes(*looped[44..].first_chunk().unwrap());
+    for table in 0..tables as usize {
+        let at = 76 + table * 4;
+        let table = u32::from_le_bytes(*looped[at..].first_chunk().unwrap()) as usize;
+        looped[(table + 1) * 512..(table + 2) * 512].fill(0);
+    }
+    let rtf = |rtf: Vec<u8>| {
+        Mapi::default()
+            .text(0x37, "x")
+            .binary(0x1009, &outlook_builder::compressed_rtf(&rtf))
+            .file()
+    };
+    // Each two bytes repeat seventeen of what came before.
+    let mut repeats = Vec::new();
+    for _ in 0..400_000 {
+        repeats.push(0xFF);
+        repeats.extend([0, 0x0F].repeat(8));
+    }
+    let mut bomb = (u32::try_from(repeats.len()).unwrap() + 12)
+        .to_le_bytes()
+        .to_vec();
+    bomb.extend(u32::MAX.to_le_bytes());
+    bomb.extend(b"LZFu\0\0\0\0");
+    bomb.extend(repeats);
+    let cases: Vec<(&str, Vec<u8>)> = vec![
+        ("entries", with(empty(99_000))),
+        (
+            "recipients",
+            with(numbered(
+                "__recip_version1.0_#",
+                24_000,
+                &Mapi::default()
+                    .text(0x3001, &"n".repeat(100))
+                    .text(0x39FE, "a@example.org")
+                    .inner(),
+            )),
+        ),
+        (
+            "attachments",
+            with(numbered(
+                "__attach_version1.0_#",
+                30_000,
+                &Mapi::default().text(0x3707, "x").inner(),
+            )),
+        ),
+        (
+            "attached messages",
+            with(numbered(
+                "__attach_version1.0_#",
+                8000,
+                &Mapi::default()
+                    .object(Mapi::default().text(0x37, "x").inner())
+                    .inner(),
+            )),
+        ),
+        (
+            "deep",
+            Mapi::default()
+                .attachment(Mapi::default().object(deep))
+                .file(),
+        ),
+        ("shared", shared),
+        ("looped", looped),
+        ("open groups", rtf(b"{\\rtf1".repeat(1_000_000))),
+        (
+            "groups with a page",
+            rtf([
+                b"{\\rtf1\\ansi\\fromhtml1 ".to_vec(),
+                b"{\\*\\htmltag ".repeat(600_000),
+            ]
+            .concat()),
+        ),
+        (
+            "fonts",
+            rtf([
+                b"{\\rtf1\\ansi{\\fonttbl".to_vec(),
+                (0..400_000)
+                    .flat_map(|font| format!("{{\\f{font}\\fcharset128 x;}}").into_bytes())
+                    .collect(),
+            ]
+            .concat()),
+        ),
+        (
+            "one word",
+            rtf([b"{\\rtf1\\".to_vec(), vec![b'a'; 6_000_000]].concat()),
+        ),
+        (
+            "repeats",
+            Mapi::default().text(0x37, "x").binary(0x1009, &bomb).file(),
+        ),
+        (
+            "long texts",
+            Mapi::default()
+                .text(0x37, &"x".repeat(4_000_000))
+                .text(0x7D, &"a: b\r\n".repeat(1_000_000))
+                .text(0x1000, &"\0".repeat(4_000_000))
+                .file(),
+        ),
+    ];
+    for (name, message) in cases {
+        std::fs::write(&path, &message).unwrap();
+        drop(message);
+        let started = Instant::now();
+        let listed = bounded(|| open_outlook(&Location::local(&path), 0));
+        // Without a mark of its end, the directory of "looped" is not readable.
+        match listed {
+            Ok(listed) => assert!(listed.contains(&"headers.txt".to_owned()), "{name}"),
+            Err(error) => assert!(name == "looped", "{name}: {error}"),
+        }
+        assert!(started.elapsed() < Duration::from_secs(30), "{name}");
+    }
+    // More than any message has.
+    std::fs::write(&path, with(empty(101_000))).unwrap();
+    let error = bounded(|| open_outlook(&Location::local(&path), 0)).unwrap_err();
+    assert!(matches!(error, VfsError::InvalidArchive { .. }), "{error}");
+}
+
+#[test]
+fn the_message_of_outlook_is_read_as_it_is_stored() {
+    let _serial = serial();
+    let folder = Folder::new("outlook-whole");
+    let path = folder.0.join("a.msg");
+    for (kind, expected) in [
+        (0, &outlook_builder::NAMES[..]),
+        (1, &outlook_builder::NAMES),
+        (2, &["a", "headers.txt", "message.html"]),
+    ] {
+        std::fs::write(&path, outlook(kind)).unwrap();
+        let mut names = open_outlook(&Location::local(&path), 2).unwrap();
+        names.sort();
+        assert_eq!(names, expected);
+    }
 }

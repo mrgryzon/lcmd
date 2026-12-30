@@ -25,8 +25,7 @@ pub(super) struct TextWriter {
 }
 
 impl TextWriter {
-    pub(super) fn new(label: Option<&str>, html: bool) -> Self {
-        let charset = label.and_then(Charset::named);
+    pub(super) fn new(charset: Option<Charset>, html: bool) -> Self {
         Self {
             charset,
             head: html.then(Vec::new),

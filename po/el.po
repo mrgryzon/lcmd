@@ -20224,6 +20224,12 @@ msgstr "ένα τμήμα είναι φάκελος"
 msgid "a part of the split disk image changed after it was opened"
 msgstr "ένα τμήμα της διαχωρισμένης εικόνας δίσκου άλλαξε μετά το άνοιγμά της"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "a part of this message is missing: the file is damaged or was cut off"
+msgstr ""
+"λείπει ένα τμήμα αυτού του μηνύματος: το αρχείο είναι κατεστραμμένο ή έχει "
+"αποκοπεί"
+
 #: crates/lcmd-formats/src/archive/vdisk/vhdx.rs
 msgid "a partly present VHDX block has no sector bitmap"
 msgstr "ένα μπλοκ VHDX που υπάρχει εν μέρει δεν έχει χάρτη bit τομέων"
@@ -20699,6 +20705,7 @@ msgid "archive size overflow"
 msgstr "υπερχείλιση μεγέθους συμπιεσμένου αρχείου"
 
 #: crates/lcmd-formats/src/archive/index.rs
+#: crates/lcmd-formats/src/archive/message_format.rs
 #: crates/lcmd-formats/src/archive/plugin/listing.rs
 msgid "archive tree limit exceeded"
 msgstr "υπέρβαση του ορίου δέντρου συμπιεσμένου αρχείου"
@@ -22361,6 +22368,7 @@ msgstr "δεν είναι σωστά δομημένο XML"
 msgid "it is too complex"
 msgstr "είναι υπερβολικά σύνθετο"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid "it is too large"
 msgstr "είναι υπερβολικά μεγάλο"
@@ -26058,6 +26066,7 @@ msgstr ""
 "αυτό το αρχείο βρίσκεται σε κρυπτογραφημένο φάκελο: ανοίξτε τον φάκελο για "
 "να δώσετε το συνθηματικό του"
 
+#: crates/lcmd-formats/src/archive/mail/compound.rs
 #: crates/lcmd-formats/src/archive/message_format.rs
 msgid "this file is not an e-mail message"
 msgstr "αυτό το αρχείο δεν είναι μήνυμα ηλεκτρονικού ταχυδρομείου"
@@ -27842,6 +27851,16 @@ msgstr "{path} (κατεστραμμένο, αποσυμπιέστηκε μόν�
 msgid "{path} (first {size} only)"
 msgstr "{path} (μόνο τα πρώτα {size})"
 
+#. Translators: viewer status; {path} is an e-mail message whose text is shown.
+#: crates/lcmd-app/src/viewer/viewer_widget/unpacked.rs
+msgid "{path} (text of the message)"
+msgstr "{path} (κείμενο του μηνύματος)"
+
+#. Translators: viewer status; {path} is an e-mail message, {size} the part of its text that is shown, such as "10 MiB".
+#: crates/lcmd-app/src/viewer/viewer_widget/unpacked.rs
+msgid "{path} (text of the message, first {size} only)"
+msgstr "{path} (κείμενο του μηνύματος, μόνο τα πρώτα {size})"
+
 #. Translators: viewer status; {path} is a compressed file, {size} the part of it that was read, such as "10 MiB".
 #: crates/lcmd-app/src/viewer/viewer_widget/unpacked.rs
 msgid "{path} (unpacked from the first {size} of the compressed file)"
@@ -28682,6 +28701,13 @@ msgstr "Το «{name}» δεν είναι έγκυρο όνομα σε {place}: 
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "“{name}” is not encrypted in the new archive"
 msgstr "το «{name}» δεν είναι κρυπτογραφημένο στο νέο συμπιεσμένο αρχείο"
+
+#. Translators: a line about an attachment of an e-mail message; {name} is its name and {link} a path or web address.
+#: crates/lcmd-formats/src/archive/mail/outlook.rs
+msgid "“{name}” is not in this message, which has only a link to it: {link}"
+msgstr ""
+"Το «{name}» δεν περιέχεται σε αυτό το μήνυμα, που έχει μόνο έναν σύνδεσμο "
+"προς αυτό: {link}"
 
 #. Translators: {name} is a file or folder. Follows "Plugin “…”: ".
 #: crates/lcmd-formats/src/archive/rewritable.rs

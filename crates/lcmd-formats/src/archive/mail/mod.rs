@@ -1,7 +1,7 @@
 //! E-mail messages as folders of their parts (`archive/message`,
 //! [`super::MessageFormat`]): the shared parts, which know nothing of how a
-//! message is stored, and the reader for messages as they are sent (RFC 5322,
-//! MIME).
+//! message is stored, the reader for messages as they are sent (RFC 5322, MIME),
+//! and the one for messages saved by Outlook.
 //!
 //! - [`names`]: which files are messages, by name and content, and safe names for
 //!   what is inside;
@@ -9,7 +9,10 @@
 //! - [`text`]: texts out of any character set into UTF-8, also inside HTML;
 //! - [`body`]: the contents of one part, decoded in pieces;
 //! - [`mime`]: finds the parts of a message in one pass over it;
-//! - [`stored`]: how a mail server stores a message (compressed, encrypted).
+//! - [`stored`]: how a mail server stores a message (compressed, encrypted);
+//! - [`outlook`]: finds the same parts in a file of Outlook, with [`compound`] (the
+//!   file system in it), [`rtf`] (its texts in RTF) and [`rebuild`] (an attached
+//!   message as a file of its own).
 //!
 //! A message is written by a stranger. Nothing is kept of it but the headers and,
 //! for each part, where it lies ([`Part`]); the contents are decoded while they are
@@ -18,12 +21,18 @@
 //! was listed. Every limit is below; what is left out is named in `omitted.txt`.
 
 pub(super) mod body;
+pub(super) mod compound;
 pub(super) mod header;
 pub(super) mod mime;
 pub(super) mod names;
+pub(super) mod outlook;
+mod rebuild;
+mod rtf;
 pub(super) mod stored;
 pub(super) mod text;
 
+#[cfg(test)]
+mod outlook_tests;
 #[cfg(test)]
 mod tests;
 

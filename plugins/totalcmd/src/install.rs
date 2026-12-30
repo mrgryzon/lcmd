@@ -299,6 +299,8 @@ const SHARED: &[&str] = &[
     ".ima",
     ".img",
     ".luks",
+    ".msg",
+    ".oft",
     ".qcow",
     ".qcow2",
     ".rar",

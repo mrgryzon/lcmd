@@ -9,6 +9,8 @@
 mod fat_builder;
 #[path = "../../lcmd-formats/tests/support/fixtures.rs"]
 mod fixtures;
+#[path = "../../lcmd-formats/tests/support/outlook_builder.rs"]
+mod outlook_builder;
 #[path = "../../lcmd-formats/tests/support/vdisk_builder.rs"]
 mod vdisk_builder;
 
@@ -171,7 +173,13 @@ fn messages_in_remote_locations_open_whatever_their_name() {
     let dir = tempfile::tempdir().unwrap();
     let (registry, _) = registry();
     let text = b"Subject: x\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\n\xe9";
-    for name in ["a.eml", "1700000000.M1P2.host,S=60", "1700000000.M1P2.host"] {
+    let outlook = outlook_builder::Mapi::default().text(0x1000, "é").file();
+    for (name, text) in [
+        ("a.eml", &text[..]),
+        ("1700000000.M1P2.host,S=60", text),
+        ("1700000000.M1P2.host", text),
+        ("a.msg", &outlook),
+    ] {
         let message = remote(&write(dir.path(), name, text));
         let root = at(&message, "");
         let archives = registry.resolve(&root);

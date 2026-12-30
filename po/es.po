@@ -20085,6 +20085,10 @@ msgstr "una parte es una carpeta"
 msgid "a part of the split disk image changed after it was opened"
 msgstr "una parte de la imagen de disco dividida cambió después de abrirla"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "a part of this message is missing: the file is damaged or was cut off"
+msgstr "falta una parte de este mensaje: el archivo está dañado o se cortó"
+
 #: crates/lcmd-formats/src/archive/vdisk/vhdx.rs
 msgid "a partly present VHDX block has no sector bitmap"
 msgstr ""
@@ -20560,6 +20564,7 @@ msgid "archive size overflow"
 msgstr "desbordamiento del tamaño del archivo comprimido"
 
 #: crates/lcmd-formats/src/archive/index.rs
+#: crates/lcmd-formats/src/archive/message_format.rs
 #: crates/lcmd-formats/src/archive/plugin/listing.rs
 msgid "archive tree limit exceeded"
 msgstr "se superó el límite del árbol del archivo comprimido"
@@ -22207,6 +22212,7 @@ msgstr "no es XML bien formado"
 msgid "it is too complex"
 msgstr "es demasiado complejo"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid "it is too large"
 msgstr "es demasiado grande"
@@ -25833,6 +25839,7 @@ msgstr ""
 "este archivo está en una carpeta cifrada: abre la carpeta para dar su "
 "contraseña"
 
+#: crates/lcmd-formats/src/archive/mail/compound.rs
 #: crates/lcmd-formats/src/archive/message_format.rs
 msgid "this file is not an e-mail message"
 msgstr "este archivo no es un mensaje de correo electrónico"
@@ -27586,6 +27593,16 @@ msgstr "{path} (dañado, desempaquetado solo en parte: {error})"
 msgid "{path} (first {size} only)"
 msgstr "{path} (solo los primeros {size})"
 
+#. Translators: viewer status; {path} is an e-mail message whose text is shown.
+#: crates/lcmd-app/src/viewer/viewer_widget/unpacked.rs
+msgid "{path} (text of the message)"
+msgstr "{path} (texto del mensaje)"
+
+#. Translators: viewer status; {path} is an e-mail message, {size} the part of its text that is shown, such as "10 MiB".
+#: crates/lcmd-app/src/viewer/viewer_widget/unpacked.rs
+msgid "{path} (text of the message, first {size} only)"
+msgstr "{path} (texto del mensaje, solo los primeros {size})"
+
 #. Translators: viewer status; {path} is a compressed file, {size} the part of it that was read, such as "10 MiB".
 #: crates/lcmd-app/src/viewer/viewer_widget/unpacked.rs
 msgid "{path} (unpacked from the first {size} of the compressed file)"
@@ -28415,6 +28432,12 @@ msgstr "«{name}» no es un nombre válido en {place}: {detail}"
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "“{name}” is not encrypted in the new archive"
 msgstr "«{name}» no está cifrado en el archivo comprimido nuevo"
+
+#. Translators: a line about an attachment of an e-mail message; {name} is its name and {link} a path or web address.
+#: crates/lcmd-formats/src/archive/mail/outlook.rs
+msgid "“{name}” is not in this message, which has only a link to it: {link}"
+msgstr ""
+"«{name}» no está en este mensaje, que solo tiene un enlace a él: {link}"
 
 #. Translators: {name} is a file or folder. Follows "Plugin “…”: ".
 #: crates/lcmd-formats/src/archive/rewritable.rs

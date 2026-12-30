@@ -834,6 +834,24 @@ impl SpooledFile {
         }
     }
 
+    /// The header and the text of the message saved by Outlook at `path`, up to `limit`
+    /// bytes, in a temporary file as [`copy_from`](Self::copy_from) makes it; `None`
+    /// when the file is no such message.
+    ///
+    /// # Errors
+    ///
+    /// The file cannot be read, writing the temporary file failed, or `cancel` was
+    /// set (kind `Interrupted`).
+    pub fn outlook_text(path: &Path, limit: u64, cancel: &CancelToken) -> io::Result<Option<Self>> {
+        let text = crate::vfs::archive::outlook_text(Box::new(File::open(path)?), cancel);
+        if cancel.is_cancelled() {
+            return Err(io::Error::new(io::ErrorKind::Interrupted, "cancelled"));
+        }
+        text?
+            .map(|mut text| Self::copy_from(&mut text, cancel, limit, false))
+            .transpose()
+    }
+
     /// Copies up to `limit` bytes of `reader` into a new temporary file
     /// (`lcmd-member-…` in the user's temporary folder, in portable mode in
     /// `lcmd-data/temp`, see [`lcmd_vfs::temp`]; created exclusively with

@@ -4,6 +4,7 @@ use std::io::{self, Read};
 
 use super::text::TextWriter;
 use super::{Part, PartKind};
+use crate::charset::Charset;
 use crate::coding::Base64Decoder;
 
 /// Encoded bytes read at a time.
@@ -49,6 +50,10 @@ enum TransferDecoder {
 
 impl BodyDecoder {
     pub(super) fn new(kind: PartKind, transfer: Transfer, charset: Option<&str>) -> Self {
+        Self::of(kind, transfer, charset.and_then(Charset::named))
+    }
+
+    fn of(kind: PartKind, transfer: Transfer, charset: Option<Charset>) -> Self {
         Self {
             transfer: match transfer {
                 Transfer::Raw => TransferDecoder::Raw,
@@ -224,9 +229,23 @@ pub(in crate::archive) struct PartReader<R> {
 impl<R: Read> PartReader<io::Take<R>> {
     /// `raw` is the message from the start of `part` on.
     pub(in crate::archive) fn new(raw: R, part: &Part) -> Self {
+        Self::with_decoder(
+            raw.take(part.len),
+            BodyDecoder::new(part.kind, part.transfer, part.charset.as_deref()),
+        )
+    }
+}
+
+impl<R: Read> PartReader<R> {
+    /// The text of a message that is stored as it is, all of `raw`, in `charset`.
+    pub(super) fn text(raw: R, kind: PartKind, charset: Option<Charset>) -> Self {
+        Self::with_decoder(raw, BodyDecoder::of(kind, Transfer::Raw, charset))
+    }
+
+    fn with_decoder(raw: R, decoder: BodyDecoder) -> Self {
         Self {
-            raw: Some(raw.take(part.len)),
-            decoder: BodyDecoder::new(part.kind, part.transfer, part.charset.as_deref()),
+            raw: Some(raw),
+            decoder,
             input: vec![0; BUFFER],
             decoded: Vec::new(),
             at: 0,

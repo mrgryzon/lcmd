@@ -511,7 +511,8 @@ impl LcmdWindow {
 
     /// Decides by content whether the remote file `entry` (a name that needs
     /// it: `.img`, …) is a disc or disk image, reading its first bytes through
-    /// GIO off the main thread, and then browses it like a folder. Otherwise
+    /// GIO off the main thread, or whether one in an archive is a message, and then
+    /// browses it like a folder. Otherwise
     /// `open_otherwise` has Enter go on as for any file (default application);
     /// a file that cannot be read is browsed, so that the panel says why.
     pub(crate) fn probe_remote_archive(
@@ -520,11 +521,18 @@ impl LcmdWindow {
         open_otherwise: bool,
     ) {
         let weak = self.downgrade();
+        let archives = self.registry().archives();
         glib::spawn_future_local(async move {
             let location = entry.location.clone();
             let name = entry.name.to_string_lossy().into_owned();
-            let probed =
-                gio::spawn_blocking(move || lcmd_gio::vfs::probe_archive(&location, &name)).await;
+            let probed = gio::spawn_blocking(move || {
+                if matches!(location, Location::Archive { .. }) {
+                    archives.is_message(&location, &lcmd_core::CancelToken::default())
+                } else {
+                    lcmd_gio::vfs::probe_archive(&location, &name)
+                }
+            })
+            .await;
             let Some(window) = weak.upgrade() else {
                 return;
             };

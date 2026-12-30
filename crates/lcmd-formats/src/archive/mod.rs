@@ -95,7 +95,7 @@ pub use index::{
     SpecialFile, safe_path, safe_volume_path, set_entry_delay_for_tests, volume_name_representable,
 };
 pub use iso_format::IsoFormat;
-pub use message_format::MessageFormat;
+pub use message_format::{MessageFormat, may_be_outlook_message, outlook_text};
 pub use rar_format::RarFormat;
 pub use seven_zip_format::{SevenZipFormat, SpannedZipFormat};
 pub use squashfs::SquashFs;
@@ -763,7 +763,7 @@ pub fn loading_kind(name: &str, inner_is_root: bool) -> LoadingKind {
 /// [`volumes::main_volume`]). Only for those names, and only when `path`
 /// (the local file) is given, the file is read (its first 2 KiB, its last
 /// 512 bytes and a few bytes of its first 100 KiB) or its folder looked at.
-/// A message (`.eml`, the files of a Maildir) must also start like one, and a file
+/// A message (`.eml`, `.msg`, the files of a Maildir) must also be one by its content, and a file
 /// that is only named like those of a Maildir (`1700000000.M1P2.host`) must be in a
 /// folder `cur` or `new`.
 /// Programs (`.exe`) are never archives here, even self-extracting ones:
@@ -810,15 +810,23 @@ pub fn is_message_file(path: &Path) -> bool {
     mail::names::probe_file(path)
 }
 
-/// Whether the local file `path` is a message in a Maildir that its name alone does
-/// not show ([`is_archive_name`] is false): the file is read only if its name and its
-/// folder fit.
+/// Whether the local file `path` is a message that its name alone does not show
+/// ([`is_archive_name`] is false), in a Maildir or saved by Outlook: the file is read
+/// only if its name and its folder fit.
 #[must_use]
 pub fn is_unmarked_message(path: &Path) -> bool {
-    path.file_name().is_some_and(|name| {
-        MessageName::of(&name.to_string_lossy()) == Some(MessageName::InMaildir)
-    }) && MessageName::InMaildir.fits(folder_name(path))
+    path.file_name()
+        .and_then(|name| MessageName::of(&name.to_string_lossy()))
+        .is_some_and(|named| named != MessageName::Message && named.fits(folder_name(path)))
         && is_message_file(path)
+}
+
+/// Whether a file called `name` may be a message saved by Outlook (`.msg`, `.oft`) and
+/// only its content tells: for a file inside an archive, [`ArchiveVfs::is_message`]
+/// looks.
+#[must_use]
+pub fn is_outlook_name(name: &str) -> bool {
+    MessageName::of(name) == Some(MessageName::Outlook)
 }
 
 /// Whether `lowercase_name` is a name `SquashFS` images share with other files:
@@ -832,8 +840,10 @@ fn has_squashfs_suffix(lowercase_name: &str) -> bool {
 /// Whether a file named `lowercase_name` is recognised by its content only
 /// (the names [`is_archive_file`] reads the file for).
 fn probed_by_content(lowercase_name: &str) -> bool {
-    MessageName::of(lowercase_name) == Some(MessageName::InMaildir)
-        || is_image_or_volume_name(lowercase_name)
+    matches!(
+        MessageName::of(lowercase_name),
+        Some(MessageName::InMaildir | MessageName::Outlook)
+    ) || is_image_or_volume_name(lowercase_name)
 }
 
 /// Whether `name` is one that a format other than messages reads files of, by itself or
@@ -897,13 +907,14 @@ pub fn needs_content_probe(name: &str) -> bool {
 /// check does by the same content checks (the first 2 KiB, the last 512 bytes
 /// and a few bytes at 64 KiB for disk images, the volume descriptors of disc
 /// images from 32 KiB on, a few sectors at most), with seeks, so about 64 KiB
-/// at most are read; only the multipart sets of [`volumes`], which need the
+/// at most are read, of a message saved by Outlook mostly less and never more than
+/// 512 pieces of 4 KiB; only the multipart sets of [`volumes`], which need the
 /// folder, are not recognised, and the caller looks at the folder of a message
 /// ([`is_outside_maildir`]). A read error counts as "not an archive", as
 /// locally.
 pub fn probe_archive_reader<R: Read + Seek>(name: &str, reader: &mut R, len: u64) -> bool {
     if let Some(named) = MessageName::of(name) {
-        return mail::names::holds_message(named, reader).unwrap_or(false);
+        return mail::names::holds_message(named, reader, &CancelToken::default()).unwrap_or(false);
     }
     if is_archive_name(name) {
         return true;
@@ -1905,6 +1916,26 @@ impl ArchiveVfs {
         Ok(self.detected(container, cancel)?.is_some())
     }
 
+    /// Whether the file `container` is an e-mail message by its name and its content,
+    /// wherever it is. Reads only as much as that takes.
+    ///
+    /// # Errors
+    ///
+    /// The file cannot be read, or the cancellation was requested.
+    pub fn is_message(&self, container: &Location, cancel: &CancelToken) -> Result<bool, VfsError> {
+        let Some(named) = MessageName::of(&container_name(container)) else {
+            return Ok(false);
+        };
+        let mut reader = self.container_read(container, cancel)?;
+        mail::names::holds_message(named, reader.as_mut(), cancel).map_err(|error| {
+            if cancel.is_cancelled() {
+                VfsError::Cancelled
+            } else {
+                VfsError::from_io(container, error)
+            }
+        })
+    }
+
     /// The first format whose detection accepts the file `container`.
     fn detected(
         &self,
@@ -1922,6 +1953,7 @@ impl ArchiveVfs {
             container,
             reader.as_mut(),
             set.as_ref().map(volumes::VolumeSet::kind),
+            cancel,
         ) {
             Ok((mut formats, _)) => Ok(Some(formats.remove(0))),
             Err(VfsError::InvalidArchive { .. }) => Ok(None),
@@ -1939,6 +1971,7 @@ impl ArchiveVfs {
         container: &Location,
         reader: &mut (dyn ReadSeek + Send),
         volumes: Option<volumes::VolumeKind>,
+        cancel: &CancelToken,
     ) -> Result<(Vec<Arc<dyn ArchiveFormat>>, u64), VfsError> {
         let size = reader
             .seek(SeekFrom::End(0))
@@ -2027,7 +2060,7 @@ impl ArchiveVfs {
         let message = match MessageName::of(&name) {
             Some(MessageName::InMaildir) if self.is_plugin_name(&name) => false,
             Some(named) => {
-                let found = mail::names::holds_message(named, reader)
+                let found = mail::names::holds_message(named, reader, cancel)
                     .map_err(|e| VfsError::from_io(container, e))?;
                 reader
                     .seek(SeekFrom::Start(0))
@@ -2147,6 +2180,7 @@ impl ArchiveVfs {
             container,
             reader.as_mut(),
             set.as_ref().map(volumes::VolumeSet::kind),
+            cancel,
         )?;
         // The compressed size of the members is that of every volume.
         let size = set.as_ref().map_or(size, volumes::VolumeSet::total_len);
@@ -2436,7 +2470,9 @@ impl ArchiveVfs {
                         .and_then(volumes::volume_kind)
                 })
                 .flatten();
-            if let Ok((mut formats, _)) = self.detect(container, &mut file, volumes) {
+            if let Ok((mut formats, _)) =
+                self.detect(container, &mut file, volumes, &CancelToken::default())
+            {
                 return Some(formats.remove(0));
             }
         }

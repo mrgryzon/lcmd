@@ -148,8 +148,8 @@ struct Found {
     certificate: bool,
     /// The views of plugins for it.
     plugins: Vec<lcmd_core::plugin_viewer::Provider>,
-    /// The compression of a single compressed file, to be unpacked.
-    compressed: Option<lcmd_core::vfs::archive::Codec>,
+    /// The text is inside the file and has to be taken out.
+    packed: Option<unpacked::Packed>,
 }
 
 enum Event {

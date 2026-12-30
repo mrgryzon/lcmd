@@ -1,7 +1,9 @@
 //! Searching round the file and reading logs: coloured, compressed, with
-//! terminal codes and as JSON lines.
+//! terminal codes and as JSON lines. Messages saved by Outlook, whose text is inside
+//! the file, too.
 
 use super::*;
+use crate::archives::gui_tests::message_tests::outlook_builder;
 use crate::tests::patience::PATIENCE;
 
 /// The text of the viewer's status line.
@@ -381,5 +383,75 @@ fn quick_view_shows_the_text_of_a_compressed_log() {
         shown_line(&quick_view_root(&h), 1) == "line needle"
     });
     h.wait("the copy is removed", &|| temporaries() == before);
+    h.window.close();
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn a_message_of_outlook_shows_its_header_and_text() {
+    if std::env::var_os("DISPLAY").is_none() {
+        return;
+    }
+    let h = Harness::with_setup(
+        "outlookview",
+        ViewerOpenIn::SeparateWindow,
+        &|work, store| {
+            std::fs::write(work.join("offer.msg"), outlook_builder::message().file()).unwrap();
+            std::fs::write(work.join("text.msg"), b"only text\n").unwrap();
+            let word = outlook_builder::Node::Stream("WordDocument".into(), vec![1; 5000]);
+            std::fs::write(
+                work.join("word.msg"),
+                outlook_builder::compound(&[word], 512),
+            )
+            .unwrap();
+            let long = outlook_builder::Mapi::default().text(0x1000, &"line\r\n".repeat(5000));
+            std::fs::write(work.join("long.msg"), long.file()).unwrap();
+            store.set("archives.max_preview_bytes", 20_000_u32).unwrap();
+        },
+    );
+    let before = temporaries();
+    h.open("offer.msg");
+    let root = viewer_root(&h);
+    h.wait("the header", &|| {
+        shown_line(&root, 1) == "From: Ann <ann@example.org>"
+    });
+    assert_eq!(shown_line(&root, 3), "Subject: Grüße");
+    assert_eq!(shown_line(&root, 6), "Zażółć");
+    wait_status(&h, "offer.msg (text of the message)");
+    // Hex is that of the file.
+    h.press(&["2"]);
+    h.wait("the bytes of the file", &|| {
+        hex_text(&root).contains("D0 CF 11 E0")
+    });
+    // The next file opens in the view used last.
+    h.press(&["1"]);
+    h.wait("the text again", &|| shown_line(&root, 6) == "Zażółć");
+    h.press(&["Escape"]);
+    h.assert_closed("closed");
+    h.wait("the copy is removed", &|| temporaries() == before);
+
+    h.open("long.msg");
+    wait_status(&h, "(text of the message, first 19.5 KiB only)");
+    h.press(&["Escape"]);
+    h.assert_closed("closed");
+
+    // Other files of that name are shown as ever.
+    h.open("text.msg");
+    let root = viewer_root(&h);
+    h.wait("the text", &|| shown_line(&root, 1) == "only text");
+    assert!(!status(&h).contains("message"), "{}", status(&h));
+    h.press(&["Escape"]);
+    h.assert_closed("closed");
+    h.open("word.msg");
+    let root = viewer_root(&h);
+    h.wait("the bytes", &|| hex_text(&root).contains("D0 CF 11 E0"));
+    h.press(&["Escape"]);
+    h.assert_closed("closed");
+
+    h.select("offer.msg");
+    crate::viewer::viewer_integration::toggle_quick_view(&h.window);
+    h.wait("the text in the Quick View", &|| {
+        shown_line(&quick_view_root(&h), 6) == "Zażółć"
+    });
     h.window.close();
 }

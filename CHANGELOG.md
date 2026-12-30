@@ -29,6 +29,12 @@
   with the right letters, the headers, the attachments and attached messages. View
   them with F3, copy them out with F5, or search them with "Search inside archives".
   Nothing is changed.
+- E-mail messages open like a folder with Enter: `.eml` files, messages saved by
+  Outlook (`.msg`, `.oft`) and the files of a mail server's Maildir, also those that
+  Dovecot compressed. Inside are the text with the right letters, the headers, the
+  attachments and attached messages. View them with F3, copy them out with F5, or
+  search them with "Search inside archives". F3 on a message of Outlook shows its
+  header and text. Nothing is changed.
 - Split, Combine and Encode offer earlier targets in their folder field, accept
   `~` and make a folder that does not exist yet. Decode now asks for the folder
   too, with the other panel's filled in.

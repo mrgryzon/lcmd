@@ -37,6 +37,8 @@ fn the_folder_is_the_name_without_the_archive_ending() {
         ("spare.part.rar", "spare.part"),
         // Disc and disk images, SquashFS, programs.
         ("cd.iso", "cd"),
+        ("Offer.MSG", "Offer"),
+        ("form.oft", "form"),
         ("cd.cue", "cd"),
         ("disk.img", "disk"),
         ("disk.vhd", "disk"),

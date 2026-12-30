@@ -32,7 +32,7 @@ background jobs.
 | [Floppy and FAT volume images](disk-images.md#floppy-disk-images) | yes | yes | empty image only | yes | no | none |
 | [Virtual disk images](disk-images.md#virtual-disk-images) | yes | yes | no | FAT and exFAT volumes | encrypted volumes and images | none |
 | [SquashFS, Snap, AppImage](#squashfs-images-snap-packages-and-appimages) | yes | yes | no | no | no | none |
-| [E-mail messages](#e-mail-messages) (`.eml`, files of a Maildir) | yes | yes | no | no | no | none |
+| [E-mail messages](#e-mail-messages) (`.eml`, `.msg`, `.oft`, files of a Maildir) | yes | yes | no | no | no | none |
 | Types of a [plugin](plugins.md) | yes | yes | if the plugin can | what the plugin can | | the plugin, turned on |
 
 lcmd has no RAR or 7z decoder of its own. It uses the programs installed on
@@ -383,8 +383,9 @@ changed, and the message stays as it is, also its "read" mark. Inside are:
 |---|---|
 | `headers.txt` | All header fields, with the letters they stand for |
 | `message.txt`, `message.html` | The text, as plain text and as a web page |
+| `message.rtf` | The text with its formatting, in some messages of Outlook |
 | The attachments | Under their own names, also the pictures inside the text |
-| Attached messages | `.eml` files, which open the same way |
+| Attached messages | `.eml` or `.msg` files, which open the same way |
 
 Texts are converted to UTF-8 from the character set the message names, so F3 and
 the search show the right letters. A second file of the same name gets a number:
@@ -401,6 +402,13 @@ image named after a time (`1700000000.backup.tar.gz`) opens as what it is. To op
 in your mail program with Enter, turn off **Open archives and disk images with
 Enter** in Preferences > Archives.
 
+**Messages saved by Outlook** are `.msg` files, and `.oft` for templates. They open
+the same way, also inside an archive. Other programs use these endings, too: a file
+that is no message opens in its application as before. A message that kept no header
+gets a `headers.txt` with the sender, the recipients, the subject and the date. Some
+attachments are only links to a file on a server: `omitted.txt` then names the file
+and the link. **F3** on the message shows its header and text without opening it.
+
 **Messages of Dovecot** that are compressed (gzip, bzip2, xz, Zstandard, LZ4) open
 as well. Messages it stored encrypted (`mail_crypt`) cannot be read without the
 server; lcmd says so.
@@ -408,9 +416,10 @@ server; lcmd says so.
 **To find text in messages,** turn on **Search inside archives** in the
 [search](search.md). It looks into the decoded texts and attachments.
 
-Of a damaged message you get what can be read. At most 1000 parts are shown, and
+Of a damaged message you get what can be read. When the end of an attachment in a
+`.msg` file is missing, copying it and **Test archive** report an error. At most 1000 parts are shown, and
 20 levels of parts inside each other; `omitted.txt` then says how many are missing.
-Outlook's own `.msg` files and mailboxes in one file (`mbox`) do not open.
+Mailboxes in one file (`mbox`, Outlook's `.pst`) and `winmail.dat` do not open.
 
 ## Names and links in archives
 
