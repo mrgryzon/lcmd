@@ -5057,6 +5057,14 @@ msgstr "Konsolidator dynamiczny"
 msgid "Dynamic-link library (DLL)"
 msgstr "Biblioteka dołączana dynamicznie (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "Wiadomość e-mail"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "Wiadomości e-mail są tylko do odczytu"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "Ochrona poczty e-mail"
@@ -15855,6 +15863,14 @@ msgid ""
 msgstr ""
 "Wygląd okna. Poniższe ustawienia z wartością „Ze skórki” są z nim zgodne."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"Serwer poczty zapisał tę wiadomość w postaci zaszyfrowanej (Dovecot, "
+"mail_crypt); może ją odczytać tylko serwer"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Polecenia znajdziesz w menu głównym."
@@ -24337,6 +24353,10 @@ msgstr ""
 msgid "the cloud request ended unexpectedly"
 msgstr "żądanie do chmury zakończyło się nieoczekiwanie"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "skompresowane dane są uszkodzone"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr ""
@@ -25597,6 +25617,10 @@ msgid ""
 msgstr ""
 "ten plik jest w zaszyfrowanym katalogu: otwórz katalog, aby podać jego hasło"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "ten plik nie jest wiadomością e-mail"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "ten system plików nie ma zaszyfrowanych katalogów"
@@ -26366,6 +26390,23 @@ msgstr[0] "{count} kolejny strumień został pominięty (Rozpakuj go pomija)"
 msgstr[1] "{count} kolejne strumienie zostały pominięte (Rozpakuj je pomija)"
 msgstr[2] ""
 "{count} kolejnych strumieni zostało pominiętych (Rozpakuj je pomija)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"Nie pokazano {count} części tej wiadomości: ma ona zbyt wiele części lub "
+"zbyt wiele części zagnieżdżonych w sobie."
+msgstr[1] ""
+"Nie pokazano {count} części tej wiadomości: ma ona zbyt wiele części lub "
+"zbyt wiele części zagnieżdżonych w sobie."
+msgstr[2] ""
+"Nie pokazano {count} części tej wiadomości: ma ona zbyt wiele części lub "
+"zbyt wiele części zagnieżdżonych w sobie."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

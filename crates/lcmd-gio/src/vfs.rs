@@ -762,6 +762,12 @@ pub fn probe_archive(location: &Location, name: &str) -> Result<bool, VfsError> 
     if !lcmd_core::vfs::archive::needs_content_probe(name) {
         return Ok(false);
     }
+    let folder = lcmd_core::parent_location(location)
+        .and_then(|folder| lcmd_core::location_name(&folder))
+        .map(|folder| folder.to_string_lossy().into_owned());
+    if lcmd_core::vfs::archive::is_outside_maildir(name, folder.as_deref()) {
+        return Ok(false);
+    }
     let mut reader = GioVfs::open_read_worker(location, None)?;
     let Ok(len) = reader.seek(io::SeekFrom::End(0)) else {
         return Ok(false);
@@ -1578,7 +1584,17 @@ mod tests {
     #[test]
     fn remote_files_are_probed_by_content_like_local_ones() {
         let root = TempDir::new();
-        let cases: [(&str, Vec<u8>); 6] = [
+        fs::create_dir(root.0.join("cur")).unwrap();
+        let message = b"Subject: x\n\ntext".to_vec();
+        let cases: [(&str, Vec<u8>); 13] = [
+            // Archives and images named after a time are no messages.
+            ("1700000000.disk.img", mbr_image()),
+            ("cur/1700000000.disk.img", mbr_image()),
+            ("1700000000.backup.tar.gz", b"\x1f\x8b\x08".to_vec()),
+            ("cur/1700000000.site.zip", b"PK\x03\x04".to_vec()),
+            ("cur/1700000000.M1P2.host", message.clone()),
+            ("cur/1700000001.M1P2.host", b"no message".to_vec()),
+            ("1700000000.M1P2.host", message),
             ("disk.img", mbr_image()),
             ("disc.img", iso_image()),
             ("notes.img", b"plain text, not an image".to_vec()),
@@ -1595,8 +1611,10 @@ mod tests {
             let remote = Location::Remote {
                 uri: format!("{uri}/{name}"),
             };
+            let name = name.rsplit('/').next().unwrap();
             let local = lcmd_core::vfs::archive::is_archive_file(name, Some(&path));
             assert_eq!(probe_archive(&remote, name).unwrap(), local, "{name}");
+            assert!(local || !name.starts_with("1700000000.") || name.contains("M1P2"));
         }
         // Names that need no content decide without reading.
         let missing = Location::Remote {
@@ -1604,6 +1622,7 @@ mod tests {
         };
         assert!(probe_archive(&missing, "none.zip").unwrap());
         assert!(!probe_archive(&missing, "none.txt").unwrap());
+        assert!(!probe_archive(&missing, "1700000000.M1P2.host").unwrap());
     }
 
     #[test]

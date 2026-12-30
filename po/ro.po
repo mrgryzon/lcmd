@@ -5069,6 +5069,14 @@ msgstr "Editor de legături dinamice"
 msgid "Dynamic-link library (DLL)"
 msgstr "Bibliotecă cu legare dinamică (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "Mesaj e-mail"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "Mesajele e-mail sunt doar pentru citire"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "Protecția e-mailului"
@@ -15920,6 +15928,14 @@ msgid ""
 "The look of the window. Settings below that say \"From the skin\" follow it."
 msgstr "Aspectul ferestrei. Setările de mai jos cu „Din skin” îl urmează."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"Serverul de e-mail a stocat acest mesaj criptat (Dovecot, mail_crypt); numai "
+"serverul îl poate citi"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Meniul principal conține comenzile."
@@ -24486,6 +24502,10 @@ msgstr ""
 msgid "the cloud request ended unexpectedly"
 msgstr "cererea către cloud s-a încheiat neașteptat"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "datele comprimate sunt deteriorate"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr "datele comprimate ale unui fișier NTFS comprimat de Windows lipsesc"
@@ -25764,6 +25784,10 @@ msgstr ""
 "acest fișier este într-un dosar criptat: deschideți dosarul pentru a-i da "
 "parola"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "acest fișier nu este un mesaj e-mail"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "acest sistem de fișiere nu are dosare criptate"
@@ -26545,6 +26569,23 @@ msgid_plural "{count} more streams are left out (Unpack skips them)"
 msgstr[0] "Încă {count} flux este omis („Despachetează” îl sare)"
 msgstr[1] "Încă {count} fluxuri sunt omise („Despachetează” le sare)"
 msgstr[2] "Încă {count} de fluxuri sunt omise („Despachetează” le sare)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"{count} parte a acestui mesaj nu este afișată: mesajul are prea multe părți "
+"sau prea multe părți una în alta."
+msgstr[1] ""
+"{count} părți ale acestui mesaj nu sunt afișate: mesajul are prea multe "
+"părți sau prea multe părți una în alta."
+msgstr[2] ""
+"{count} de părți ale acestui mesaj nu sunt afișate: mesajul are prea multe "
+"părți sau prea multe părți una în alta."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

@@ -28,8 +28,12 @@ use super::{
 };
 use crate::vfs::archive::member_names::MemberNames;
 
-/// Whether a plugin reads `archive`, which the browser then does for the jobs, too.
-fn read_by_plugin(archive: &Path, ctx: &JobCtx) -> Result<bool, VfsError> {
+/// Whether the jobs read `archive` through the browser: an e-mail message, and what a
+/// plugin reads.
+fn read_by_browser(archive: &Path, ctx: &JobCtx) -> Result<bool, VfsError> {
+    if crate::vfs::archive::is_message_file(archive) {
+        return Ok(true);
+    }
     let archives = ctx.registry.archives();
     archives.is_plugin_archive(&Location::local(archive), &ctx.cancel)
 }
@@ -39,7 +43,7 @@ impl Unpack {
     /// checked against the [`Limits`] (7z, RAR and UDF images declare theirs
     /// when they are unpacked).
     fn declared(&self, ctx: &JobCtx) -> Result<Plan, VfsError> {
-        if read_by_plugin(&self.archive, ctx)? {
+        if read_by_browser(&self.archive, ctx)? {
             let plan = browsed::plan(&self.archive, self.selected.as_deref(), ctx)?;
             let (_, archive_size) = open_archive_input(&self.archive)?;
             self.limits.check(&self.archive, plan.bytes, archive_size)?;
@@ -212,7 +216,7 @@ impl Unpack {
         let mut skipped = Vec::new();
         let mut conflicts = Conflicts::new(self.conflict_policy, self.folding);
         let result = (|| {
-            if read_by_plugin(&self.archive, ctx)? {
+            if read_by_browser(&self.archive, ctx)? {
                 return browsed::extract(
                     &self.archive,
                     &self.target,
@@ -368,7 +372,7 @@ impl Operation for TestArchive {
         let mut skipped = Vec::new();
         let mut links = LinksLeftOut::default();
         let result = (|| {
-            if read_by_plugin(&self.archive, ctx)? {
+            if read_by_browser(&self.archive, ctx)? {
                 return browsed::test(&self.archive, ctx);
             }
             match disc::disc_kind(&self.archive) {

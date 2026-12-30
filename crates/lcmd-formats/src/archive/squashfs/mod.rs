@@ -45,7 +45,7 @@ use super::vdisk::{
 mod codec;
 mod file;
 mod inode;
-mod lz4;
+pub(in crate::archive) mod lz4;
 mod metadata;
 mod superblock;
 mod xattr;

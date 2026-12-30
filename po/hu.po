@@ -5003,6 +5003,14 @@ msgstr "Dinamikus szerkesztő"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dinamikusan csatolt programkönyvtár (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "E-mail-üzenet"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "Az e-mail-üzenetek írásvédettek"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "E-mail-védelem"
@@ -15776,6 +15784,14 @@ msgid ""
 msgstr ""
 "Az ablak kinézete. Az alábbi, „A témából” értékű beállítások ezt követik."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"A levelezőkiszolgáló titkosítva tárolta ezt az üzenetet (Dovecot, "
+"mail_crypt); csak a kiszolgáló tudja elolvasni"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "A parancsok a főmenüben vannak."
@@ -24296,6 +24312,10 @@ msgstr "egy Windows által tömörített NTFS-fájl darabtáblája sérült"
 msgid "the cloud request ended unexpectedly"
 msgstr "a felhőkérés váratlanul véget ért"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "a tömörített adatok sérültek"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr "egy Windows által tömörített NTFS-fájl tömörített adatai hiányoznak"
@@ -25557,6 +25577,10 @@ msgid ""
 msgstr ""
 "ez a fájl titkosított mappában van: nyissa meg a mappát a jelszó megadásához"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "ez a fájl nem e-mail-üzenet"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "ezen a fájlrendszeren nincsenek titkosított mappák"
@@ -26308,6 +26332,20 @@ msgid "{count} more stream is left out (Unpack skips it)"
 msgid_plural "{count} more streams are left out (Unpack skips them)"
 msgstr[0] "{count} további adatfolyam kimaradt (a Kicsomagolás kihagyja)"
 msgstr[1] "{count} további adatfolyam kimaradt (a Kicsomagolás kihagyja őket)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"Az üzenet {count} része nem látható: az üzenetnek túl sok része van, vagy "
+"túl sok van egymásba ágyazva."
+msgstr[1] ""
+"Az üzenet {count} része nem látható: az üzenetnek túl sok része van, vagy "
+"túl sok van egymásba ágyazva."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

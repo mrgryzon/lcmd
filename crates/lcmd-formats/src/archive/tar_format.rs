@@ -71,7 +71,7 @@ impl Codec {
         }
     }
 
-    fn matches(self, magic: &[u8]) -> bool {
+    pub(super) fn matches(self, magic: &[u8]) -> bool {
         self != Self::None && magic.starts_with(self.magic())
     }
 
@@ -170,10 +170,10 @@ fn has_known_magic(magic: &[u8]) -> bool {
 
 /// Fails with `InvalidData` once more than `remaining` bytes are produced, and stops
 /// when cancelled.
-struct Bounded {
-    inner: Box<dyn Read + Send>,
-    remaining: u64,
-    cancel: CancelToken,
+pub(super) struct Bounded {
+    pub(super) inner: Box<dyn Read + Send>,
+    pub(super) remaining: u64,
+    pub(super) cancel: CancelToken,
 }
 
 impl Read for Bounded {

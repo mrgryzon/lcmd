@@ -755,7 +755,9 @@ and `archive/bin`, CD images, below) and `IsoFormat`
 in `archive/iso/`) and `FatFormat` (`archive/fat`, FAT12/16/32 floppy and
 superfloppy images, read by the bounded reader in `archive/fat/`, detected by
 the boot sector in `Probe::head`) and `SquashFsFormat` (`archive/squashfs`,
-SquashFS 4.0 images and AppImages, below); plain TAR comes last, for content
+SquashFS 4.0 images and AppImages, below) and `MessageFormat`
+(`archive/message`, e-mail messages, below; asked first, as a compressed message
+would count as a single compressed file); plain TAR comes last, for content
 without a known signature whose first block is a TAR header with a valid
 checksum, or that starts with at least two zero blocks and holds nothing but
 zeros in `Probe::head` (an empty archive). The first format whose
@@ -773,6 +775,26 @@ container signature (VHD footer, VDI or QCOW header, VHDX identifier, VMDK
 header or descriptor) or a partition table
 (Enter), `.snap` and `.sfs` files that hold SquashFS, and volumes of multipart archives whose set exists. Ctrl+Page Down
 opens any regular file as an archive whatever its name.
+
+**E-mail messages.** `archive/message_format.rs` lists the parts of a message;
+`archive/mail/` reads it. `mail/mime.rs` finds the parts in one pass, line by line,
+with a stack instead of recursion, and keeps for each only where it lies and how it is
+encoded. `mail/body.rs` and `mail/text.rs` decode in pieces of any size (transfer
+encoding, then the character set to UTF-8), the first time only to count, so a member
+has exactly the size that was listed. Limits: `MAX_DEPTH`, `MAX_PARTS` and `MAX_HEADER`
+in `mail/mod.rs`, and those of every archive. Damage never fails a message, only a
+compressed file that breaks off does. `mail/stored.rs` opens what Dovecot compressed.
+A format with another structure (such as Outlook's `.msg`) adds a reader of its own
+in place of `mail/mime.rs` and shares `mail/names.rs`, `mail/header.rs`, `mail/text.rs` and
+`crate::charset`.
+
+Which files are messages is decided by name and content (`mail/names.rs`). A name with
+`.eml`, or with the size or flags of a Maildir, is an archive name everywhere (search,
+servers, archives in archives). A plain Maildir name counts only in `cur` or `new`, on
+Enter and in the search, where the first bytes are read; no list reads a file for it.
+It is never one that another format or a plugin reads (`1700000000.backup.tar.gz`), and a
+compressed file with such a name counts only when a header starts in it
+(`holds_message`, which decompresses at most the first 1 MiB of the file).
 
 **Multipart and self-extracting archives.** `archive/volumes.rs` recognises
 volume names (`.7z.001`, `.partN.rar`, `.rar` + `.rNN`, `.zNN` + `.zip`,

@@ -5052,6 +5052,14 @@ msgstr "Δυναμικός συνδέτης"
 msgid "Dynamic-link library (DLL)"
 msgstr "Βιβλιοθήκη δυναμικής σύνδεσης (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "Μήνυμα ηλεκτρονικού ταχυδρομείου"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "Τα μηνύματα ηλεκτρονικού ταχυδρομείου είναι μόνο για ανάγνωση"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "Προστασία ηλεκτρονικού ταχυδρομείου"
@@ -15966,6 +15974,14 @@ msgstr ""
 "Η εμφάνιση του παραθύρου. Οι παρακάτω ρυθμίσεις με την τιμή «Από το θέμα "
 "εμφάνισης» την ακολουθούν."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"Ο διακομιστής αλληλογραφίας αποθήκευσε αυτό το μήνυμα κρυπτογραφημένο "
+"(Dovecot, mail_crypt)· μόνο ο διακομιστής μπορεί να το διαβάσει"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Το κύριο μενού έχει τις εντολές."
@@ -24656,6 +24672,10 @@ msgstr ""
 msgid "the cloud request ended unexpectedly"
 msgstr "το αίτημα προς το νέφος τερματίστηκε απροσδόκητα"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "τα συμπιεσμένα δεδομένα είναι κατεστραμμένα"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr ""
@@ -25989,6 +26009,10 @@ msgstr ""
 "αυτό το αρχείο βρίσκεται σε κρυπτογραφημένο φάκελο: ανοίξτε τον φάκελο για "
 "να δώσετε το συνθηματικό του"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "αυτό το αρχείο δεν είναι μήνυμα ηλεκτρονικού ταχυδρομείου"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "αυτό το σύστημα αρχείων δεν έχει κρυπτογραφημένους φακέλους"
@@ -26766,6 +26790,20 @@ msgid "{count} more stream is left out (Unpack skips it)"
 msgid_plural "{count} more streams are left out (Unpack skips them)"
 msgstr[0] "Παραλείπεται {count} ακόμη ροή (η αποσυμπίεση την παραλείπει)"
 msgstr[1] "Παραλείπονται {count} ακόμη ροές (η αποσυμπίεση τις παραλείπει)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"{count} τμήμα αυτού του μηνύματος δεν εμφανίζεται: το μήνυμα έχει πάρα πολλά "
+"τμήματα ή πάρα πολλά το ένα μέσα στο άλλο."
+msgstr[1] ""
+"{count} τμήματα αυτού του μηνύματος δεν εμφανίζονται: το μήνυμα έχει πάρα "
+"πολλά τμήματα ή πάρα πολλά το ένα μέσα στο άλλο."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

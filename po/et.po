@@ -4971,6 +4971,14 @@ msgstr "Dünaamiline linkur"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dünaamiliselt lingitav teek (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "E-kiri"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "E-kirjad on kirjutuskaitstud"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "E-posti kaitse"
@@ -15651,6 +15659,14 @@ msgid ""
 msgstr ""
 "Akna välimus. Allpool olevad sätted väärtusega „Kujundusest“ järgivad seda."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"Meiliserver salvestas selle kirja krüptitult (Dovecot, mail_crypt); seda "
+"saab lugeda ainult server"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Käsud on peamenüüs."
@@ -24033,6 +24049,10 @@ msgstr "Windowsi tihendatud NTFS-faili tükitabel on rikutud"
 msgid "the cloud request ended unexpectedly"
 msgstr "pilvepäring lõppes ootamatult"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "tihendatud andmed on rikutud"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr "Windowsi tihendatud NTFS-faili tihendatud andmed puuduvad"
@@ -25271,6 +25291,10 @@ msgid ""
 "this file is in an encrypted folder: open the folder to give its password"
 msgstr "see fail asub krüptitud kaustas: parooli sisestamiseks ava kaust"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "see fail pole e-kiri"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "sellel failisüsteemil pole krüptitud kaustu"
@@ -26023,6 +26047,20 @@ msgstr[0] ""
 "{count} voog jäetakse veel välja (lahtipakkimine jätab selle vahele)"
 msgstr[1] ""
 "{count} voogu jäetakse veel välja (lahtipakkimine jätab need vahele)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"{count} osa sellest kirjast ei näidata: kirjal on liiga palju osi või liiga "
+"palju üksteise sees olevaid osi."
+msgstr[1] ""
+"{count} osa sellest kirjast ei näidata: kirjal on liiga palju osi või liiga "
+"palju üksteise sees olevaid osi."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

@@ -167,6 +167,24 @@ fn archives_in_remote_locations_are_read_through_their_backend() {
 }
 
 #[test]
+fn messages_in_remote_locations_open_whatever_their_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let (registry, _) = registry();
+    let text = b"Subject: x\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\n\xe9";
+    for name in ["a.eml", "1700000000.M1P2.host,S=60", "1700000000.M1P2.host"] {
+        let message = remote(&write(dir.path(), name, text));
+        let root = at(&message, "");
+        let archives = registry.resolve(&root);
+        assert_eq!(
+            names(archives.as_ref(), &root).unwrap(),
+            ["headers.txt", "message.txt"]
+        );
+        let body = read_all(archives.as_ref(), &at(&message, "message.txt"));
+        assert_eq!(body, "é".as_bytes());
+    }
+}
+
+#[test]
 fn disk_images_in_remote_locations_open_read_only() {
     let dir = tempfile::tempdir().unwrap();
     let (registry, _) = registry();

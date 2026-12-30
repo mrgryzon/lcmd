@@ -5013,6 +5013,14 @@ msgstr "Ligador dinâmico"
 msgid "Dynamic-link library (DLL)"
 msgstr "Biblioteca de ligação dinâmica (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "Mensagem de e-mail"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "As mensagens de e-mail são só de leitura"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "Proteção de e-mail"
@@ -15835,6 +15843,14 @@ msgid ""
 "The look of the window. Settings below that say \"From the skin\" follow it."
 msgstr "O aspeto da janela. As definições abaixo com “Do skin” acompanham-no."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"O servidor de correio guardou esta mensagem cifrada (Dovecot, mail_crypt); "
+"só o servidor a pode ler"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "O menu principal contém os comandos."
@@ -24344,6 +24360,10 @@ msgstr ""
 msgid "the cloud request ended unexpectedly"
 msgstr "o pedido à nuvem terminou inesperadamente"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "os dados comprimidos estão danificados"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr ""
@@ -25622,6 +25642,10 @@ msgstr ""
 "este ficheiro está numa pasta cifrada: abra a pasta para indicar a sua "
 "palavra-passe"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "este ficheiro não é uma mensagem de e-mail"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "este sistema de ficheiros não tem pastas cifradas"
@@ -26382,6 +26406,20 @@ msgid "{count} more stream is left out (Unpack skips it)"
 msgid_plural "{count} more streams are left out (Unpack skips them)"
 msgstr[0] "Mais {count} fluxo foi deixado de fora (Desempacotar ignora-o)"
 msgstr[1] "Mais {count} fluxos foram deixados de fora (Desempacotar ignora-os)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"{count} parte desta mensagem não é mostrada: a mensagem tem demasiadas "
+"partes, ou demasiadas umas dentro das outras."
+msgstr[1] ""
+"{count} partes desta mensagem não são mostradas: a mensagem tem demasiadas "
+"partes, ou demasiadas umas dentro das outras."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

@@ -24,6 +24,11 @@
   under the name of the archive or of one of its volumes while the job ran.
 - Windows: restoring from the Recycle Bin or deleting from it no longer leaves
   the item's record behind, which made later listings of the bin slower.
+- E-mail messages open like a folder with Enter: `.eml` files and the files of a
+  mail server's Maildir, also those that Dovecot compressed. Inside are the text
+  with the right letters, the headers, the attachments and attached messages. View
+  them with F3, copy them out with F5, or search them with "Search inside archives".
+  Nothing is changed.
 - BMP and ICO pictures are shown on Windows too: in the viewer, Quick View and as
   thumbnails. On every system, icon files show their largest picture with its
   transparency, and cursor files (CUR) are shown as pictures.

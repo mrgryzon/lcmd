@@ -662,6 +662,15 @@ fn header_words_and_parameters() {
         decode_header_words("broken =?utf-8?q?"),
         "broken =?utf-8?q?"
     );
+    // A character split between two words, as some programs write it.
+    assert_eq!(
+        decode_header_words("=?utf-8?b?w6nD?= =?utf-8?b?qQ==?= b"),
+        "éé b"
+    );
+    // Time in proportion to the text, whatever is in it.
+    for text in ["=?", "=?a?q? ", "=?utf-8?q?a?= ", "=?a?b?"] {
+        assert!(decode_header_words(&text.repeat(200_000)).len() >= 200_000);
+    }
     let (main, parameters) =
         parse_parameters("Attachment; FileName*=iso-8859-1'en'%E9t%E9.txt; size=3");
     assert_eq!(main, "attachment");

@@ -17,6 +17,8 @@ pub(crate) mod floppy_tests;
 #[cfg(test)]
 pub(crate) mod iso_tests;
 #[cfg(test)]
+pub(crate) mod message_tests;
+#[cfg(test)]
 pub(crate) mod sfx_archive_tests;
 #[cfg(test)]
 pub(crate) mod special_entries_tests;

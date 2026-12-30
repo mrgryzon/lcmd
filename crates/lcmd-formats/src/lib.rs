@@ -18,6 +18,7 @@
 )]
 
 pub mod archive;
+mod charset;
 pub mod code_page;
 pub mod coding;
 pub mod config;

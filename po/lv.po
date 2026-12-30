@@ -5026,6 +5026,14 @@ msgstr "Dinamiskais saistītājs"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dinamiski saistāmā bibliotēka (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "E-pasta ziņojums"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "E-pasta ziņojumi ir tikai lasāmi"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "E-pasta aizsardzība"
@@ -15749,6 +15757,14 @@ msgid ""
 msgstr ""
 "Loga izskats. Zemāk esošie iestatījumi ar vērtību “No motīva” tam atbilst."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"Pasta serveris šo ziņojumu ir saglabājis šifrētu (Dovecot, mail_crypt); to "
+"var izlasīt tikai serveris"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Komandas ir galvenajā izvēlnē."
@@ -24174,6 +24190,10 @@ msgstr "Windows saspiesta NTFS faila gabalu tabula ir bojāta"
 msgid "the cloud request ended unexpectedly"
 msgstr "mākoņa pieprasījums negaidīti beidzās"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "saspiestie dati ir bojāti"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr "trūkst Windows saspiesta NTFS faila saspiesto datu"
@@ -25413,6 +25433,10 @@ msgid ""
 "this file is in an encrypted folder: open the folder to give its password"
 msgstr "šis fails ir šifrētā mapē: atveriet mapi, lai ievadītu tās paroli"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "šī datne nav e-pasta ziņojums"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "šai failu sistēmai nav šifrētu mapju"
@@ -26168,6 +26192,23 @@ msgid_plural "{count} more streams are left out (Unpack skips them)"
 msgstr[0] "vēl {count} straume izlaista (atpakojot to izlaiž)"
 msgstr[1] "vēl {count} straumes izlaistas (atpakojot tās izlaiž)"
 msgstr[2] "vēl {count} straumju izlaistas (atpakojot tās izlaiž)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"{count} šī ziņojuma daļa netiek rādīta: ziņojumā ir pārāk daudz daļu vai "
+"pārāk daudz daļu cita citā."
+msgstr[1] ""
+"{count} šī ziņojuma daļas netiek rādītas: ziņojumā ir pārāk daudz daļu vai "
+"pārāk daudz daļu cita citā."
+msgstr[2] ""
+"{count} šī ziņojuma daļu netiek rādītas: ziņojumā ir pārāk daudz daļu vai "
+"pārāk daudz daļu cita citā."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

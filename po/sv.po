@@ -4982,6 +4982,14 @@ msgstr "Dynamisk länkare"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dynamiskt länkbibliotek (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "E-postmeddelande"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "E-postmeddelanden är skrivskyddade"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "E-postskydd"
@@ -15672,6 +15680,14 @@ msgid ""
 "The look of the window. Settings below that say \"From the skin\" follow it."
 msgstr "Fönstrets utseende. Inställningar nedan med ”Från skinet” följer det."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"E-postservern har sparat meddelandet krypterat (Dovecot, mail_crypt); bara "
+"servern kan läsa det"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Kommandona finns i huvudmenyn."
@@ -24078,6 +24094,10 @@ msgstr "chunktabellen för en NTFS-fil som komprimerats av Windows är skadad"
 msgid "the cloud request ended unexpectedly"
 msgstr "molnbegäran avslutades oväntat"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "de komprimerade data är skadade"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr ""
@@ -25334,6 +25354,10 @@ msgid ""
 msgstr ""
 "denna fil ligger i en krypterad mapp: öppna mappen för att ange dess lösenord"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "den här filen är inte ett e-postmeddelande"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "detta filsystem har inga krypterade mappar"
@@ -26082,6 +26106,20 @@ msgid "{count} more stream is left out (Unpack skips it)"
 msgid_plural "{count} more streams are left out (Unpack skips them)"
 msgstr[0] "{count} ström till utelämnas (Packa upp hoppar över den)"
 msgstr[1] "{count} strömmar till utelämnas (Packa upp hoppar över dem)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"{count} del av meddelandet visas inte: Meddelandet har för många delar, "
+"eller för många inuti varandra."
+msgstr[1] ""
+"{count} delar av meddelandet visas inte: Meddelandet har för många delar, "
+"eller för många inuti varandra."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

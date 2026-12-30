@@ -12,7 +12,7 @@ use super::{
     SearchDiagnostic, SearchDiagnosticKind, SearchError, SearchEvent, SearchHit, SearchKind,
     SearchQuery, SearchStats, WALK_OPEN_FRAMES, WALK_QUEUE_CAPACITY,
 };
-use crate::vfs::archive::{ArchiveVfs, is_archive_name};
+use crate::vfs::archive::{ArchiveVfs, is_archive_name, is_unmarked_message};
 use crate::{CancelToken, Entry, EntryKind, Location, Vfs, VfsError, VfsRegistry};
 
 pub(super) enum ArchiveBackend<'a> {
@@ -432,10 +432,9 @@ pub(super) fn walk_path(
         return Ok(false);
     }
 
-    let is_archive = archives.is_archive_name(&display_name);
-    if is_archive
-        && metadata.is_file()
+    if metadata.is_file()
         && query.search_in_archives
+        && (archives.is_archive_name(&display_name) || is_unmarked_message(path))
         && (!is_symlink || query.follow_symlinks)
         && query.max_depth.is_none_or(|max_depth| depth < max_depth)
     {

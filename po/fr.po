@@ -5045,6 +5045,14 @@ msgstr "Éditeur de liens dynamique"
 msgid "Dynamic-link library (DLL)"
 msgstr "Bibliothèque de liens dynamiques (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "Message électronique"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "Les messages électroniques sont en lecture seule"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "Protection du courrier électronique"
@@ -15952,6 +15960,14 @@ msgstr ""
 "L’aspect de la fenêtre. Les réglages ci-dessous marqués « Du thème » le "
 "suivent."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"Le serveur de messagerie a enregistré ce message chiffré (Dovecot, "
+"mail_crypt) ; seul le serveur peut le lire"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Le menu principal contient les commandes."
@@ -24617,6 +24633,10 @@ msgstr ""
 msgid "the cloud request ended unexpectedly"
 msgstr "la requête cloud s’est terminée de façon inattendue"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "les données compressées sont endommagées"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr ""
@@ -25914,6 +25934,10 @@ msgstr ""
 "ce fichier se trouve dans un dossier chiffré : ouvrez le dossier pour donner "
 "son mot de passe"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "ce fichier n’est pas un message électronique"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "ce système de fichiers n’a pas de dossiers chiffrés"
@@ -26683,6 +26707,20 @@ msgid "{count} more stream is left out (Unpack skips it)"
 msgid_plural "{count} more streams are left out (Unpack skips them)"
 msgstr[0] "{count} flux de plus est écarté (Extraire l’ignore)"
 msgstr[1] "{count} flux de plus sont écartés (Extraire les ignore)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"{count} partie de ce message n’est pas affichée : le message a trop de "
+"parties, ou trop de parties imbriquées."
+msgstr[1] ""
+"{count} parties de ce message ne sont pas affichées : le message a trop de "
+"parties, ou trop de parties imbriquées."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

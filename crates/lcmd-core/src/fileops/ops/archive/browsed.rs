@@ -1,5 +1,5 @@
 //! Unpacking and testing CD images (CUE sheets with their track files, raw CD
-//! images), archives a plugin reads, and 7z and RAR archives with names Windows does
+//! images), e-mail messages, archives a plugin reads, and 7z and RAR archives with names Windows does
 //! not allow, through the archive browser: the job's
 //! [`crate::vfs::ArchiveVfs`] lists and reads them exactly as the panel shows them
 //! (data tracks as their files, audio tracks as WAV files), and the files are

@@ -5041,6 +5041,14 @@ msgstr "Dynamický linker"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dynamicky linkovaná knižnica (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "E-mailová správa"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "E-mailové správy sú iba na čítanie"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "Ochrana e-mailu"
@@ -15796,6 +15804,14 @@ msgid ""
 "The look of the window. Settings below that say \"From the skin\" follow it."
 msgstr "Vzhľad okna. Nastavenia nižšie s hodnotou „Zo skinu“ sa ním riadia."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"Poštový server uložil túto správu zašifrovanú (Dovecot, mail_crypt); "
+"prečítať ju môže iba server"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Príkazy nájdete v hlavnej ponuke."
@@ -24234,6 +24250,10 @@ msgstr ""
 msgid "the cloud request ended unexpectedly"
 msgstr "požiadavka na cloud sa neočakávane skončila"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "komprimované údaje sú poškodené"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr "komprimované dáta súboru NTFS komprimovaného systémom Windows chýbajú"
@@ -25484,6 +25504,10 @@ msgid ""
 msgstr ""
 "tento súbor je v šifrovanom priečinku: otvorte priečinok a zadajte jeho heslo"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "tento súbor nie je e-mailová správa"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "tento súborový systém nemá žiadne šifrované priečinky"
@@ -26248,6 +26272,23 @@ msgid_plural "{count} more streams are left out (Unpack skips them)"
 msgstr[0] "{count} ďalší prúd je vynechaný (Rozbaliť ho preskočí)"
 msgstr[1] "{count} ďalšie prúdy sú vynechané (Rozbaliť ich preskočí)"
 msgstr[2] "{count} ďalších prúdov je vynechaných (Rozbaliť ich preskočí)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"{count} časť tejto správy nie je zobrazená: správa má priveľa častí alebo "
+"priveľa častí vnorených do seba."
+msgstr[1] ""
+"{count} časti tejto správy nie sú zobrazené: správa má priveľa častí alebo "
+"priveľa častí vnorených do seba."
+msgstr[2] ""
+"{count} častí tejto správy nie je zobrazených: správa má priveľa častí alebo "
+"priveľa častí vnorených do seba."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

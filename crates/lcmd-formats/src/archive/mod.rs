@@ -65,7 +65,9 @@ mod index;
 pub mod iso;
 mod iso_format;
 mod lzo;
+mod mail;
 pub mod member_names;
+mod message_format;
 pub mod names;
 pub mod plugin;
 mod rar_format;
@@ -93,6 +95,7 @@ pub use index::{
     SpecialFile, safe_path, safe_volume_path, set_entry_delay_for_tests, volume_name_representable,
 };
 pub use iso_format::IsoFormat;
+pub use message_format::MessageFormat;
 pub use rar_format::RarFormat;
 pub use seven_zip_format::{SevenZipFormat, SpannedZipFormat};
 pub use squashfs::SquashFs;
@@ -105,6 +108,7 @@ pub use writable::{ArchiveWriter, FileWrite, WriteFailure, WriterContext};
 pub use zip_format::ZipFormat;
 pub use zip_format::{zip_member_is_dir, zip_member_name};
 
+use mail::names::MessageName;
 use rewritable::ArchiveRewriter;
 
 use index::{Deferred, Index, MAX_LINK_HOPS, Node, NotIndexed, lookup_path};
@@ -367,6 +371,9 @@ pub struct Probe<'a> {
     /// The kind of multipart set ([`volumes`]) the archive is the main
     /// volume of; `None` for archives in one file.
     pub volumes: Option<volumes::VolumeKind>,
+    /// The file is an e-mail message by its name and content, and no plugin reads files
+    /// with its name.
+    pub message: bool,
 }
 
 impl Probe<'_> {
@@ -636,7 +643,8 @@ pub trait ArchiveFormat: Send + Sync {
     }
 }
 
-/// The built-in formats in detection order: RAR, 7z, spanned ZIP (7-Zip), ZIP, compressed TAR (gzip,
+/// The built-in formats in detection order: e-mail messages (told by their names,
+/// and before the compressed files, as servers compress them), RAR, 7z, spanned ZIP (7-Zip), ZIP, compressed TAR (gzip,
 /// bzip2, xz, zstd), single compressed files, `SquashFS` images (also `AppImage`
 /// programs), CD images (CUE sheets, raw
 /// sectors), disc images (UDF, ISO 9660), disk
@@ -646,6 +654,7 @@ pub trait ArchiveFormat: Send + Sync {
 pub fn builtin_formats() -> &'static [Arc<dyn ArchiveFormat>] {
     static FORMATS: LazyLock<Vec<Arc<dyn ArchiveFormat>>> = LazyLock::new(|| {
         let mut formats: Vec<Arc<dyn ArchiveFormat>> = vec![
+            Arc::new(MessageFormat),
             Arc::new(RarFormat::default()),
             Arc::new(SevenZipFormat::default()),
             Arc::new(SpannedZipFormat::default()),
@@ -685,7 +694,7 @@ pub fn builtin_formats() -> &'static [Arc<dyn ArchiveFormat>] {
 
 /// Whether `name` is the file name of an archive the built-in formats can browse (by
 /// suffix, ASCII case ignored: `a.zip`, `a.TAR.GZ`, `a.tgz`, `a.gz`, `a.rar`, `a.7z`,
-/// `a.iso`, …).
+/// `a.iso`, …), or by a name only messages in a Maildir have (`1700000000.M1P2.host,S=1234:2,S`).
 /// The one place the app and search decide whether to treat a file as an archive.
 pub fn is_archive_name(name: &str) -> bool {
     builtin_formats()
@@ -742,9 +751,16 @@ pub fn loading_kind(name: &str, inner_is_root: bool) -> LoadingKind {
 /// [`volumes::main_volume`]). Only for those names, and only when `path`
 /// (the local file) is given, the file is read (its first 2 KiB, its last
 /// 512 bytes and a few bytes of its first 100 KiB) or its folder looked at.
+/// A message (`.eml`, the files of a Maildir) must also start like one, and a file
+/// that is only named like those of a Maildir (`1700000000.M1P2.host`) must be in a
+/// folder `cur` or `new`.
 /// Programs (`.exe`) are never archives here, even self-extracting ones:
 /// those are opened on request only ([`sfx`]).
 pub fn is_archive_file(name: &str, path: Option<&Path>) -> bool {
+    if let (Some(named), Some(path)) = (MessageName::of(name), path) {
+        // No other format knows such a name (`is_named_like_other_formats`).
+        return named.fits(folder_name(path)) && mail::names::probe_file(path);
+    }
     if is_archive_name(name) {
         return true;
     }
@@ -763,6 +779,36 @@ pub fn is_archive_file(name: &str, path: Option<&Path>) -> bool {
         || (name_has_suffix(&lowercase, ".bin") && cue::probe_raw_file(path))
 }
 
+fn folder_name(path: &Path) -> Option<&str> {
+    path.parent()?.file_name()?.to_str()
+}
+
+/// Whether a file called `name` in the folder called `folder` cannot be a message
+/// although its name is one [`needs_content_probe`] knows from a Maildir: such files
+/// are messages only in a folder `cur` or `new`. For callers that have no local path.
+#[must_use]
+pub fn is_outside_maildir(name: &str, folder: Option<&str>) -> bool {
+    MessageName::of(name).is_some_and(|named| !named.fits(folder))
+}
+
+/// Whether the local file `path` is an e-mail message by its name and its first
+/// bytes, in whatever folder it is.
+#[must_use]
+pub fn is_message_file(path: &Path) -> bool {
+    mail::names::probe_file(path)
+}
+
+/// Whether the local file `path` is a message in a Maildir that its name alone does
+/// not show ([`is_archive_name`] is false): the file is read only if its name and its
+/// folder fit.
+#[must_use]
+pub fn is_unmarked_message(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| {
+        MessageName::of(&name.to_string_lossy()) == Some(MessageName::InMaildir)
+    }) && MessageName::InMaildir.fits(folder_name(path))
+        && is_message_file(path)
+}
+
 /// Whether `lowercase_name` is a name `SquashFS` images share with other files:
 /// `.snap` (Snap packages, but also the snapshots of test tools) and `.sfs`.
 fn has_squashfs_suffix(lowercase_name: &str) -> bool {
@@ -774,6 +820,25 @@ fn has_squashfs_suffix(lowercase_name: &str) -> bool {
 /// Whether a file named `lowercase_name` is recognised by its content only
 /// (the names [`is_archive_file`] reads the file for).
 fn probed_by_content(lowercase_name: &str) -> bool {
+    MessageName::of(lowercase_name) == Some(MessageName::InMaildir)
+        || is_image_or_volume_name(lowercase_name)
+}
+
+/// Whether `name` is one that a format other than messages reads files of, by itself or
+/// after a look at the content: `1700000000.backup.tar.gz` is no message.
+fn is_named_like_other_formats(name: &str) -> bool {
+    let lowercase = name.to_ascii_lowercase();
+    is_image_or_volume_name(&lowercase)
+        || builtin_formats().iter().any(|format| {
+            format
+                .suffixes()
+                .iter()
+                .any(|suffix| name_has_suffix(&lowercase, suffix))
+        })
+}
+
+/// The names of images and volumes that [`probed_by_content`] knows.
+fn is_image_or_volume_name(lowercase_name: &str) -> bool {
     volumes::is_volume_name(lowercase_name)
         || has_squashfs_suffix(lowercase_name)
         || name_has_suffix(lowercase_name, ".img")
@@ -793,13 +858,14 @@ fn probed_by_content(lowercase_name: &str) -> bool {
 ///
 /// The error of opening `path` for reading.
 pub fn probe_archive_file(name: &str, path: Option<&Path>) -> Result<bool, io::Error> {
-    if is_archive_name(name) {
+    // A message is one by its name only as long as its content does not say otherwise.
+    if is_archive_name(name) && (path.is_none() || MessageName::of(name).is_none()) {
         return Ok(true);
     }
     let Some(path) = path else {
         return Ok(false);
     };
-    if !probed_by_content(&name.to_ascii_lowercase()) {
+    if MessageName::of(name).is_none() && !probed_by_content(&name.to_ascii_lowercase()) {
         return Ok(false);
     }
     fs::File::open(path)?;
@@ -820,9 +886,13 @@ pub fn needs_content_probe(name: &str) -> bool {
 /// and a few bytes at 64 KiB for disk images, the volume descriptors of disc
 /// images from 32 KiB on, a few sectors at most), with seeks, so about 64 KiB
 /// at most are read; only the multipart sets of [`volumes`], which need the
-/// folder, are not recognised. A read error counts as "not an archive", as
+/// folder, are not recognised, and the caller looks at the folder of a message
+/// ([`is_outside_maildir`]). A read error counts as "not an archive", as
 /// locally.
 pub fn probe_archive_reader<R: Read + Seek>(name: &str, reader: &mut R, len: u64) -> bool {
+    if let Some(named) = MessageName::of(name) {
+        return mail::names::holds_message(named, reader).unwrap_or(false);
+    }
     if is_archive_name(name) {
         return true;
     }
@@ -1937,6 +2007,18 @@ impl ArchiveVfs {
         } else {
             None
         };
+        let message = match MessageName::of(&name) {
+            Some(MessageName::InMaildir) if self.is_plugin_name(&name) => false,
+            Some(named) => {
+                let found = mail::names::holds_message(named, reader)
+                    .map_err(|e| VfsError::from_io(container, e))?;
+                reader
+                    .seek(SeekFrom::Start(0))
+                    .map_err(|e| VfsError::from_io(container, e))?;
+                found
+            }
+            None => false,
+        };
         let probe = Probe {
             name: &name,
             magic: &head[..filled.min(PROBE_BYTES)],
@@ -1949,6 +2031,7 @@ impl ArchiveVfs {
             deep: &deep[..deep_filled],
             sfx,
             volumes,
+            message,
         };
         // A built-in format never declines: the ones after it are not asked.
         let mut formats = Vec::new();

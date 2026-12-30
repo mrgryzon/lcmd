@@ -37,7 +37,7 @@ does not allow password logins to IMAP, so it does not work.
 | In lcmd | In the mailbox |
 |---|---|
 | Browse, view (F3), copy out | Folders are read with `EXAMINE`, messages with `BODY.PEEK`: nothing changes, not even the "read" mark. |
-| Open a message (Enter) | `message.txt`, `message.html`, the attachments, attached messages as `.eml` and `headers.txt`. Works for `.eml` files on your computer too. HTML is never rendered or fetched. |
+| Open a message (Enter) | `message.txt`, `message.html`, the attachments, attached messages as `.eml` and `headers.txt`. lcmd opens `.eml` files itself, and does so before it asks a plugin; `eml.py` stays as an example of an archive type. HTML is never rendered or fetched. |
 | Copy messages or folders in (F5) | The message is added, byte for byte. |
 | New folder (F7) | A mail folder is made. |
 | Delete (F8) | The message is **marked as deleted** (see below). |

@@ -9,7 +9,7 @@
 
 use std::fmt::Write as _;
 
-use encoding_rs::Encoding;
+use crate::charset::Charset;
 
 use super::{
     Base64Decoder, Base64Encoder, Damage, Fatal, FileStart, Format, LineOut, LineReader,
@@ -76,14 +76,11 @@ pub(super) fn looks_like_message(lines: &[&[u8]]) -> bool {
 // ----------------------------------------------------------------------------
 // Header values
 
-/// Text in `charset`, or UTF-8 (lossy) for an unknown charset.
+/// Text in `charset`; for an unknown one what [`Charset::Guess`] makes of it.
 fn decode_charset(charset: &str, bytes: &[u8]) -> String {
-    // RFC 2231 allows a language after `*` in an encoded word's charset.
-    let label = charset.split('*').next().unwrap_or(charset).trim();
-    match Encoding::for_label(label.as_bytes()) {
-        Some(encoding) => encoding.decode_without_bom_handling(bytes).0.into_owned(),
-        None => String::from_utf8_lossy(bytes).into_owned(),
-    }
+    Charset::named(charset)
+        .unwrap_or(Charset::Guess)
+        .decode(bytes)
 }
 
 fn hex_digit(byte: u8) -> Option<u8> {
@@ -115,81 +112,93 @@ fn percent_decode(text: &str) -> Vec<u8> {
     out
 }
 
-/// One RFC 2047 encoded word (`=?charset?B?text?=`) decoded, or `None`.
-fn encoded_word(word: &str) -> Option<String> {
-    let inner = word.strip_prefix("=?")?.strip_suffix("?=")?;
-    let mut parts = inner.splitn(3, '?');
-    let charset = parts.next()?;
-    let encoding = parts.next()?;
-    let text = parts.next()?;
-    if charset.is_empty() {
-        return None;
-    }
-    let bytes = if encoding.eq_ignore_ascii_case("b") {
+/// The bytes of the text of an RFC 2047 encoded word.
+fn word_bytes(base64: bool, text: &str) -> Vec<u8> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    if base64 {
         let mut decoder = Base64Decoder::new();
-        let mut out = Vec::new();
-        decoder.feed(text.as_bytes(), &mut out);
+        decoder.feed(bytes, &mut out);
         let _ = decoder.finish(&mut out);
-        out
-    } else if encoding.eq_ignore_ascii_case("q") {
-        let bytes = text.as_bytes();
-        let mut out = Vec::with_capacity(bytes.len());
-        let mut index = 0;
-        while index < bytes.len() {
-            match bytes[index] {
-                b'_' => out.push(b' '),
-                b'=' => {
-                    if let (Some(high), Some(low)) = (
-                        bytes.get(index + 1).copied().and_then(hex_digit),
-                        bytes.get(index + 2).copied().and_then(hex_digit),
-                    ) {
-                        out.push((high << 4) | low);
-                        index += 3;
-                        continue;
-                    }
-                    out.push(b'=');
+        return out;
+    }
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'_' => out.push(b' '),
+            b'=' => {
+                if let (Some(high), Some(low)) = (
+                    bytes.get(index + 1).copied().and_then(hex_digit),
+                    bytes.get(index + 2).copied().and_then(hex_digit),
+                ) {
+                    out.push((high << 4) | low);
+                    index += 3;
+                    continue;
                 }
-                byte => out.push(byte),
+                out.push(b'=');
             }
-            index += 1;
+            byte => out.push(byte),
         }
-        out
-    } else {
-        return None;
-    };
-    Some(decode_charset(charset, &bytes))
+        index += 1;
+    }
+    out
+}
+
+/// What an encoded word starts with: its character set, whether its text is
+/// Base64, and what comes after `=?charset?encoding?`. `from` starts with `=?`.
+fn word_start(from: &str) -> Option<(&str, bool, &str)> {
+    let mut fields = from.strip_prefix("=?")?.splitn(3, '?');
+    let (charset, encoding, rest) = (fields.next()?, fields.next()?, fields.next()?);
+    let base64 = encoding.eq_ignore_ascii_case("b");
+    (!charset.is_empty() && (base64 || encoding.eq_ignore_ascii_case("q")))
+        .then_some((charset, base64, rest))
 }
 
 /// Decodes the RFC 2047 encoded words in a header value; white space
-/// between two encoded words is dropped, as the RFC says.
+/// between two encoded words is dropped, as the RFC says. Words of one
+/// character set that follow each other are decoded together: some programs cut
+/// them inside a character. Takes time in proportion to `text`, whatever is in it.
 pub fn decode_header_words(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
-    let mut after_word = false;
+    // The words read last, not decoded yet.
+    let mut open: Option<(&str, Vec<u8>)> = None;
     while let Some(start) = rest.find("=?") {
         let (before, from) = rest.split_at(start);
-        // An encoded word is `=?charset?enc?text?=`: find its end after the
-        // two inner question marks.
-        let end = from[2..].match_indices('?').nth(1).and_then(|(second, _)| {
-            let text_start = 2 + second + 1;
-            from[text_start..]
-                .find("?=")
-                .map(|close| text_start + close + 2)
-        });
-        let decoded = end.and_then(|end| encoded_word(&from[..end]).map(|text| (text, end)));
-        if let Some((decoded, end)) = decoded {
-            if !(after_word && before.trim().is_empty()) {
-                out.push_str(before);
+        let Some((charset, base64, after)) = word_start(from) else {
+            if let Some((charset, bytes)) = open.take() {
+                out.push_str(&decode_charset(charset, &bytes));
             }
-            out.push_str(&decoded);
-            rest = &from[end..];
-            after_word = true;
-        } else {
             out.push_str(before);
             out.push_str("=?");
             rest = &from[2..];
-            after_word = false;
+            continue;
+        };
+        let Some(end) = after.find("?=") else {
+            // No word ends after this place.
+            break;
+        };
+        let bytes = word_bytes(base64, &after[..end]);
+        let follows = before.trim().is_empty();
+        match &mut open {
+            Some((known, joined)) if follows && known.eq_ignore_ascii_case(charset) => {
+                joined.extend(bytes);
+            }
+            _ => {
+                let after_word = open.is_some();
+                if let Some((charset, bytes)) = open.take() {
+                    out.push_str(&decode_charset(charset, &bytes));
+                }
+                if !(after_word && follows) {
+                    out.push_str(before);
+                }
+                open = Some((charset, bytes));
+            }
         }
+        rest = &after[end + 2..];
+    }
+    if let Some((charset, bytes)) = open {
+        out.push_str(&decode_charset(charset, &bytes));
     }
     out.push_str(rest);
     out

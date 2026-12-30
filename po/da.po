@@ -4984,6 +4984,14 @@ msgstr "Dynamisk linker"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dynamisk linkbibliotek (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "E-mail"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "E-mails er skrivebeskyttede"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "Beskyttelse af e-mail"
@@ -15705,6 +15713,14 @@ msgstr ""
 "Vinduets udseende. Indstillinger herunder, der viser “Fra skinnet”, følger "
 "det."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"Mailserveren har gemt denne e-mail krypteret (Dovecot, mail_crypt); kun "
+"serveren kan læse den"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Kommandoerne findes i hovedmenuen."
@@ -24137,6 +24153,10 @@ msgstr "chunktabellen for en NTFS-fil komprimeret af Windows er beskadiget"
 msgid "the cloud request ended unexpectedly"
 msgstr "skyanmodningen sluttede uventet"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "de komprimerede data er beskadiget"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr "de komprimerede data for en NTFS-fil komprimeret af Windows mangler"
@@ -25401,6 +25421,10 @@ msgstr ""
 "denne fil ligger i en krypteret mappe: åbn mappen for at angive dens "
 "adgangskode"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "denne fil er ikke en e-mail"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "dette filsystem har ingen krypterede mapper"
@@ -26153,6 +26177,20 @@ msgid "{count} more stream is left out (Unpack skips it)"
 msgid_plural "{count} more streams are left out (Unpack skips them)"
 msgstr[0] "{count} strøm mere udelades (Udpak springer den over)"
 msgstr[1] "{count} strømme mere udelades (Udpak springer dem over)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"{count} del af denne e-mail vises ikke: Den har for mange dele eller for "
+"mange dele inden i hinanden."
+msgstr[1] ""
+"{count} dele af denne e-mail vises ikke: Den har for mange dele eller for "
+"mange dele inden i hinanden."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

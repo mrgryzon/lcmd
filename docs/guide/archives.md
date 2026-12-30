@@ -13,6 +13,7 @@ background jobs.
 - [RAR archives](#rar-archives) and [7z archives](#7z-archives)
 - [Multipart and self-extracting archives](#multipart-and-self-extracting-archives)
 - [SquashFS images, Snap packages and AppImages](#squashfs-images-snap-packages-and-appimages)
+- [E-mail messages](#e-mail-messages)
 - [Names and links in archives](#names-and-links-in-archives)
 - [What lcmd refuses, and why](#what-lcmd-refuses-and-why)
 - [Limits](#limits)
@@ -31,6 +32,7 @@ background jobs.
 | [Floppy and FAT volume images](disk-images.md#floppy-disk-images) | yes | yes | empty image only | yes | no | none |
 | [Virtual disk images](disk-images.md#virtual-disk-images) | yes | yes | no | FAT and exFAT volumes | encrypted volumes and images | none |
 | [SquashFS, Snap, AppImage](#squashfs-images-snap-packages-and-appimages) | yes | yes | no | no | no | none |
+| [E-mail messages](#e-mail-messages) (`.eml`, files of a Maildir) | yes | yes | no | no | no | none |
 | Types of a [plugin](plugins.md) | yes | yes | if the plugin can | what the plugin can | | the plugin, turned on |
 
 lcmd has no RAR or 7z decoder of its own. It uses the programs installed on
@@ -364,6 +366,44 @@ reads them itself and cannot change them.
   compressed inside them (zisofs) cannot be read. An AppImage with DwarFS or
   another content says that lcmd cannot read it.
 - AppImages on network places or inside other archives are not searched.
+
+## E-mail messages
+
+**Enter** on an e-mail message opens it like a folder. Nothing in it can be
+changed, and the message stays as it is, also its "read" mark. Inside are:
+
+| File | What it is |
+|---|---|
+| `headers.txt` | All header fields, with the letters they stand for |
+| `message.txt`, `message.html` | The text, as plain text and as a web page |
+| The attachments | Under their own names, also the pictures inside the text |
+| Attached messages | `.eml` files, which open the same way |
+
+Texts are converted to UTF-8 from the character set the message names, so F3 and
+the search show the right letters. A second file of the same name gets a number:
+`photo (2).jpg`. Characters that a file name cannot have become `_`. The files
+have the date of the message. lcmd loads nothing from the internet for a message.
+
+**Which files open.** Files named `.eml`, and the files a mail server such as
+Dovecot keeps in a Maildir, which have no extension:
+`1700000000.M1P2.host,S=1234:2,S`. A name without the size and marks at its end
+(`1700000000.M1P2.host`) counts only in a folder called `cur` or `new`; inside an
+archive, open such a file with **Ctrl+Page Down**. The file must also start like a
+message, so other texts open in their application as before. An archive or disk
+image named after a time (`1700000000.backup.tar.gz`) opens as what it is. To open `.eml` files
+in your mail program with Enter, turn off **Open archives and disk images with
+Enter** in Preferences > Archives.
+
+**Messages of Dovecot** that are compressed (gzip, bzip2, xz, Zstandard, LZ4) open
+as well. Messages it stored encrypted (`mail_crypt`) cannot be read without the
+server; lcmd says so.
+
+**To find text in messages,** turn on **Search inside archives** in the
+[search](search.md). It looks into the decoded texts and attachments.
+
+Of a damaged message you get what can be read. At most 1000 parts are shown, and
+20 levels of parts inside each other; `omitted.txt` then says how many are missing.
+Outlook's own `.msg` files and mailboxes in one file (`mbox`) do not open.
 
 ## Names and links in archives
 

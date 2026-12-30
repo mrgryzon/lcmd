@@ -216,6 +216,9 @@ fn updatable(
     ) {
         return Err(archive_denial(&gettext("Disk images are read-only")));
     }
+    if kind == "archive/message" {
+        return Err(archive_denial(&gettext("E-mail messages are read-only")));
+    }
     if kind == "archive/squashfs" {
         return Err(archive_denial(&gettext(
             lcmd_core::vfs::archive::vdisk::SQUASHFS_WRITE_MESSAGE,
@@ -957,6 +960,7 @@ mod tests {
             ("archive/7z", "7z archive", "a.7z", false, false),
             ("archive/rar", "RAR archive", "a.rar", false, false),
             ("archive/iso", "ISO disc image", "a.iso", false, false),
+            ("archive/message", "E-mail message", "a.eml", false, false),
             ("archive/udf", "UDF disc image", "a.iso", false, false),
             ("archive/cue", "CUE disc image", "a.cue", false, false),
             ("archive/bin", "Raw CD image", "a.bin", false, false),

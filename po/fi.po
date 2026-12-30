@@ -4986,6 +4986,14 @@ msgstr "Dynaaminen linkittäjä"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dynaamisesti linkitettävä kirjasto (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "Sähköpostiviesti"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "Sähköpostiviestit ovat vain luku -tilassa"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "Sähköpostin suojaus"
@@ -15741,6 +15749,14 @@ msgstr ""
 "Ikkunan ulkoasu. Alla olevat asetukset, joiden arvona on ”Teemasta”, "
 "noudattavat sitä."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"Sähköpostipalvelin on tallentanut tämän viestin salattuna (Dovecot, "
+"mail_crypt); vain palvelin voi lukea sen"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Komennot ovat päävalikossa."
@@ -24194,6 +24210,10 @@ msgstr "Windowsin pakkaaman NTFS-tiedoston lohkotaulu on vaurioitunut"
 msgid "the cloud request ended unexpectedly"
 msgstr "pilvipyyntö päättyi odottamatta"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "pakatut tiedot ovat vaurioituneet"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr "Windowsin pakkaaman NTFS-tiedoston pakatut tiedot puuttuvat"
@@ -25445,6 +25465,10 @@ msgid ""
 msgstr ""
 "tämä tiedosto on salatussa kansiossa: avaa kansio antaaksesi sen salasanan"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "tämä tiedosto ei ole sähköpostiviesti"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "tässä tiedostojärjestelmässä ei ole salattuja kansioita"
@@ -26202,6 +26226,20 @@ msgid "{count} more stream is left out (Unpack skips it)"
 msgid_plural "{count} more streams are left out (Unpack skips them)"
 msgstr[0] "{count} tietovirta lisää jätetään pois (purkaminen ohittaa sen)"
 msgstr[1] "{count} tietovirtaa lisää jätetään pois (purkaminen ohittaa ne)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"{count} tämän viestin osa jätettiin näyttämättä: viestissä on liian monta "
+"osaa tai liian monta sisäkkäistä osaa."
+msgstr[1] ""
+"{count} tämän viestin osaa jätettiin näyttämättä: viestissä on liian monta "
+"osaa tai liian monta sisäkkäistä osaa."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

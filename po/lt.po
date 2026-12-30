@@ -5051,6 +5051,14 @@ msgstr "Dinaminis susiejiklis"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dinamiškai susiejama biblioteka (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "El. laiškas"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "El. laiškai tik skaitomi"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "El. pašto apsauga"
@@ -15826,6 +15834,14 @@ msgid ""
 msgstr ""
 "Lango išvaizda. Toliau esantys nustatymai su reikšme „Iš temos“ ją atitinka."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"Pašto serveris šį laišką įrašė užšifruotą (Dovecot, mail_crypt); jį "
+"perskaityti gali tik serveris"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Komandos yra pagrindiniame meniu."
@@ -24316,6 +24332,10 @@ msgstr "Windows suglaudinto NTFS failo dalių lentelė sugadinta"
 msgid "the cloud request ended unexpectedly"
 msgstr "debesijos užklausa netikėtai nutrūko"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "suglaudinti duomenys sugadinti"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr "trūksta Windows suglaudinto NTFS failo suglaudintų duomenų"
@@ -25562,6 +25582,10 @@ msgstr ""
 "šis failas yra šifruotame aplanke: atverkite aplanką, kad įvestumėte jo "
 "slaptažodį"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "šis failas nėra el. laiškas"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "šioje failų sistemoje šifruotų aplankų nėra"
@@ -26324,6 +26348,23 @@ msgid_plural "{count} more streams are left out (Unpack skips them)"
 msgstr[0] "dar {count} srautas praleistas (išpakuojant jis praleidžiamas)"
 msgstr[1] "dar {count} srautai praleisti (išpakuojant jie praleidžiami)"
 msgstr[2] "dar {count} srautų praleista (išpakuojant jie praleidžiami)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"Nerodoma {count} šio laiško dalis: laiške per daug dalių arba per daug dalių "
+"viena kitoje."
+msgstr[1] ""
+"Nerodomos {count} šio laiško dalys: laiške per daug dalių arba per daug "
+"dalių viena kitoje."
+msgstr[2] ""
+"Nerodoma {count} šio laiško dalių: laiške per daug dalių arba per daug dalių "
+"viena kitoje."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

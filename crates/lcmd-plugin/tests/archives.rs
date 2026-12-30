@@ -321,6 +321,14 @@ fn nothing_runs_unless_the_user_turned_it_on() {
         assert!(vfs.is_archive_name("A.BOX"));
         assert!(vfs.recognises(&archive, &cancel).unwrap());
         assert!(vfs.is_plugin_archive(&archive, &cancel).unwrap());
+        // Also where the name is like those of messages in a mailbox.
+        let timed = world.path("1700000000.a.box");
+        std::fs::write(&timed, "Subject: x\n\ntext").unwrap();
+        assert!(
+            vfs.is_plugin_archive(&Location::local(&timed), &cancel)
+                .unwrap()
+        );
+        std::fs::remove_file(timed).unwrap();
         vfs.info(&root);
         assert_eq!(
             world

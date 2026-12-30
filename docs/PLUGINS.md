@@ -414,8 +414,8 @@ such a plugin. As a sample it shows
 
 [`plugins/examples/imap-python`](../plugins/examples/imap-python) is a longer
 sample that is useful as it is: a mailbox on an IMAP server as folders, messages
-that can be copied in and marked as deleted, and an archive type that opens
-`.eml` files. Its [README](../plugins/examples/imap-python/README.md) says how to
+that can be copied in and marked as deleted, and an archive type for `.eml` files
+(only an example: lcmd opens these itself and asks its own formats first). Its [README](../plugins/examples/imap-python/README.md) says how to
 install it and what it does not do. It shows what the short examples leave out:
 a form, the password question, a connection kept between requests, long
 listings in parts, cancelling a blocking call, names that stay the same from one

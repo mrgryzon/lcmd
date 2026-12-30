@@ -5041,6 +5041,14 @@ msgstr "Dynamischer Binder"
 msgid "Dynamic-link library (DLL)"
 msgstr "Dynamische Bibliothek (DLL)"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "E-mail message"
+msgstr "E-Mail-Nachricht"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "E-mail messages are read-only"
+msgstr "E-Mail-Nachrichten sind schreibgeschützt"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/names.rs
 msgid "E-mail protection"
 msgstr "E-Mail-Schutz"
@@ -15951,6 +15959,14 @@ msgstr ""
 "Das Aussehen des Fensters. Einstellungen darunter mit „Aus dem Skin“ richten "
 "sich danach."
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"The mail server stored this message encrypted (Dovecot, mail_crypt); only "
+"the server can read it"
+msgstr ""
+"Der Mailserver hat diese Nachricht verschlüsselt gespeichert (Dovecot, "
+"mail_crypt); nur der Server kann sie lesen"
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "The main menu has the commands."
 msgstr "Die Befehle finden Sie im Hauptmenü."
@@ -24606,6 +24622,10 @@ msgstr ""
 msgid "the cloud request ended unexpectedly"
 msgstr "die Cloud-Anfrage wurde unerwartet beendet"
 
+#: crates/lcmd-formats/src/archive/mail/stored.rs
+msgid "the compressed data is damaged"
+msgstr "die komprimierten Daten sind beschädigt"
+
 #: crates/lcmd-formats/src/archive/vdisk/ntfs_fs.rs
 msgid "the compressed data of an NTFS file compressed by Windows is missing"
 msgstr ""
@@ -25921,6 +25941,10 @@ msgstr ""
 "diese Datei liegt in einem verschlüsselten Ordner: Öffnen Sie den Ordner, um "
 "sein Passwort einzugeben"
 
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid "this file is not an e-mail message"
+msgstr "diese Datei ist keine E-Mail-Nachricht"
+
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "this file system has no encrypted folders"
 msgstr "dieses Dateisystem hat keine verschlüsselten Ordner"
@@ -26699,6 +26723,20 @@ msgstr[0] ""
 "{count} weiterer Datenstrom wird weggelassen (beim Entpacken übersprungen)"
 msgstr[1] ""
 "{count} weitere Datenströme werden weggelassen (beim Entpacken übersprungen)"
+
+#: crates/lcmd-formats/src/archive/message_format.rs
+msgid ""
+"{count} part of this message is not shown: the message has too many parts, "
+"or too many inside each other."
+msgid_plural ""
+"{count} parts of this message are not shown: the message has too many parts, "
+"or too many inside each other."
+msgstr[0] ""
+"{count} Teil dieser Nachricht wird nicht angezeigt: Die Nachricht hat zu "
+"viele Teile oder zu viele ineinander verschachtelte."
+msgstr[1] ""
+"{count} Teile dieser Nachricht werden nicht angezeigt: Die Nachricht hat zu "
+"viele Teile oder zu viele ineinander verschachtelte."
 
 #: crates/lcmd-formats/src/archive/vdisk/volume_manager.rs
 msgid ""

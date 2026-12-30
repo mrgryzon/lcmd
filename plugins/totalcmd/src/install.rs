@@ -293,6 +293,7 @@ const SHARED: &[&str] = &[
     ".bz2",
     ".cue",
     ".dsk",
+    ".eml",
     ".flp",
     ".gz",
     ".ima",
