@@ -389,11 +389,6 @@ mod imp {
         pub context_click: RefCell<Option<ContextClickHandler>>,
         pub name_cells: RefCell<HashMap<NameKey, glib::WeakRef<gtk::Stack>>>,
         pub name_items: RefCell<HashMap<NameKey, glib::WeakRef<gtk::ListItem>>>,
-        /// Whether the name cells have their editors, as they do from the first
-        /// rename on, and until then the cells that wait for one.
-        pub name_editors_made: Cell<bool>,
-        pub cells_without_editor:
-            RefCell<Vec<(glib::WeakRef<gtk::Stack>, glib::WeakRef<gtk::ListItem>)>>,
         /// The name cell of the ".." row, by view (grid or columns).
         pub parent_cells: RefCell<HashMap<bool, super::ParentCell>>,
         /// Text of an inline editor whose row was recycled, restored when the

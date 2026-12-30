@@ -430,51 +430,138 @@ fn name_cells(widget: &gtk::Widget, found: &mut (usize, usize)) {
     }
 }
 
-/// A list makes hundreds of rows: the name cells get their text fields at the
-/// first rename, all of them, and a row is as high with one as without.
-fn editors_are_made_at_the_first_rename(id: &str, mode: &str) {
+/// Where the name cells of `panel` stand and how big they are, in order.
+fn cell_places(panel: &crate::panel::PanelView) -> Vec<[i32; 4]> {
+    fn walk(widget: &gtk::Widget, panel: &gtk::Widget, found: &mut Vec<[i32; 4]>) {
+        if let Some(stack) = widget.downcast_ref::<gtk::Stack>()
+            && stack.child_by_name("display").is_some()
+        {
+            if stack.is_mapped()
+                && let Some(bounds) = stack.compute_bounds(panel)
+            {
+                #[allow(clippy::cast_possible_truncation)]
+                found.push(
+                    [bounds.x(), bounds.y(), bounds.width(), bounds.height()]
+                        .map(|value| value.round() as i32),
+                );
+            }
+            return;
+        }
+        let mut child = widget.first_child();
+        while let Some(widget) = child {
+            walk(&widget, panel, found);
+            child = widget.next_sibling();
+        }
+    }
+    let mut found = Vec::new();
+    walk(panel.upcast_ref(), panel.upcast_ref(), &mut found);
+    found.sort_unstable();
+    found
+}
+
+/// Opens the editor of the cursor row and returns its name cell.
+fn open_editor(harness: &Harness, name: &str) -> gtk::Widget {
+    let panel = harness.window.panel(Side::Left);
+    assert!(panel.begin_inline_rename());
+    harness.wait("the editor", &|| panel.editing_name_cell().is_some());
+    harness.pump(Duration::from_millis(300));
+    let editor = panel.editing_name_cell().unwrap();
+    assert_eq!(editor.text(), name);
+    editor.parent().expect("its stack")
+}
+
+fn close_editor(harness: &Harness) {
+    let panel = harness.window.panel(Side::Left);
+    panel.editing_name_cell().unwrap().emit_activate();
+    harness.wait("the editor to close", &|| {
+        panel.editing_name_cell().is_none()
+    });
+    harness.pump(Duration::from_millis(300));
+}
+
+/// A list makes hundreds of rows: only a row that is renamed gets a text field,
+/// once, and it is as big with one as without.
+fn only_the_renamed_row_gets_an_editor(id: &str, mode: &str, compact: bool) {
     let harness = Harness::new(id, mode);
-    harness.window.add_css_class("compact");
+    if compact {
+        harness.window.add_css_class("compact");
+    }
     harness.cursor_on("f0001.txt");
     harness.pump(Duration::from_millis(300));
     let panel = harness.window.panel(Side::Left);
-    let count = || {
+    let editors = || {
         let mut found = (0, 0);
         name_cells(panel.upcast_ref(), &mut found);
-        found
+        assert!(found.0 > 10, "{found:?}");
+        found.1
     };
-    let (cells, editors) = count();
-    assert!(cells > 10, "{cells}");
-    assert_eq!(editors, 0);
-    let row = panel.name_cell_display().expect("the cell of the cursor");
-    let cell = row.parent().expect("its stack");
-    let height = cell.height();
+    assert_eq!(editors(), 0);
+    let places = cell_places(panel);
+
+    // The first time a cell is made an editor, the second time it has one.
     for _ in 0..2 {
-        assert!(panel.begin_inline_rename());
-        harness.wait("the editor", &|| panel.editing_name_cell().is_some());
-        harness.pump(Duration::from_millis(300));
-        let (cells, editors) = count();
-        assert_eq!(editors, cells, "the row an editor moves to has one");
-        assert_eq!(cell.height(), height);
-        let editor = panel.editing_name_cell().unwrap();
-        assert_eq!(editor.text(), "f0001.txt");
-        editor.emit_activate();
-        harness.wait("the editor to close", &|| {
-            panel.editing_name_cell().is_none()
-        });
+        let cell = open_editor(&harness, "f0001.txt");
+        assert_eq!(editors(), 1);
+        assert_eq!(cell_places(panel), places, "no row moves or grows");
+        assert!(cell.is_mapped());
+        close_editor(&harness);
+        assert_eq!(cell_places(panel), places);
     }
+
+    // Down in the editor goes on to the next row.
+    open_editor(&harness, "f0001.txt");
+    assert!(panel.handle_editor_key(gtk::gdk::Key::Down, gtk::gdk::ModifierType::empty()));
+    harness.wait("the next editor", &|| {
+        panel
+            .editing_name_cell()
+            .is_some_and(|editor| editor.text() == "f0002.txt")
+    });
+    assert_eq!(editors(), 2);
+    close_editor(&harness);
+
+    // Another view has cells of its own.
+    let other = if mode == "full" { "brief" } else { "full" };
+    harness.window.dispatch(Msg::SetViewMode(other.into()));
+    harness.wait("the other view", &|| panel.is_brief() == (other == "brief"));
+    harness.pump(Duration::from_millis(700));
+    harness.cursor_on("f0003.txt");
+    open_editor(&harness, "f0003.txt");
+    close_editor(&harness);
+
+    // So has a new tab.
+    let first = panel.active_content();
+    gio::prelude::ActionGroupExt::activate_action(&harness.window, "new-tab", None);
+    harness.wait("the new tab", &|| {
+        panel.active_content() != first && panel.entries().len() >= ENTRIES
+    });
+    harness.pump(Duration::from_millis(700));
+    harness.cursor_on("f0002.txt");
+    open_editor(&harness, "f0002.txt");
+    close_editor(&harness);
 }
 
 #[test]
 #[ignore = "requires a graphical display; run in its own process"]
-fn name_cells_of_the_full_view_get_editors_at_the_first_rename() {
-    editors_are_made_at_the_first_rename("NameEditorFull", "full");
+fn only_the_renamed_row_gets_an_editor_in_full_view() {
+    only_the_renamed_row_gets_an_editor("NameEditorFull", "full", false);
 }
 
 #[test]
 #[ignore = "requires a graphical display; run in its own process"]
-fn name_cells_of_the_brief_view_get_editors_at_the_first_rename() {
-    editors_are_made_at_the_first_rename("NameEditorBrief", "brief");
+fn only_the_renamed_row_gets_an_editor_in_brief_view() {
+    only_the_renamed_row_gets_an_editor("NameEditorBrief", "brief", false);
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn a_compact_row_is_as_big_with_an_editor_as_without() {
+    only_the_renamed_row_gets_an_editor("NameEditorCompact", "full", true);
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn a_compact_brief_cell_is_as_big_with_an_editor_as_without() {
+    only_the_renamed_row_gets_an_editor("NameEditorCompactBrief", "brief", true);
 }
 
 /// A file that changes while its name is being typed (a download, a log): the

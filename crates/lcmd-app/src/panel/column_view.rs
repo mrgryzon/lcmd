@@ -905,10 +905,9 @@ fn watch_name(
 }
 
 /// The cell of a name: a stack that shows the name. A list has hundreds of
-/// cells, and a text field each was much of the time a folder took to show: the
-/// editors are added at the first rename of the panel, to all its cells at once
-/// (see `PanelView::make_name_editors`), and to cells made after that here.
-fn name_cell(item: &gtk::ListItem, weak_panel: &glib::WeakRef<PanelView>) -> gtk::Stack {
+/// cells, and a text field each was much of the time a folder took to show: a
+/// cell gets its editor the first time it shows one (see [`name_editor`]).
+fn name_cell() -> gtk::Stack {
     let stack = gtk::Stack::new();
     stack.set_hexpand(true);
     let display = gtk::Label::new(None);
@@ -918,20 +917,19 @@ fn name_cell(item: &gtk::ListItem, weak_panel: &glib::WeakRef<PanelView>) -> gtk
     display.add_css_class("name-cell-label");
     stack.add_named(&display, Some("display"));
     stack.set_visible_child_name("display");
-    if let Some(panel) = weak_panel.upgrade()
-        && !panel.keep_name_cell(&stack, item)
-    {
-        add_name_editor(&stack, item, weak_panel);
-    }
     stack
 }
 
-/// Adds the editor of the name to `stack`, the cell of `item`.
-pub(super) fn add_name_editor(
+/// The editor of the name in `stack`, the cell of `item`: the one it has, or a
+/// new one. A cell keeps its editor when it is used for another row.
+pub(super) fn name_editor(
     stack: &gtk::Stack,
     item: &gtk::ListItem,
     weak_panel: &glib::WeakRef<PanelView>,
-) {
+) -> gtk::Entry {
+    if let Some(editor) = stack.child_by_name("editor").and_downcast::<gtk::Entry>() {
+        return editor;
+    }
     let editor = gtk::Entry::new();
     editor.set_has_frame(false);
     crate::a11y::label(&editor, &gettext("Name"));
@@ -969,6 +967,7 @@ pub(super) fn add_name_editor(
         }
     });
     editor.add_controller(focus);
+    editor
 }
 
 fn unregister_name(item: &gtk::ListItem, weak_panel: &glib::WeakRef<PanelView>, grid: bool) {
@@ -1031,7 +1030,7 @@ pub fn create(selection: &gtk::SingleSelection, panel: &PanelView) -> gtk::Colum
                 row.append(&icon_overlay());
             }
             if is_name {
-                row.append(&name_cell(item, &weak_panel));
+                row.append(&name_cell());
             } else {
                 let label = gtk::Label::new(None);
                 label.set_xalign(0.0);
@@ -1070,7 +1069,7 @@ pub fn create(selection: &gtk::SingleSelection, panel: &PanelView) -> gtk::Colum
                 if let Some((panel, source)) = weak_panel.upgrade().zip(entry.entry()) {
                     let key = source.key();
                     panel.register_name_cell(key.clone(), &cell, item, false);
-                    panel.restore_edit(&key, &cell, false);
+                    panel.restore_edit(&key, &cell, item, false);
                 } else if let Some(panel) = weak_panel.upgrade() {
                     panel.register_parent_cell(&cell, item, false);
                 }
@@ -1423,7 +1422,7 @@ pub fn create_grid_factory(panel: &PanelView) -> gtk::SignalListItemFactory {
         }
         row.append(&icon_overlay());
         // Name cell with an inline editor (Brief view); Thumbnails never edit.
-        row.append(&name_cell(item, &weak_panel));
+        row.append(&name_cell());
         item.set_child(Some(&row));
     });
     let weak_panel = panel.downgrade();
@@ -1441,7 +1440,7 @@ pub fn create_grid_factory(panel: &PanelView) -> gtk::SignalListItemFactory {
         set_path_ellipsis(&label, &entry);
         if let Some((panel, source)) = weak_panel.upgrade().zip(entry.entry()) {
             panel.register_name_cell(source.key(), &cell, item, true);
-            panel.restore_edit(&source.key(), &cell, true);
+            panel.restore_edit(&source.key(), &cell, item, true);
         } else if let Some(panel) = weak_panel.upgrade() {
             panel.register_parent_cell(&cell, item, true);
         }

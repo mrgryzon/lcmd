@@ -10,7 +10,7 @@
   the window opened.
 - A tab dragged to the other panel kept acting for the panel it came from:
   clicks, marks, opening a folder and the context menu.
-- Windows: lcmd starts faster.
+- Windows: lcmd starts faster, by about a third of a second.
 - In the Brief view, a file that changed while you were typing its new name
   could be renamed to what you had typed so far.
 - The form of a network location no longer makes Tab stop at notes on which
