@@ -7,6 +7,9 @@
 - A cloud connection with an endpoint of its own that you did not save keeps it
   across a restart: its tabs go to that server again, not to Amazon or Azure, and
   ask you to sign in.
+- A saved cloud location with an endpoint of its own that is not connected yet is
+  no longer reached at Amazon or Azure when you type its address as a target:
+  lcmd says that the server is not connected.
 - Panels no longer list the unfinished files and folders of a running copy, move
   or other job. On Windows they came and went under the cursor, and the next
   command could fail with "not found". What an ended lcmd left behind stays

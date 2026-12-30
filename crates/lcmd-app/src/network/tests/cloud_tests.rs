@@ -1207,7 +1207,7 @@ fn a_connection_that_was_not_saved_goes_to_its_own_server_after_a_restart() {
     crate::network::cloud::forget_remembered();
     let session = lcmd_core::SessionStore::open(Some(&config)).unwrap();
     let before = requests.lock().unwrap().len();
-    crate::network::cloud::prepare(session.session(), &[], 5);
+    crate::network::cloud::prepare(Some(session.session()), &[], 5);
     let state = crate::application::restored_state(
         &session.session().windows[0],
         &Location::local(&harness.left),
@@ -1252,4 +1252,43 @@ fn a_connection_that_was_not_saved_goes_to_its_own_server_after_a_restart() {
         requests.last().unwrap().contains(KEY_ID),
         "signed with the typed id"
     );
+}
+
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn a_copy_to_a_saved_location_that_is_not_connected_reaches_no_server() {
+    let harness = Harness::new("cloudheldcopy", Location::local(std::env::temp_dir()));
+    let (endpoint, requests) = listing_server();
+    let mut saved = lcmd_core::network::NetworkLocation::new("Mine", "s3://held-target/").unwrap();
+    saved.endpoint = Some(endpoint);
+    saved.username = Some("AKIDEXAMPLE".to_owned());
+    // Added while lcmd runs.
+    harness
+        .window
+        .save_config_setting("network.locations", &vec![saved])
+        .unwrap();
+    std::fs::write(harness.left.join("local.txt"), b"private").unwrap();
+    harness.window.dispatch(Msg::SwitchActiveTo(Side::Left));
+    harness.window.dispatch(Msg::Refresh);
+    harness.select(Side::Left, "local.txt");
+
+    harness.activate("copy");
+    harness.wait("copy form", &|| harness.window.operations().test_has_form());
+    Harness::pump(Duration::from_millis(300));
+    let form: gtk::Widget = harness.window.operations().test_form().unwrap().upcast();
+    widgets_of::<gtk::Entry>(&form)[0].set_text("s3://held-target/");
+    harness.window.operations().test_submit_copy();
+    // What the job says is shown in one of the windows.
+    let told = || {
+        gtk::Window::list_toplevels().iter().any(|toplevel| {
+            widgets_of::<gtk::Label>(toplevel).iter().any(|label| {
+                label.is_mapped()
+                    && label
+                        .text()
+                        .contains("The server of this folder is not connected.")
+            })
+        })
+    };
+    harness.wait("the reason", &told);
+    assert!(requests.lock().unwrap().is_empty(), "{requests:?}");
 }

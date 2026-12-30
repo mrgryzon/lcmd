@@ -748,14 +748,14 @@ pub fn run(mut options: AppOptions) -> ExitCode {
                 &home,
             );
         }
-        // Before any window lists a restored cloud folder.
-        if let Some(store) = session.as_ref() {
+        // Before any window lists a cloud folder, or a job reaches one.
+        {
             let network = config
                 .as_ref()
                 .map(|config| config.config().network.clone())
                 .unwrap_or_default();
             crate::network::cloud::prepare(
-                store.session(),
+                session.as_ref().map(SessionStore::session),
                 &network.locations,
                 network.connect_timeout_seconds,
             );

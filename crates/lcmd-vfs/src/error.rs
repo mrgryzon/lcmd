@@ -156,6 +156,12 @@ pub struct Refused(pub String);
 #[error("{0}")]
 pub struct Unmounted(pub String);
 
+/// A server that was never connected, because someone has to sign in first.
+/// Unlike [`Unmounted`] no connection was lost: the text says what happened.
+#[derive(Clone, Debug, PartialEq, Eq, Error)]
+#[error("{0}")]
+pub struct NotSignedIn(pub String);
+
 /// The technical text of a failure for which a server, or the program that
 /// talks to it, gives no reason.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
@@ -394,11 +400,11 @@ impl VfsError {
     }
 
     /// Whether it is only that the server of the location is not connected:
-    /// its mount is gone, or was never made.
+    /// its mount is gone, was never made, or waits for a sign-in.
     #[must_use]
     pub fn is_unconnected(&self) -> bool {
         matches!(self, Self::Io { source, .. }
-            if source.get_ref().and_then(|inner| inner.downcast_ref::<Unmounted>()).is_some())
+            if source.get_ref().is_some_and(|inner| inner.is::<Unmounted>() || inner.is::<NotSignedIn>()))
     }
 
     /// The detailed diagnosis of a volume or disk image that cannot be browsed

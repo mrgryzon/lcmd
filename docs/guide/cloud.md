@@ -87,6 +87,10 @@ After a restart, cloud folders in your tabs are connected again with the saved
 secret. Locations that ask every time wait until you press **Connect** in the
 panel.
 
+Until such a location is connected, nothing reaches it: a copy or another job
+to its address fails with "The server of this folder is not connected." Open the
+location first and sign in.
+
 A connection you did not save is remembered too, so its tabs go to the same
 server. If it used an access key, the panel says **Not connected** until you
 press **Connect** and enter the access key ID and secret again.

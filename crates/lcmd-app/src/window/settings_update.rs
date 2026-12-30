@@ -71,6 +71,11 @@ impl LcmdWindow {
             // with a key file (once, for every window).
             crate::network::ssh_alias::locations_changed(self);
             crate::network::ftp::set_locations(&self.config_snapshot().network.locations);
+            let network = self.config_snapshot().network;
+            crate::network::cloud::locations_changed(
+                &network.locations,
+                network.connect_timeout_seconds,
+            );
         }
         if matches!(
             key,

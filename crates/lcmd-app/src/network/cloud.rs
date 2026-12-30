@@ -205,13 +205,206 @@ fn way_to(locations: &[NetworkLocation], uri: &str) -> Option<Way> {
 #[cfg(test)]
 pub(crate) fn forget_remembered() {
     KNOWN.with_borrow_mut(BTreeMap::clear);
+    SAVED.with_borrow_mut(BTreeMap::clear);
 }
 
-/// Before the first window of a restored session lists anything: connects
-/// what needs no question, and keeps back what does, so that no address goes
-/// to another server than its own (the provider's, without signing in).
-pub fn prepare(session: &Session, locations: &[NetworkLocation], connect_timeout_seconds: u32) {
+thread_local! {
+    /// What the saved locations of each bucket, container or account said
+    /// when they were last looked at.
+    static SAVED: RefCell<BTreeMap<String, Vec<SessionCloudConnection>>> =
+        const { RefCell::new(BTreeMap::new()) };
+}
+
+/// What the backend is told about: the bucket or container of `uri`, or the
+/// whole account where one configuration serves all of it.
+fn served(uri: &CloudUri) -> CloudUri {
+    if uri.provider.is_hierarchical() {
+        uri.account_root()
+    } else {
+        root_of(uri)
+    }
+}
+
+fn needs_nothing(mode: CredentialMode) -> bool {
+    matches!(
+        mode,
+        CredentialMode::Anonymous | CredentialMode::Environment
+    )
+}
+
+fn has_endpoint(connections: &[SessionCloudConnection]) -> bool {
+    connections
+        .iter()
+        .any(|connection| connection.damaged || connection.endpoint.is_some())
+}
+
+/// Connects `location` to `cloud` when that needs no question, else keeps the
+/// address back until it is signed in.
+fn connect_or_hold(
+    backend: &CloudVfs,
+    cloud: &CloudUri,
+    location: Option<&NetworkLocation>,
+    timeouts: Timeouts,
+) {
+    let connected = location.is_some_and(|location| {
+        needs_nothing(location.credential)
+            && backend
+                .configure(cloud, &CloudConfig::from_location(location, None, timeouts))
+                .is_ok()
+    });
+    if !connected {
+        backend.hold(cloud);
+    }
+}
+
+/// Applies the saved locations to the backend, at the start and whenever they
+/// change: an address of a location with an endpoint of its own never goes to
+/// another server, whatever leads to it (a typed target, a job of the queue).
+/// It is connected at once or held back until someone signs in. Locations at
+/// the provider's own service connect as ever.
+fn sync_saved(locations: &[NetworkLocation], timeouts: Timeouts) {
     let Some(backend) = backend() else {
+        return;
+    };
+    let mut now: BTreeMap<String, (CloudUri, Vec<SessionCloudConnection>)> = BTreeMap::new();
+    for location in locations {
+        let (Some(uri), Some(connection)) =
+            (location.cloud(), SessionCloudConnection::of(location))
+        else {
+            continue;
+        };
+        let cloud = served(&uri);
+        let (_, group) = now
+            .entry(cloud.to_uri())
+            .or_insert_with(|| (cloud, Vec::new()));
+        if !group.contains(&connection) {
+            group.push(connection);
+        }
+    }
+    let before = SAVED.with_borrow_mut(|saved| {
+        std::mem::replace(
+            saved,
+            now.iter()
+                .map(|(key, (_, group))| (key.clone(), group.clone()))
+                .collect(),
+        )
+    });
+    // A deleted location leaves its address held, but not the whole of S3.
+    for (key, group) in &before {
+        if let Ok(cloud) = CloudUri::parse(key)
+            && !now.contains_key(key)
+        {
+            backend.set_apart(&cloud, false);
+            if cloud.is_account_root() && cloud.provider == CloudProvider::S3 && has_endpoint(group)
+            {
+                backend.unhold(&cloud);
+            }
+        }
+    }
+    for (key, (cloud, group)) in &now {
+        // The locations of the whole account this bucket or container is in.
+        let account = now
+            .get(&cloud.account_root().to_uri())
+            .map(|(_, account)| account.as_slice())
+            .filter(|account| !cloud.is_account_root() && has_endpoint(account));
+        // One that reaches the same server as its account is covered by it.
+        let covered = account.is_some_and(|account| {
+            group.iter().all(|own| {
+                account.iter().any(|other| {
+                    (&own.endpoint, &own.region, own.path_style)
+                        == (&other.endpoint, &other.region, other.path_style)
+                })
+            })
+        });
+        backend.set_apart(
+            cloud,
+            !covered && (account.is_some() || has_endpoint(group)),
+        );
+        let old = before.get(key);
+        let unchanged = old.is_some_and(|old| {
+            old.len() == group.len() && group.iter().all(|connection| old.contains(connection))
+        });
+        if unchanged {
+            continue;
+        }
+        // What this run connected by itself and no location describes any
+        // more is forgotten with the change.
+        let matches_saved = |known: &Known| {
+            group
+                .iter()
+                .any(|connection| known.connection.same_server(&location_of(connection)))
+        };
+        let as_saved = KNOWN.with_borrow_mut(|known| {
+            if old.is_some() && known.get(key).is_some_and(|known| !matches_saved(known)) {
+                known.remove(key);
+                return false;
+            }
+            known.get(key).is_some_and(matches_saved)
+        });
+        if backend.is_configured(cloud) && (old.is_none() || as_saved) {
+            continue;
+        }
+        if !has_endpoint(group) {
+            // The endpoint was taken away: the provider's own service again.
+            if old.is_some_and(|old| has_endpoint(old)) {
+                backend.forget(cloud);
+                backend.unhold(cloud);
+            }
+            continue;
+        }
+        let first = &group[0];
+        let location = group
+            .iter()
+            .all(|connection| first.same_server(&location_of(connection)))
+            .then(|| first.location())
+            .flatten();
+        let asks = !location
+            .as_ref()
+            .is_some_and(|location| needs_nothing(location.credential));
+        if covered && asks {
+            // The account's hold or configuration stands for it.
+            backend.forget(cloud);
+            backend.unhold(cloud);
+            continue;
+        }
+        connect_or_hold(backend, cloud, location.as_ref(), timeouts);
+    }
+}
+
+/// `connection` as a location, to compare it with others.
+fn location_of(connection: &SessionCloudConnection) -> NetworkLocation {
+    NetworkLocation {
+        uri: connection.address.clone(),
+        endpoint: connection.endpoint.clone(),
+        region: connection.region.clone(),
+        path_style: connection.path_style,
+        credential: connection.credential,
+        ..NetworkLocation::default()
+    }
+}
+
+/// The saved locations changed (added, edited, removed, imported).
+pub fn locations_changed(locations: &[NetworkLocation], connect_timeout_seconds: u32) {
+    sync_saved(
+        locations,
+        Timeouts::with_connect_seconds(connect_timeout_seconds),
+    );
+}
+
+/// Before the first window lists anything: takes in the saved locations and
+/// the connections the restored session remembers, so that no address goes to
+/// another server than its own (the provider's, without signing in).
+pub fn prepare(
+    session: Option<&Session>,
+    locations: &[NetworkLocation],
+    connect_timeout_seconds: u32,
+) {
+    let Some(backend) = backend() else {
+        return;
+    };
+    let timeouts = Timeouts::with_connect_seconds(connect_timeout_seconds);
+    sync_saved(locations, timeouts);
+    let Some(session) = session else {
         return;
     };
     KNOWN.with_borrow_mut(|known| {
@@ -225,34 +418,16 @@ pub fn prepare(session: &Session, locations: &[NetworkLocation], connect_timeout
             );
         }
     });
-    let timeouts = Timeouts::with_connect_seconds(connect_timeout_seconds);
     for uri in session.remote_uris() {
-        let location = match way_to(locations, uri) {
-            Some(Way::Location(location)) => location,
-            Some(Way::Unknown(root)) => {
-                backend.hold(&root);
-                continue;
+        match way_to(locations, uri) {
+            // Only what is remembered: the saved locations are done.
+            Some(Way::Location(location)) if location.id.is_empty() => {
+                if let Some(cloud) = location.cloud() {
+                    connect_or_hold(backend, &served(&cloud), Some(&location), timeouts);
+                }
             }
-            None => continue,
-        };
-        // A saved location at the provider's own service connects as ever.
-        let saved = !location.id.is_empty();
-        if saved && location.endpoint.as_deref().is_none_or(str::is_empty) {
-            continue;
-        }
-        let Some(cloud) = location.cloud().map(|cloud| root_of(&cloud)) else {
-            continue;
-        };
-        if backend.is_configured(&cloud) {
-            continue;
-        }
-        let needs_nothing = matches!(
-            location.credential,
-            CredentialMode::Anonymous | CredentialMode::Environment
-        );
-        let config = CloudConfig::from_location(&location, None, timeouts);
-        if !needs_nothing || backend.configure(&cloud, &config).is_err() {
-            backend.hold(&cloud);
+            Some(Way::Unknown(root)) => backend.hold(&served(&root)),
+            _ => {}
         }
     }
 }
@@ -541,6 +716,16 @@ pub fn reconnect(window: &LcmdWindow, side: Side, done: impl FnOnce() + 'static)
             crate::network::present(window, side, Some(&uri));
             return true;
         }
+        // Held, and its location is gone: only the dialog leads on.
+        None if CloudUri::parse(&uri).is_ok_and(|cloud| {
+            backend().is_some_and(|backend| {
+                backend.is_held(&served(&cloud)) || backend.is_held(&cloud.account_root())
+            })
+        }) =>
+        {
+            crate::network::present(window, side, Some(&uri));
+            return true;
+        }
         None => return false,
     };
     let weak = window.downgrade();
@@ -801,7 +986,7 @@ mod tests {
         location.endpoint = Some("http://127.0.0.1:9".to_owned());
         location.credential = CredentialMode::Ask;
         let session = session_showing(&["s3://kept-back/folder"]);
-        prepare(&session, &[location.clone()], 1);
+        prepare(Some(&session), std::slice::from_ref(&location), 1);
         assert!(listing("s3://kept-back/").unwrap_err().is_unconnected());
         // The saved location says it all: nothing to remember.
         assert_eq!(remembered(&session, &[location]), []);
@@ -819,7 +1004,7 @@ mod tests {
             SessionCloudConnection::of(&location).unwrap(),
             SessionCloudConnection::of(&saved("", "s3://not-shown/")).unwrap(),
         ];
-        prepare(&session, &[], 1);
+        prepare(Some(&session), &[], 1);
         for uri in ["s3://unsaved-bucket/", "s3://broken-bucket/"] {
             assert!(listing(uri).unwrap_err().is_unconnected(), "{uri}");
         }
@@ -833,5 +1018,101 @@ mod tests {
             kept.iter().map(|c| c.address.as_str()).collect::<Vec<_>>(),
             ["s3://broken-bucket/", "s3://unsaved-bucket/"]
         );
+    }
+
+    fn at(name: &str, uri: &str, endpoint: &str, credential: CredentialMode) -> NetworkLocation {
+        NetworkLocation {
+            endpoint: (!endpoint.is_empty()).then(|| endpoint.to_owned()),
+            credential,
+            ..saved(name, uri)
+        }
+    }
+
+    fn held(uri: &str) -> bool {
+        listing(uri).is_err_and(|error| error.is_unconnected())
+    }
+
+    fn configured(uri: &str) -> bool {
+        backend()
+            .unwrap()
+            .is_configured(&CloudUri::parse(uri).unwrap())
+    }
+
+    const NOWHERE: &str = "http://127.0.0.1:9";
+
+    #[test]
+    fn saved_locations_with_an_endpoint_are_held_as_they_are_added_and_edited() {
+        // Without any session.
+        let ask = at("a", "s3://sync-ask/", NOWHERE, CredentialMode::Ask);
+        let open = at("o", "s3://sync-open/", NOWHERE, CredentialMode::Anonymous);
+        prepare(None, &[ask.clone(), open.clone()], 1);
+        assert!(held("s3://sync-ask/folder"));
+        assert!(configured("s3://sync-open/") && !held("s3://sync-ask-other/x/"));
+
+        // Added while running.
+        let added = at("n", "s3://sync-added/", NOWHERE, CredentialMode::Stored);
+        locations_changed(&[ask.clone(), open.clone(), added.clone()], 1);
+        assert!(held("s3://sync-added/"));
+
+        // Signed in: saving the locations again keeps it connected.
+        let cloud = added.cloud().unwrap();
+        backend()
+            .unwrap()
+            .configure(
+                &cloud,
+                &CloudConfig::from_location(&added, None, Timeouts::default()),
+            )
+            .unwrap();
+        locations_changed(&[ask.clone(), open.clone(), added.clone()], 1);
+        assert!(configured("s3://sync-added/"));
+        // Another endpoint: the connection to the old one is dropped.
+        let mut moved = added;
+        moved.endpoint = Some("http://127.0.0.1:10".to_owned());
+        locations_changed(&[ask.clone(), open.clone(), moved.clone()], 1);
+        assert!(held("s3://sync-added/"));
+        // Without an endpoint it is the provider's again, as ever.
+        moved.endpoint = None;
+        locations_changed(&[ask, open, moved], 1);
+        let provider = CloudUri::parse("s3://sync-added/").unwrap();
+        assert!(!backend().unwrap().is_held(&provider));
+        // A deleted location leaves its bucket held.
+        locations_changed(&[], 1);
+        assert!(held("s3://sync-ask/"));
+    }
+
+    #[test]
+    fn an_account_and_its_buckets_do_not_block_each_other() {
+        let account = at("all", "azure://syncacct/", NOWHERE, CredentialMode::Ask);
+        let same = at(
+            "same",
+            "azure://syncacct/same/",
+            NOWHERE,
+            CredentialMode::Ask,
+        );
+        let own = at(
+            "own",
+            "azure://syncacct/own/",
+            "http://127.0.0.1:10",
+            CredentialMode::Anonymous,
+        );
+        let plain = at("plain", "azure://syncacct/plain/", "", CredentialMode::Ask);
+        prepare(None, &[account.clone(), same, own, plain], 1);
+        assert!(held("azure://syncacct/same/"));
+        assert!(held("azure://syncacct/elsewhere/"));
+        // Its own endpoint and no question: connected whatever the account does.
+        assert!(configured("azure://syncacct/own/"));
+        // The provider's own service, as ever.
+        let plain = CloudUri::parse("azure://syncacct/plain/").unwrap();
+        assert!(!backend().unwrap().is_held(&plain) && !configured("azure://syncacct/plain/"));
+        // Connecting the account covers the bucket with the same server only.
+        backend()
+            .unwrap()
+            .configure(
+                &account.cloud().unwrap(),
+                &CloudConfig::from_location(&account, None, Timeouts::default()),
+            )
+            .unwrap();
+        assert!(configured("azure://syncacct/same/"));
+        assert!(!configured("azure://syncacct/plain/"));
     }
 }

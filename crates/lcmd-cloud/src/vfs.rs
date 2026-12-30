@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use futures_util::{StreamExt, TryStreamExt};
-use lcmd_core::error::Unmounted;
+use lcmd_core::error::NotSignedIn;
 use lcmd_core::i18n::gettext;
 use lcmd_core::n_;
 use lcmd_core::network::{CloudProvider, CloudUri, check_new_container_name};
@@ -107,6 +107,9 @@ pub(crate) struct Inner {
     /// Roots that must not be reached until they are configured
     /// ([`CloudVfs::hold`]).
     held: RwLock<BTreeSet<String>>,
+    /// Buckets and containers that their account's configuration and hold do
+    /// not apply to ([`CloudVfs::set_apart`]).
+    apart: RwLock<BTreeSet<String>>,
     pub(crate) tuning: Tuning,
 }
 
@@ -240,6 +243,7 @@ impl CloudVfs {
                 accounts: RwLock::new(HashMap::new()),
                 hier: RwLock::new(HashMap::new()),
                 held: RwLock::new(BTreeSet::new()),
+                apart: RwLock::new(BTreeSet::new()),
                 tuning,
             }),
         })
@@ -264,7 +268,57 @@ impl CloudVfs {
             .insert(location.root_uri());
     }
 
-    pub(crate) fn is_held(&self, location: &CloudUri) -> bool {
+    /// Takes back [`CloudVfs::hold`] without configuring: the location is
+    /// reached as one nobody said anything about.
+    pub fn unhold(&self, location: &CloudUri) {
+        self.release(location);
+    }
+
+    /// Whether the bucket or container of `location` (at the account level,
+    /// the account) has its own way, so that its account's configuration and
+    /// hold leave it alone.
+    pub fn set_apart(&self, location: &CloudUri, apart: bool) {
+        if location.is_account_root() || hier::is_hierarchical(location) {
+            return;
+        }
+        {
+            let mut set = self
+                .inner
+                .apart
+                .write()
+                .unwrap_or_else(PoisonError::into_inner);
+            if apart {
+                set.insert(location.root_uri());
+            } else {
+                set.remove(&location.root_uri());
+                return;
+            }
+        }
+        let mut stores = self
+            .inner
+            .stores
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        let id = location.store_id();
+        if stores
+            .get(&id)
+            .is_some_and(|store| store.origin == Origin::Account)
+        {
+            stores.remove(&id);
+        }
+    }
+
+    fn is_apart(&self, location: &CloudUri) -> bool {
+        self.inner
+            .apart
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains(&location.root_uri())
+    }
+
+    /// Whether the bucket or container of `location` itself (at the account
+    /// level, the account) is held ([`CloudVfs::hold`]).
+    pub fn is_held(&self, location: &CloudUri) -> bool {
         self.inner
             .held
             .read()
@@ -403,7 +457,7 @@ impl CloudVfs {
         if hier::is_hierarchical(location) {
             return self.hier_is_configured(location);
         }
-        if self.account(location).is_some() {
+        if !self.is_apart(location) && self.account(location).is_some() {
             return true;
         }
         !location.is_account_root()
@@ -480,8 +534,9 @@ impl CloudVfs {
         if self.is_held(uri) {
             return Err(not_connected(uri));
         }
-        let account = self.account(uri);
-        if account.is_none() && self.is_held(&uri.account_root()) {
+        let apart = self.is_apart(uri);
+        let account = self.account(uri).filter(|_| !apart);
+        if account.is_none() && !apart && self.is_held(&uri.account_root()) {
             return Err(not_connected(uri));
         }
         let (config, origin) = match account.as_deref() {
@@ -1116,7 +1171,7 @@ pub(crate) fn not_connected(uri: &CloudUri) -> VfsError {
         location: uri.to_uri(),
         source: io::Error::new(
             io::ErrorKind::NotConnected,
-            Unmounted(gettext("The server of this folder is not connected.")),
+            NotSignedIn(gettext("The server of this folder is not connected.")),
         ),
     }
 }

@@ -791,3 +791,27 @@ fn a_held_location_reaches_no_server_until_it_is_configured() {
         .unwrap();
     assert!(vfs.is_configured(&bucket));
 }
+
+#[test]
+fn a_bucket_set_apart_is_left_alone_by_its_accounts_hold_and_configuration() {
+    let vfs = CloudVfs::new().unwrap();
+    let account = CloudUri::parse("s3:///").unwrap();
+    let own = CloudUri::parse("s3://own/").unwrap();
+    let other = CloudUri::parse("s3://other/").unwrap();
+    vfs.set_apart(&own, true);
+    vfs.hold(&account);
+    // Not held with the account, and not configured either.
+    assert!(!vfs.is_held(&own) && !vfs.is_configured(&own));
+    vfs.configure(
+        &account,
+        &crate::CloudConfig {
+            endpoint: Some("http://127.0.0.1:9".to_owned()),
+            ..crate::CloudConfig::default()
+        },
+    )
+    .unwrap();
+    assert!(!vfs.is_configured(&own));
+    assert!(vfs.is_configured(&other));
+    vfs.set_apart(&own, false);
+    assert!(vfs.is_configured(&own));
+}
