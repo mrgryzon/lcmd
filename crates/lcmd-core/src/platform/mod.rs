@@ -32,6 +32,7 @@ pub mod running_program;
 pub mod shell_icons;
 pub mod shell_open;
 pub mod shells;
+pub mod updates;
 pub mod web_address;
 #[cfg(windows)]
 #[allow(unsafe_code)]
@@ -62,6 +63,9 @@ pub struct Capabilities {
     pub appimage: bool,
     /// The toolkit supports overriding the accent colour (set by the app).
     pub accent_colors: bool,
+    /// lcmd looks for its own new releases (Windows: elsewhere packages
+    /// update it).
+    pub update_check: bool,
 }
 
 impl Capabilities {
@@ -84,6 +88,7 @@ impl Capabilities {
                 && (flatpak_info_exists || has_env("FLATPAK_ID")),
             appimage: cfg!(target_os = "linux") && has_env("APPIMAGE"),
             accent_colors: false,
+            update_check: cfg!(windows),
         }
     }
 }

@@ -12,6 +12,8 @@ use crate::code_page::CodePage;
 pub struct Config {
     pub version: u32,
     pub general: GeneralConfig,
+    /// The check for new releases (Windows).
+    pub updates: UpdatesConfig,
     pub interface: InterfaceConfig,
     pub appearance: AppearanceConfig,
     pub layout: LayoutConfig,
@@ -79,6 +81,7 @@ impl Default for Config {
         Self {
             version: CURRENT_CONFIG_VERSION,
             general: GeneralConfig::default(),
+            updates: UpdatesConfig::default(),
             interface: InterfaceConfig::default(),
             appearance: AppearanceConfig::default(),
             layout: LayoutConfig::default(),
@@ -705,6 +708,75 @@ impl SpaceAction {
         match self {
             Self::MarkAndSize => "mark_and_size",
             Self::SizeOnly => "size_only",
+        }
+    }
+}
+
+/// Which releases the update check offers (`updates.channel`).
+/// Unknown values in the file fall back to the default.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum UpdateChannel {
+    Stable,
+    /// Prereleases too.
+    Preview,
+    /// The user has not chosen: see [`UpdatesConfig::channel_for`].
+    #[default]
+    #[serde(other)]
+    Unset,
+}
+
+impl UpdateChannel {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Stable => "stable",
+            Self::Preview => "preview",
+            Self::Unset => "unset",
+        }
+    }
+}
+
+/// The check for new releases.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UpdatesConfig {
+    pub check_automatically: bool,
+    pub channel: UpdateChannel,
+    /// When the last check was made, in seconds since 1970; 0: never
+    /// (remembered, not a setting).
+    pub last_check: u64,
+    /// The newest version the user has been told of (remembered).
+    pub announced: String,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, toml::Value>,
+}
+
+impl UpdatesConfig {
+    /// The channel in effect in the program of version `current`: what the
+    /// user chose, else stable, and preview for a build that is a preview.
+    #[must_use]
+    pub fn channel_for(&self, current: &str) -> UpdateChannel {
+        match self.channel {
+            UpdateChannel::Unset
+                if crate::updates::Version::parse(current)
+                    .is_some_and(|version| version.is_prerelease()) =>
+            {
+                UpdateChannel::Preview
+            }
+            UpdateChannel::Unset => UpdateChannel::Stable,
+            chosen => chosen,
+        }
+    }
+}
+
+impl Default for UpdatesConfig {
+    fn default() -> Self {
+        Self {
+            check_automatically: true,
+            channel: UpdateChannel::Unset,
+            last_check: 0,
+            announced: String::new(),
+            extra: BTreeMap::new(),
         }
     }
 }

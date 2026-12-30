@@ -2800,6 +2800,18 @@ msgstr "Dispositivo a caratteri {major}:{minor}"
 msgid "Characters per line"
 msgstr "Caratteri per riga"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Check for updates automatically"
+msgstr "Controlla automaticamente gli aggiornamenti"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+msgid "Check for updates…"
+msgstr "Controlla aggiornamenti…"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Checking for updates…"
+msgstr "Controllo degli aggiornamenti…"
+
 #: crates/lcmd-app/src/archives/archive_password.rs
 msgid "Checking the password…"
 msgstr "Verifica della password…"
@@ -2989,6 +3001,7 @@ msgstr "Appunti"
 #: crates/lcmd-app/src/tools/multi_rename.rs
 #: crates/lcmd-app/src/window/about.rs crates/lcmd-app/src/window/help.rs
 #: crates/lcmd-app/src/window/notice.rs crates/lcmd-app/src/window/quit.rs
+#: crates/lcmd-app/src/window/updates.rs
 msgid "Close"
 msgstr "Chiudi"
 
@@ -3868,6 +3881,10 @@ msgstr "Impossibile aggiungere il tema"
 #: crates/lcmd-core/src/tools/rename/job.rs
 msgid "Could not be renamed back to “{name}”: {error}"
 msgstr "Impossibile ripristinare il nome «{name}»: {error}"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Could not check for updates"
+msgstr "Impossibile controllare gli aggiornamenti"
 
 #. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
@@ -5000,6 +5017,10 @@ msgstr "Fine"
 #: crates/lcmd-app/src/places/user_folders.rs
 msgid "Downloads"
 msgstr "Scaricati"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Download…"
+msgstr "Scarica…"
 
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
 msgid "Drag to reorder"
@@ -6935,6 +6956,26 @@ msgstr "Git"
 #: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 msgid "Git configuration"
 msgstr "Configurazione Git"
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub answered with error {status}."
+msgstr "GitHub ha risposto con l’errore {status}."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub cannot be reached. Check the network connection."
+msgstr "GitHub non è raggiungibile. Controllare la connessione di rete."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub did not answer in time."
+msgstr "GitHub non ha risposto in tempo."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid ""
+"GitHub has received too many requests from your network address. Try again "
+"later."
+msgstr ""
+"GitHub ha ricevuto troppe richieste dal proprio indirizzo di rete. Riprovare "
+"più tardi."
 
 #: crates/lcmd-app/src/operations/questions.rs
 msgid ""
@@ -10731,6 +10772,10 @@ msgstr "Apri come amministratore"
 msgid "Open as document"
 msgstr "Apri come documento"
 
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Open download page"
+msgstr "Apri la pagina di scaricamento"
+
 #: crates/lcmd-app/src/operations/quick_dialogs.rs
 msgid "Open existing file"
 msgstr "Apri il file esistente"
@@ -11688,6 +11733,16 @@ msgstr "Anteprima"
 msgid "Preview (3)"
 msgstr "Anteprima (3)"
 
+#. Translators: update channel: also versions published for testing.
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Preview (beta)"
+msgstr "Anteprima (beta)"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Preview also offers beta versions and release candidates."
+msgstr ""
+"Il canale di anteprima offre anche versioni beta e candidate al rilascio."
+
 #: crates/lcmd-app/src/viewer/viewer_integration.rs
 msgid "Preview is available for local files only"
 msgstr "L'anteprima è disponibile solo per i file locali"
@@ -12128,6 +12183,11 @@ msgstr ""
 #: crates/lcmd-app/src/operations/quick_dialogs.rs
 msgid "Relative path"
 msgstr "Percorso relativo"
+
+#. Translators: {date} is a day such as 2027-01-31, {current} a version number.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Released on {date}. You have version {current}."
+msgstr "Pubblicata il {date}. La versione in uso è {current}."
 
 #: crates/lcmd-app/src/window/about.rs
 msgid "Releases and source archives"
@@ -13548,6 +13608,14 @@ msgctxt "column header"
 msgid "Sender"
 msgstr "Mittente"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Sends a request to GitHub about once a day, with nothing about you or your "
+"files."
+msgstr ""
+"Invia una richiesta a GitHub circa una volta al giorno, senza nulla "
+"sull’utente o sui suoi file."
+
 #. Translators: under a password field; {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Sent to the plugin “{plugin}”."
@@ -14372,6 +14440,11 @@ msgstr ""
 "La versione {version} di SquashFS non è supportata (solo la versione 4.0 lo "
 "è)"
 
+#. Translators: update channel: final releases only.
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Stable"
+msgstr "Stabile"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Stacked"
 msgstr "Sovrapposti"
@@ -15098,6 +15171,10 @@ msgid ""
 msgstr ""
 "L'agente chiede poi conferma prima di ogni uso della chiave; serve un "
 "programma SSH askpass"
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "The answer from GitHub could not be read."
+msgstr "Impossibile leggere la risposta di GitHub."
 
 #. Translators: end of the question which user the copies are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -18456,9 +18533,25 @@ msgctxt "button"
 msgid "Update"
 msgstr "Aggiorna"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Update channel"
+msgstr "Canale di aggiornamento"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Update channel: Preview (beta)"
+msgstr "Canale di aggiornamento: anteprima (beta)"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Update channel: Stable"
+msgstr "Canale di aggiornamento: stabile"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid "Updated"
 msgstr "Aggiornato"
+
+#: crates/lcmd-app/src/settings/pages.rs
+msgid "Updates"
+msgstr "Aggiornamenti"
 
 #: crates/lcmd-app/src/tools/multi_rename.rs
 msgid "Updating the preview…"
@@ -19587,6 +19680,11 @@ msgstr "Non si ha il permesso di aprire questa cartella"
 msgid "You have no skins of your own. The built-in ones cannot be removed."
 msgstr ""
 "Non ci sono temi propri. Quelli incorporati non possono essere rimossi."
+
+#. Translators: {current} is a version number.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "You have version {current}."
+msgstr "La versione in uso è {current}."
 
 #: crates/lcmd-core/src/fileops/plain_error.rs
 msgid "You need administrator rights to do this."
@@ -22619,6 +22717,16 @@ msgid ""
 msgstr ""
 "lcmd lavora con due pannelli, e ora ne è mostrato solo uno. {key} li mostra "
 "entrambi."
+
+#. Translators: {version} is a version number such as 1.2.0.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "lcmd {version} is available"
+msgstr "È disponibile lcmd {version}"
+
+#. Translators: {version} is a version number such as 1.2.0.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "lcmd {version} is the newest version"
+msgstr "lcmd {version} è la versione più recente"
 
 #: crates/lcmd-app/src/window/accessors.rs
 #: crates/lcmd-app/src/window/dispatch.rs
@@ -26515,6 +26623,11 @@ msgstr "segnaposto non terminato che inizia in posizione {position}"
 msgctxt "command search terms"
 msgid "up;go up;parent directory;cd ..;one level up;dotdot"
 msgstr "su;vai su;cartella superiore;cd ..;un livello in su;dotdot"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "update;upgrade;new version;latest release;download"
+msgstr "aggiorna;aggiornamento;nuova versione;ultima versione;scarica;update"
 
 #. Translators: {path} is what a skin's style sheet wrote in url().
 #: crates/lcmd-core/src/appearance/skin/sanitize.rs

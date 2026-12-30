@@ -21,6 +21,9 @@
 //! folders; creating a folder there creates a bucket or container, deleting
 //! one deletes it (an S3 bucket is emptied first).
 //!
+//! [`releases`] holds the one request that has nothing to do with stores:
+//! the update check.
+//!
 //! **Credentials.** A bucket or container is reached anonymously unless the
 //! app configured it ([`CloudVfs::configure`]) from a saved location: keys
 //! (the secret comes from the keyring or the encrypted settings store) or,
@@ -32,6 +35,7 @@ mod config;
 mod error;
 mod hier;
 mod io;
+pub mod releases;
 mod rest;
 mod vfs;
 

@@ -2775,6 +2775,18 @@ msgstr "Merkkilaite {major}:{minor}"
 msgid "Characters per line"
 msgstr "Merkkejä riviä kohden"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Check for updates automatically"
+msgstr "Tarkista päivitykset automaattisesti"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+msgid "Check for updates…"
+msgstr "Tarkista päivitykset…"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Checking for updates…"
+msgstr "Tarkistetaan päivityksiä…"
+
 #: crates/lcmd-app/src/archives/archive_password.rs
 msgid "Checking the password…"
 msgstr "Tarkistetaan salasanaa…"
@@ -2964,6 +2976,7 @@ msgstr "Leikepöytä"
 #: crates/lcmd-app/src/tools/multi_rename.rs
 #: crates/lcmd-app/src/window/about.rs crates/lcmd-app/src/window/help.rs
 #: crates/lcmd-app/src/window/notice.rs crates/lcmd-app/src/window/quit.rs
+#: crates/lcmd-app/src/window/updates.rs
 msgid "Close"
 msgstr "Sulje"
 
@@ -3834,6 +3847,10 @@ msgstr "Teemaa ei voitu lisätä"
 #: crates/lcmd-core/src/tools/rename/job.rs
 msgid "Could not be renamed back to “{name}”: {error}"
 msgstr "Nimeä ”{name}” ei voitu palauttaa: {error}"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Could not check for updates"
+msgstr "Päivityksiä ei voitu tarkistaa"
 
 #. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
@@ -4960,6 +4977,10 @@ msgstr "Valmis"
 #: crates/lcmd-app/src/places/user_folders.rs
 msgid "Downloads"
 msgstr "Lataukset"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Download…"
+msgstr "Lataa…"
 
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
 msgid "Drag to reorder"
@@ -6894,6 +6915,26 @@ msgstr "Git"
 #: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 msgid "Git configuration"
 msgstr "Git-määritykset"
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub answered with error {status}."
+msgstr "GitHub vastasi virheellä {status}."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub cannot be reached. Check the network connection."
+msgstr "GitHubiin ei saada yhteyttä. Tarkista verkkoyhteys."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub did not answer in time."
+msgstr "GitHub ei vastannut ajoissa."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid ""
+"GitHub has received too many requests from your network address. Try again "
+"later."
+msgstr ""
+"GitHub on saanut liian monta pyyntöä verkko-osoitteestasi. Yritä myöhemmin "
+"uudelleen."
 
 #: crates/lcmd-app/src/operations/questions.rs
 msgid ""
@@ -10655,6 +10696,10 @@ msgstr "Avaa ylläpitäjänä"
 msgid "Open as document"
 msgstr "Avaa asiakirjana"
 
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Open download page"
+msgstr "Avaa lataussivu"
+
 #: crates/lcmd-app/src/operations/quick_dialogs.rs
 msgid "Open existing file"
 msgstr "Avaa olemassa oleva tiedosto"
@@ -11604,6 +11649,15 @@ msgstr "Esikatselu"
 msgid "Preview (3)"
 msgstr "Esikatselu (3)"
 
+#. Translators: update channel: also versions published for testing.
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Preview (beta)"
+msgstr "Esiversiot (beeta)"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Preview also offers beta versions and release candidates."
+msgstr "Esiversiokanava tarjoaa myös beetaversiot ja julkaisuehdokkaat."
+
 #: crates/lcmd-app/src/viewer/viewer_integration.rs
 msgid "Preview is available for local files only"
 msgstr "Esikatselu on käytettävissä vain paikallisille tiedostoille"
@@ -12044,6 +12098,11 @@ msgstr ""
 #: crates/lcmd-app/src/operations/quick_dialogs.rs
 msgid "Relative path"
 msgstr "Suhteellinen polku"
+
+#. Translators: {date} is a day such as 2027-01-31, {current} a version number.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Released on {date}. You have version {current}."
+msgstr "Julkaistu {date}. Sinulla on versio {current}."
 
 #: crates/lcmd-app/src/window/about.rs
 msgid "Releases and source archives"
@@ -13454,6 +13513,14 @@ msgctxt "column header"
 msgid "Sender"
 msgstr "Lähettäjä"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Sends a request to GitHub about once a day, with nothing about you or your "
+"files."
+msgstr ""
+"Lähettää GitHubiin noin kerran päivässä pyynnön, jossa ei ole mitään tietoja "
+"sinusta tai tiedostoistasi."
+
 #. Translators: under a password field; {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Sent to the plugin “{plugin}”."
@@ -14271,6 +14338,11 @@ msgstr ""
 msgid "SquashFS version {version} is not supported (only version 4.0 is)"
 msgstr "SquashFS-versiota {version} ei tueta (vain versiota 4.0 tuetaan)"
 
+#. Translators: update channel: final releases only.
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Stable"
+msgstr "Vakaa"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Stacked"
 msgstr "Päällekkäin"
@@ -14989,6 +15061,10 @@ msgid ""
 msgstr ""
 "Agentti kysyy silloin ennen jokaista avaimen käyttöä; tämä vaatii SSH-"
 "askpass-ohjelman"
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "The answer from GitHub could not be read."
+msgstr "GitHubin vastausta ei voitu lukea."
 
 #. Translators: end of the question which user the copies are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -18312,9 +18388,25 @@ msgctxt "button"
 msgid "Update"
 msgstr "Päivitä"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Update channel"
+msgstr "Päivityskanava"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Update channel: Preview (beta)"
+msgstr "Päivityskanava: esiversiot (beeta)"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Update channel: Stable"
+msgstr "Päivityskanava: vakaa"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid "Updated"
 msgstr "Päivitetty"
+
+#: crates/lcmd-app/src/settings/pages.rs
+msgid "Updates"
+msgstr "Päivitykset"
 
 #: crates/lcmd-app/src/tools/multi_rename.rs
 msgid "Updating the preview…"
@@ -19433,6 +19525,11 @@ msgstr "Sinulla ei ole oikeutta avata tätä kansiota"
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "You have no skins of your own. The built-in ones cannot be removed."
 msgstr "Sinulla ei ole omia teemoja. Sisäänrakennettuja ei voi poistaa."
+
+#. Translators: {current} is a version number.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "You have version {current}."
+msgstr "Sinulla on versio {current}."
 
 #: crates/lcmd-core/src/fileops/plain_error.rs
 msgid "You need administrator rights to do this."
@@ -22429,6 +22526,16 @@ msgid ""
 "lcmd works with two panels, and only one is shown now. {key} shows both."
 msgstr ""
 "lcmd käyttää kahta paneelia, ja nyt näkyy vain yksi. {key} näyttää molemmat."
+
+#. Translators: {version} is a version number such as 1.2.0.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "lcmd {version} is available"
+msgstr "lcmd {version} on saatavilla"
+
+#. Translators: {version} is a version number such as 1.2.0.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "lcmd {version} is the newest version"
+msgstr "lcmd {version} on uusin versio"
 
 #: crates/lcmd-app/src/window/accessors.rs
 #: crates/lcmd-app/src/window/dispatch.rs
@@ -26229,6 +26336,11 @@ msgstr "sulkematon paikkamerkki alkaen kohdasta {position}"
 msgctxt "command search terms"
 msgid "up;go up;parent directory;cd ..;one level up;dotdot"
 msgstr "ylös;siirry ylös;yläkansio;cd ..;taso ylöspäin;dotdot"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "update;upgrade;new version;latest release;download"
+msgstr "päivitys;päivittäminen;uusi versio;uusin julkaisu;lataus;update"
 
 #. Translators: {path} is what a skin's style sheet wrote in url().
 #: crates/lcmd-core/src/appearance/skin/sanitize.rs

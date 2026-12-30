@@ -295,6 +295,7 @@ const ACTIONS: &[(&str, &str)] = &[
     ("shortcuts", "<Control>question"),
     ("tour", ""),
     ("open-diagnostics-folder", ""),
+    ("check-updates", ""),
     ("preferences", "<Control>comma"),
     ("add-skin", ""),
     ("remove-skin", ""),
@@ -412,6 +413,9 @@ pub fn install(window: &LcmdWindow, configured: &std::collections::BTreeMap<Stri
     controller.set_propagation_phase(gtk::PropagationPhase::Capture);
     let effective = lcmd_app::command_surfaces::effective_accels(configured);
     for &(name, trigger) in ACTIONS {
+        if name == "check-updates" && !lcmd_app::command_surfaces::update_check_offered() {
+            continue;
+        }
         let triggers = triggers_for(name, trigger, &effective);
         let action = gio::SimpleAction::new(name, None);
         let weak = window.downgrade();
@@ -429,6 +433,7 @@ pub fn install(window: &LcmdWindow, configured: &std::collections::BTreeMap<Stri
                     "shortcuts" => present_shortcuts(&window, &shortcuts),
                     "tour" => crate::window::quick_tour::start(&window),
                     "open-diagnostics-folder" => crate::diagnostics::open_folder(&window),
+                    "check-updates" => crate::window::updates::check_now(&window),
                     "add-skin" => crate::appearance::skin_add::add_skin(&window),
                     "remove-skin" => crate::appearance::skin_add::remove_skin(&window),
                     "command-palette" => crate::commands::command_palette::open(&window),
@@ -1065,6 +1070,8 @@ mod tests {
 
     #[test]
     fn fixed_keys_of_command_actions_mirror_registry_defaults() {
+        // With the command of the update check, which only Windows offers.
+        lcmd_app::command_surfaces::offer_update_check_for_test();
         let registry = lcmd_app::command_surfaces::registry();
         for &(name, trigger) in super::ACTIONS {
             if let Some(id) = command_id(name) {

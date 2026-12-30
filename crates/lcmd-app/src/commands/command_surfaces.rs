@@ -206,6 +206,32 @@ macro_rules! commands {
     };
 }
 
+/// The command of the update check, which exists only where lcmd looks for
+/// its own new releases ([`update_check_offered`]).
+const UPDATE_CHECK: &str = "help.check-updates";
+
+thread_local! {
+    static OFFER_UPDATE_CHECK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether lcmd looks for its new releases: on Windows. Elsewhere packages
+/// update it, and nothing of the check is shown or sent.
+#[must_use]
+pub fn update_check_offered() -> bool {
+    cfg!(windows) || OFFER_UPDATE_CHECK.get()
+}
+
+/// For the GUI tests of the check, which run on every system: offers it on
+/// this thread.
+#[doc(hidden)]
+pub fn offer_update_check_for_test() {
+    OFFER_UPDATE_CHECK.set(true);
+}
+
+fn exists_here(id: &str) -> bool {
+    id != UPDATE_CHECK || update_check_offered()
+}
+
 /// Shortcut and command categories in display order. Every command's
 /// category is one of these; the Shortcuts screen, the keyboard editor and the
 /// toolbar editor list commands grouped and ordered by them.
@@ -1236,6 +1262,14 @@ commands![
         None
     ),
     (
+        "help.check-updates",
+        "check-updates",
+        n_!("Check for updates…"),
+        n_!("Application"),
+        "folder-download-symbolic",
+        None
+    ),
+    (
         "help.about",
         "about",
         n_!("About lcmd"),
@@ -1645,7 +1679,7 @@ pub fn registry() -> CommandRegistry {
     for category in CATEGORIES {
         for command in COMMANDS
             .iter()
-            .filter(|command| command.category_msgid == *category)
+            .filter(|command| command.category_msgid == *category && exists_here(command.id))
         {
             registry
                 .register(CommandSpec::new(
@@ -2221,7 +2255,9 @@ pub fn build(config: &Config) -> Result<CommandSurfaces, String> {
     for id in &config.toolbar {
         if id == "view-mode" {
             toolbar.append(&view_mode_button());
-        } else if lcmd_core::is_dynamic_id(id) && !crate::dynamic_commands::contains(id) {
+        } else if !exists_here(id)
+            || lcmd_core::is_dynamic_id(id) && !crate::dynamic_commands::contains(id)
+        {
             // A removed command: the entry stays in the configuration, so the
             // button returns with the command, but nothing is shown now.
         } else {

@@ -25,8 +25,9 @@ pub use schema::{
     FROM_SKIN, FileOpsConfig, FontsConfig, GeneralConfig, InterfaceConfig, KeymapConfig,
     LayoutConfig, LegacyEncoding, NetworkConfig, NotificationMode, PanelsConfig, PlacesConfig,
     SearchConfig, SpaceAction, THUMBNAIL_SIZES, TerminalColorScheme, TerminalConfig,
-    ToolWindowsConfig, ViewModeConfig, ViewerConfig, ViewerImageScale, ViewerOpenIn,
-    ZipNameEncoding, is_custom_view, next_custom_view, snap_thumbnail_size, step_thumbnail_size,
+    ToolWindowsConfig, UpdateChannel, UpdatesConfig, ViewModeConfig, ViewerConfig,
+    ViewerImageScale, ViewerOpenIn, ZipNameEncoding, is_custom_view, next_custom_view,
+    snap_thumbnail_size, step_thumbnail_size,
 };
 pub use settings::{CapabilityRequirement, Setting, SettingKind, SettingsPage, SettingsSchema};
 pub use store::{ConfigError, ConfigStore, resolve_config_dir, resolve_state_dir};

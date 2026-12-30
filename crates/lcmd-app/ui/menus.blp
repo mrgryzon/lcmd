@@ -404,6 +404,11 @@ menu main_menu {
     item (_("Keyboard shortcuts"), "win.shortcuts")
     item (_("Quick tour"), "win.tour")
     item (_("Open log folder"), "win.open-diagnostics-folder")
+    item {
+      label: _("Check for updates…");
+      action: "win.check-updates";
+      hidden-when: "action-missing";
+    }
     item (_("About lcmd"), "win.about")
   }
 

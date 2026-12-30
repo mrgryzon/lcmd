@@ -48,7 +48,9 @@ plus channels.
   (`lcmd_core::location`, `lcmd_core::vfs::archive`, `lcmd_core::code_page`), so
   the app and the adapters name only `lcmd_core`. `lcmd-gio` uses glib/gio but not GTK. `lcmd-cloud` (S3 and Azure
 Blob through `object_store`, with its own Tokio runtime) uses neither, nor do `lcmd-sftp` and `lcmd-ftp`, the
-built-in clients for SFTP and FTP ("Built-in SFTP", "Built-in FTP" below). `xtask` holds developer and release commands (`cargo xtask …`).
+built-in clients for SFTP and FTP ("Built-in SFTP", "Built-in FTP" below). Having the HTTPS client, `lcmd-cloud` also
+sends the one request of the check for new releases on Windows (`releases`; what it asks and
+what the answer means is in `lcmd-core/src/platform/updates.rs`). `xtask` holds developer and release commands (`cargo xtask …`).
 `lcmd-helper` (the elevation helper binary, below) depends on `lcmd-core` only.
 
 ### Patterns

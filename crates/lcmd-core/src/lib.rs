@@ -45,7 +45,7 @@ pub use model::{
     grid_nav, name_order, optional_columns, places, session, sort, state, store, windows_clipboard,
     windows_drag,
 };
-pub use platform::{elevate, fonts, icon_themes, launch, plugins, shells};
+pub use platform::{elevate, fonts, icon_themes, launch, plugins, shells, updates};
 pub use tools::{
     diff, disk_usage, duplicates, file_list, folder_size, git, mark_conditions, metadata, owner,
     plugin_fields, plugin_viewer, quick_compare, rename, results_check, search, sync, viewer,
@@ -69,10 +69,10 @@ pub use config::{
     PluginPasswords, PluginSettingError, PluginSettingsConfig, PluginsConfig, RunMode,
     SavedForPlugin, SearchConfig, Setting, SettingKind, SettingsPage, SettingsSchema, SpaceAction,
     THUMBNAIL_SIZES, TerminalColorScheme, TerminalConfig, ToolWindowsConfig, TrustedPlugin,
-    UserCommandConfig, UserCommandKind, UserCommandProblem, ViewModeConfig, ViewerConfig,
-    ViewerImageScale, ViewerOpenIn, WorkingFolder, ZipNameEncoding, check_user_commands,
-    is_custom_view, next_custom_view, portable, resolve_config_dir, resolve_state_dir,
-    snap_thumbnail_size, step_thumbnail_size, suggest_user_command_id,
+    UpdateChannel, UpdatesConfig, UserCommandConfig, UserCommandKind, UserCommandProblem,
+    ViewModeConfig, ViewerConfig, ViewerImageScale, ViewerOpenIn, WorkingFolder, ZipNameEncoding,
+    check_user_commands, is_custom_view, next_custom_view, portable, resolve_config_dir,
+    resolve_state_dir, snap_thumbnail_size, step_thumbnail_size, suggest_user_command_id,
 };
 pub use config::{RememberedView, VIEW_MEMORY_LIMIT, ViewMemoryConfig, ViewPlace, view_key};
 pub use context_menu::{ContextMenuAction, ContextMenuModel};

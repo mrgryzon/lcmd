@@ -51,6 +51,8 @@ pub(crate) mod tab_title_tests;
 #[cfg(all(test, embedded_terminal, target_os = "linux"))]
 pub(crate) mod terminal_quit_tests;
 #[cfg(test)]
+pub(crate) mod update_tests;
+#[cfg(test)]
 pub(crate) mod watch_rest_tests;
 #[cfg(test)]
 pub(crate) mod window_state_tests;

@@ -3,6 +3,8 @@ use std::collections::HashSet;
 
 #[test]
 fn catalog_and_registry_agree_and_have_unique_action_targets() {
+    // The whole catalog, with what only Windows offers.
+    offer_update_check_for_test();
     let registry = registry();
     let mut actions = HashSet::new();
     assert_eq!(
@@ -710,4 +712,13 @@ fn view_mode_button_offers_every_view() {
         .filter(|id| id.starts_with("panel.view-"))
         .collect();
     assert_eq!(VIEW_MODE_COMMANDS.to_vec(), views);
+}
+
+#[cfg(not(windows))]
+#[test]
+fn the_update_check_is_a_command_only_where_it_is_offered() {
+    let listed = || registry().get("help.check-updates").is_some();
+    assert!(!listed());
+    offer_update_check_for_test();
+    assert!(listed());
 }

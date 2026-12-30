@@ -915,6 +915,10 @@ pub fn run(mut options: AppOptions) -> ExitCode {
         {
             crate::window::quick_tour::at_start(&window, first_use, &initial);
         }
+        // The automatic check for new releases (Windows).
+        if options.scenario.is_none() && !options.self_test && options.screenshot.is_none() {
+            crate::window::updates::schedule(app);
+        }
         // Restored cloud folders need their saved locations' credentials.
         crate::network::cloud::restore(&window);
         if matches!(

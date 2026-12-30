@@ -30,6 +30,7 @@ pub(super) fn open_preferences(
     capabilities.archive_support = true;
     capabilities.terminal_embedded = cfg!(embedded_terminal);
     capabilities.accent_colors = true;
+    capabilities.update_check = lcmd_app::command_surfaces::update_check_offered();
     let inline = crate::window::inline_host::inline_wanted(
         window.config_snapshot().tool_windows.preferences,
     );
@@ -63,10 +64,14 @@ pub(super) fn open_preferences(
         }
         // The log setting has a group of its own at the end of General.
         let diagnostics = SettingsGroup::new(Some(&gettext("Diagnostics")));
+        // So have those of the update check, before it.
+        let updates = SettingsGroup::new(Some(&gettext("Updates")));
         for setting in page.settings {
             if setting.visible_if.allows(&capabilities) {
                 let group = if setting.key == "general.diagnostic_log" {
                     &diagnostics
+                } else if setting.key.starts_with("updates.") {
+                    &updates
                 } else {
                     &main
                 };
@@ -103,6 +108,9 @@ pub(super) fn open_preferences(
             "general" => {
                 add_associations_editor(window, &section);
                 programs_editor::add_programs_editor(window, &section);
+                if !updates.items.borrow().is_empty() {
+                    section.push_group(&updates);
+                }
                 section.push_group(&diagnostics);
             }
             "terminal" if capabilities.terminal_embedded => add_terminal_fields(window, &main),

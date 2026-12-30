@@ -137,6 +137,16 @@ pub const SECTIONS: &[Section] = &[
     },
     whole("interface", Settings),
     Section {
+        name: "updates",
+        file: Desktop,
+        fields: &[
+            ("check_automatically", Desktop),
+            ("channel", Desktop),
+            ("last_check", State),
+            ("announced", State),
+        ],
+    },
+    Section {
         name: "appearance",
         file: Settings,
         fields: &[

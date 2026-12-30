@@ -55,6 +55,8 @@ pub enum CapabilityRequirement {
     WindowsAttributes,
     /// The platform is Windows (a setting of its own platform support).
     Windows,
+    /// lcmd looks for new releases itself (Windows).
+    UpdateCheck,
     /// Comments can be kept in extended attributes (Linux).
     ExtendedAttributes,
     /// The toolkit can override the accent colour (always true: libadwaita 1.6+ is the minimum).
@@ -81,6 +83,7 @@ impl CapabilityRequirement {
             Self::Flatpak => capabilities.flatpak_sandbox,
             Self::UnixPermissions => capabilities.unix_perms,
             Self::WindowsAttributes | Self::Windows => capabilities.windows_attrs,
+            Self::UpdateCheck => capabilities.update_check,
             Self::ExtendedAttributes => capabilities.xattr_comments,
             Self::AccentColors => capabilities.accent_colors,
         }
@@ -188,6 +191,24 @@ const GENERAL: &[Setting] = &[
         label: n_!("Notifications"),
         kind: SettingKind::Choice(&[("in-app", n_!("In the window")), ("system", n_!("System"))]),
         visible_if: CapabilityRequirement::Always,
+    },
+    // Shown in their own "Updates" group.
+    Setting {
+        key: "updates.check_automatically",
+        label: n_!("Check for updates automatically"),
+        kind: SettingKind::Toggle,
+        visible_if: CapabilityRequirement::UpdateCheck,
+    },
+    Setting {
+        key: "updates.channel",
+        label: n_!("Update channel"),
+        kind: SettingKind::Choice(&[
+            // Translators: update channel: final releases only.
+            ("stable", n_!("Stable")),
+            // Translators: update channel: also versions published for testing.
+            ("preview", n_!("Preview (beta)")),
+        ]),
+        visible_if: CapabilityRequirement::UpdateCheck,
     },
     // Shown in its own "Diagnostics" group.
     Setting {
@@ -857,6 +878,11 @@ const TERMINAL: &[Setting] = &[
 /// Preferences without the application using it. Writing the entry means
 /// checking that the reader exists and that a test changes the setting.
 const SETTING_READERS: &[(&str, &str)] = &[
+    (
+        "updates.check_automatically",
+        "window/updates.rs: check_if_due",
+    ),
+    ("updates.channel", "window/updates.rs: request"),
     ("interface.language", "i18n.rs: init (at startup)"),
     (
         "general.confirm_delete",
@@ -1202,6 +1228,13 @@ impl SettingsSchema {
                 "Applies after restarting lcmd. System default follows the language of \
                  the operating system; the text stays in English where a translation is \
                  missing."
+            )),
+            "updates.check_automatically" => Some(n_!(
+                "Sends a request to GitHub about once a day, with nothing about you \
+                 or your files."
+            )),
+            "updates.channel" => Some(n_!(
+                "Preview also offers beta versions and release candidates."
             )),
             "general.editor_cmd" => Some(n_!(
                 "Empty: the default text editor of the desktop. %f or {} stands for the \

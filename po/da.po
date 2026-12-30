@@ -2774,6 +2774,18 @@ msgstr "Tegnenhed {major}:{minor}"
 msgid "Characters per line"
 msgstr "Tegn pr. linje"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Check for updates automatically"
+msgstr "Søg automatisk efter opdateringer"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+msgid "Check for updates…"
+msgstr "Søg efter opdateringer…"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Checking for updates…"
+msgstr "Søger efter opdateringer…"
+
 #: crates/lcmd-app/src/archives/archive_password.rs
 msgid "Checking the password…"
 msgstr "Kontrollerer adgangskoden…"
@@ -2963,6 +2975,7 @@ msgstr "Udklipsholder"
 #: crates/lcmd-app/src/tools/multi_rename.rs
 #: crates/lcmd-app/src/window/about.rs crates/lcmd-app/src/window/help.rs
 #: crates/lcmd-app/src/window/notice.rs crates/lcmd-app/src/window/quit.rs
+#: crates/lcmd-app/src/window/updates.rs
 msgid "Close"
 msgstr "Luk"
 
@@ -3834,6 +3847,10 @@ msgstr "Kunne ikke tilføje skinnet"
 #: crates/lcmd-core/src/tools/rename/job.rs
 msgid "Could not be renamed back to “{name}”: {error}"
 msgstr "Kunne ikke omdøbes tilbage til “{name}”: {error}"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Could not check for updates"
+msgstr "Kunne ikke søge efter opdateringer"
 
 #. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
@@ -4958,6 +4975,10 @@ msgstr "Færdig"
 #: crates/lcmd-app/src/places/user_folders.rs
 msgid "Downloads"
 msgstr "Hentede filer"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Download…"
+msgstr "Hent…"
 
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
 msgid "Drag to reorder"
@@ -6882,6 +6903,26 @@ msgstr "Git"
 #: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 msgid "Git configuration"
 msgstr "Git-konfiguration"
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub answered with error {status}."
+msgstr "GitHub svarede med fejl {status}."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub cannot be reached. Check the network connection."
+msgstr "GitHub kan ikke nås. Kontroller netværksforbindelsen."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub did not answer in time."
+msgstr "GitHub svarede ikke i tide."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid ""
+"GitHub has received too many requests from your network address. Try again "
+"later."
+msgstr ""
+"GitHub har modtaget for mange forespørgsler fra din netværksadresse. Prøv "
+"igen senere."
 
 #: crates/lcmd-app/src/operations/questions.rs
 msgid ""
@@ -10627,6 +10668,10 @@ msgstr "Åbn som administrator"
 msgid "Open as document"
 msgstr "Åbn som dokument"
 
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Open download page"
+msgstr "Åbn downloadsiden"
+
 #: crates/lcmd-app/src/operations/quick_dialogs.rs
 msgid "Open existing file"
 msgstr "Åbn eksisterende fil"
@@ -11578,6 +11623,15 @@ msgstr "Forhåndsvisning"
 msgid "Preview (3)"
 msgstr "Forhåndsvisning (3)"
 
+#. Translators: update channel: also versions published for testing.
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Preview (beta)"
+msgstr "Forhåndsudgave (beta)"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Preview also offers beta versions and release candidates."
+msgstr "Forhåndsudgaver omfatter også betaversioner og udgivelseskandidater."
+
 #: crates/lcmd-app/src/viewer/viewer_integration.rs
 msgid "Preview is available for local files only"
 msgstr "Forhåndsvisning er kun tilgængelig for lokale filer"
@@ -12016,6 +12070,11 @@ msgstr "Regulært udtryk. Fra: ? og * er jokertegn, | adskiller par"
 #: crates/lcmd-app/src/operations/quick_dialogs.rs
 msgid "Relative path"
 msgstr "Relativ sti"
+
+#. Translators: {date} is a day such as 2027-01-31, {current} a version number.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Released on {date}. You have version {current}."
+msgstr "Udgivet {date}. Du har version {current}."
 
 #: crates/lcmd-app/src/window/about.rs
 msgid "Releases and source archives"
@@ -13430,6 +13489,14 @@ msgctxt "column header"
 msgid "Sender"
 msgstr "Afsender"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Sends a request to GitHub about once a day, with nothing about you or your "
+"files."
+msgstr ""
+"Sender en forespørgsel til GitHub omtrent en gang om dagen uden oplysninger "
+"om dig eller dine filer."
+
 #. Translators: under a password field; {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Sent to the plugin “{plugin}”."
@@ -14244,6 +14311,11 @@ msgstr "SquashFS er et skrivebeskyttet filsystem: dets filer kan ikke ændres"
 msgid "SquashFS version {version} is not supported (only version 4.0 is)"
 msgstr "SquashFS version {version} understøttes ikke (kun version 4.0 gør)"
 
+#. Translators: update channel: final releases only.
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Stable"
+msgstr "Stabil"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Stacked"
 msgstr "Stablet"
@@ -14968,6 +15040,10 @@ msgid ""
 msgstr ""
 "Agenten spørger derefter før hver brug af nøglen; det kræver et SSH-askpass-"
 "program"
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "The answer from GitHub could not be read."
+msgstr "Svaret fra GitHub kunne ikke læses."
 
 #. Translators: end of the question which user the copies are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -18264,9 +18340,25 @@ msgctxt "button"
 msgid "Update"
 msgstr "Opdater"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Update channel"
+msgstr "Opdateringskanal"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Update channel: Preview (beta)"
+msgstr "Opdateringskanal: forhåndsudgave (beta)"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Update channel: Stable"
+msgstr "Opdateringskanal: stabil"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid "Updated"
 msgstr "Opdateret"
+
+#: crates/lcmd-app/src/settings/pages.rs
+msgid "Updates"
+msgstr "Opdateringer"
 
 #: crates/lcmd-app/src/tools/multi_rename.rs
 msgid "Updating the preview…"
@@ -19386,6 +19478,11 @@ msgstr "Du har ikke tilladelse til at åbne denne mappe"
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "You have no skins of your own. The built-in ones cannot be removed."
 msgstr "Du har ingen egne skins. De indbyggede kan ikke fjernes."
+
+#. Translators: {current} is a version number.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "You have version {current}."
+msgstr "Du har version {current}."
 
 #: crates/lcmd-core/src/fileops/plain_error.rs
 msgid "You need administrator rights to do this."
@@ -22374,6 +22471,16 @@ msgstr ""
 msgid ""
 "lcmd works with two panels, and only one is shown now. {key} shows both."
 msgstr "lcmd arbejder med to paneler, og kun ét vises nu. {key} viser begge."
+
+#. Translators: {version} is a version number such as 1.2.0.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "lcmd {version} is available"
+msgstr "lcmd {version} er tilgængelig"
+
+#. Translators: {version} is a version number such as 1.2.0.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "lcmd {version} is the newest version"
+msgstr "lcmd {version} er den nyeste version"
 
 #: crates/lcmd-app/src/window/accessors.rs
 #: crates/lcmd-app/src/window/dispatch.rs
@@ -26185,6 +26292,12 @@ msgstr "uafsluttet pladsholder, der begynder ved {position}"
 msgctxt "command search terms"
 msgid "up;go up;parent directory;cd ..;one level up;dotdot"
 msgstr "op;gå op;overmappe;cd ..;et niveau op;dotdot"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "update;upgrade;new version;latest release;download"
+msgstr ""
+"opdatering;opgradering;ny version;seneste udgivelse;hent;download;update"
 
 #. Translators: {path} is what a skin's style sheet wrote in url().
 #: crates/lcmd-core/src/appearance/skin/sanitize.rs

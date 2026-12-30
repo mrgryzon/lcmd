@@ -2817,6 +2817,18 @@ msgstr "Συσκευή χαρακτήρων {major}:{minor}"
 msgid "Characters per line"
 msgstr "Χαρακτήρες ανά γραμμή"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Check for updates automatically"
+msgstr "Αυτόματος έλεγχος για ενημερώσεις"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+msgid "Check for updates…"
+msgstr "Έλεγχος για ενημερώσεις…"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Checking for updates…"
+msgstr "Γίνεται έλεγχος για ενημερώσεις…"
+
 #: crates/lcmd-app/src/archives/archive_password.rs
 msgid "Checking the password…"
 msgstr "Έλεγχος του συνθηματικού…"
@@ -3007,6 +3019,7 @@ msgstr "Πρόχειρο"
 #: crates/lcmd-app/src/tools/multi_rename.rs
 #: crates/lcmd-app/src/window/about.rs crates/lcmd-app/src/window/help.rs
 #: crates/lcmd-app/src/window/notice.rs crates/lcmd-app/src/window/quit.rs
+#: crates/lcmd-app/src/window/updates.rs
 msgid "Close"
 msgstr "Κλείσιμο"
 
@@ -3890,6 +3903,10 @@ msgstr "Δεν ήταν δυνατή η προσθήκη του θέματος �
 #: crates/lcmd-core/src/tools/rename/job.rs
 msgid "Could not be renamed back to “{name}”: {error}"
 msgstr "Δεν ήταν δυνατή η επαναφορά του ονόματος «{name}»: {error}"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Could not check for updates"
+msgstr "Δεν ήταν δυνατός ο έλεγχος για ενημερώσεις"
 
 #. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
@@ -5026,6 +5043,10 @@ msgstr "Τέλος"
 #: crates/lcmd-app/src/places/user_folders.rs
 msgid "Downloads"
 msgstr "Λήψεις"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Download…"
+msgstr "Λήψη…"
 
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
 msgid "Drag to reorder"
@@ -6975,6 +6996,26 @@ msgstr "Git"
 #: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 msgid "Git configuration"
 msgstr "Διαμόρφωση Git"
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub answered with error {status}."
+msgstr "Το GitHub απάντησε με σφάλμα {status}."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub cannot be reached. Check the network connection."
+msgstr "Δεν είναι δυνατή η σύνδεση με το GitHub. Ελέγξτε τη σύνδεση δικτύου."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub did not answer in time."
+msgstr "Το GitHub δεν απάντησε εγκαίρως."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid ""
+"GitHub has received too many requests from your network address. Try again "
+"later."
+msgstr ""
+"Το GitHub έλαβε πάρα πολλά αιτήματα από τη διεύθυνση δικτύου σας. Δοκιμάστε "
+"ξανά αργότερα."
 
 #: crates/lcmd-app/src/operations/questions.rs
 msgid ""
@@ -10793,6 +10834,10 @@ msgstr "Άνοιγμα ως διαχειριστής"
 msgid "Open as document"
 msgstr "Άνοιγμα ως έγγραφο"
 
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Open download page"
+msgstr "Άνοιγμα σελίδας λήψης"
+
 #: crates/lcmd-app/src/operations/quick_dialogs.rs
 msgid "Open existing file"
 msgstr "Άνοιγμα υπάρχοντος αρχείου"
@@ -11753,6 +11798,17 @@ msgstr "Προεπισκόπηση"
 msgid "Preview (3)"
 msgstr "Προεπισκόπηση (3)"
 
+#. Translators: update channel: also versions published for testing.
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Preview (beta)"
+msgstr "Δοκιμαστικό (beta)"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Preview also offers beta versions and release candidates."
+msgstr ""
+"Οι δοκιμαστικές εκδόσεις περιλαμβάνουν και εκδόσεις beta και υποψήφιες "
+"εκδόσεις."
+
 #: crates/lcmd-app/src/viewer/viewer_integration.rs
 msgid "Preview is available for local files only"
 msgstr "Η προεπισκόπηση διατίθεται μόνο για τοπικά αρχεία"
@@ -12194,6 +12250,11 @@ msgstr ""
 #: crates/lcmd-app/src/operations/quick_dialogs.rs
 msgid "Relative path"
 msgstr "Σχετική διαδρομή"
+
+#. Translators: {date} is a day such as 2027-01-31, {current} a version number.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Released on {date}. You have version {current}."
+msgstr "Κυκλοφόρησε στις {date}. Έχετε την έκδοση {current}."
 
 #: crates/lcmd-app/src/window/about.rs
 msgid "Releases and source archives"
@@ -13621,6 +13682,14 @@ msgctxt "column header"
 msgid "Sender"
 msgstr "Αποστολέας"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Sends a request to GitHub about once a day, with nothing about you or your "
+"files."
+msgstr ""
+"Στέλνει ένα αίτημα στο GitHub περίπου μία φορά την ημέρα, χωρίς στοιχεία για "
+"εσάς ή τα αρχεία σας."
+
 #. Translators: under a password field; {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Sent to the plugin “{plugin}”."
@@ -14447,6 +14516,11 @@ msgstr ""
 msgid "SquashFS version {version} is not supported (only version 4.0 is)"
 msgstr "Η έκδοση SquashFS {version} δεν υποστηρίζεται (μόνο η έκδοση 4.0)"
 
+#. Translators: update channel: final releases only.
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Stable"
+msgstr "Σταθερό"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Stacked"
 msgstr "Σε στοίβα"
@@ -15179,6 +15253,10 @@ msgid ""
 msgstr ""
 "Τότε ο πράκτορας ρωτά πριν από κάθε χρήση του κλειδιού· απαιτείται πρόγραμμα "
 "SSH askpass"
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "The answer from GitHub could not be read."
+msgstr "Δεν ήταν δυνατή η ανάγνωση της απάντησης του GitHub."
 
 #. Translators: end of the question which user the copies are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -18582,9 +18660,25 @@ msgctxt "button"
 msgid "Update"
 msgstr "Ενημέρωση"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Update channel"
+msgstr "Κανάλι ενημερώσεων"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Update channel: Preview (beta)"
+msgstr "Κανάλι ενημερώσεων: δοκιμαστικό (beta)"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Update channel: Stable"
+msgstr "Κανάλι ενημερώσεων: σταθερό"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid "Updated"
 msgstr "Ενημερώθηκε"
+
+#: crates/lcmd-app/src/settings/pages.rs
+msgid "Updates"
+msgstr "Ενημερώσεις"
 
 #: crates/lcmd-app/src/tools/multi_rename.rs
 msgid "Updating the preview…"
@@ -19725,6 +19819,11 @@ msgid "You have no skins of your own. The built-in ones cannot be removed."
 msgstr ""
 "Δεν έχετε δικά σας θέματα εμφάνισης. Τα ενσωματωμένα δεν μπορούν να "
 "αφαιρεθούν."
+
+#. Translators: {current} is a version number.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "You have version {current}."
+msgstr "Έχετε την έκδοση {current}."
 
 #: crates/lcmd-core/src/fileops/plain_error.rs
 msgid "You need administrator rights to do this."
@@ -22816,6 +22915,16 @@ msgid ""
 msgstr ""
 "Το lcmd λειτουργεί με δύο πλαίσια και τώρα εμφανίζεται μόνο το ένα. Το {key} "
 "εμφανίζει και τα δύο."
+
+#. Translators: {version} is a version number such as 1.2.0.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "lcmd {version} is available"
+msgstr "Το lcmd {version} είναι διαθέσιμο"
+
+#. Translators: {version} is a version number such as 1.2.0.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "lcmd {version} is the newest version"
+msgstr "Το lcmd {version} είναι η νεότερη έκδοση"
 
 #: crates/lcmd-app/src/window/accessors.rs
 #: crates/lcmd-app/src/window/dispatch.rs
@@ -26789,6 +26898,11 @@ msgstr "σύμβολο κράτησης θέσης που δεν κλείνει,
 msgctxt "command search terms"
 msgid "up;go up;parent directory;cd ..;one level up;dotdot"
 msgstr "πάνω;μετάβαση πάνω;γονικός κατάλογος;cd ..;ένα επίπεδο πάνω;dotdot"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "update;upgrade;new version;latest release;download"
+msgstr "ενημέρωση;αναβάθμιση;νέα έκδοση;τελευταία έκδοση;λήψη;update"
 
 #. Translators: {path} is what a skin's style sheet wrote in url().
 #: crates/lcmd-core/src/appearance/skin/sanitize.rs

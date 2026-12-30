@@ -2817,6 +2817,18 @@ msgstr "Znakové zariadenie {major}:{minor}"
 msgid "Characters per line"
 msgstr "Znakov na riadok"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Check for updates automatically"
+msgstr "Kontrolovať aktualizácie automaticky"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+msgid "Check for updates…"
+msgstr "Skontrolovať aktualizácie…"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Checking for updates…"
+msgstr "Kontrolujú sa aktualizácie…"
+
 #: crates/lcmd-app/src/archives/archive_password.rs
 msgid "Checking the password…"
 msgstr "Kontroluje sa heslo…"
@@ -3006,6 +3018,7 @@ msgstr "Schránka"
 #: crates/lcmd-app/src/tools/multi_rename.rs
 #: crates/lcmd-app/src/window/about.rs crates/lcmd-app/src/window/help.rs
 #: crates/lcmd-app/src/window/notice.rs crates/lcmd-app/src/window/quit.rs
+#: crates/lcmd-app/src/window/updates.rs
 msgid "Close"
 msgstr "Zavrieť"
 
@@ -3884,6 +3897,10 @@ msgstr "Skin sa nepodarilo pridať"
 #: crates/lcmd-core/src/tools/rename/job.rs
 msgid "Could not be renamed back to “{name}”: {error}"
 msgstr "Nepodarilo sa premenovať späť na „{name}“: {error}"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Could not check for updates"
+msgstr "Aktualizácie sa nepodarilo skontrolovať"
 
 #. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
@@ -5015,6 +5032,10 @@ msgstr "Hotovo"
 #: crates/lcmd-app/src/places/user_folders.rs
 msgid "Downloads"
 msgstr "Stiahnuté súbory"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Download…"
+msgstr "Stiahnuť…"
 
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
 msgid "Drag to reorder"
@@ -6955,6 +6976,26 @@ msgstr "Git"
 #: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 msgid "Git configuration"
 msgstr "Konfigurácia Gitu"
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub answered with error {status}."
+msgstr "GitHub odpovedal chybou {status}."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub cannot be reached. Check the network connection."
+msgstr "GitHub nie je dostupný. Skontrolujte pripojenie k sieti."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "GitHub did not answer in time."
+msgstr "GitHub neodpovedal včas."
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid ""
+"GitHub has received too many requests from your network address. Try again "
+"later."
+msgstr ""
+"GitHub prijal z vašej sieťovej adresy príliš veľa požiadaviek. Skúste to "
+"neskôr."
 
 #: crates/lcmd-app/src/operations/questions.rs
 msgid ""
@@ -10719,6 +10760,10 @@ msgstr "Otvoriť ako správca"
 msgid "Open as document"
 msgstr "Otvoriť ako dokument"
 
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Open download page"
+msgstr "Otvoriť stránku na stiahnutie"
+
 #: crates/lcmd-app/src/operations/quick_dialogs.rs
 msgid "Open existing file"
 msgstr "Otvoriť existujúci súbor"
@@ -11667,6 +11712,15 @@ msgstr "Náhľad"
 msgid "Preview (3)"
 msgstr "Náhľad (3)"
 
+#. Translators: update channel: also versions published for testing.
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Preview (beta)"
+msgstr "Testovací (beta)"
+
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Preview also offers beta versions and release candidates."
+msgstr "Testovací kanál ponúka aj beta verzie a kandidátov na vydanie."
+
 #: crates/lcmd-app/src/viewer/viewer_integration.rs
 msgid "Preview is available for local files only"
 msgstr "Náhľad je dostupný iba pre lokálne súbory"
@@ -12105,6 +12159,11 @@ msgstr "Regulárny výraz. Vypnuté: ? a * sú zástupné znaky, | oddeľuje dvo
 #: crates/lcmd-app/src/operations/quick_dialogs.rs
 msgid "Relative path"
 msgstr "Relatívna cesta"
+
+#. Translators: {date} is a day such as 2027-01-31, {current} a version number.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Released on {date}. You have version {current}."
+msgstr "Vydaná {date}. Máte verziu {current}."
 
 #: crates/lcmd-app/src/window/about.rs
 msgid "Releases and source archives"
@@ -13519,6 +13578,14 @@ msgctxt "column header"
 msgid "Sender"
 msgstr "Odosielateľ"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid ""
+"Sends a request to GitHub about once a day, with nothing about you or your "
+"files."
+msgstr ""
+"Približne raz denne odošle požiadavku na GitHub bez akýchkoľvek údajov o vás "
+"alebo vašich súboroch."
+
 #. Translators: under a password field; {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Sent to the plugin “{plugin}”."
@@ -14333,6 +14400,11 @@ msgstr "SquashFS je súborový systém iba na čítanie: jeho súbory nemožno m
 msgid "SquashFS version {version} is not supported (only version 4.0 is)"
 msgstr "SquashFS verzie {version} nie je podporovaný (iba verzia 4.0)"
 
+#. Translators: update channel: final releases only.
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Stable"
+msgstr "Stabilný"
+
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Stacked"
 msgstr "Naskladané"
@@ -15053,6 +15125,10 @@ msgid ""
 msgstr ""
 "Agent sa potom opýta pred každým použitím kľúča; vyžaduje to program SSH "
 "askpass"
+
+#: crates/lcmd-core/src/platform/updates.rs
+msgid "The answer from GitHub could not be read."
+msgstr "Odpoveď z GitHubu sa nepodarilo prečítať."
 
 #. Translators: end of the question which user the copies are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -18358,9 +18434,25 @@ msgctxt "button"
 msgid "Update"
 msgstr "Aktualizovať"
 
+#: crates/lcmd-core/src/config/settings.rs
+msgid "Update channel"
+msgstr "Kanál aktualizácií"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Update channel: Preview (beta)"
+msgstr "Kanál aktualizácií: testovací (beta)"
+
+#: crates/lcmd-app/src/window/updates.rs
+msgid "Update channel: Stable"
+msgstr "Kanál aktualizácií: stabilný"
+
 #: crates/lcmd-core/src/tools/metadata/certificate/x509.rs
 msgid "Updated"
 msgstr "Aktualizované"
+
+#: crates/lcmd-app/src/settings/pages.rs
+msgid "Updates"
+msgstr "Aktualizácie"
 
 #: crates/lcmd-app/src/tools/multi_rename.rs
 msgid "Updating the preview…"
@@ -19483,6 +19575,11 @@ msgstr "Nemáte oprávnenie otvoriť tento priečinok"
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "You have no skins of your own. The built-in ones cannot be removed."
 msgstr "Nemáte žiadne vlastné skiny. Vstavané nemožno odstrániť."
+
+#. Translators: {current} is a version number.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "You have version {current}."
+msgstr "Máte verziu {current}."
 
 #: crates/lcmd-core/src/fileops/plain_error.rs
 msgid "You need administrator rights to do this."
@@ -22476,6 +22573,16 @@ msgid ""
 msgstr ""
 "lcmd pracuje s dvoma panelmi a teraz je zobrazený len jeden. Oba zobrazí "
 "{key}."
+
+#. Translators: {version} is a version number such as 1.2.0.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "lcmd {version} is available"
+msgstr "K dispozícii je lcmd {version}"
+
+#. Translators: {version} is a version number such as 1.2.0.
+#: crates/lcmd-app/src/window/updates.rs
+msgid "lcmd {version} is the newest version"
+msgstr "lcmd {version} je najnovšia verzia"
 
 #: crates/lcmd-app/src/window/accessors.rs
 #: crates/lcmd-app/src/window/dispatch.rs
@@ -26266,6 +26373,13 @@ msgctxt "command search terms"
 msgid "up;go up;parent directory;cd ..;one level up;dotdot"
 msgstr ""
 "hore;o úroveň vyššie;nadradený priečinok;nadradený adresár;cd ..;dotdot"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "update;upgrade;new version;latest release;download"
+msgstr ""
+"aktualizácia;aktualizovať;upgrade;nová verzia;najnovšie "
+"vydanie;stiahnuť;update"
 
 #. Translators: {path} is what a skin's style sheet wrote in url().
 #: crates/lcmd-core/src/appearance/skin/sanitize.rs

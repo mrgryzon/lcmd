@@ -31,7 +31,7 @@ advanced things can also be written by hand in
 
 | Page | What you find there |
 |---|---|
-| **General** | Language, whether to confirm deletion and use the Trash, the parent-folder row, size units, date format, external editor command, file associations, running programs, notifications |
+| **General** | Language, whether to confirm deletion and use the Trash, the parent-folder row, size units, date format, external editor command, file associations, running programs, notifications, and on Windows [the check for updates](installing.md#news-of-updates-on-windows) |
 | **Appearance** | [Skin](skins.md), colour rules, fonts, colour scheme, accent colour, file and interface icon themes, layout and row density, icon size, mark colour, hidden files, and which parts of the window are shown (toolbar, function-key bar, command line, status bars, tab bars) |
 | **Panels and layout** | Saved patterns, what the Space key does, quick filter matching, how file extensions are shown, how names are sorted, panel orientation, visible panels, views and columns, custom columns |
 | **Places** | Your bookmarks |

@@ -22,6 +22,7 @@ pub(crate) mod session_autosave;
 pub(crate) mod session_windows;
 #[cfg(unix)]
 pub(crate) mod signals;
+pub(crate) mod updates;
 pub(crate) mod window_state;
 
 mod accessors;

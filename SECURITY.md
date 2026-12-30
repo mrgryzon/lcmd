@@ -28,6 +28,8 @@ These areas handle untrusted input and deserve extra care:
   `crates/lcmd-core/src/fileops/ops/archive/`), including the external tools used
   for RAR and 7z.
 - Path handling in copy, move, delete and rename operations.
+- The check for new releases on Windows, which reads an answer from GitHub. It
+  downloads and installs nothing.
 - Remote locations and GVfs mounts, saved network locations and the handling of
   passwords.
 - Opening files with external applications, the embedded terminal and the

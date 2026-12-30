@@ -1012,6 +1012,14 @@ pub const KEYWORDS: &[(&str, &str)] = &[
             "introduction;tutorial;getting started;first steps;welcome;walkthrough;onboarding"
         ),
     ),
+    // Translators: search terms of the command "Check for updates…" in the command palette, separated by semicolons. Translate them and add the words people of your language use for it (including its names in other programs); keep it a list.
+    (
+        "help.check-updates",
+        nc_!(
+            "command search terms",
+            "update;upgrade;new version;latest release;download"
+        ),
+    ),
     // Translators: search terms of the command "About lcmd" in the command palette, separated by semicolons. Translate them and add the words people of your language use for it (including its names in other programs); keep it a list.
     (
         "help.about",
@@ -1568,6 +1576,8 @@ mod tests {
 
     #[test]
     fn keyword_table_has_no_unknown_or_duplicate_ids() {
+        // The command of the update check is offered on Windows only.
+        crate::command_surfaces::offer_update_check_for_test();
         let known: Vec<String> = registry().iter().map(|spec| spec.id.clone()).collect();
         let mut seen = std::collections::HashSet::new();
         for (id, msgid) in KEYWORDS {

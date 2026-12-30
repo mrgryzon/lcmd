@@ -211,6 +211,30 @@ Download the new version from GitHub Releases, then:
 | Windows MSI | run the newer MSI | Settings > Apps |
 | Windows zip | unpack over the old folder | delete the folder |
 
+### News of updates on Windows
+
+On Windows lcmd looks for new releases itself (the other packages are updated as
+above, and lcmd there asks nothing). It only tells you: it downloads and installs
+nothing.
+
+- About a minute after it starts, and then about once a day, it asks GitHub for
+  the latest release of your channel. A new version is announced once, with a
+  **Download…** button that opens the page of the release, where the installer
+  and the portable zip are. Nothing is said when there is nothing new or GitHub
+  cannot be reached.
+- **Help > Check for updates…** asks at once and says what it found, also while
+  the automatic check is off.
+- **Preferences > General > Updates** turns **Check for updates automatically**
+  off, and sets the **Update channel**: *Stable* offers final releases, *Preview
+  (beta)* also the versions published for testing. A preview version of lcmd
+  uses Preview until you choose.
+
+**Privacy:** the check is one request to `api.github.com` with the name and
+version of lcmd (`lcmd/1.2.0`) and nothing about you or your files. As with any
+connection, GitHub sees your network address. The proxy of Windows' settings is
+used (a proxy configuration script is not), and certificates are checked by
+Windows.
+
 Your settings are not removed with the program. To see where they are, read
 [The configuration files](customization.md#the-configuration-files).
 
