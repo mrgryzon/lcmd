@@ -12,6 +12,7 @@ use libadwaita::prelude::*;
 use serde_json::Value;
 
 use super::choices::ChoiceList;
+use crate::dialogs::chooser::TooltipAway;
 use crate::dialogs::history_entry::HistoryEntry;
 use crate::i18n::gettext;
 
@@ -437,7 +438,9 @@ fn choose(button: &gtk::Button, entry: &gtk::Entry, folder: bool, title: &str, r
     let weak = entry.downgrade();
     let asking = button.downgrade();
     let unmapped = std::cell::Cell::new(Some(unmapped));
+    let quiet = TooltipAway::of(button);
     let done = move |result: Result<gio::File, glib::Error>| {
+        drop(quiet);
         if let (Some(button), Some(handler)) = (asking.upgrade(), unmapped.take()) {
             button.disconnect(handler);
         }

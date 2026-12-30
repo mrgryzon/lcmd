@@ -14,6 +14,7 @@ use lcmd_core::sync::CaseClash;
 use lcmd_core::{CancelToken, DiffItem, DiffStatus, Location, Side, SyncAction, SyncOptions, n_};
 use libadwaita as adw;
 
+use crate::dialogs::chooser::TooltipAway;
 use crate::i18n::{Fill, gettext};
 use crate::window::LcmdWindow;
 
@@ -1092,7 +1093,7 @@ pub(crate) fn create(parent: &LcmdWindow, inline: bool) -> gtk::Builder {
         ),
     ] {
         let host = host.downgrade();
-        widget::<gtk::Button>(&builder, id).connect_clicked(move |_| {
+        widget::<gtk::Button>(&builder, id).connect_clicked(move |button| {
             let Some(window) = host
                 .upgrade()
                 .and_then(|host| host.root())
@@ -1107,7 +1108,9 @@ pub(crate) fn create(parent: &LcmdWindow, inline: bool) -> gtk::Builder {
                 chooser.set_initial_folder(Some(&gio::File::for_path(current.trim())));
             }
             let entry = entry.clone();
+            let quiet = TooltipAway::of(button);
             chooser.select_folder(Some(&window), gio::Cancellable::NONE, move |result| {
+                drop(quiet);
                 if let Ok(file) = result {
                     if let Some(path) = file.path() {
                         entry.set_text(&path.to_string_lossy());

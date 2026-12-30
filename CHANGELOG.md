@@ -11,6 +11,11 @@
   the column's title, not its internal name.
 - The right-click menu of a file of cloud storage, of lcmd's own SFTP or FTP
   client or of a place of a plugin has **Open** and **Open with**.
+- On Windows, the tooltip of a button that opens a file or folder chooser no
+  longer stays on top of the chooser.
+- In a place of a plugin, a file or folder can be renamed to its own name in
+  another case also where the folder behind the place ignores case, as a folder
+  on Windows does. It said that the file already exists.
 - A cloud location that cannot be reached says why, for example that the
   server's name could not be looked up, instead of "The server did not answer
   in time."
@@ -108,7 +113,8 @@
   other files keep their names, times and owners, and hard links to a deleted
   file keep its content.
 - Copying several files out of a solid 7z or RAR archive (F5, drag, paste) is many
-  times faster: the archive is unpacked once, not once for every file.
+  times faster: the archive is unpacked once, not once for every file. A RAR
+  archive with a password is the exception.
 - On Windows, Multi-rename says with lcmd's own sentence that another program has a
   file or folder open when it finds that out while checking the new names.
 - "Open with" opens a temporary copy of a file of cloud storage, of lcmd's own

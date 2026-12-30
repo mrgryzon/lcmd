@@ -13,11 +13,32 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::helper_look::HelperLook;
+use super::move_op::{Spelled, plugin_spelling};
 use crate::file_id::FileId;
 use crate::i18n::gettext;
 use crate::jobs::{JobCtx, JobError};
 use crate::platform::elevate::helper::HelperError;
 use crate::{Location, VfsError};
+
+/// Whether `dst` is, or may be, `src` under another case of its name, in a place
+/// where the names alone do not tell ([`plugin_spelling`]).
+fn may_be_source(ctx: &JobCtx, src: &Location, dst: &Location) -> bool {
+    matches!(
+        plugin_spelling(ctx, src, dst),
+        Some(Spelled::Source | Spelled::Unknown)
+    )
+}
+
+/// Whether the folder `target`, where `destination` would be made, is or may be
+/// `src` under another case of its name, so that `src` would go into itself.
+pub(super) fn may_be_within(
+    ctx: &JobCtx,
+    src: &Location,
+    target: &Location,
+    destination: &Location,
+) -> bool {
+    destination != target && may_be_source(ctx, src, target)
+}
 
 /// The identities of one entry: its own, and what it leads to.
 pub(super) struct Ids {
@@ -141,7 +162,7 @@ impl Sources {
                 matches!(container.as_ref(), Location::Local(archive)
                     if followed(ctx, archive).is_some_and(|id| followed(ctx, to) == Some(id)))
             }
-            _ => false,
+            _ => may_be_source(ctx, src, dst),
         }
     }
 
@@ -162,7 +183,7 @@ impl Sources {
                     .and_then(|from| from.own)
                     .is_some_and(|id| Ids::of(to).is_ok_and(|to| to.own == Some(id)))
             }
-            _ => src == existing,
+            _ => src == existing || may_be_source(ctx, src, existing),
         }
     }
 

@@ -1,4 +1,5 @@
 use std::cell::OnceCell;
+use std::ffi::OsStr;
 use std::fs::{self};
 use std::time::Instant;
 
@@ -19,7 +20,7 @@ use super::locations::{
 };
 use super::merge;
 use super::owner;
-use super::same::Sources;
+use super::same::{Sources, may_be_within};
 use super::space::{self, Incoming};
 use super::transfer::{
     CopyDest, copy_location_recursive_with_vfs, existing_entry, is_file, metadata_summary,
@@ -37,7 +38,7 @@ use crate::names::Placed;
 use crate::platform::folder_watch;
 use crate::policy::{self, FsOperation};
 use crate::undo::UndoRecorder;
-use crate::{CancelToken, FsInfo, Location, VfsCaps, VfsError};
+use crate::{CancelToken, CaseSensitivity, FsInfo, Location, VfsCaps, VfsError};
 
 #[derive(Clone, Debug)]
 pub struct Move {
@@ -172,7 +173,8 @@ impl Operation for Move {
             let destination = destination_name(src, &self.target, &self.options.copy_options, ctx)?;
             if metadata.is_dir()
                 && destination != *src
-                && location_is_within(&destination, src, ctx)
+                && (location_is_within(&destination, src, ctx)
+                    || may_be_within(ctx, src, &self.target, &destination))
                 && !renames_itself(ctx, src, &destination, &ctx.registry.info(&self.target))
             {
                 return Err(VfsError::Io {
@@ -327,9 +329,12 @@ impl Move {
             if &dst == src {
                 continue;
             }
+            // A plugin said to tell case apart may still lead to the source.
+            let respelled = plugin_spelling(ctx, src, &dst) == Some(Spelled::Source);
             // A name the file system of the source already holds needs no look
             // when the item is only renamed on it, nor does a change of case.
-            if !is_case_only_rename(src, &dst, &target_info)
+            if !respelled
+                && !is_case_only_rename(src, &dst, &target_info)
                 && (source_name(src) != source_name(&dst) || space::crosses_devices(src, &dst))
             {
                 let src_vfs = ctx.registry.resolve(src);
@@ -362,7 +367,7 @@ impl Move {
             // is the source itself on a case-insensitive file system: rename it in
             // place instead of reporting a conflict (overwriting would copy the file
             // onto itself and then remove it).
-            if is_case_only_rename(src, &dst, &target_info) {
+            if respelled || is_case_only_rename(src, &dst, &target_info) {
                 let src_vfs = ctx.registry.resolve(src);
                 let folder = src_vfs.stat(src).is_ok_and(|entry| entry.is_dir());
                 let message = match in_place::rename(ctx, src, folder, || src_vfs.rename(src, &dst))
@@ -1260,8 +1265,12 @@ pub(super) fn own_name_in_another_case(
     info: &FsInfo,
 ) -> Option<Location> {
     let (name, new_name) = (source_name(src), source_name(target));
-    if name == new_name || !policy::same_name(&name, &new_name, info) {
+    if name == new_name {
         return None;
+    }
+    if !policy::same_name(&name, &new_name, info) {
+        return (plugin_spelling(ctx, src, target) == Some(Spelled::Source))
+            .then(|| target.clone());
     }
     let (folder, new_folder) = (
         crate::parent_location(src)?,
@@ -1278,17 +1287,73 @@ pub(super) fn own_name_in_another_case(
         // Elsewhere only the listing tells: a server said to ignore case may
         // still hold both names.
         _ if folder == new_folder => {
-            let mut listed = false;
-            ctx.registry
-                .resolve(&folder)
-                .read_dir(&folder, &ctx.cancel, &mut |entries| {
-                    listed |= entries.iter().any(|entry| entry.name == new_name);
-                })
-                .ok()?;
+            let (_, listed) = listed(ctx, &folder, &name, &new_name)?;
             (!listed).then(|| target.clone())
         }
         _ => None,
     }
+}
+
+/// Which of `name` and `other` the listing of `folder` holds, spelled exactly so;
+/// `None` when it cannot be listed to the end.
+fn listed(ctx: &JobCtx, folder: &Location, name: &OsStr, other: &OsStr) -> Option<(bool, bool)> {
+    let mut found = (false, false);
+    ctx.registry
+        .resolve(folder)
+        .read_dir(folder, &ctx.cancel, &mut |entries| {
+            for entry in entries {
+                found.0 |= entry.name == name;
+                found.1 |= entry.name == other;
+            }
+        })
+        .ok()?;
+    Some(found)
+}
+
+/// What is at a name that differs only in case from the source's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Spelled {
+    /// The source itself.
+    Source,
+    /// Another item, which the folder lists under that name.
+    Another,
+    /// It cannot be told: nothing may be replaced.
+    Unknown,
+}
+
+/// What `dst` is in a plugin place that counts as case-sensitive, when it
+/// differs from `src`, in the same folder, only in case: the folder behind the
+/// plugin may ignore case all the same (a plugin for local folders on Windows).
+/// `None` for every other pair, and when nothing is at `dst`.
+pub(super) fn plugin_spelling(ctx: &JobCtx, src: &Location, dst: &Location) -> Option<Spelled> {
+    if !matches!(src, Location::Remote { .. }) {
+        return None;
+    }
+    let (name, new_name) = (source_name(src), source_name(dst));
+    let folder = crate::parent_location(src)?;
+    if name == new_name || crate::parent_location(dst).as_ref() != Some(&folder) {
+        return None;
+    }
+    let vfs = ctx.registry.resolve(src);
+    let mut info = vfs.info(src);
+    if info.kind.family() != "plugin" || info.traits.case != CaseSensitivity::Sensitive {
+        return None;
+    }
+    info.traits.case = CaseSensitivity::InsensitivePreserving;
+    if !policy::same_name(&name, &new_name, &info) {
+        return None;
+    }
+    match vfs.stat(dst) {
+        Ok(_) => {}
+        Err(error) if error.is_not_found() => return None,
+        Err(_) => return Some(Spelled::Unknown),
+    }
+    Some(match listed(ctx, &folder, &name, &new_name) {
+        Some((_, true)) => Spelled::Another,
+        Some((true, false)) => Spelled::Source,
+        // A listing without the source says nothing about what it leaves out.
+        _ => Spelled::Unknown,
+    })
 }
 
 /// Whether moving `src` to `dst` only changes the case of its name in the same

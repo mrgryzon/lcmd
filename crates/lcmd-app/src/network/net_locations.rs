@@ -23,6 +23,7 @@ use lcmd_core::removal;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
+use crate::dialogs::chooser::TooltipAway;
 use crate::dialogs::dialog_defaults::note_group;
 use crate::i18n::{Fill, gettext, ngettext};
 use crate::network::credentials::Forget;
@@ -1278,9 +1279,9 @@ impl EditForm {
             }
         });
         let weak = Rc::downgrade(&form);
-        choose_key.connect_clicked(move |_| {
+        choose_key.connect_clicked(move |button| {
             if let Some(form) = weak.upgrade() {
-                form.choose_key_file();
+                form.choose_key_file(button);
             }
         });
         let weak = Rc::downgrade(&form);
@@ -1652,7 +1653,7 @@ impl EditForm {
     /// Chooses the key file with the file chooser. In the Flatpak a file
     /// outside the app's reach comes as a document portal path, which `ssh`
     /// (on the host) cannot read: refused with an explanation.
-    fn choose_key_file(self: &Rc<Self>) {
+    fn choose_key_file(self: &Rc<Self>, button: &gtk::Button) {
         let chooser = gtk::FileDialog::builder()
             .title(gettext("Choose a key file"))
             .modal(true)
@@ -1670,7 +1671,9 @@ impl EditForm {
         }
         let parent = self.dialog.root().and_downcast::<gtk::Window>();
         let weak = Rc::downgrade(self);
+        let quiet = TooltipAway::of(button);
         chooser.open(parent.as_ref(), None::<&gio::Cancellable>, move |result| {
+            drop(quiet);
             let (Some(form), Ok(file)) = (weak.upgrade(), result) else {
                 return;
             };

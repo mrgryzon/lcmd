@@ -13,7 +13,7 @@ use super::locations::{destination_name, location_is_within, reservation_target}
 use super::merge;
 use super::move_op::own_name_in_another_case;
 use super::owner;
-use super::same::Sources;
+use super::same::{Sources, may_be_within};
 use super::space::{self, Incoming};
 use super::transfer::{
     CopyDest, copy_location_recursive_with_vfs, existing_entry, is_file, metadata_summary,
@@ -192,7 +192,8 @@ impl Operation for Copy {
             if !in_place
                 && metadata.is_dir()
                 && destination != *src
-                && location_is_within(&destination, src, ctx)
+                && (location_is_within(&destination, src, ctx)
+                    || may_be_within(ctx, src, &self.target, &destination))
             {
                 return Err(VfsError::Io {
                     location: destination.to_string(),

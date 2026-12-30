@@ -208,6 +208,18 @@ impl Harness {
         crate::network::credentials::set_config_dir(Some(directory.join("config")));
         let window = Self::window(&app, &directory, width, height);
         turn_on(&window);
+        // A panel that is slow to read its folder says so ("Reading… work"):
+        // that must be over before a test listens for what a form says.
+        pump_until("both folders read", || {
+            let state = window.state_snapshot();
+            [Side::Left, Side::Right].into_iter().all(|side| {
+                matches!(
+                    state.panel(side).active_tab().load,
+                    lcmd_core::LoadState::Loaded { .. }
+                )
+            })
+        });
+        crate::a11y::take_announcements();
         Self {
             window,
             directory,
@@ -959,6 +971,8 @@ fn the_file_chooser_fills_the_field_and_closes_with_the_form() {
     };
     browse.emit_clicked();
     pump_until("the chooser", || chooser().is_some());
+    // The tooltip would be on top of the chooser.
+    assert!(!browse.has_tooltip());
     let shown = chooser().unwrap();
     assert_eq!(shown.title().unwrap(), "Choose a file");
     let file = gio::File::for_path(harness.directory.join("work/a.txt"));
@@ -968,6 +982,7 @@ fn the_file_chooser_fills_the_field_and_closes_with_the_form() {
     pump_until("the path", || {
         entry(&dialog, "key_file").text() == file.path().unwrap().to_str().unwrap()
     });
+    assert!(browse.has_tooltip());
 
     browse.emit_clicked();
     pump_until("the chooser", || chooser().is_some());
@@ -977,6 +992,7 @@ fn the_file_chooser_fills_the_field_and_closes_with_the_form() {
         .cancel_plugin_commands(&[ID.to_owned()].into());
     wait_closed(&harness.window);
     pump_until("the chooser to close", || chooser().is_none());
+    pump_until("the tooltip back", || browse.has_tooltip());
 }
 
 /// A label of a hostile plugin: markup, direction tricks, as long as allowed.

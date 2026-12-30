@@ -30,6 +30,7 @@ use lcmd_core::{CancelToken, Location, Password};
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
+use crate::dialogs::chooser::TooltipAway;
 use crate::i18n::{Fill, gettext, pgettext};
 
 /// How the dialog was answered.
@@ -263,7 +264,7 @@ fn build(
         let weak = dialog.downgrade();
         let path = path.clone();
         let password = password.clone();
-        choose.connect_clicked(move |_| {
+        choose.connect_clicked(move |button| {
             let Some(dialog) = weak.upgrade() else {
                 return;
             };
@@ -283,7 +284,9 @@ fn build(
             let parent = dialog.root().and_downcast::<gtk::Window>();
             let path = path.clone();
             let password = password.clone();
+            let quiet = TooltipAway::of(button);
             chooser.open(parent.as_ref(), None::<&gio::Cancellable>, move |result| {
+                drop(quiet);
                 if let Ok(file) = result
                     && let Some(chosen) = file.path()
                 {

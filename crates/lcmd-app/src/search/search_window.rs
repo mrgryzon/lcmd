@@ -27,6 +27,7 @@ use lcmd_core::{
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
+use crate::dialogs::chooser::TooltipAway;
 use crate::i18n::{Fill, gettext};
 use crate::search::search_fields::{
     apply_recent, rebuild_recents, refresh_chips, set_text, show_problems, text, write_form,
@@ -889,7 +890,7 @@ pub(crate) fn create(parent: &LcmdWindow, initial: Option<Form>) -> gtk::Builder
         let weak = builder.downgrade();
         let window = host.downgrade();
         widget::<gtk::Button>(&builder, "root_browse").connect_clicked({
-            move |_| {
+            move |button| {
                 let Some(builder) = weak.upgrade() else {
                     return;
                 };
@@ -900,10 +901,12 @@ pub(crate) fn create(parent: &LcmdWindow, initial: Option<Form>) -> gtk::Builder
                     dialog.set_initial_folder(Some(&gio::File::for_path(current.trim())));
                 }
                 let builder = builder.clone();
+                let quiet = TooltipAway::of(button);
                 dialog.select_folder(
                     window.upgrade().as_ref(),
                     None::<&gio::Cancellable>,
                     move |result| {
+                        drop(quiet);
                         if let Some(path) = result.ok().and_then(|file| file.path()) {
                             set_text(&builder, "root", &path.to_string_lossy());
                         }

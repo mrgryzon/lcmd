@@ -557,7 +557,8 @@ fn fake_application(field: &str) -> PathBuf {
 
 /// Chooses the preselected application under "Open with".
 fn open_with_selected(harness: &Harness) {
-    crate::launch::open_with::open_chooser(&harness.window);
+    // The action, as Shift+F3 takes it: it must not be refused for the server.
+    gio::prelude::ActionGroupExt::activate_action(&harness.window, "open-with-other", None);
     let chooser =
         || crate::launch::open_with::OPEN_CHOOSER.with(|slot| slot.borrow().as_ref()?.upgrade());
     harness.wait("chooser", &|| chooser().is_some());
@@ -584,6 +585,8 @@ fn ftp_builtin_open_with_gives_the_application_a_temporary_copy() {
         harness.loaded(Side::Left) && harness.names(Side::Left).len() == 1
     });
     harness.select(Side::Left, "readme.txt");
+    // "Open" of the right-click menu, which does what Enter does.
+    assert!(!harness.window.refuse_denied_action("context-open"));
 
     open_with_selected(&harness);
     let question = harness.wait_question("Open", None);

@@ -2739,16 +2739,17 @@ mod tests {
         );
         window.present();
         present(&window, Side::Left, None);
-        let end = std::time::Instant::now() + Duration::from_secs(1);
-        while std::time::Instant::now() < end {
+        let focused_entry = || {
+            gtk::prelude::GtkWindowExt::focus(&window)?
+                .ancestor(gtk::Entry::static_type())
+                .and_downcast::<gtk::Entry>()
+        };
+        let end = std::time::Instant::now() + crate::tests::patience::PATIENCE;
+        while focused_entry().is_none() && std::time::Instant::now() < end {
             glib::MainContext::default().iteration(false);
             std::thread::sleep(Duration::from_millis(5));
         }
-        let focus = gtk::prelude::GtkWindowExt::focus(&window).expect("a focused widget");
-        let entry = focus
-            .ancestor(gtk::Entry::static_type())
-            .and_downcast::<gtk::Entry>()
-            .expect("the focus is in an entry");
+        let entry = focused_entry().expect("the focus is in an entry");
         assert_eq!(entry.text(), "sftp://");
         // Nothing selected: typing adds the server to the protocol.
         assert_eq!(entry.selection_bounds(), None);

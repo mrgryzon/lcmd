@@ -31,6 +31,7 @@ use lcmd_core::{
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
+use crate::dialogs::chooser::TooltipAway;
 use crate::i18n::{Fill, gettext};
 use crate::panel::PanelView;
 use crate::window::LcmdWindow;
@@ -503,7 +504,7 @@ pub(crate) fn open_dialog(window: &LcmdWindow) {
         let weak_window = window.downgrade();
         // Weak: the button is in the row.
         let folder = folder.downgrade();
-        browse.connect_clicked(move |_| {
+        browse.connect_clicked(move |button| {
             let Some(window) = weak_window.upgrade() else {
                 return;
             };
@@ -512,7 +513,9 @@ pub(crate) fn open_dialog(window: &LcmdWindow) {
                 .modal(true)
                 .build();
             let folder = folder.clone();
+            let quiet = TooltipAway::of(button);
             chooser.select_folder(Some(&window), None::<&gio::Cancellable>, move |result| {
+                drop(quiet);
                 if let Ok(file) = result
                     && let Some(path) = file.path()
                     && let Some(folder) = folder.upgrade()

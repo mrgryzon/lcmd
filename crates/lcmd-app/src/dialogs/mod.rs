@@ -1,5 +1,6 @@
 //! Dialogs and editors shared by several features.
 
+pub(crate) mod chooser;
 pub(crate) mod dialog_defaults;
 #[cfg(test)]
 #[path = "tests/mod.rs"]
