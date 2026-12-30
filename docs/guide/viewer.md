@@ -240,10 +240,9 @@ and copy code blocks with the button on them.
 
 The viewer, Quick View, full screen and thumbnails show PNG, JPEG, GIF, WebP,
 AVIF, JPEG XL, SVG, TIFF, BMP and ICO files, also inside archives and disk
-images. The content of a file decides, not its name. WebP, AVIF and JPEG XL need
-nothing installed. Of an animation only the first frame is shown. The Windows
-version has no decoder for BMP and ICO: it says so, and their metadata and bytes
-can still be viewed.
+images. The content of a file decides, not its name. WebP, AVIF, JPEG XL, BMP and
+ICO need nothing installed. Of an animation only the first frame is shown, of an
+icon or cursor (CUR) file the largest picture with the most colours.
 
 A large picture is fitted to the view; a small one is not enlarged. Press **F**
 to switch to the original size and back. The toolbar has buttons to zoom out,
@@ -261,7 +260,8 @@ the viewer" sets whether pictures open fitted or in original size.
   Ubuntu: `heif-gdk-pixbuf`; Arch: `libheif`). Without it the file says so, and
   its metadata can still be viewed. The AppImage and the Windows version use
   only the decoders they come with, so they show no HEIC pictures.
-- Limits for WebP, AVIF and JPEG XL: 64 MiB per file and 100 megapixels.
+- Limits for WebP, AVIF, JPEG XL, BMP and ICO: 64 MiB per file and 100
+  megapixels.
 
 ### Full screen
 

@@ -18,7 +18,7 @@ macro_rules! fixture {
     };
 }
 
-type Fixture = (&'static str, &'static [u8]);
+pub(super) type Fixture<'a> = (&'a str, &'a [u8]);
 type Pixel = [u8; 4];
 
 fn channel(at: u32, side: u32) -> u8 {
@@ -30,7 +30,7 @@ fn colours(x: u32, y: u32, width: u32, height: u32) -> Pixel {
     [channel(x, width), channel(y, height), 128, 255]
 }
 
-fn with_alpha(x: u32, y: u32) -> Pixel {
+pub(super) fn with_alpha(x: u32, y: u32) -> Pixel {
     let [red, green, blue, _] = colours(x, y, WIDTH, HEIGHT);
     let alpha = u8::try_from(255 - x * 128 / (WIDTH - 1)).unwrap();
     [red, green, blue, alpha]
@@ -41,11 +41,11 @@ fn grey(x: u32, _: u32) -> Pixel {
     [grey, grey, grey, 255]
 }
 
-fn plain(x: u32, y: u32) -> Pixel {
+pub(super) fn plain(x: u32, y: u32) -> Pixel {
     colours(x, y, WIDTH, HEIGHT)
 }
 
-fn run(bytes: &[u8], max_edge: Option<u32>) -> Result<RgbaPicture, PictureError> {
+pub(super) fn run(bytes: &[u8], max_edge: Option<u32>) -> Result<RgbaPicture, PictureError> {
     let format = recognise(bytes, OsStr::new("")).expect("a picture");
     decode(bytes, format, max_edge, &CancelToken::default())
 }
@@ -66,8 +66,8 @@ fn difference(picture: &RgbaPicture, original: impl Fn(u32, u32) -> Pixel) -> (f
 }
 
 #[track_caller]
-fn check(
-    (name, bytes): Fixture,
+pub(super) fn check(
+    (name, bytes): Fixture<'_>,
     size: (u32, u32),
     tolerance: (f64, u8),
     original: impl Fn(u32, u32) -> Pixel,
@@ -82,9 +82,9 @@ fn check(
     );
 }
 
-const FULL: (u32, u32) = (WIDTH, HEIGHT);
+pub(super) const FULL: (u32, u32) = (WIDTH, HEIGHT);
 const TURNED: (u32, u32) = (HEIGHT, WIDTH);
-const EXACT: (f64, u8) = (0.0, 0);
+pub(super) const EXACT: (f64, u8) = (0.0, 0);
 const CLOSE: (f64, u8) = (3.0, 24);
 
 #[test]
@@ -258,6 +258,8 @@ fn formats_are_told_by_their_content() {
         0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 40, 0, 0, 0, 22, 0, 0, 0,
     ];
     assert_eq!(of(&icon), Some(PictureFormat::Ico));
+    icon[2] = 2;
+    assert_eq!(of(&icon), Some(PictureFormat::Ico));
     icon[18] = 4;
     assert_eq!(of(&icon), None);
     assert_eq!(of(&[0; 64]), None);
@@ -267,7 +269,7 @@ fn formats_are_told_by_their_content() {
 #[test]
 fn picture_names() {
     for name in [
-        "a.png", "A.JXL", "b.avif", "c.HEIC", "d.svgz", "e.tiff", "f.ico",
+        "a.png", "A.JXL", "b.avif", "c.HEIC", "d.svgz", "e.tiff", "f.ico", "g.cur",
     ] {
         assert!(is_picture_name(OsStr::new(name)), "{name}");
     }

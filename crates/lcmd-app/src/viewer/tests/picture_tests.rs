@@ -1,9 +1,10 @@
 //! GUI tests of the picture formats that lcmd decodes itself (WebP, AVIF, JPEG
-//! XL), of SVG drawings and of HEIC, for which the test systems have no
+//! XL, BMP, ICO), of SVG drawings and of HEIC, for which the test systems have no
 //! decoder: in the viewer, Quick View, full screen, thumbnails and archives.
 //! With `LCMD_SHOT_DIR` they save screenshots.
 
 use super::*;
+use crate::tests::bitmaps;
 
 macro_rules! fixture {
     ($name:literal) => {
@@ -43,7 +44,9 @@ fn pictures() -> Vec<(&'static str, Vec<u8>)> {
         ("p1.webp", fixture!("lossy.webp")),
         ("p2.avif", fixture!("8bit-420.avif")),
         ("p3.jxl", fixture!("lossy.jxl")),
-        ("p4.svg", DRAWING.as_bytes().to_vec()),
+        ("p4.bmp", bitmaps::bmp()),
+        ("p5.ico", bitmaps::ico()),
+        ("p6.svg", DRAWING.as_bytes().to_vec()),
     ]
 }
 
@@ -51,9 +54,9 @@ fn setup(work: &std::path::Path, _: &mut ConfigStore) {
     for (name, bytes) in pictures() {
         std::fs::write(work.join(name), bytes).unwrap();
     }
-    std::fs::write(work.join("p5.heic"), heic()).unwrap();
-    std::fs::write(work.join("p6.svg"), "<svg xmlns='x'><rect\nbroken").unwrap();
-    std::fs::write(work.join("p7.xml"), "<note>\n<svg/>\n</note>\n").unwrap();
+    std::fs::write(work.join("p7.heic"), heic()).unwrap();
+    std::fs::write(work.join("p8.svg"), "<svg xmlns='x'><rect\nbroken").unwrap();
+    std::fs::write(work.join("p9.xml"), "<note>\n<svg/>\n</note>\n").unwrap();
 }
 
 fn root(h: &Harness) -> gtk::Widget {
@@ -149,8 +152,8 @@ fn the_viewer_shows_every_picture_format() {
         h.assert_closed("Esc closes the viewer");
     }
     // XML with a drawing somewhere in it is text.
-    h.open("p7.xml");
-    wait_for_file(&h, "p7.xml", "<note>");
+    h.open("p9.xml");
+    wait_for_file(&h, "p9.xml", "<note>");
     h.window.close();
 }
 
@@ -174,8 +177,8 @@ fn a_drawing_is_sharp_when_enlarged_and_shows_its_text() {
         return;
     }
     let h = Harness::with_setup("picsvg", ViewerOpenIn::WindowOverlay, &setup);
-    h.open("p4.svg");
-    wait_for_picture(&h, "p4.svg", 64);
+    h.open("p6.svg");
+    wait_for_picture(&h, "p6.svg", 64);
     let root = root(&h);
     let (_, picture) = image_widgets(&root);
     for _ in 0..5 {
@@ -189,12 +192,12 @@ fn a_drawing_is_sharp_when_enlarged_and_shows_its_text() {
     // 64 pixels, five steps of 1.25, one pixel of the drawing for each on screen.
     h.wait("drawn for the zoom", &|| pixels() == 195);
     assert_eq!(picture.width(), 195);
-    assert_picture("p4.svg", &picture);
+    assert_picture("p6.svg", &picture);
     assert_eq!(label(&root, "viewer-status"), "Image 64 × 48");
 
     // Its text, coloured as XML and with the Formatted view, and back.
     h.press(&["1"]);
-    wait_for_file(&h, "p4.svg", "<svg xmlns=");
+    wait_for_file(&h, "p6.svg", "<svg xmlns=");
     assert!(mode_active(&root, "viewer-mode-text"));
     assert!(shown(&h, "viewer-mode-formatted"));
     screenshot("viewer-svg-text");
@@ -213,8 +216,8 @@ fn a_drawing_is_sharp_when_enlarged_and_shows_its_text() {
     h.assert_closed("Esc closes the viewer");
 
     // A drawing with an error shows its text and the reason.
-    h.open("p6.svg");
-    wait_for_file(&h, "p6.svg", "broken");
+    h.open("p8.svg");
+    wait_for_file(&h, "p8.svg", "broken");
     let root = self::root(&h);
     assert!(mode_active(&root, "viewer-mode-text"));
     Harness::pump(Duration::from_millis(400));
@@ -230,7 +233,7 @@ fn a_picture_without_a_decoder_says_so_and_keeps_its_details() {
         return;
     }
     let h = Harness::with_setup("picheic", ViewerOpenIn::WindowOverlay, &setup);
-    h.open("p5.heic");
+    h.open("p7.heic");
     h.wait("the reason", &|| shown(&h, "viewer-image-error"));
     let root = root(&h);
     let text = label(&root, "viewer-image-error");
@@ -268,7 +271,7 @@ fn the_reason_is_readable_in_a_window_of_its_own() {
         return;
     }
     let h = Harness::with_setup("picheicwindow", ViewerOpenIn::SeparateWindow, &setup);
-    h.open("p5.heic");
+    h.open("p7.heic");
     h.wait("the reason", &|| shown(&h, "viewer-image-error"));
     assert_readable_reason(&h);
     screenshot("viewer-window-heic-no-decoder");
@@ -307,7 +310,7 @@ fn quick_view_shows_every_picture_format() {
         before = picture.paintable();
     }
     // No decoder: the details, with the reason in full under them.
-    h.select("p5.heic");
+    h.select("p7.heic");
     h.wait("the reason and the details", &|| {
         let root = quick_view_root(&h);
         label(&root, "viewer-status").contains("HEIC")
@@ -342,14 +345,14 @@ fn the_slideshow_steps_through_every_picture_format() {
     }
     h.press(&["n"]);
     h.wait("the reason", &|| {
-        h.viewer_title().ends_with("p5.heic") && shown(&h, "viewer-image-error")
+        h.viewer_title().ends_with("p7.heic") && shown(&h, "viewer-image-error")
     });
     let text = label(&root(&h), "viewer-image-error");
     assert!(text.contains("HEIC"), "{text}");
     assert_readable_reason(&h);
     screenshot("full-screen-heic-no-decoder");
     h.press(&["p"]);
-    wait_for_picture(&h, "p4.svg", 64);
+    wait_for_picture(&h, "p6.svg", 64);
     h.window.close();
 }
 
@@ -446,15 +449,19 @@ fn thumbnails_and_the_viewer_in_a_folder_and_an_archive() {
     h.window
         .dispatch(lcmd_core::Msg::SetViewMode("thumbnails".into()));
     // HEIC, the broken drawing and the other files keep their icons.
-    h.wait("thumbnails in the folder", &|| thumbnails(&h) == 4);
+    h.wait("thumbnails in the folder", &|| {
+        thumbnails(&h) == pictures().len()
+    });
     Harness::pump(Duration::from_millis(800));
-    assert_eq!(thumbnails(&h), 4);
+    assert_eq!(thumbnails(&h), pictures().len());
     screenshot("thumbnails-picture-formats");
 
     h.select("zarc.zip");
     h.window.activate_selected();
     h.wait("inside the archive", &|| h.selected_name() != "zarc.zip");
-    h.wait("thumbnails in the archive", &|| thumbnails(&h) == 4);
+    h.wait("thumbnails in the archive", &|| {
+        thumbnails(&h) == pictures().len()
+    });
     for (name, _) in pictures() {
         h.open(name);
         wait_for_picture(&h, name, 64);

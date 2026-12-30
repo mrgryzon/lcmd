@@ -31,7 +31,8 @@ plus channels.
   `IndexBuilder`, ZIP, TAR, 7z, RAR through external tools, CUE, ISO 9660, UDF,
   FAT, exFAT and `vdisk/`: disk images, partition tables, file systems, volume
   managers, encrypted volumes), `image/` (which format a picture has, and the
-  decoders of WebP, AVIF and JPEG XL, below), `code_page`, `time` (DOS and exFAT time fields),
+  decoders of WebP, AVIF, JPEG XL, BMP and ICO, below), `code_page`, `time`
+  (DOS and exFAT time fields),
   `links` (`symlink_target_safe`) and `ArchivesConfig`. `ArchiveFormat`,
   `ArchiveWriter` and `IndexBuilder` are here and not in `lcmd-vfs`: their
   signatures name the types of the readers (`vdisk::Extended`, the key caches of

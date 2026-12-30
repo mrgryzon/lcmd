@@ -23463,7 +23463,7 @@ msgstr ""
 msgid "this folder no longer exists"
 msgstr ""
 
-#: crates/lcmd-formats/src/image/mod.rs
+#: crates/lcmd-formats/src/image/bmp.rs crates/lcmd-formats/src/image/mod.rs
 msgid "this image format is not supported"
 msgstr ""
 

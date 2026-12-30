@@ -1271,8 +1271,9 @@ texture; resizing only rescales it. Tests: `tools/test-in-container.sh --ignored
 fit` (`large_image_opens_fitted…`, `image_scale_setting_original…`, `quick_view_fits_a_large_image…`).
 
 Image formats (`viewer/pictures.rs`): the content decides (`lcmd_core::image::recognise`, with the
-name as a hint for SVG). WebP, AVIF and JPEG XL are decoded by lcmd, the others by GTK and
-gdk-pixbuf; of an animation the first frame is shown.
+name as a hint for SVG). WebP, AVIF, JPEG XL, BMP and ICO (with CUR) are decoded by lcmd, the
+others by GTK and gdk-pixbuf; of an animation the first frame is shown, of an icon file the
+largest picture and among those of one size the deepest.
 
 - Every picture goes to GTK and gdk-pixbuf through `viewer/pictures/door.rs`: it always names the
   type (gdk-pixbuf's loaders for ICNS and QTIF guess the type of what is inside, so they are never

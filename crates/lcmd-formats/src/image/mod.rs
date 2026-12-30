@@ -1,6 +1,7 @@
 //! Pictures: which format a file has, told from its first bytes, and the
-//! decoders of the formats that lcmd reads itself (WebP, AVIF, JPEG XL), so
-//! that they work in every package whatever picture loaders the system has.
+//! decoders of the formats that lcmd reads itself (WebP, AVIF, JPEG XL, BMP,
+//! ICO), so that they work in every package whatever picture loaders the system
+//! has.
 //! The other formats go to the loaders of GTK and gdk-pixbuf in the
 //! application.
 //!
@@ -12,14 +13,20 @@
 
 #[cfg(avif_decoder)]
 mod avif;
+mod bmp;
 mod colour;
 pub mod heif;
+mod ico;
 pub mod jpeg;
 mod jxl;
+mod png;
 mod scale;
 pub mod svg;
 mod webp;
 
+#[cfg(test)]
+#[path = "bmp_ico_tests.rs"]
+mod bmp_ico_tests;
 #[cfg(test)]
 mod tests;
 
@@ -50,6 +57,7 @@ pub enum PictureFormat {
     Gif,
     Bmp,
     Tiff,
+    /// Icons and cursors (CUR), which differ in one number.
     Ico,
     WebP,
     Avif,
@@ -64,7 +72,7 @@ impl PictureFormat {
     /// the system.
     #[must_use]
     pub const fn is_decoded_here(self) -> bool {
-        matches!(self, Self::WebP | Self::JpegXl)
+        matches!(self, Self::WebP | Self::JpegXl | Self::Bmp | Self::Ico)
             || (cfg!(avif_decoder) && matches!(self, Self::Avif))
     }
 
@@ -88,9 +96,9 @@ impl PictureFormat {
 }
 
 /// Extensions of the files that are shown as pictures (lower case).
-const PICTURE_EXTENSIONS: [&str; 20] = [
+const PICTURE_EXTENSIONS: [&str; 21] = [
     "png", "jpg", "jpeg", "jpe", "jfif", "gif", "webp", "bmp", "dib", "avif", "jxl", "heic",
-    "heif", "hif", "svg", "svgz", "tif", "tiff", "ico", "avifs",
+    "heif", "hif", "svg", "svgz", "tif", "tiff", "ico", "cur", "avifs",
 ];
 
 /// Camera raw files are TIFF files whose first picture is a small preview:
@@ -163,7 +171,7 @@ pub fn recognise(header: &[u8], name: &OsStr) -> Option<PictureFormat> {
     }
 }
 
-/// An icon file: the signature is mostly zeros, so its first entry is checked
+/// An icon or cursor file: the signature is mostly zeros, so its first entry is checked
 /// too (the reserved byte, and image data that comes after the directory).
 fn is_ico(header: &[u8]) -> bool {
     let word = |offset: usize| {
@@ -171,7 +179,7 @@ fn is_ico(header: &[u8]) -> bool {
             .get(offset..offset + 2)
             .map(|bytes| u32::from(u16::from_le_bytes([bytes[0], bytes[1]])))
     };
-    let (Some(0), Some(1), Some(count)) = (word(0), word(2), word(4)) else {
+    let (Some(0), Some(1 | 2), Some(count)) = (word(0), word(2), word(4)) else {
         return false;
     };
     let (Some(low), Some(high)) = (word(18), word(20)) else {
@@ -273,6 +281,19 @@ fn zeroed(len: usize) -> Result<Vec<u8>, PictureError> {
     Ok(bytes)
 }
 
+/// Pixel or channel number `index` of a row that packs them from the high bits
+/// on, `bits` (1, 2, 4 or 8) for each. The row has to be long enough.
+fn packed(row: &[u8], index: usize, bits: u16) -> u8 {
+    let bits = usize::from(bits.min(8));
+    let at = index * bits;
+    let value = row[at / 8] >> (8 - bits - at % 8);
+    if bits == 8 {
+        value
+    } else {
+        value & ((1 << bits) - 1)
+    }
+}
+
 fn check_size(width: u64, height: u64) -> Result<(), PictureError> {
     if width == 0 || height == 0 {
         return Err(PictureError::Damaged);
@@ -343,6 +364,8 @@ pub fn decode_with_exif(
         let decoded = match format {
             PictureFormat::WebP => webp::decode(bytes, &control)?,
             PictureFormat::JpegXl => jxl::decode(bytes, &control)?,
+            PictureFormat::Bmp => bmp::decode(bytes, &control)?,
+            PictureFormat::Ico => ico::decode(bytes, &control)?,
             #[cfg(avif_decoder)]
             PictureFormat::Avif => avif::decode(bytes, &control)?,
             _ => {

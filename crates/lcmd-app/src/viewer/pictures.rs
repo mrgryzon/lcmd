@@ -1,8 +1,8 @@
 //! Turning the bytes of a picture into something GTK can show, for the viewer,
 //! Quick View, thumbnails and the preview of a pasted picture.
 //!
-//! WebP, AVIF and JPEG XL are decoded by `lcmd_core::image`, the other formats
-//! by the loaders of GTK and gdk-pixbuf. SVG drawings go to gdk-pixbuf by type
+//! WebP, AVIF, JPEG XL, BMP and ICO are decoded by `lcmd_core::image`, the other
+//! formats by the loaders of GTK and gdk-pixbuf. SVG drawings go to gdk-pixbuf by type
 //! and without a file name, so that they have no base address: librsvg then
 //! reads no file and no web address that a drawing refers to. HEIC is shown
 //! where the system has a loader for it; lcmd has none in any package.

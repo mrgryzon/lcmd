@@ -24,6 +24,9 @@
   under the name of the archive or of one of its volumes while the job ran.
 - Windows: restoring from the Recycle Bin or deleting from it no longer leaves
   the item's record behind, which made later listings of the bin slower.
+- BMP and ICO pictures are shown on Windows too: in the viewer, Quick View and as
+  thumbnails. On every system, icon files show their largest picture with its
+  transparency, and cursor files (CUR) are shown as pictures.
 
 ## 1.0.0-beta.2 - 2026-12-29
 

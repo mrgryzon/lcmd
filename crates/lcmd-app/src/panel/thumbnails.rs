@@ -1838,6 +1838,8 @@ mod tests {
             #[cfg(not(all(windows, target_env = "gnu")))]
             ("a.avif", picture!("8bit-420.avif")),
             ("a.jxl", picture!("lossy.jxl")),
+            ("a.bmp", &crate::tests::bitmaps::bmp()),
+            ("a.ico", &crate::tests::bitmaps::ico()),
             (
                 "a.svg",
                 b"<svg xmlns='http://www.w3.org/2000/svg' width='640' height='480'/>",
