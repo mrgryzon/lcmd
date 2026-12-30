@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use futures_util::{StreamExt, TryStreamExt};
+use lcmd_core::error::Unmounted;
 use lcmd_core::i18n::gettext;
 use lcmd_core::n_;
 use lcmd_core::network::{CloudProvider, CloudUri, check_new_container_name};
@@ -103,6 +104,9 @@ pub(crate) struct Inner {
     /// The accounts of Azure Data Lake Storage and Azure Files by their
     /// account root URI (`adls://account/`), see `crate::hier`.
     pub(crate) hier: RwLock<HashMap<String, crate::rest::HierService>>,
+    /// Roots that must not be reached until they are configured
+    /// ([`CloudVfs::hold`]).
+    held: RwLock<BTreeSet<String>>,
     pub(crate) tuning: Tuning,
 }
 
@@ -235,6 +239,7 @@ impl CloudVfs {
                 stores: RwLock::new(HashMap::new()),
                 accounts: RwLock::new(HashMap::new()),
                 hier: RwLock::new(HashMap::new()),
+                held: RwLock::new(BTreeSet::new()),
                 tuning,
             }),
         })
@@ -247,6 +252,39 @@ impl CloudVfs {
             .flat_map(|provider| provider.schemes().iter().copied())
     }
 
+    /// Refuses the bucket or container of `location` (at the account level,
+    /// the account) as not connected until [`CloudVfs::configure`] is called
+    /// for it: nothing is sent to any server, not even without signing in.
+    pub fn hold(&self, location: &CloudUri) {
+        self.forget(location);
+        self.inner
+            .held
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(location.root_uri());
+    }
+
+    pub(crate) fn is_held(&self, location: &CloudUri) -> bool {
+        self.inner
+            .held
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains(&location.root_uri())
+    }
+
+    fn release(&self, location: &CloudUri) {
+        let mut held = self
+            .inner
+            .held
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        held.remove(&location.root_uri());
+        // These services are configured for the whole account.
+        if hier::is_hierarchical(location) {
+            held.remove(&location.account_root().root_uri());
+        }
+    }
+
     /// Uses `config` for the bucket or container of `location` from now on,
     /// replacing an earlier configuration; for the account level
     /// (`s3:///`, `azure://account/`), for the account and every bucket or
@@ -255,12 +293,15 @@ impl CloudVfs {
     /// ([`CloudVfs::check`]).
     pub fn configure(&self, location: &CloudUri, config: &CloudConfig) -> Result<(), VfsError> {
         if hier::is_hierarchical(location) {
-            return self.hier_configure(location, config);
+            self.hier_configure(location, config)?;
+            self.release(location);
+            return Ok(());
         }
         let service = config
             .service(location)
             .map_err(|error| error::map_rest(location, Subject::Root, &error))?;
         if location.is_account_root() {
+            self.release(location);
             self.insert_account(
                 location,
                 Account {
@@ -273,6 +314,7 @@ impl CloudVfs {
         let client = config
             .build(location)
             .map_err(|error| error::map(location, Subject::Root, error))?;
+        self.release(location);
         self.insert(location, client, Origin::Configured, Some(service));
         Ok(())
     }
@@ -355,6 +397,9 @@ impl CloudVfs {
     /// Whether the app configured the bucket or container of `location` (or
     /// its account; at the account level, the account).
     pub fn is_configured(&self, location: &CloudUri) -> bool {
+        if self.is_held(location) {
+            return false;
+        }
         if hier::is_hierarchical(location) {
             return self.hier_is_configured(location);
         }
@@ -432,7 +477,13 @@ impl CloudVfs {
         {
             return Ok(store.clone());
         }
+        if self.is_held(uri) {
+            return Err(not_connected(uri));
+        }
         let account = self.account(uri);
+        if account.is_none() && self.is_held(&uri.account_root()) {
+            return Err(not_connected(uri));
+        }
         let (config, origin) = match account.as_deref() {
             Some(Account {
                 config: Some(config),
@@ -487,7 +538,13 @@ impl CloudVfs {
         uri: &CloudUri,
         cancel: &CancelToken,
     ) -> Result<Vec<String>, VfsError> {
-        let account = self.account(uri).ok_or_else(|| not_configured(uri))?;
+        let account = self.account(uri).ok_or_else(|| {
+            if self.is_held(&uri.account_root()) {
+                not_connected(uri)
+            } else {
+                not_configured(uri)
+            }
+        })?;
         match &account.api {
             AccountApi::Rest(service) => {
                 let service = service.clone();
@@ -1051,6 +1108,17 @@ fn not_configured(uri: &CloudUri) -> VfsError {
         io::ErrorKind::NotConnected,
         gettext("Connect to the account first: open its saved location."),
     )
+}
+
+/// A held location ([`CloudVfs::hold`]): the panel offers to connect.
+pub(crate) fn not_connected(uri: &CloudUri) -> VfsError {
+    VfsError::Io {
+        location: uri.to_uri(),
+        source: io::Error::new(
+            io::ErrorKind::NotConnected,
+            Unmounted(gettext("The server of this folder is not connected.")),
+        ),
+    }
 }
 
 fn dir_entry(uri: &CloudUri) -> Entry {

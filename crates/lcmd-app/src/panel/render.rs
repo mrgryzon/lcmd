@@ -284,7 +284,8 @@ impl PanelView {
             imp.diagnosis.replace(None);
             let unconnected = *unconnected
                 && matches!(&tab.location, lcmd_core::Location::Remote { uri }
-                    if crate::network::is_server_uri(uri));
+                    if crate::network::is_server_uri(uri)
+                        || lcmd_core::network::is_cloud_uri(uri));
             imp.retry_key.set(set_mnemonic_label(
                 &imp.retry_button,
                 &if unconnected {

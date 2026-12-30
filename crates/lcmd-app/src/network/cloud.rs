@@ -13,13 +13,17 @@
 //! jobs on their own worker threads, never on the main loop.
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
 use gtk::prelude::*;
 use lcmd_cloud::{CloudConfig, CloudVfs, Timeouts};
-use lcmd_core::network::{CloudUri, CredentialMode, Lookup, NetworkLocation, Secret};
-use lcmd_core::{CancelToken, Location, Msg, Side, VfsRegistry};
+use lcmd_core::network::{
+    CloudProvider, CloudUri, CredentialMode, Lookup, NetworkLocation, Secret,
+    SessionCloudConnection,
+};
+use lcmd_core::{CancelToken, Location, Msg, Session, Side, VfsRegistry};
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
@@ -129,6 +133,164 @@ pub fn saved_location_for(locations: &[NetworkLocation], uri: &str) -> Option<Ne
     best.map(|(_, location)| location.clone())
 }
 
+/// A connection of this run, or of the session it started from.
+struct Known {
+    connection: SessionCloudConnection,
+    /// The id of the saved location it was made from.
+    saved: Option<String>,
+}
+
+thread_local! {
+    /// The connections by their address, for the session.
+    static KNOWN: RefCell<BTreeMap<String, Known>> = const { RefCell::new(BTreeMap::new()) };
+}
+
+/// How the address of a cloud folder is reached.
+enum Way {
+    Location(Box<NetworkLocation>),
+    /// The session had it, but its server cannot be told (a damaged value);
+    /// the root it was remembered for.
+    Unknown(CloudUri),
+}
+
+/// The bucket or container of `uri` itself (the account, at its level).
+fn root_of(uri: &CloudUri) -> CloudUri {
+    let mut root = uri.clone();
+    root.key.clear();
+    root
+}
+
+/// The remembered connection for `uri`: of its bucket or container, else of
+/// its account. One made from a saved location that still exists is left
+/// out, as the location says more.
+fn known_for(locations: &[NetworkLocation], uri: &CloudUri) -> Option<SessionCloudConnection> {
+    KNOWN.with_borrow(|known| {
+        let found = known
+            .get(&root_of(uri).to_uri())
+            .or_else(|| known.get(&uri.account_root().to_uri()))?;
+        let still_saved = found
+            .saved
+            .as_ref()
+            .is_some_and(|id| locations.iter().any(|location| location.id == *id));
+        (!still_saved).then(|| found.connection.clone())
+    })
+}
+
+/// How `uri` is reached: by the saved location that fits it, or as the
+/// session remembers a connection that was not saved.
+fn way_to(locations: &[NetworkLocation], uri: &str) -> Option<Way> {
+    let target = CloudUri::parse(uri).ok()?;
+    let saved = saved_location_for(locations, uri);
+    let Some(known) = known_for(locations, &target) else {
+        return saved.map(|location| Way::Location(Box::new(location)));
+    };
+    let remembered = CloudUri::parse(&known.address).ok()?;
+    if let Some(location) = saved {
+        // A location of this very bucket says more than its whole account.
+        let closer = remembered.is_account_root()
+            && location
+                .cloud()
+                .is_some_and(|cloud| !cloud.is_account_root());
+        if closer || known.same_server(&location) {
+            return Some(Way::Location(Box::new(location)));
+        }
+    }
+    Some(match known.location() {
+        Some(location) => Way::Location(Box::new(location)),
+        None => Way::Unknown(remembered),
+    })
+}
+
+/// Forgets what this process knows about connections, as a new one.
+#[cfg(test)]
+pub(crate) fn forget_remembered() {
+    KNOWN.with_borrow_mut(BTreeMap::clear);
+}
+
+/// Before the first window of a restored session lists anything: connects
+/// what needs no question, and keeps back what does, so that no address goes
+/// to another server than its own (the provider's, without signing in).
+pub fn prepare(session: &Session, locations: &[NetworkLocation], connect_timeout_seconds: u32) {
+    let Some(backend) = backend() else {
+        return;
+    };
+    KNOWN.with_borrow_mut(|known| {
+        for connection in &session.cloud_connections {
+            known.insert(
+                connection.address.clone(),
+                Known {
+                    connection: connection.clone(),
+                    saved: None,
+                },
+            );
+        }
+    });
+    let timeouts = Timeouts::with_connect_seconds(connect_timeout_seconds);
+    for uri in session.remote_uris() {
+        let location = match way_to(locations, uri) {
+            Some(Way::Location(location)) => location,
+            Some(Way::Unknown(root)) => {
+                backend.hold(&root);
+                continue;
+            }
+            None => continue,
+        };
+        // A saved location at the provider's own service connects as ever.
+        let saved = !location.id.is_empty();
+        if saved && location.endpoint.as_deref().is_none_or(str::is_empty) {
+            continue;
+        }
+        let Some(cloud) = location.cloud().map(|cloud| root_of(&cloud)) else {
+            continue;
+        };
+        if backend.is_configured(&cloud) {
+            continue;
+        }
+        let needs_nothing = matches!(
+            location.credential,
+            CredentialMode::Anonymous | CredentialMode::Environment
+        );
+        let config = CloudConfig::from_location(&location, None, timeouts);
+        if !needs_nothing || backend.configure(&cloud, &config).is_err() {
+            backend.hold(&cloud);
+        }
+    }
+}
+
+/// What `session` has to remember about the cloud connections of its
+/// addresses that no saved location describes.
+pub fn remembered(session: &Session, locations: &[NetworkLocation]) -> Vec<SessionCloudConnection> {
+    let mut found = BTreeMap::new();
+    for uri in session.remote_uris() {
+        let Ok(target) = CloudUri::parse(uri) else {
+            continue;
+        };
+        let Some(known) = known_for(locations, &target) else {
+            continue;
+        };
+        let saved = locations.iter().any(|location| {
+            location
+                .cloud()
+                .is_some_and(|cloud| root_of(&cloud).to_uri() == known.address)
+                && known.same_server(location)
+        });
+        // The provider's own service without signing in is what an address
+        // means by itself, unless its account is connected elsewhere.
+        let plain = SessionCloudConnection {
+            address: known.address.clone(),
+            credential: CredentialMode::Anonymous,
+            ..SessionCloudConnection::default()
+        };
+        let account = target.account_root().to_uri();
+        let by_itself = known == plain
+            && (known.address == account || !KNOWN.with_borrow(|all| all.contains_key(&account)));
+        if !saved && !by_itself {
+            found.insert(known.address.clone(), known);
+        }
+    }
+    found.into_values().collect()
+}
+
 fn timeouts(window: &LcmdWindow) -> Timeouts {
     Timeouts::with_connect_seconds(window.config_snapshot().network.connect_timeout_seconds)
 }
@@ -155,13 +317,35 @@ pub fn configure(
         return;
     };
     let timeouts = timeouts(window);
+    let saved = window
+        .config_snapshot()
+        .network
+        .locations
+        .iter()
+        .any(|saved| saved.id == location.id)
+        .then(|| location.id.clone());
     let apply = {
         let location = location.clone();
-        move |secret: Option<Secret>| -> Result<(), Option<String>> {
+        // `key_id`: typed with the secret, for a location without one.
+        move |secret: Option<Secret>, key_id: Option<String>| -> Result<(), Option<String>> {
+            let mut location = location.clone();
+            location.username = key_id.or(location.username);
             let config = CloudConfig::from_location(&location, secret, timeouts);
             backend
                 .configure(&uri, &config)
-                .map_err(|error| Some(error.to_string()))
+                .map_err(|error| Some(error.to_string()))?;
+            if let Some(connection) = SessionCloudConnection::of(&location) {
+                KNOWN.with_borrow_mut(|known| {
+                    known.insert(
+                        connection.address.clone(),
+                        Known {
+                            connection,
+                            saved: saved.clone(),
+                        },
+                    );
+                });
+            }
+            Ok(())
         }
     };
     let needs_secret = matches!(
@@ -169,7 +353,7 @@ pub fn configure(
         CredentialMode::Ask | CredentialMode::Stored
     );
     if !needs_secret || entered.is_some() {
-        done(apply(entered));
+        done(apply(entered, None));
         return;
     }
     let window = window.clone();
@@ -179,7 +363,7 @@ pub fn configure(
         if location.credential == CredentialMode::Stored {
             match crate::network::credentials::lookup(&location).await {
                 Lookup::Found { secret, .. } => {
-                    done(apply(Some(secret)));
+                    done(apply(Some(secret), None));
                     return;
                 }
                 Lookup::Missing => {}
@@ -205,8 +389,8 @@ pub fn configure(
             &window,
             &location,
             notice.as_deref(),
-            move |secret| match secret {
-                Some(secret) => done(apply(Some(secret))),
+            move |typed| match typed {
+                Some((key_id, secret)) => done(apply(Some(secret), key_id)),
                 None => done(Err(None)),
             },
         );
@@ -295,16 +479,16 @@ pub fn connect(window: &LcmdWindow, side: Side, location: &NetworkLocation) {
 }
 
 /// Opens a typed or restored cloud URI: with the saved location of its bucket
-/// when there is one and it is not configured yet, else directly (configured
-/// or anonymous).
+/// (or the way the session remembers) when it is not configured yet, else
+/// directly (configured or anonymous).
 pub fn open_uri(window: &LcmdWindow, side: Side, uri: &str) {
     let Some(backend) = backend() else {
         return;
     };
     let canonical = CloudUri::parse(uri).map_or_else(|_| uri.to_owned(), |cloud| cloud.to_uri());
-    let saved = saved_location_for(&window.config_snapshot().network.locations, uri);
-    match saved {
-        Some(location)
+    let way = way_to(&window.config_snapshot().network.locations, uri);
+    match way {
+        Some(Way::Location(location))
             if !location
                 .cloud()
                 .is_some_and(|cloud| backend.is_configured(&cloud)) =>
@@ -331,17 +515,19 @@ pub fn needs_login(window: &LcmdWindow, uri: &str) -> bool {
     let Some(backend) = backend() else {
         return false;
     };
-    saved_location_for(&window.config_snapshot().network.locations, uri).is_some_and(|location| {
-        !location
+    match way_to(&window.config_snapshot().network.locations, uri) {
+        Some(Way::Location(location)) => !location
             .cloud()
-            .is_some_and(|cloud| backend.is_configured(&cloud))
-    })
+            .is_some_and(|cloud| backend.is_configured(&cloud)),
+        _ => false,
+    }
 }
 
 /// The Retry button of a panel showing a cloud location: configures its saved
-/// location again (the secret may have changed, a restored session never had
-/// it), then runs `done`. `false` when the panel shows no cloud location with
-/// a saved location (the caller just refreshes).
+/// or remembered location again (the secret may have changed, a restored
+/// session never had it), then runs `done`. When the server of a remembered
+/// one cannot be told, the Connect dialog opens. `false` when nothing is known
+/// about the location (the caller just refreshes).
 pub fn reconnect(window: &LcmdWindow, side: Side, done: impl FnOnce() + 'static) -> bool {
     let Location::Remote { uri } = window.location(side) else {
         return false;
@@ -349,9 +535,13 @@ pub fn reconnect(window: &LcmdWindow, side: Side, done: impl FnOnce() + 'static)
     if !valid_uri(&uri) {
         return false;
     }
-    let Some(location) = saved_location_for(&window.config_snapshot().network.locations, &uri)
-    else {
-        return false;
+    let location = match way_to(&window.config_snapshot().network.locations, &uri) {
+        Some(Way::Location(location)) => location,
+        Some(Way::Unknown(_)) => {
+            crate::network::present(window, side, Some(&uri));
+            return true;
+        }
+        None => return false,
     };
     let weak = window.downgrade();
     let name = location.display_name();
@@ -367,7 +557,7 @@ pub fn reconnect(window: &LcmdWindow, side: Side, done: impl FnOnce() + 'static)
     true
 }
 
-/// Configures the saved locations of the cloud folders the panels show after
+/// Configures the saved or remembered locations of the cloud folders the panels show after
 /// a restart (their secrets are not in the session), then reloads them.
 /// Locations that ask every time are left for the Retry button.
 pub fn restore(window: &LcmdWindow) {
@@ -378,7 +568,8 @@ pub fn restore(window: &LcmdWindow) {
         if !valid_uri(&uri) {
             continue;
         }
-        let Some(location) = saved_location_for(&window.config_snapshot().network.locations, &uri)
+        let Some(Way::Location(location)) =
+            way_to(&window.config_snapshot().network.locations, &uri)
         else {
             continue;
         };
@@ -431,11 +622,19 @@ fn ask_secret(
     window: &LcmdWindow,
     location: &NetworkLocation,
     notice: Option<&str>,
-    done: impl FnOnce(Option<Secret>) + 'static,
+    done: impl FnOnce(Option<(Option<String>, Secret)>) + 'static,
 ) {
-    let azure = location
-        .cloud()
-        .is_some_and(|cloud| cloud.provider.has_account());
+    let provider = location.cloud().map(|cloud| cloud.provider);
+    let azure = provider.is_some_and(CloudProvider::has_account);
+    // A connection the session remembers has no key id.
+    let key_id = (provider == Some(CloudProvider::S3) && location.username.is_none()).then(|| {
+        let entry = gtk::Entry::new();
+        let label = gettext("Access key ID");
+        entry.set_placeholder_text(Some(&label));
+        entry.update_property(&[gtk::accessible::Property::Label(&label)]);
+        entry.set_activates_default(true);
+        entry
+    });
     // Translators: {name} is the name of a saved cloud storage location.
     let body = gettext("Enter the secret of “{name}” to connect.")
         .fill(&[("name", &location.display_name())]);
@@ -457,6 +656,9 @@ fn ask_secret(
     if let Some(notice) = notice {
         content.append(&crate::network::login_warning(notice));
     }
+    if let Some(key_id) = &key_id {
+        content.append(key_id);
+    }
     content.append(&entry);
     alert.set_extra_child(Some(&content));
     alert.add_responses(&[
@@ -468,15 +670,23 @@ fn ask_secret(
     alert.set_close_response("cancel");
     let done = Rc::new(RefCell::new(Some(done)));
     let field = entry.clone();
+    let id_field = key_id.clone();
     alert.connect_response(None, move |_, response| {
-        let secret = (response == "connect" && !field.text().is_empty())
-            .then(|| Secret::new(field.text().as_str()));
+        let id = id_field
+            .as_ref()
+            .map(|field| field.text().trim().to_owned());
+        let typed =
+            (response == "connect" && !field.text().is_empty() && id.as_deref() != Some(""))
+                .then(|| (id, Secret::new(field.text().as_str())));
         field.set_text("");
         if let Some(done) = done.borrow_mut().take() {
-            done(secret);
+            done(typed);
         }
     });
-    crate::dialogs::dialog_defaults::initial_focus(&alert, &entry);
+    match &key_id {
+        Some(key_id) => crate::dialogs::dialog_defaults::initial_focus(&alert, key_id),
+        None => crate::dialogs::dialog_defaults::initial_focus(&alert, &entry),
+    }
     alert.present(Some(window));
 }
 
@@ -558,6 +768,70 @@ mod tests {
         assert_eq!(
             saved_location_for(&only_deep, "s3://bucket/c").map(|location| location.name),
             Some("deep".to_owned())
+        );
+    }
+
+    fn session_showing(uris: &[&str]) -> Session {
+        let mut session = Session::default();
+        session.recent_locations = uris
+            .iter()
+            .map(|uri| {
+                lcmd_core::SessionLocation::from_location(&Location::Remote {
+                    uri: (*uri).to_owned(),
+                })
+            })
+            .collect();
+        session
+    }
+
+    fn listing(uri: &str) -> Result<(), lcmd_core::VfsError> {
+        use lcmd_core::Vfs as _;
+        backend().unwrap().read_dir(
+            &Location::Remote {
+                uri: uri.to_owned(),
+            },
+            &CancelToken::default(),
+            &mut |_| {},
+        )
+    }
+
+    #[test]
+    fn a_session_without_endpoints_keeps_saved_ones_from_the_providers_server() {
+        let mut location = saved("kept", "s3://kept-back/");
+        location.endpoint = Some("http://127.0.0.1:9".to_owned());
+        location.credential = CredentialMode::Ask;
+        let session = session_showing(&["s3://kept-back/folder"]);
+        prepare(&session, &[location.clone()], 1);
+        assert!(listing("s3://kept-back/").unwrap_err().is_unconnected());
+        // The saved location says it all: nothing to remember.
+        assert_eq!(remembered(&session, &[location]), []);
+    }
+
+    #[test]
+    fn remembered_connections_wait_for_their_sign_in_or_say_they_cannot() {
+        let mut session = session_showing(&["s3://unsaved-bucket/a", "s3://broken-bucket/"]);
+        let mut location = saved("", "s3://unsaved-bucket/");
+        location.endpoint = Some("http://127.0.0.1:9".to_owned());
+        let mut broken = SessionCloudConnection::of(&saved("", "s3://broken-bucket/")).unwrap();
+        broken.damaged = true;
+        session.cloud_connections = vec![
+            broken,
+            SessionCloudConnection::of(&location).unwrap(),
+            SessionCloudConnection::of(&saved("", "s3://not-shown/")).unwrap(),
+        ];
+        prepare(&session, &[], 1);
+        for uri in ["s3://unsaved-bucket/", "s3://broken-bucket/"] {
+            assert!(listing(uri).unwrap_err().is_unconnected(), "{uri}");
+        }
+        assert!(matches!(
+            way_to(&[], "s3://broken-bucket/x"),
+            Some(Way::Unknown(_))
+        ));
+        // Only what the session still shows is remembered again.
+        let kept = remembered(&session, &[]);
+        assert_eq!(
+            kept.iter().map(|c| c.address.as_str()).collect::<Vec<_>>(),
+            ["s3://broken-bucket/", "s3://unsaved-bucket/"]
         );
     }
 }

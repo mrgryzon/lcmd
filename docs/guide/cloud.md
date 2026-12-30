@@ -63,6 +63,8 @@ other [passwords](network.md#where-passwords-are-kept). Otherwise lcmd asks when
 connecting and keeps it in memory only. Secrets never appear in the
 configuration file, addresses, the session or error messages. The configuration
 holds only the address, endpoint, region, path-style choice and access key ID.
+For a connection you did not save, the session holds the address, endpoint,
+region, path-style choice and kind of credentials, but no access key ID.
 
 ## Addresses
 
@@ -82,8 +84,12 @@ folder holds the address, then one for its whole account. For S3 and Blob, an
 address without a saved location is opened anonymously at the default endpoint.
 
 After a restart, cloud folders in your tabs are connected again with the saved
-secret. Locations that ask every time wait until you press **Retry** in the
+secret. Locations that ask every time wait until you press **Connect** in the
 panel.
+
+A connection you did not save is remembered too, so its tabs go to the same
+server. If it used an access key, the panel says **Not connected** until you
+press **Connect** and enter the access key ID and secret again.
 
 ## The account level
 

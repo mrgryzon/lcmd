@@ -55,6 +55,13 @@ pub struct Session {
     pub multi_rename: SessionMultiRename,
     pub dialog_histories: DialogHistories,
     pub recent_locations: Vec<SessionLocation>,
+    /// The way to the cloud connections of the locations above that were not
+    /// saved (never a secret).
+    #[serde(
+        deserialize_with = "crate::network::cloud::read_session_connections",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub cloud_connections: Vec<crate::network::SessionCloudConnection>,
     // Version 1 kept one window's fields here; they are read (and moved into
     // `windows` by `migrate`) but never written.
     #[serde(skip_serializing)]
@@ -76,6 +83,7 @@ impl Default for Session {
             multi_rename: SessionMultiRename::default(),
             dialog_histories: DialogHistories::default(),
             recent_locations: Vec::new(),
+            cloud_connections: Vec::new(),
             window: None,
             active_panel: None,
             panels: None,
@@ -154,6 +162,48 @@ impl Session {
         }
         self.windows = open;
         self.last_window = last;
+    }
+
+    /// Every server address the session names: the tabs, closed tabs,
+    /// histories and marks of all windows, the recent locations and the
+    /// target folders of the dialogs.
+    #[must_use]
+    pub fn remote_uris(&self) -> Vec<&str> {
+        fn add<'a>(found: &mut Vec<&'a str>, mut location: &'a SessionLocation) {
+            while let Some(container) = &location.container {
+                location = container;
+            }
+            found.extend(location.uri.as_deref());
+        }
+        let mut found = Vec::new();
+        for panel in self.windows.iter().flat_map(|window| &window.panels) {
+            for tab in panel.tabs.iter().chain(&panel.closed_tabs) {
+                add(&mut found, &tab.location);
+                let others = tab.history_back.iter().chain(&tab.history_forward);
+                for location in others.chain(&tab.lock_home) {
+                    add(&mut found, location);
+                }
+                for mark in &tab.marks {
+                    add(&mut found, &mark.location);
+                }
+            }
+        }
+        for location in &self.recent_locations {
+            add(&mut found, location);
+        }
+        let histories = &self.dialog_histories;
+        for list in [
+            &histories.copy_targets,
+            &histories.unpack_targets,
+            &histories.pack_targets,
+        ] {
+            found.extend(
+                list.iter()
+                    .map(String::as_str)
+                    .filter(|item| item.contains("://")),
+            );
+        }
+        found
     }
 
     /// The index in `windows` of the window closed last, if there is any.
@@ -2111,5 +2161,50 @@ path = "/right"
         assert!(!old.write_if_changed().unwrap());
         let reloaded = SessionStore::open_at(&path).unwrap();
         assert_eq!(reloaded.session().dialog_histories.searches, ["new"]);
+    }
+
+    #[test]
+    fn cloud_connections_round_trip_and_damaged_ones_keep_the_session() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join(SESSION_FILE_NAME);
+        let location = crate::network::NetworkLocation {
+            uri: "s3://photos/".to_owned(),
+            endpoint: Some("http://127.0.0.1:9000".to_owned()),
+            path_style: true,
+            ..crate::network::NetworkLocation::default()
+        };
+        let connection = crate::network::SessionCloudConnection::of(&location).unwrap();
+        let mut store = SessionStore::open_at(&path).unwrap();
+        let mut tab = SessionTab {
+            location: SessionLocation::from_location(&Location::Remote {
+                uri: "s3://photos/a".to_owned(),
+            }),
+            ..SessionTab::default()
+        };
+        tab.history_back
+            .push(SessionLocation::from_location(&Location::Remote {
+                uri: "s3://older/".to_owned(),
+            }));
+        let mut window = WindowSession::default();
+        window.panels[0].tabs = vec![tab];
+        store.session_mut().windows = vec![window];
+        store.session_mut().cloud_connections = vec![connection.clone()];
+        store.save().unwrap();
+        let loaded = SessionStore::open_at(&path).unwrap();
+        assert_eq!(loaded.session().cloud_connections, vec![connection]);
+        let uris = loaded.session().remote_uris();
+        assert!(uris.contains(&"s3://photos/a") && uris.contains(&"s3://older/"));
+
+        let text = fs::read_to_string(&path).unwrap();
+        fs::write(&path, text.replace("\"http://127.0.0.1:9000\"", "17")).unwrap();
+        let damaged = SessionStore::open_at(&path).unwrap();
+        assert_eq!(damaged.diagnostic(), None);
+        assert!(damaged.session().cloud_connections[0].damaged);
+        assert_eq!(damaged.session().windows.len(), 1);
+
+        fs::write(&path, "cloud_connections = 3\n").unwrap();
+        let wrong = SessionStore::open_at(&path).unwrap();
+        assert_eq!(wrong.diagnostic(), None);
+        assert_eq!(wrong.session().cloud_connections, []);
     }
 }

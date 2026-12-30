@@ -24,8 +24,10 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::sync::{PoisonError, RwLock};
 
+use serde::{Deserialize, Deserializer, Serialize};
+
 use super::location::{percent_decode, split_host_port};
-use super::{NetworkLocation, UriProblem};
+use super::{CredentialMode, NetworkLocation, UriProblem};
 use crate::n_;
 
 /// A cloud object store service.
@@ -543,6 +545,139 @@ impl NetworkLocation {
     }
 }
 
+/// How the session remembers the way to a cloud bucket, container or account
+/// that was not saved as a location, so that a tab goes to the same server
+/// after a restart. It holds no secret and no key id, only what says which
+/// server is meant and how one signs in there.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct SessionCloudConnection {
+    /// The root of the bucket or container, or of the account.
+    pub address: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub endpoint: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub region: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub path_style: bool,
+    pub credential: CredentialMode,
+    /// A value could not be kept or read: the server is not known, so the
+    /// address must not be connected to by itself.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub damaged: bool,
+}
+
+impl SessionCloudConnection {
+    /// What to remember of `location`; `None` when it is not a cloud location.
+    /// An endpoint that is not fit to be written (user information, a query)
+    /// is left out and the connection marked as damaged.
+    #[must_use]
+    pub fn of(location: &NetworkLocation) -> Option<Self> {
+        let mut uri = location.cloud()?;
+        uri.key.clear();
+        let present = |text: &Option<String>| text.clone().filter(|text| !text.is_empty());
+        let endpoint = present(&location.endpoint);
+        let region = present(&location.region);
+        let damaged = endpoint
+            .as_deref()
+            .is_some_and(|text| validate_endpoint(text).is_err())
+            || region.as_deref().is_some_and(|text| !valid_region(text));
+        Some(Self {
+            address: uri.to_uri(),
+            endpoint: endpoint.filter(|text| validate_endpoint(text).is_ok()),
+            region: region.filter(|text| valid_region(text)),
+            path_style: location.path_style,
+            credential: match location.credential {
+                CredentialMode::Anonymous => CredentialMode::Anonymous,
+                CredentialMode::Environment => CredentialMode::Environment,
+                CredentialMode::Ask | CredentialMode::Stored => CredentialMode::Ask,
+            },
+            damaged,
+        })
+    }
+
+    /// The location to connect with; `None` when the server is not known.
+    #[must_use]
+    pub fn location(&self) -> Option<NetworkLocation> {
+        (!self.damaged).then(|| NetworkLocation {
+            uri: self.address.clone(),
+            endpoint: self.endpoint.clone(),
+            region: self.region.clone(),
+            path_style: self.path_style,
+            credential: self.credential,
+            ..NetworkLocation::default()
+        })
+    }
+
+    /// Whether `location` reaches the same server and signs in the same way.
+    #[must_use]
+    pub fn same_server(&self, location: &NetworkLocation) -> bool {
+        Self::of(location).is_some_and(|other| {
+            !self.damaged
+                && self.endpoint == other.endpoint
+                && self.region == other.region
+                && self.path_style == other.path_style
+                && self.credential == other.credential
+        })
+    }
+
+    /// Reads one entry of a session file; `None` without a usable address.
+    fn read(value: &toml::Value) -> Option<Self> {
+        let table = value.as_table()?;
+        let uri = CloudUri::parse(table.get("address")?.as_str()?).ok()?;
+        if !uri.is_root() {
+            return None;
+        }
+        let mut damaged = false;
+        let mut text = |key: &str, valid: &dyn Fn(&str) -> bool| {
+            let value = table.get(key)?;
+            let text = value.as_str().filter(|text| valid(text));
+            damaged |= text.is_none();
+            text.map(str::to_owned)
+        };
+        let endpoint = text("endpoint", &|text| validate_endpoint(text).is_ok());
+        let region = text("region", &valid_region);
+        let mut flag = |key: &str| {
+            let value = table.get(key)?;
+            damaged |= value.as_bool().is_none();
+            value.as_bool()
+        };
+        let path_style = flag("path_style").unwrap_or_default();
+        let marked = flag("damaged").unwrap_or_default();
+        Some(Self {
+            address: uri.to_uri(),
+            endpoint,
+            region,
+            path_style,
+            // An unknown way to sign in asks.
+            credential: table
+                .get("credential")
+                .and_then(|value| value.clone().try_into().ok())
+                .unwrap_or_default(),
+            damaged: damaged || marked,
+        })
+    }
+}
+
+/// The connections of a session file, keeping what can be read of a damaged
+/// one: a bad value never makes the whole session unreadable.
+pub(crate) fn read_session_connections<'de, D>(
+    deserializer: D,
+) -> Result<Vec<SessionCloudConnection>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = toml::Value::deserialize(deserializer)?;
+    Ok(value
+        .as_array()
+        .map(|entries| {
+            entries
+                .iter()
+                .filter_map(SessionCloudConnection::read)
+                .collect()
+        })
+        .unwrap_or_default())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -831,5 +966,66 @@ mod tests {
             !text.contains("endpoint") && !text.contains("path_style"),
             "{text}"
         );
+    }
+
+    fn minio(endpoint: &str) -> NetworkLocation {
+        NetworkLocation {
+            uri: "s3://photos/2026".to_owned(),
+            username: Some("AKIDEXAMPLE".to_owned()),
+            secret: Some("v1:sealed".to_owned()),
+            endpoint: Some(endpoint.to_owned()),
+            region: Some("eu-central-1".to_owned()),
+            path_style: true,
+            credential: CredentialMode::Stored,
+            ..NetworkLocation::default()
+        }
+    }
+
+    #[test]
+    fn a_remembered_connection_holds_the_server_and_no_secret_or_key_id() {
+        let location = minio("http://127.0.0.1:9000");
+        let remembered = SessionCloudConnection::of(&location).unwrap();
+        assert_eq!(remembered.address, "s3://photos/");
+        assert_eq!(remembered.credential, CredentialMode::Ask);
+        let again = remembered.location().unwrap();
+        assert_eq!(again.endpoint, location.endpoint);
+        assert_eq!(again.region, location.region);
+        assert!(again.path_style);
+        assert_eq!((again.username, again.secret), (None, None));
+        assert!(remembered.same_server(&location));
+        assert!(!remembered.same_server(&minio("http://127.0.0.1:9001")));
+        for endpoint in [
+            "http://user:password@127.0.0.1:9000",
+            "https://example.com/?sig=token",
+        ] {
+            let damaged = SessionCloudConnection::of(&minio(endpoint)).unwrap();
+            assert!(damaged.damaged && damaged.endpoint.is_none(), "{endpoint}");
+            assert!(damaged.location().is_none());
+        }
+    }
+
+    #[test]
+    fn damaged_values_of_a_session_never_lead_to_another_server() {
+        let read = |text: &str| {
+            let table: toml::Table = toml::from_str(text).unwrap();
+            SessionCloudConnection::read(&toml::Value::Table(table))
+        };
+        for bad in [
+            "endpoint = 5",
+            "endpoint = \"http://user@host\"",
+            "endpoint = \"ftp://host\"",
+            "region = \"a b\"",
+            "path_style = \"yes\"",
+            "damaged = true",
+        ] {
+            let entry = read(&format!("address = \"s3://photos/\"\n{bad}")).unwrap();
+            assert!(entry.location().is_none(), "{bad}");
+        }
+        let unknown = read("address = \"s3://photos/\"\ncredential = \"magic\"").unwrap();
+        assert_eq!(unknown.credential, CredentialMode::Ask);
+        assert!(!unknown.damaged);
+        for no_address in ["endpoint = \"http://h\"", "address = \"s3://a:1/\""] {
+            assert_eq!(read(no_address), None, "{no_address}");
+        }
     }
 }

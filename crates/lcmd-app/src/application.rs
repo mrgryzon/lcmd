@@ -748,6 +748,18 @@ pub fn run(mut options: AppOptions) -> ExitCode {
                 &home,
             );
         }
+        // Before any window lists a restored cloud folder.
+        if let Some(store) = session.as_ref() {
+            let network = config
+                .as_ref()
+                .map(|config| config.config().network.clone())
+                .unwrap_or_default();
+            crate::network::cloud::prepare(
+                store.session(),
+                &network.locations,
+                network.connect_timeout_seconds,
+            );
+        }
         // Remote targets are mounted once the window exists (see `apply_cold`).
         let initial_location = |target: &Option<crate::launch::open::Target>, fallback: &Location| {
             target

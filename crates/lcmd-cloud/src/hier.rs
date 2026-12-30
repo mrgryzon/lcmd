@@ -171,7 +171,13 @@ impl CloudVfs {
             .unwrap_or_else(PoisonError::into_inner)
             .get(&uri.account_root().to_uri())
             .cloned()
-            .ok_or_else(|| not_configured(uri))
+            .ok_or_else(|| {
+                if self.is_held(uri) || self.is_held(&uri.account_root()) {
+                    crate::vfs::not_connected(uri)
+                } else {
+                    not_configured(uri)
+                }
+            })
     }
 
     /// Configures the account of `location` (it serves all its file systems

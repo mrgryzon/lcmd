@@ -17,7 +17,7 @@ pub mod ssh_alias;
 pub mod ssh_hostkey;
 
 pub use cloud::{
-    CloudProvider, CloudUri, check_new_container_name, cloud_root_parent,
+    CloudProvider, CloudUri, SessionCloudConnection, check_new_container_name, cloud_root_parent,
     is_cloud_account_browsable, is_cloud_root, is_cloud_uri, set_cloud_account_browsable,
 };
 pub use credentials::{

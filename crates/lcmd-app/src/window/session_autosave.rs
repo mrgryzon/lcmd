@@ -125,6 +125,8 @@ fn collect(store: &mut SessionStore, source: &LcmdWindow) {
     histories.copy_targets = source.operations().history();
     histories.unpack_targets = source.operations().unpack_history();
     histories.pack_targets = source.operations().pack_history();
+    session.cloud_connections =
+        crate::network::cloud::remembered(session, &source.config_snapshot().network.locations);
 }
 
 /// Histories and layout change without a message of the store: a released key

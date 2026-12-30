@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixes
+
+- A cloud connection with an endpoint of its own that you did not save keeps it
+  across a restart: its tabs go to that server again, not to Amazon or Azure, and
+  ask you to sign in.
+
 ## 1.0.0-beta.3 - 2026-12-30
 
 The largest update since the first beta: e-mail messages and mailboxes open like

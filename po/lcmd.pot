@@ -767,6 +767,7 @@ msgstr ""
 msgid "Access key"
 msgstr ""
 
+#: crates/lcmd-app/src/network/cloud.rs
 #: crates/lcmd-app/src/network/cloud_form.rs
 msgid "Access key ID"
 msgstr ""
@@ -15677,7 +15678,7 @@ msgstr ""
 msgid "The server does not support changing permissions"
 msgstr ""
 
-#: crates/lcmd-app/src/panel/render.rs
+#: crates/lcmd-app/src/panel/render.rs crates/lcmd-cloud/src/vfs.rs
 msgid "The server of this folder is not connected."
 msgstr ""
 

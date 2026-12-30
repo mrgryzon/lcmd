@@ -758,3 +758,36 @@ fn failed_checks_carry_details_without_secrets() {
     assert!(detail.contains("Location: s3://bucket/"), "{detail}");
     assert!(!detail.contains("SECRET-LEAK"), "{detail}");
 }
+
+#[test]
+fn a_held_location_reaches_no_server_until_it_is_configured() {
+    let vfs = CloudVfs::new().unwrap();
+    let read = |uri: &str| {
+        vfs.read_dir(
+            &Location::Remote {
+                uri: uri.to_owned(),
+            },
+            &CancelToken::default(),
+            &mut |_| {},
+        )
+    };
+    for (held, shown) in [
+        ("s3://held/", "s3://held/folder"),
+        ("s3:///", "s3://any-bucket/"),
+        ("s3:///", "s3:///"),
+        ("adls://acct/", "adls://acct/fs/"),
+    ] {
+        let held = CloudUri::parse(held).unwrap();
+        vfs.hold(&held);
+        assert!(!vfs.is_configured(&held));
+        assert!(read(shown).unwrap_err().is_unconnected(), "{shown}");
+    }
+    let bucket = CloudUri::parse("s3://held/").unwrap();
+    vfs.insert_store(
+        &bucket,
+        std::sync::Arc::new(object_store::memory::InMemory::new()),
+    );
+    vfs.configure(&bucket, &crate::CloudConfig::default())
+        .unwrap();
+    assert!(vfs.is_configured(&bucket));
+}

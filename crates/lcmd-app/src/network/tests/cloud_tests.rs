@@ -34,7 +34,7 @@ struct Harness {
     window: LcmdWindow,
     directory: PathBuf,
     left: PathBuf,
-    _app: adw::Application,
+    app: adw::Application,
 }
 
 impl Harness {
@@ -80,7 +80,7 @@ impl Harness {
             window,
             directory,
             left,
-            _app: app,
+            app,
         };
         harness.wait("window mapped", &|| harness.window.is_mapped());
         harness
@@ -1123,4 +1123,133 @@ fn a_refused_secret_is_said_when_it_is_asked_again() {
     assert!(shown(&dialog));
     assert!(crate::a11y::take_announcements().contains(&said.to_owned()));
     dialog.force_close();
+}
+
+/// An S3 server on the loopback interface with one object in every bucket; it
+/// records the request lines.
+fn listing_server() -> (String, Arc<std::sync::Mutex<Vec<String>>>) {
+    use std::io::BufRead as _;
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!("http://{}", listener.local_addr().unwrap());
+    let requests = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = requests.clone();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { continue };
+            let mut reader = std::io::BufReader::new(stream.try_clone().unwrap());
+            let mut head = String::new();
+            loop {
+                let mut line = String::new();
+                if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
+                    break;
+                }
+                head.push_str(&line);
+            }
+            seen.lock().unwrap().push(head);
+            let body = "<ListBucketResult><Name>photos</Name><KeyCount>1</KeyCount>\
+                <IsTruncated>false</IsTruncated><Contents><Key>hello.txt</Key>\
+                <LastModified>2026-01-01T00:00:00.000Z</LastModified><ETag>\"x\"</ETag>\
+                <Size>5</Size></Contents></ListBucketResult>";
+            let _ = write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nContent-Type: application/xml\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+        }
+    });
+    (endpoint, requests)
+}
+
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn a_connection_that_was_not_saved_goes_to_its_own_server_after_a_restart() {
+    const KEY_ID: &str = "AKIDRESTART";
+    let harness = Harness::new("cloudrestart", Location::local(std::env::temp_dir()));
+    let (endpoint, requests) = listing_server();
+    let config = harness.directory.join("config");
+    crate::window::session_autosave::install(lcmd_core::SessionStore::open(Some(&config)).unwrap());
+
+    // Connect to server, without saving.
+    let dialog = harness.connect_dialog(Some("s3://photos/"));
+    let root: gtk::Widget = dialog.clone().upcast();
+    entry_row(&root, "Endpoint (optional)").set_text(&endpoint);
+    entry_row(&root, "Access key ID").set_text(KEY_ID);
+    widgets_of::<adw::PasswordEntryRow>(&root)
+        .into_iter()
+        .find(|row| row.title() == "Secret access key")
+        .unwrap()
+        .set_text(SECRET);
+    if let Some(save) = widgets_of::<adw::SwitchRow>(&root)
+        .into_iter()
+        .find(|row| row.title().starts_with("Save"))
+    {
+        save.set_active(false);
+    }
+    for save in widgets_of::<gtk::CheckButton>(&root) {
+        save.set_active(false);
+    }
+    widgets_of::<gtk::Button>(&root)
+        .into_iter()
+        .find(|button| button.label().as_deref() == Some("Connect"))
+        .unwrap()
+        .emit_clicked();
+    harness.wait("the bucket", &|| harness.names(Side::Left) == ["hello.txt"]);
+    assert_eq!(harness.window.config_snapshot().network.locations, []);
+
+    crate::window::session_autosave::finish(&harness.window);
+    let text = std::fs::read_to_string(config.join("session.toml")).unwrap();
+    assert!(text.contains(&endpoint), "{text}");
+    assert!(!text.contains(SECRET) && !text.contains(KEY_ID), "{text}");
+
+    // A new process knows nothing but the session.
+    let bucket = CloudUri::parse("s3://photos/").unwrap();
+    crate::network::cloud::backend().unwrap().forget(&bucket);
+    crate::network::cloud::forget_remembered();
+    let session = lcmd_core::SessionStore::open(Some(&config)).unwrap();
+    let before = requests.lock().unwrap().len();
+    crate::network::cloud::prepare(session.session(), &[], 5);
+    let state = crate::application::restored_state(
+        &session.session().windows[0],
+        &Location::local(&harness.left),
+    );
+    let window =
+        crate::application::build_window(&harness.app, &harness.window.config_store(), state);
+    window.present();
+    crate::network::cloud::restore(&window);
+    let panel = window.panel(Side::Left);
+    let button = panel.retry_button();
+    harness.wait("the page of a server that is not connected", &|| {
+        button
+            .ancestor(adw::StatusPage::static_type())
+            .and_downcast::<adw::StatusPage>()
+            .is_some_and(|page| page.title() == "Not connected")
+    });
+    assert_eq!(
+        requests.lock().unwrap().len(),
+        before,
+        "nothing was asked yet"
+    );
+
+    button.emit_clicked();
+    harness.wait("the sign-in", &|| window.visible_dialog().is_some());
+    let question = window
+        .visible_dialog()
+        .and_downcast::<crate::dialogs::question_dialog::QuestionDialog>()
+        .expect("the sign-in");
+    let root: gtk::Widget = question.clone().upcast();
+    widgets_of::<gtk::Entry>(&root)[0].set_text(KEY_ID);
+    widgets_of::<gtk::PasswordEntry>(&root)[0].set_text(SECRET);
+    question.respond("connect");
+    harness.wait("the bucket again", &|| {
+        panel
+            .entries()
+            .iter()
+            .any(|entry| entry.name == "hello.txt")
+    });
+    let requests = requests.lock().unwrap();
+    assert!(requests.len() > before);
+    assert!(
+        requests.last().unwrap().contains(KEY_ID),
+        "signed with the typed id"
+    );
 }
