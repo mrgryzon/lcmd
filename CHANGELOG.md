@@ -88,6 +88,32 @@
 - The Recycle Bin on Windows with thousands of items shows the first ones at once
   and the rest while it is read, instead of after most of a minute. A recycled
   ZIP file is listed as a file, not as a folder.
+- Where lcmd says that the places of a plugin are read-only, or cannot do
+  something, it spells their name correctly ("mailboxes", not "mailboxs").
+- The sample plugin for IMAP mailboxes searches on the server, asks about a
+  certificate the system does not trust, sets the port by the security choice and
+  has a settings page. Its own archive type for `.eml` files is gone: lcmd opens
+  messages itself.
+- The sample plugin "Folder places" can also change files. A place is read only
+  until you untick "Read only" in its connection, and nothing outside the chosen
+  folder is read or changed.
+- A new sample plugin, "Jupyter notebooks", shows notebooks (`.ipynb`) in the
+  viewer and adds columns for their language and cells, also in Polish.
+- Plugins have settings pages (**Preferences > Plugins**, the plugin,
+  **Settings…**), and **Remove saved settings…** clears what was saved, also for
+  plugins that are gone.
+- A plugin's command can ask what to do in a form, and remembers your answers,
+  except passwords.
+- The connection forms of plugins can explain a field, choose a file or folder,
+  show fields only when needed, fold rarely used ones under **Advanced**, take
+  several passwords and mark the field that a server refused.
+- A new sample plugin, "Resize pictures", makes smaller copies of the marked
+  pictures. It needs Python with the Pillow library.
+- For plugin authors: manifests may declare `[settings]` and more kinds of
+  fields, lcmd has a `form` method and passwords by field, and the Python and
+  Rust helpers use them. lcmd 1.0 ignores most of this, but refuses a plugin
+  whose connection form has several choices or a second password; see
+  [Writing a plugin](docs/PLUGINS.md#forms-settings-and-passwords).
 
 ## 1.0.0-beta.2 - 2026-12-29
 

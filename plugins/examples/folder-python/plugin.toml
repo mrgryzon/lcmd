@@ -1,8 +1,8 @@
 id = "org.example.folder"
 name = "Folder places"
-version = "1.0"
+version = "1.1"
 author = "The lcmd authors"
-description = "Shows a folder of this computer, read-only, as a place of its own."
+description = "Shows a folder of this computer as a place of its own, read only unless you say otherwise."
 protocol = 1
 
 [program]
@@ -13,9 +13,23 @@ file = "folder.py"
 kind = "filesystem"
 scheme = "folder"
 label = "Folder"
+# Everything a file system can do. "atomic_write": a file is stored as a whole or
+# not at all. Whether it is allowed for a place says "read_only" below.
+can = [
+  "write", "atomic_write", "append", "ranges", "create_folder", "remove",
+  "remove_folder", "rename", "move", "copy", "set_modified", "set_mode", "space",
+]
 
 [[provides.fields]]
 key = "folder"
 type = "text"
 label = "Folder"
 required = true
+# A button that opens the system's folder chooser (lcmd 1.1).
+browse = "folder"
+
+[[provides.fields]]
+key = "read_only"
+type = "bool"
+label = "Read only"
+default = true

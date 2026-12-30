@@ -55,7 +55,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed base-devel git rustup \
             blueprint-compiler gettext appstream desktop-file-utils \
-            gtk4 libadwaita vte4 dav1d python python-gobject \
+            gtk4 libadwaita vte4 dav1d python python-gobject python-pillow \
             gst-plugins-base gst-plugins-good glycin imagemagick \
             xorg-server-xvfb xorg-xauth libxtst dbus \
             adwaita-icon-theme ttf-dejavu shared-mime-info gvfs xdg-utils \

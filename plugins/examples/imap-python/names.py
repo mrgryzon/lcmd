@@ -91,19 +91,6 @@ def clean(text):
     return " ".join(text.split())
 
 
-def file_name(text, fallback):
-    """A safe name for an attachment: the last part of a path, shortened before
-    its ending."""
-    text = clean(re.split(r"[/\\]", text)[-1]).rstrip(" .")
-    if not text.strip("."):
-        return fallback
-    stem, dot, ending = text.rpartition(".")
-    if not stem or len(ending.encode("utf-8")) > 20:
-        stem, dot, ending = text, "", ""
-    ending = dot + ending
-    return cut(stem, MAX_NAME - len(ending.encode("utf-8"))).rstrip() + ending
-
-
 def numbered(name, taken):
     """`name`, or "name (2).ending" and so on when `taken` has it. Adds it."""
     stem, dot, ending = name.rpartition(".")
@@ -117,12 +104,15 @@ def numbered(name, taken):
     return found
 
 
-def message_name(date, sender, subject, digest):
+def message_name(date, sender, subject, digest, subject_only=False):
     """The file name of a message, without its ending:
-    "<date> <sender> - <subject> [digest]". The digest (see message_digest)
+    "<date> <sender> - <subject> [digest]", or with `subject_only` without the
+    first two. The digest (see message_digest)
     makes it unique; room is left for " (2)", " (deleted)" and ".eml"."""
     tail = " [%s]" % digest
-    head = "%s %s - %s" % (date, cut(clean(sender), 60), clean(subject) or "(no subject)")
+    head = clean(subject) or "(no subject)"
+    if not subject_only:
+        head = "%s %s - %s" % (date, cut(clean(sender), 60), head)
     return cut(head, MAX_NAME - len(tail) - len(" (999999) (deleted).eml")).rstrip() + tail
 
 

@@ -173,30 +173,43 @@ The crate is not published: depend on it by its path or Git repository.
 
 ## A file system in Python
 
-The example shows a folder of the computer, read-only, as a place of its own. It
-is in [`plugins/examples/folder-python`](../plugins/examples/folder-python), and
-the tests run it. Its manifest has a form with one field:
+The example shows a folder of the computer as a place of its own. It lists and
+reads files, and changes them when the place is not read only. It is in
+[`plugins/examples/folder-python`](../plugins/examples/folder-python), and the
+tests run it. Its manifest says in `can` what it is able to do, and has a form
+with a folder chooser and a box:
 
 ```toml
 [[provides]]
 kind = "filesystem"
 scheme = "folder"
 label = "Folder"
+can = [
+  "write", "atomic_write", "append", "ranges", "create_folder", "remove",
+  "remove_folder", "rename", "move", "copy", "set_modified", "set_mode", "space",
+]
 
 [[provides.fields]]
 key = "folder"
 type = "text"
 label = "Folder"
 required = true
+browse = "folder"
+
+[[provides.fields]]
+key = "read_only"
+type = "bool"
+label = "Read only"
+default = true
 ```
 
 The program lists a folder, describes one entry and reads a file
-([`folder.py`](../plugins/examples/folder-python/folder.py)):
+([`folder.py`](../plugins/examples/folder-python/folder.py)); simplified:
 
 ```python
 class Folder(lcmd_plugin.FileSystemPlugin):
     id = "org.example.folder"  # as in plugin.toml
-    version = "1.0"
+    version = "1.1"
 
     def list(self, target):
         for item in os.scandir(path_of(target)):
@@ -207,24 +220,36 @@ class Folder(lcmd_plugin.FileSystemPlugin):
 
     def read(self, target, offset, length):
         with open(path_of(target), "rb") as file:
-            while data := file.read(65536):
-                yield data
+            file.seek(offset)
+            yield from blocks(file, length)
 
 
 lcmd_plugin.serve(Folder())
 ```
 
 `target.names` is the path as a list of names, and `target.settings` what the
-user entered in the form. The file in the repository also leaves out what is not
-a file or folder and turns the errors into those of the protocol.
+user entered in the form. The other methods (`write`, `create_folder`, `remove`,
+`rename`, `copy`, `set`, `space`) change the place.
+
+The file in the repository also shows what a real file system has to do:
+
+- **Stay inside.** `path_of` takes one name at a time, refuses `..` and, on
+  Windows, names that mean something else there, and follows no link. Links and
+  special files are left out.
+- **Check what the user chose.** `can` is fixed in the manifest, so the plugin
+  itself refuses every change of a place that is read only. It allows changes
+  only when the box is unticked: a place saved without the box stays read only.
+- **Never leave half a file.** With `atomic_write` in `can`, contents go into a
+  temporary file that then takes the name.
+- **Say what happened** with the error codes of the protocol (`not_found`,
+  `already_exists`, `permission_denied`, `no_space`).
 
 Install it like the archive example (folder `<plugins>/org.example.folder/` with
 `plugin.toml`, `folder.py` and `lcmd_plugin.py`), turn it on, then add a place
 under **Network locations**. A file system without `fields` needs no saving: it
 is listed in Places as it is.
 
-The other methods (`write`, `create_folder`, `remove`, ...) make the place
-writable, as far as `can` in the manifest says. `remove` is for files; folders
+lcmd offers only what `can` says. `remove` is for files; folders
 need `remove_folder` as well. Where deleting only marks a file or moves it
 aside, say so with `remove_note`, which lcmd then shows before deleting. Answer
 with the error code that says what happened (`permission_denied`, `not_found`,
@@ -393,6 +418,97 @@ In Rust implement `lcmd_plugin::viewer::Viewer` and hand the requests to
 module. The limits and every member of the requests are in
 [Viewers](PLUGIN_PROTOCOL.md#viewers).
 
+[`plugins/examples/notebook-python`](../plugins/examples/notebook-python) is a
+viewer and a source of fields in one program, for Jupyter notebooks. It gives
+Markdown made from a file that cannot be trusted, and its texts are also in
+Polish: `names` and `labels` in the manifest, and in the program the `language`
+of the handshake.
+
+## Forms, settings and passwords
+
+A plugin never draws anything: it describes fields, and lcmd shows them, checks
+them and keeps the answers. There are three places for them:
+
+| Where | Declared in | When the user sees it |
+|---|---|---|
+| Connection form of a file system | `[[provides.fields]]` | In **Network locations**, for each saved place. |
+| Settings page of the plugin | `[settings]` in the manifest | **Preferences > Plugins**, the plugin, **Settings…**. The plugin is not started for it, and it may be off. |
+| Form before a command | the `form` method, while the command runs | When the plugin asks. |
+
+A field has a `type` (`text`, `number`, `choice`, `choices`, `bool`, `secret`)
+and optional keys such as `help`, `browse = "folder"`, `show_if`,
+`default_when`, `format = "date"`, `suggest` and `group`. All of them and what
+lcmd checks are in [Forms](PLUGIN_PROTOCOL.md#forms). lcmd checks what a field
+says (required, range, the choices, dates). The plugin checks the rest: it shows
+its form again with `errors` at fields, or, for a connection, names the `field`
+in its error.
+
+```toml
+[settings]
+
+[[settings.fields]]
+key = "quality"
+type = "number"
+label = "Quality for JPEG and WebP (default)"
+default = 85
+min = 1
+max = 100
+```
+
+The values of the settings page come with every request: `request.settings` in
+Python, `request.settings()` in Rust. A form before a command, from
+[`resize.py`](../plugins/examples/resize-python/resize.py), shortened:
+
+```python
+answers = command.request.form(
+    "resize",
+    [{"key": "edge", "type": "number", "label": "Longest side (pixels)",
+      "default": 1600, "min": 16, "max": 20000, "required": True},
+     {"key": "target", "type": "text", "browse": "folder", "label": "Save in",
+      "required": True}],
+    ok="Resize",
+)
+```
+
+Cancel in the form ends the command; let the error pass. In Rust it is
+`request.form(&FormParams { ... })`, with the types in `lcmd_plugin::form`.
+
+### Passwords
+
+A password is a `secret` field, never a setting you store yourself.
+
+- **A connection form** may have several. The **first** `secret` of the form is
+  the connection's own password, the one `password` gives without `field`; ask
+  for any other with `field`. Changing the order of the fields in a later
+  version changes which saved password is which, so keep it.
+- **The settings page** may have one, such as the key of a service: ask with
+  `setting`. lcmd answers from what is saved and never opens a dialog; without
+  it you get `password_required`, so say where to enter it.
+- **A command** gets the password of the place it was started in with `of`.
+
+```python
+request.password(field="proxy_password")
+request.password(setting="api_key")
+request.password(of="folder")
+```
+
+### lcmd 1.0
+
+The forms came with lcmd 1.1. The `hello` of the handshake then has the feature
+`forms` (`request.features` in Python), and the helpers refuse to send the new
+parameters without it, because lcmd 1.0 would ignore them and hand over another
+password. What lcmd 1.0 does with a newer plugin:
+
+- `[settings]` and new keys of fields are ignored: there is no settings page,
+  and fields are plain. Give defaults in your program too.
+- `form` is answered with `unknown_method`: use defaults, or say that the
+  command needs lcmd 1.1.
+- A connection form with a `choices` field or a second `secret` makes lcmd 1.0
+  **refuse the whole plugin**. Use them only if your plugin needs lcmd 1.1.
+- A hidden `required` field is asked for all the same, and `default_when` is
+  unknown: do not combine `required` with `show_if`, and do not give a `default`
+  that is wrong for one of the cases.
+
 ## Total Commander plugins
 
 [`plugins/totalcmd`](../plugins/totalcmd) is a larger example in Rust, and useful
@@ -414,12 +530,36 @@ such a plugin. As a sample it shows
 
 [`plugins/examples/imap-python`](../plugins/examples/imap-python) is a longer
 sample that is useful as it is: a mailbox on an IMAP server as folders, messages
-that can be copied in and marked as deleted, and an archive type for `.eml` files
-(only an example: lcmd opens these itself and asks its own formats first). Its [README](../plugins/examples/imap-python/README.md) says how to
+that can be copied in and marked as deleted, and a command that searches on the
+server. Its [README](../plugins/examples/imap-python/README.md) says how to
 install it and what it does not do. It shows what the short examples leave out:
-a form, the password question, a connection kept between requests, long
+a form, a command's form whose result opens as a folder, a settings page, the
+password question, a question about an unknown certificate, a connection kept between requests, long
 listings in parts, cancelling a blocking call, names that stay the same from one
 place to another, and input that cannot be trusted.
+
+## Which sample shows what
+
+| Sample | Shows |
+|---|---|
+| [`txtar-python`](../plugins/examples/txtar-python), [Rust](../crates/lcmd-plugin/examples/txtar) | An archive type that lists, reads, creates and changes archives. |
+| [`folder-python`](../plugins/examples/folder-python) | A file system with everything `can` offers, a folder chooser, a box that is on by default, a field at fault. |
+| [`text-python`](../plugins/examples/text-python) | Fields of files (columns). |
+| [`lines-python`](../plugins/examples/lines-python) | Commands on the marked files, with progress, a result and a proposed shortcut. |
+| [`resize-python`](../plugins/examples/resize-python) | A form before a command (fields that are shown only when needed, a wrong value at its field), a settings page, folders read again, a library that may be missing (Pillow). |
+| [`qoi-python`](../plugins/examples/qoi-python) | A viewer for pictures, with thumbnails and a signature. |
+| [`sqlite-python`](../plugins/examples/sqlite-python) | A viewer that gives a table. |
+| [`notebook-python`](../plugins/examples/notebook-python) | A viewer that gives Markdown and fields for the same files; texts in two languages; untrusted JSON. |
+| [`imap-python`](../plugins/examples/imap-python) | A file system on a server: password, a question about a certificate, settings, a group "Advanced", a default that follows another field, a command whose form (date, suggestions) opens a folder. |
+| [`totalcmd`](../plugins/totalcmd) | Rust with a C library: `check`, `local_path`, `ordered`, passwords of archives. |
+
+None of the short samples shows encrypted archives and their passwords
+(`encrypts`) or properties of folders (`folders = true`); `totalcmd` has both.
+No sample at all shows a field of type `choices` or with `lines`, several
+passwords in one connection form (`field`), a password on the settings page
+(`setting`), a viewer that gives coloured text or rows of keys and values, or a
+command that moves the cursor to a file (`select`). The
+[specification](PLUGIN_PROTOCOL.md) describes them.
 
 ## Testing and finding faults
 

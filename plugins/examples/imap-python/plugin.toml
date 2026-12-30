@@ -1,8 +1,8 @@
 id = "org.example.imap"
 name = "IMAP mailboxes (sample)"
-version = "1.0"
+version = "1.1"
 author = "The lcmd authors"
-description = "Shows a mailbox on an IMAP server as folders, copies messages into it, marks them as deleted, and opens e-mail messages (.eml) like folders."
+description = "Shows a mailbox on an IMAP server as folders, copies messages into it, marks them as deleted and searches it on the server."
 protocol = 1
 
 [program]
@@ -22,18 +22,17 @@ can = ["write", "atomic_write", "create_folder", "copy", "remove"]
 remove_note = "Messages are only marked as deleted; a mail program removes them for good."
 requests = "one_per_connection"
 
+# Fields of the folded group "Advanced" (lcmd 1.1).
+[[provides.groups]]
+id = "advanced"
+label = "Advanced"
+advanced = true
+
 [[provides.fields]]
 key = "host"
 type = "text"
 label = "Server"
 required = true
-
-[[provides.fields]]
-key = "port"
-type = "number"
-label = "Port (empty: 993, or 143 with STARTTLS)"
-min = 1
-max = 65535
 
 [[provides.fields]]
 key = "security"
@@ -43,6 +42,20 @@ default = "tls"
 choices = [
   { value = "tls", label = "TLS" },
   { value = "starttls", label = "STARTTLS" },
+]
+
+# No "default": lcmd 1.0 would send it with STARTTLS too. Empty there, and the
+# plugin takes the usual port.
+[[provides.fields]]
+key = "port"
+type = "number"
+label = "Port"
+help = "Empty: 993, or 143 with STARTTLS."
+min = 1
+max = 65535
+default_when = [
+  { field = "security", is = ["tls"], value = 993 },
+  { field = "security", is = ["starttls"], value = 143 },
 ]
 
 [[provides.fields]]
@@ -55,6 +68,7 @@ required = true
 key = "show_deleted"
 type = "bool"
 label = "Show messages marked as deleted"
+group = "advanced"
 
 [[provides.fields]]
 key = "password"
@@ -62,8 +76,31 @@ type = "secret"
 label = "Password"
 
 [[provides]]
-kind = "archive"
-type = "eml"
-label = "E-mail message"
-suffixes = [".eml"]
-mime_types = ["message/rfc822"]
+kind = "command"
+id = "search"
+title = "Search on the server"
+description = "Searches the open mail folder on the server and shows what was found."
+icon = "system-search-symbolic"
+for = "none"
+
+# The settings page of the plugin (lcmd 1.1).
+[settings]
+
+[[settings.fields]]
+key = "max_message_mib"
+type = "number"
+label = "Largest message (MiB)"
+help = "Larger messages are listed, but cannot be opened, copied out or copied in."
+default = 256
+min = 1
+max = 1024
+
+[[settings.fields]]
+key = "names"
+type = "choice"
+label = "Message names"
+default = "full"
+choices = [
+  { value = "full", label = "Date, sender, subject" },
+  { value = "subject", label = "Subject" },
+]

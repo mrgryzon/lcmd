@@ -15,15 +15,16 @@ use std::time::{Duration, Instant};
 use lcmd_core::jobs::{Answer, JobEvent, JobManager, JobQuestion, JobState, Operation, Outcome};
 use lcmd_core::location::ArchivePath;
 use lcmd_core::ops::Delete;
+use lcmd_core::plugin_command::{self, CommandContext, PluginCommandRun, RememberedChoices};
+use lcmd_core::plugins::protocol::form::{FormReply, default_value};
 use lcmd_core::plugins::{
-    ChoiceQuestion, GivenPassword, PasswordQuestion, PluginArchiveOptions, PluginArchives,
-    PluginConnection, PluginFileSystemOptions, PluginFileSystems, PluginHost, PluginPlace,
-    Questions,
+    ChoiceQuestion, FormQuestion, GivenPassword, PasswordQuestion, PluginConnection,
+    PluginFileSystemOptions, PluginFileSystems, PluginHost, PluginPlace, Questions,
 };
 use lcmd_core::vfs::VfsRegistry;
 use lcmd_core::vfs::plugin::{SCHEME, needs_connect};
 use lcmd_core::{BasicPlatform, CancelToken, Copy, Entry, Location, Move, Password, VfsError};
-use serde_json::json;
+use serde_json::{Value, json};
 use support::{Fixture, Folder, PATIENCE, folder};
 
 const ID: &str = "org.example.imap";
@@ -48,8 +49,8 @@ const PLUGIN: [(&str, &str); 7] = [
     plugin_file!("imap.py"),
     plugin_file!("mailbox_fs.py"),
     plugin_file!("imap_link.py"),
-    plugin_file!("eml.py"),
     plugin_file!("names.py"),
+    plugin_file!("search.py"),
     (
         "lcmd_plugin.py",
         include_str!("../../../plugins/python/lcmd_plugin.py"),
@@ -115,8 +116,8 @@ impl Certificate {
 
 /// The plugin installed and turned on, as lcmd sees it.
 struct World {
+    host: Arc<PluginHost>,
     systems: PluginFileSystems,
-    archives: PluginArchives,
     registry: Arc<VfsRegistry>,
     connections: Mutex<Vec<PluginConnection>>,
     _plugins: Fixture,
@@ -139,22 +140,21 @@ impl World {
                 .replace("file = \"imap.py\"", "file = \"trusting.py\"");
             std::fs::write(installed.join("plugin.toml"), manifest).unwrap();
         }
-        let host = Arc::new(PluginHost::new(plugins.options()));
+        let mut options = plugins.options();
+        options.forms = true;
+        let host = Arc::new(PluginHost::new(options));
         let systems = PluginFileSystems::new(Arc::clone(&host), PluginFileSystemOptions::default());
-        let archives = PluginArchives::new(host, PluginArchiveOptions::default());
         assert!(
             systems.host().plugins().iter().all(|p| p.manifest.is_ok()),
             "{:?}",
             systems.host().plugins()
         );
         systems.set_enabled([ID.to_owned()]);
-        archives.set_enabled([ID.to_owned()]);
         let registry = VfsRegistry::default();
         registry.register_scheme(SCHEME, systems.vfs());
-        registry.set_plugin_formats(archives.formats());
         Self {
+            host,
             systems,
-            archives,
             registry: Arc::new(registry),
             connections: Mutex::default(),
             _plugins: plugins,
@@ -197,10 +197,7 @@ impl World {
     }
 
     fn connect(&self, root: &Location, passwords: &[&str]) -> (Result<(), VfsError>, Vec<bool>) {
-        let user = Arc::new(User {
-            passwords: Mutex::new(passwords.iter().rev().map(|&p| p.to_owned()).collect()),
-            asked: Mutex::default(),
-        });
+        let user = Arc::new(User::typing(passwords));
         let result = self
             .systems
             .connect(root, Arc::clone(&user) as _, &CancelToken::default())
@@ -241,6 +238,31 @@ impl World {
 }
 
 impl World {
+    /// Runs "Search on the server" in `folder`; the folder it opens.
+    fn search(&self, folder: &Location, user: &Arc<User>) -> Option<Location> {
+        let command = plugin_command::commands(&self.host, |_| true)
+            .into_iter()
+            .next()
+            .expect("the command");
+        let context = CommandContext {
+            folder: folder.clone(),
+            items: Vec::new(),
+            other_folder: folder.clone(),
+        };
+        let run = PluginCommandRun::new(
+            Arc::clone(&self.host),
+            command,
+            context,
+            Arc::clone(user) as _,
+            RememberedChoices::default(),
+        )
+        .with_places(self.systems.clone());
+        let answer = run.answer();
+        self.done(run);
+        let answer = answer.lock().unwrap().take().unwrap();
+        answer.open
+    }
+
     /// The one entry of `folder` whose name starts with `start`.
     fn find(&self, folder: &Location, start: &str) -> Location {
         let names = self.names(folder);
@@ -317,15 +339,31 @@ impl World {
 
 impl Drop for World {
     fn drop(&mut self) {
-        self.systems.host().shutdown();
-        self.archives.host().shutdown();
+        self.host.shutdown();
     }
 }
 
+/// Types passwords, answers questions and fills in forms, each in the given order;
+/// declines when there is nothing left.
+#[derive(Default)]
 struct User {
     passwords: Mutex<Vec<String>>,
     /// Whether each question said that the last password was wrong.
     asked: Mutex<Vec<bool>>,
+    choices: Mutex<Vec<&'static str>>,
+    /// Each question, and how many passwords were asked for before it.
+    questions: Mutex<Vec<(ChoiceQuestion, usize)>>,
+    form: Option<Value>,
+    forms: Mutex<Vec<FormQuestion>>,
+}
+
+impl User {
+    fn typing(passwords: &[&str]) -> Self {
+        Self {
+            passwords: Mutex::new(passwords.iter().rev().map(|&p| p.to_owned()).collect()),
+            ..Self::default()
+        }
+    }
 }
 
 impl Questions for User {
@@ -338,8 +376,19 @@ impl Questions for User {
             .map(|text| GivenPassword::for_now(Password::new(&text)))
     }
 
-    fn choose(&self, _: &ChoiceQuestion, _: &CancelToken) -> Option<String> {
-        None
+    fn choose(&self, question: &ChoiceQuestion, _: &CancelToken) -> Option<String> {
+        let asked = self.asked.lock().unwrap().len();
+        self.questions
+            .lock()
+            .unwrap()
+            .push((question.clone(), asked));
+        self.choices.lock().unwrap().pop().map(str::to_owned)
+    }
+
+    fn form(&self, question: &FormQuestion, _: &CancelToken) -> Option<FormReply> {
+        self.forms.lock().unwrap().push(question.clone());
+        let values = serde_json::from_value(self.form.clone()?).unwrap();
+        Some(FormReply { values })
     }
 }
 
@@ -449,23 +498,8 @@ fn a_mailbox_is_shown_as_folders_and_its_messages_open() {
     assert_eq!(entry.size, Some(contents.len() as u64 + 5));
     assert!(contents.ends_with(b"--b--\r\n"));
 
-    // The message opens like a folder, with the other half of the plugin.
-    let parts = inside(&message, "");
-    assert_eq!(
-        world.names(&parts),
-        ["data.bin", "headers.txt", "message.txt"]
-    );
-    let data = world.read(&inside(&message, "data.bin"));
-    assert_eq!(data.len(), 512_000);
-    assert!(
-        data.iter()
-            .enumerate()
-            .all(|(at, &byte)| byte == at.to_le_bytes()[0])
-    );
-    assert_eq!(
-        world.read(&inside(&message, "message.txt")),
-        b"See the file."
-    );
+    // lcmd opens the message itself.
+    assert_ne!(world.names(&inside(&message, "")), Vec::<String>::new());
 
     // The connection made at first served all of it.
     let log = server.log();
@@ -477,7 +511,21 @@ fn a_mailbox_is_shown_as_folders_and_its_messages_open() {
 }
 
 #[test]
-fn starttls_connects_and_a_stranger_s_certificate_is_refused() {
+fn the_port_of_a_new_connection_follows_the_security() {
+    let plugins = Fixture::new();
+    if !plugins.python() {
+        return;
+    }
+    let world = World::new(plugins, None);
+    let fields = &world.systems.available()[0].spec.fields;
+    for (security, port) in [("tls", 993), ("starttls", 143)] {
+        let given = [("security".to_owned(), json!(security))].into();
+        assert_eq!(default_value(fields, "port", &given), Some(json!(port)));
+    }
+}
+
+#[test]
+fn starttls_connects_and_a_stranger_s_certificate_is_asked_about() {
     let plugins = Fixture::new();
     if !plugins.python() {
         return;
@@ -492,41 +540,79 @@ fn starttls_connects_and_a_stranger_s_certificate_is_refused() {
         world.connect(&root, &[PASSWORD]).0.unwrap();
         assert!(world.names(&root).contains(&"INBOX".to_owned()));
     }
-    // Without trusting it, nothing is sent and the user is not asked.
+    // Without trusting it, the user is asked first; no means that nothing is sent.
+    let logins = server.log().matches("AUTHENTICATE").count();
     let world = World::new(Fixture::new(), None);
     let root = world.connection("b", server.port, "starttls", USER);
-    let (result, asked) = world.connect(&root, &[PASSWORD]);
-    let error = result.unwrap_err().to_string();
+    let connect = |user: &Arc<User>| {
+        world
+            .systems
+            .connect(&root, Arc::clone(user) as _, &CancelToken::default())
+    };
+    let refusing = Arc::new(User::typing(&[PASSWORD]));
+    assert!(matches!(connect(&refusing), Err(VfsError::Cancelled)));
+    assert_eq!(refusing.asked.lock().unwrap().len(), 0);
+    assert_eq!(server.log().matches("AUTHENTICATE").count(), logins);
+
+    let trusting = Arc::new(User {
+        choices: Mutex::new(vec!["always"]),
+        ..User::typing(&[PASSWORD])
+    });
+    let connected = connect(&trusting).unwrap();
+    let questions = trusting.questions.lock().unwrap();
+    let (question, passwords_before) = &questions[0];
+    assert_eq!(*passwords_before, 0);
+    assert_eq!(question.title, "Certificate not trusted");
     assert!(
-        error.contains("certificate of localhost is not trusted"),
-        "{error}"
+        question
+            .text
+            .contains(&format!("localhost:{} is not trusted", server.port)),
+        "{}",
+        question.text
     );
-    assert_eq!(asked, [] as [bool; 0]);
+    // lcmd keeps "always" with the location: another run of the plugin does not ask.
+    assert_eq!(connected.answers.len(), 1);
+    let mut kept = world.connections.lock().unwrap()[0].clone();
+    kept.answers = connected.answers;
+    world.host.stop(ID);
+    world.systems.set_connections([kept]);
+    let silent = Arc::new(User::typing(&[PASSWORD]));
+    connect(&silent).unwrap();
+    assert!(silent.questions.lock().unwrap().is_empty());
 }
 
 #[test]
-fn a_local_message_opens_without_a_server() {
+fn a_search_on_the_server_opens_as_a_folder() {
     let plugins = Fixture::new();
     if !plugins.python() {
         return;
     }
-    let world = World::new(plugins, None);
-    let files = folder();
-    let path = files.path.join("mail.eml");
-    std::fs::write(
-        &path,
-        "Subject: hi\nContent-Type: multipart/mixed; boundary=b\n\n--b\n\nHello\n--b\n\
-         Content-Type: message/rfc822\n\nSubject: inner\n\nInside\n--b--\n",
-    )
-    .unwrap();
-    let message = Location::local(path);
-    assert_eq!(
-        world.names(&inside(&message, "")),
-        ["headers.txt", "inner.eml", "message.txt"]
-    );
-    // The attached message opens again.
-    let inner = inside(&message, "inner.eml");
-    assert_eq!(world.read(&inside(&inner, "message.txt")), b"Inside");
+    let Some(certificate) = Certificate::new() else {
+        return;
+    };
+    let server = Server::start(&certificate, false);
+    let world = World::new(plugins, Some(&certificate.cert()));
+    let root = world.connection("a", server.port, "tls", USER);
+    world.connect(&root, &[PASSWORD]).0.unwrap();
+    let user = Arc::new(User {
+        form: Some(json!({"text": "Hello", "in": "folder"})),
+        ..User::default()
+    });
+    let opened = world.search(&child(&root, "INBOX"), &user).unwrap();
+    assert_eq!(user.asked.lock().unwrap().len(), 0, "the password is known");
+    let names = world.names(&opened);
+    assert_eq!(names.len(), 1, "{names:?}");
+    let contents = world.read(&child(&opened, &names[0]));
+    assert!(contents.ends_with(b"Hello\r\n"));
+
+    // The plugin was stopped: the folder still holds the search.
+    world.host.stop(ID);
+    assert_eq!(world.names(&opened), names);
+    assert_eq!(world.read(&child(&opened, &names[0])), contents);
+    // It is only read.
+    let found = child(&opened, &names[0]);
+    world.fails(Delete::new(vec![found]), "read-only");
+    assert!(!server.log().contains(" STORE "));
 }
 
 /// Two accounts on two servers, connected.
@@ -1033,6 +1119,19 @@ fn imap_with_dovecot_copies_moves_and_marks() {
         ));
         assert_eq!(names(&world, &inbox_a), ["Prace ważne"]);
         assert_eq!(world.read(&world.find(&inbox_b, "2026-01-06")), large);
+
+        // Searched by the server, the text as a literal.
+        let user = Arc::new(User {
+            form: Some(json!({"text": "8 bits", "in": "all", "since": "2000-01-01"})),
+            ..User::default()
+        });
+        let found = world.search(&inbox_b, &user).unwrap();
+        // Every folder that holds it, under names of its own.
+        let hits = world.names(&found);
+        assert!(hits.len() > 1, "{hits:?}");
+        for name in hits {
+            assert_eq!(world.read(&child(&found, &name)), large);
+        }
 
         // Deleted.
         world.done(Delete::new(vec![world.find(&inbox_b, "2026-01-06")]));

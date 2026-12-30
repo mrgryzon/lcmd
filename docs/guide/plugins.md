@@ -7,6 +7,7 @@ no plugin store and installs none for you.
 
 - [Installing and turning on](#installing-and-turning-on)
 - [Using it](#using-it)
+- [Settings of a plugin](#settings-of-a-plugin)
 - [Total Commander plugins](#total-commander-plugins)
 - [When it does not work](#when-it-does-not-work)
 
@@ -14,7 +15,7 @@ no plugin store and installs none for you.
 
 The [releases of lcmd](https://github.com/mrgryzon/lcmd/releases) have a few
 plugins as separate archives (`lcmd-plugin-…zip`): IMAP mailboxes, examples for
-programmers, and a program for plugins of Total Commander. Each has a
+programmers (among them resizing pictures and showing Jupyter notebooks), and a program for plugins of Total Commander. Each has a
 `README.md` that says how to install it. No package includes them, and none is
 on by itself.
 
@@ -41,6 +42,23 @@ saved location. To take those answers back, edit the location in **Manage
 network locations…** and choose the button of **Remembered answers**: the plugin
 asks again the next time it connects.
 
+## Settings of a plugin
+
+A plugin with settings has a **Settings…** row in its row on **Preferences >
+Plugins**. The page is there also while the plugin is off, and showing it does
+not start the plugin. A change counts at once. **Reset to defaults** puts the
+plugin's own values back, with **Undo**. lcmd checks only what the page says,
+such as a number's range; the plugin says what else is wrong when it next uses a
+value. A password is never shown again: type a new one to replace it, or remove
+it. It is kept like the [passwords of network
+locations](network.md#where-passwords-are-kept).
+
+Settings and saved passwords stay when a plugin is turned off or removed, so
+they are there if it comes back. **Remove saved settings…** on the Plugins page
+lists them, also for plugins that are not installed, and removes what you
+choose, passwords included. A plugin with the same name gets the same values
+once you trust it.
+
 ## Using it
 
 The files of the plugin's types open with **Enter**, and you browse, view, copy
@@ -61,7 +79,11 @@ an archive, and one that is inside another archive or on a server is read-only.
 A plugin that is on adds its kinds of places to **Network locations**: choose
 one as the protocol of a new location and fill in its form. The location is
 saved, edited, duplicated and removed like any other. A kind that needs no
-settings is listed in Places without saving anything.
+settings is listed in Places without saving anything. A form may have fields
+that appear only when another choice needs them, a folded group **Advanced**, a
+button that chooses a file or folder, and several passwords, which are all kept
+the same way. When the plugin says that a value is wrong, the field is marked
+the next time you edit the location.
 
 Opening a place connects to it. When the plugin asks for a password or has a
 question (about an unknown certificate, say), lcmd shows it and names the
@@ -109,6 +131,10 @@ shortcuts in **Preferences > Keyboard**, where the shortcut a plugin
 suggests is shown, or add them to the toolbar. A command that does not fit what
 is marked is greyed out in the palette; started by a shortcut or a button, lcmd
 says why.
+
+A command may first ask what to do in a form: it has the command's title and
+says which plugin asks, and what you answered is filled in the next time, except
+passwords. **Cancel** ends the command.
 
 A command runs in the job list, where its progress shows and it can be
 cancelled. Turning the plugin off cancels and removes its commands; your

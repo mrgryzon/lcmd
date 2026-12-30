@@ -304,7 +304,12 @@ fn subject(info: &FsInfo, in_sentence: bool) -> String {
         pattern.fill(&[("label", &label)])
     } else {
         // Unknown backend label: a plain English plural.
-        let text = format!("{head}s{paren}");
+        let ending = if ["s", "x", "ch", "sh"].iter().any(|end| head.ends_with(end)) {
+            "es"
+        } else {
+            "s"
+        };
+        let text = format!("{head}{ending}{paren}");
         if in_sentence {
             lower_first(&text)
         } else {

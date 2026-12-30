@@ -3,7 +3,7 @@
 # OpenSSH (a throwaway sshd and ssh-agent for the SFTP tests) and vsftpd (the
 # same for the FTP tests; Arch has no package of ProFTPD, the other server of
 # those tests: it is in Dockerfile.minimum) and Dovecot (a throwaway server for
-# the tests of the IMAP sample plugin).
+# the tests of the IMAP sample plugin) and Pillow (the picture sample).
 # Built and used by tools/test-in-container.sh; the test binaries are built on
 # the host and mounted in, so the image has no Rust toolchain.
 FROM archlinux:latest
@@ -11,7 +11,7 @@ FROM archlinux:latest
 ENV LANG=C.UTF-8
 
 RUN pacman -Syu --noconfirm --needed \
-        gtk4 libadwaita vte4 dav1d python python-gobject \
+        gtk4 libadwaita vte4 dav1d python python-gobject python-pillow \
         gst-plugins-base gst-plugins-good glycin imagemagick \
         xorg-server-xvfb xorg-xauth libxtst dbus \
         adwaita-icon-theme ttf-dejavu shared-mime-info gvfs xdg-utils \

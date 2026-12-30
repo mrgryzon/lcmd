@@ -2,6 +2,13 @@
 //! call [`serve`]; [`archive`] helps with archive types, [`filesystem`] with file systems,
 //! [`metadata`] with fields of files, [`viewer`] with what the viewer shows,
 //! [`command`] with commands.
+//!
+//! Forms and settings need lcmd 1.1: [`Request::features`] says whether it has them.
+//! [`Request::settings`] holds the settings of the plugin, [`Request::form`] shows a
+//! form during a command, and [`Request::password_field`],
+//! [`Request::password_setting`] and [`Request::password_of_folder`] name a password.
+//! Without the feature these fail instead of being sent, as an older lcmd would give
+//! another password.
 //! The protocol is `docs/PLUGIN_PROTOCOL.md`; this crate does the frames, the handshake, credit, cancelling and the two test methods.
 //!
 //! ```no_run
@@ -48,6 +55,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 
+use lcmd_plugin_protocol::form::{FEATURE as FORMS, FormParams, FormReply, SETTINGS, Values};
 use lcmd_plugin_protocol::frame::{self, FrameKind, MAX_DATA, MAX_MESSAGE};
 use lcmd_plugin_protocol::message::{
     AskParams, AskReply, PasswordParams, PasswordReply, ReadParams, StreamParams, method,
@@ -61,6 +69,12 @@ use lcmd_plugin_protocol::{
 use serde::de::DeserializeOwned;
 
 pub use lcmd_plugin_protocol as protocol;
+/// Fields of forms, for [`Request::form`].
+pub mod form {
+    pub use lcmd_plugin_protocol::form::{
+        Choice, Condition, DefaultWhen, FieldSpec, FormParams, Group, Values,
+    };
+}
 pub use lcmd_plugin_protocol::message::{AskChoice, Hello, HelloReply, Progress, Source};
 pub use lcmd_plugin_protocol::{ErrorCode, ErrorReply};
 pub use serde_json::{Value, from_value, json};
@@ -206,6 +220,8 @@ struct Asking {
 #[derive(Default)]
 struct State {
     greeted: bool,
+    /// Of the handshake.
+    features: Vec<String>,
     closed: bool,
     serving: HashMap<u32, Serving>,
     asking: HashMap<u32, Asking>,
@@ -289,10 +305,18 @@ impl Link {
                 }
                 state.serving.insert(id, Serving::default());
                 drop(state);
+                // lcmd adds the settings to every method with a dot.
+                let settings = method
+                    .contains('.')
+                    .then(|| params.get(SETTINGS)?.as_object())
+                    .flatten()
+                    .map(|values| values.clone().into_iter().collect())
+                    .unwrap_or_default();
                 let request = Request {
                     link: Arc::clone(self),
                     id,
                     wrote: Mutex::new(false),
+                    settings,
                 };
                 let plugin = Arc::clone(plugin);
                 let started =
@@ -335,6 +359,7 @@ impl Link {
         }
         let hello: Hello = from_value(params).map_err(|error| invalid(error.to_string()))?;
         let reply = if hello.protocols.contains(&PROTOCOL_VERSION) {
+            self.state().features.clone_from(&hello.features);
             plugin.start(&hello);
             let info = plugin.info();
             self.state().greeted = true;
@@ -384,6 +409,7 @@ pub struct Request {
     id: u32,
     /// Output data was sent, so its end must be too.
     wrote: Mutex<bool>,
+    settings: Values,
 }
 
 impl Request {
@@ -529,15 +555,95 @@ impl Request {
         prompt: Option<&str>,
         wrong: bool,
     ) -> Result<String, ErrorReply> {
-        let params = PasswordParams {
+        self.ask_password(&PasswordParams {
             prompt: prompt.map(str::to_owned),
             wrong,
             key: key.map(str::to_owned),
             ..PasswordParams::default()
-        };
+        })
+    }
+
+    /// What lcmd offers beyond the protocol as it was first, such as `forms`.
+    pub fn features(&self) -> Vec<String> {
+        self.link.state().features.clone()
+    }
+
+    /// The values of `[settings]` of the manifest, with their defaults; empty when
+    /// there are none, and in an lcmd without forms.
+    pub fn settings(&self) -> &Values {
+        &self.settings
+    }
+
+    fn need_forms(&self) -> Result<(), ErrorReply> {
+        if self.link.state().features.iter().any(|name| name == FORMS) {
+            Ok(())
+        } else {
+            Err(ErrorReply::new(
+                ErrorCode::Unsupported,
+                "This needs lcmd 1.1 or newer.",
+            ))
+        }
+    }
+
+    /// The password of the `secret` field `field` of the connection form; needs forms.
+    pub fn password_field(
+        &self,
+        field: &str,
+        prompt: Option<&str>,
+        wrong: bool,
+    ) -> Result<String, ErrorReply> {
+        self.need_forms()?;
+        self.ask_password(&PasswordParams {
+            prompt: prompt.map(str::to_owned),
+            wrong,
+            field: Some(field.to_owned()),
+            ..PasswordParams::default()
+        })
+    }
+
+    /// The saved password of the `secret` field `setting` of `[settings]`; needs forms.
+    /// lcmd never asks for it: fails with [`ErrorCode::PasswordRequired`] when nothing
+    /// is saved.
+    pub fn password_setting(&self, setting: &str) -> Result<String, ErrorReply> {
+        self.need_forms()?;
+        self.ask_password(&PasswordParams {
+            setting: Some(setting.to_owned()),
+            ..PasswordParams::default()
+        })
+    }
+
+    /// In a command: the password of the place it was started in, or that of its
+    /// `secret` field `field`; needs forms.
+    pub fn password_of_folder(
+        &self,
+        field: Option<&str>,
+        prompt: Option<&str>,
+        wrong: bool,
+    ) -> Result<String, ErrorReply> {
+        self.need_forms()?;
+        self.ask_password(&PasswordParams {
+            prompt: prompt.map(str::to_owned),
+            wrong,
+            field: field.map(str::to_owned),
+            of: Some(PasswordParams::OF_FOLDER.to_owned()),
+            ..PasswordParams::default()
+        })
+    }
+
+    fn ask_password(&self, params: &PasswordParams) -> Result<String, ErrorReply> {
         let ask = self.ask(method::PASSWORD, json!(params))?;
         let reply: PasswordReply = parse(ask.answer()?)?;
         Ok(reply.password)
+    }
+
+    /// Shows a form during a command and gives the values of its fields by their
+    /// keys; an empty field is missing. Needs forms. Fails with
+    /// [`ErrorCode::Cancelled`] when the user cancels; pass that on.
+    pub fn form(&self, form: &FormParams) -> Result<Values, ErrorReply> {
+        self.need_forms()?;
+        let ask = self.ask(method::FORM, json!(form))?;
+        let reply: FormReply = parse(ask.answer()?)?;
+        Ok(reply.values)
     }
 
     /// Asks the user to choose; the id of a choice. For file systems and commands. `key` says
@@ -710,12 +816,16 @@ mod tests {
 
     /// Serves `input` and returns the answers.
     fn answers(input: &[u8], count: usize) -> Vec<(u32, Message)> {
+        answers_of(Panics, input, count)
+    }
+
+    fn answers_of(plugin: impl Plugin, input: &[u8], count: usize) -> Vec<(u32, Message)> {
         let (reader, writer) = io::pipe().unwrap();
         let mut reader = BufReader::new(reader);
         // The input stays open until every answer is there.
         let (hold, more) = io::pipe().unwrap();
         let input = io::Cursor::new(input.to_vec()).chain(hold);
-        let server = thread::spawn(move || serve_on(Panics, input, writer));
+        let server = thread::spawn(move || serve_on(plugin, input, writer));
         let answers = (0..count)
             .map(|_| {
                 let frame = frame::read_frame(&mut reader).unwrap().unwrap();
@@ -743,6 +853,89 @@ mod tests {
             &answers(&input, 2)[1],
             (2, Message::Error(reply)) if reply.code == ErrorCode::UnknownMethod
         ));
+    }
+
+    /// Uses everything that needs forms, and says what it has.
+    struct Asks;
+
+    impl Plugin for Asks {
+        fn info(&self) -> Info {
+            Info::new("x", "1", &[])
+        }
+
+        fn call(&self, request: &Request, _: &str, _: Value) -> Result<Value, ErrorReply> {
+            let refused: Vec<ErrorCode> = [
+                request.password_field("proxy", None, false),
+                request.password_setting("api_key"),
+                request.password_of_folder(None, None, false),
+                request.form(&FormParams::default()).map(|_| String::new()),
+            ]
+            .into_iter()
+            .filter_map(Result::err)
+            .map(|error| error.code)
+            .collect();
+            Ok(json!({
+                "refused": refused,
+                "features": request.features(),
+                "settings": request.settings(),
+            }))
+        }
+    }
+
+    #[test]
+    fn without_forms_nothing_new_is_sent() {
+        let mut input = hello(&[1]);
+        input.extend(request(2, "test.x", json!({"settings": {"limit": 5}})));
+        // The second message is already the answer: no request of the plugin went out.
+        let found = answers_of(Asks, &input, 2);
+        let (2, Message::Result { result }) = &found[1] else {
+            panic!("{found:?}");
+        };
+        assert_eq!(result["refused"], json!(vec![ErrorCode::Unsupported; 4]));
+        assert_eq!(result["features"], json!([]));
+        assert_eq!(result["settings"], json!({"limit": 5}));
+    }
+
+    #[test]
+    fn passwords_and_forms_are_named_with_the_feature() {
+        let (reader, writer) = io::pipe().unwrap();
+        let mut reader = BufReader::new(reader);
+        let (hold, mut more) = io::pipe().unwrap();
+        let mut input = request(
+            1,
+            "hello",
+            json!({"protocols": [1], "language": "en", "lcmd_version": "0", "plugin_id": "x",
+                   "features": ["forms"]}),
+        );
+        input.extend(request(2, "test.x", Value::Null));
+        let input = io::Cursor::new(input).chain(hold);
+        let server = thread::spawn(move || serve_on(Asks, input, writer));
+        let mut next = || {
+            let frame = frame::read_frame(&mut reader).unwrap().unwrap();
+            (frame.id, Message::from_bytes(&frame.payload).unwrap())
+        };
+        next();
+        for expected in [
+            json!({"wrong": false, "field": "proxy"}),
+            json!({"wrong": false, "setting": "api_key"}),
+            json!({"wrong": false, "of": "folder"}),
+            json!({"key": "", "fields": []}),
+        ] {
+            let (id, Message::Request { params, .. }) = next() else {
+                panic!("not a request");
+            };
+            assert_eq!(params, expected);
+            let result = json!({"password": "p", "values": {}});
+            let answer = Message::Result { result }.to_bytes().unwrap();
+            frame::write_frame(&mut more, FrameKind::Message, id, &answer).unwrap();
+        }
+        let (2, Message::Result { result }) = next() else {
+            panic!("not the result");
+        };
+        assert_eq!(result["refused"], json!([]));
+        assert_eq!(result["features"], json!(["forms"]));
+        drop(more);
+        server.join().unwrap().unwrap();
     }
 
     #[test]

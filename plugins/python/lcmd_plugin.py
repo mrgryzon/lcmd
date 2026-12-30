@@ -82,6 +82,12 @@ A plugin that adds commands starts from CommandPlugin:
                     count += sum(1 for _ in file)
             return {"message": "%d lines" % count}
 
+Forms and settings need lcmd 1.1: request.features has "forms" then,
+request.settings holds the values of [settings] of the manifest, request.form()
+shows a form during a command, and request.password() takes field=, setting= and
+of="folder". Without the feature these raise the error "unsupported" instead of
+being sent, as an older lcmd would ignore them and give another password.
+
 It does the frames, the handshake, credit, cancelling and the two test methods of
 the protocol (docs/PLUGIN_PROTOCOL.md). print() is safe: standard output goes to
 standard error, whose last lines lcmd shows when the plugin fails.
@@ -138,6 +144,8 @@ MEMBER_BATCH = 64 * 1024
 ENTRY_BATCH = 32 * 1024
 # The longest name of an entry, in bytes.
 MAX_NAME = 1024
+# The feature of the handshake for forms, settings and named passwords.
+FORMS = "forms"
 
 _HEADER = struct.Struct("<IBI")
 _MESSAGE, _DATA, _END = 1, 2, 3
@@ -145,12 +153,14 @@ _MESSAGE, _DATA, _END = 1, 2, 3
 
 class Error(Exception):
     """An error for lcmd: `code` from the list in the specification and one
-    sentence for the user. Also raised when lcmd answers with an error."""
+    sentence for the user. Also raised when lcmd answers with an error. `field`:
+    the key of the field of the connection form that is at fault."""
 
-    def __init__(self, code, message=""):
+    def __init__(self, code, message="", field=None):
         super().__init__(message or code)
         self.code = code
         self.message = message
+        self.field = field
 
 
 class Cancelled(Error):
@@ -815,6 +825,18 @@ class Request:
         self._input = _Stream()
         self._cancelled = False
         self._wrote = False
+        # The values of [settings] of the manifest, with their defaults; empty
+        # when there are none, and in an lcmd without forms.
+        self.settings = {}
+
+    @property
+    def features(self):
+        """What lcmd offers beyond the protocol as it was first, such as "forms"."""
+        return self._link.features
+
+    def _need_forms(self):
+        if FORMS not in self.features:
+            raise Error("unsupported", "This needs lcmd 1.1 or newer.")
 
     @property
     def cancelled(self):
@@ -879,16 +901,40 @@ class Request:
             self._link.send(number, {"type": "credit", "bytes": credit})
         return chunk or b""
 
-    def password(self, prompt=None, wrong=False, key=None):
+    def password(self, prompt=None, wrong=False, key=None, field=None, setting=None, of=None):
         """Asks the user for a password; `wrong`: the last one was refused; `key`: which
         one, when a place needs several. Raises an Error with the code "cancelled" when
-        they decline."""
-        params = {"wrong": bool(wrong)}
+        they decline.
+
+        With forms, at most one of these says which password: `field`, a "secret" field
+        of the connection form; `setting`, one of [settings], which lcmd never asks for
+        ("password_required" when nothing is saved); of="folder", in a command that of
+        the folder it was started in (with `field` for another one of that
+        connection)."""
+        named = {"field": field, "setting": setting, "of": of}
+        named = {name: value for name, value in named.items() if value is not None}
+        if named:
+            self._need_forms()
+        params = {"wrong": bool(wrong), **named}
         if key is not None:
             params["key"] = key
         if prompt is not None:
             params["prompt"] = prompt
         return self._ask("password", params, [])["password"]
+
+    def form(self, key, fields, text=None, ok=None, groups=None, values=None, errors=None):
+        """Shows a form during a command and returns the values of its fields by their
+        keys; an empty field is missing. `key` names the form: lcmd fills in the last
+        answers, never passwords. `fields`: dicts as in the manifest. `values`: what
+        fields hold instead of the last answers. `errors`: what is wrong with fields, by
+        key, to show the form again. Raises an Error with the code "cancelled" when the
+        user cancels: let it pass."""
+        self._need_forms()
+        params = {"key": key, "fields": fields}
+        optional = (("text", text), ("ok", ok), ("groups", groups), ("values", values),
+                    ("errors", errors))
+        params.update((name, value) for name, value in optional if value is not None)
+        return self._ask("form", params, [])["values"]
 
     def ask(self, key, title, text, choices):
         """Asks the user to choose; returns the id of a choice. For file systems and
@@ -966,6 +1012,7 @@ class _Link:
         self.asks = {}
         self.asked = 0
         self.closed = False
+        self.features = ()
 
     def write(self, kind, number, payload):
         try:
@@ -1030,6 +1077,7 @@ class _Link:
                 number, {"type": "error", "code": "unsupported_version", "message": text}
             )
             return False
+        self.features = tuple(hello.get("features", ()))
         self.plugin.start(hello)
         result = {
             "protocol": PROTOCOL,
@@ -1078,6 +1126,9 @@ class _Link:
 
     def serve(self, request, method, params):
         try:
+            # lcmd adds the settings to every method with a dot.
+            if "." in method and isinstance(params, dict):
+                request.settings = params.get("settings") or {}
             if method == "echo":
                 result = params
             elif method == "stream":
@@ -1088,9 +1139,10 @@ class _Link:
             if request._wrote:
                 self.write(_END, request._id, b"")
         except Error as error:
-            payload = _encode(
-                {"type": "error", "code": error.code, "message": error.message}
-            )
+            reply = {"type": "error", "code": error.code, "message": error.message}
+            if error.field is not None:
+                reply["field"] = error.field
+            payload = _encode(reply)
         except Exception as error:  # pylint: disable=broad-except
             traceback.print_exc()
             text = "%s: %s" % (type(error).__name__, error)

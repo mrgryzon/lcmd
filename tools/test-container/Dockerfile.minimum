@@ -5,7 +5,7 @@
 # ProFTPD and vsftpd are for the tests of the FTP client; Debian does not let
 # both be installed, so vsftpd is only unpacked.
 # Dovecot is for the tests of the IMAP sample plugin, at-spi2-core for those
-# that read the accessibility bus.
+# that read the accessibility bus, Pillow for the picture sample.
 # Used by `tools/test-in-container.sh --minimum`.
 FROM debian:13
 
@@ -19,7 +19,7 @@ RUN apt-get update \
         libgtk-4-dev libadwaita-1-dev libvte-2.91-gtk4-dev libbz2-dev liblzma-dev \
         libdav1d-dev \
         libgdk-pixbuf-2.0-dev librsvg2-dev libgirepository1.0-dev \
-        python3 xvfb xauth libx11-6 libxtst6 dbus dbus-x11 at-spi2-core \
+        python3 python3-pil xvfb xauth libx11-6 libxtst6 dbus dbus-x11 at-spi2-core \
         adwaita-icon-theme fonts-dejavu-core shared-mime-info gvfs gvfs-backends xdg-utils \
         gstreamer1.0-plugins-base gstreamer1.0-plugins-good imagemagick \
         zip unzip 7zip libarchive-tools zstd locales e2fsprogs openssh-client openssh-server \

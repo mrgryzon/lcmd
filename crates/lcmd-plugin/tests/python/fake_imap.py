@@ -99,13 +99,17 @@ class Handler(socketserver.StreamRequestHandler):
         self.wfile.flush()
 
     def read_command(self):
-        line = self.rfile.readline()
-        while found := re.search(rb"\{(\d+)\}\r\n\Z", line):
+        line = part = self.rfile.readline()
+        # Only what a part of the command ends with is a literal, never what is in one.
+        while found := re.search(rb"\{(\d+)\}\r\n\Z", part):
             if line.split()[1].upper() == b"APPEND":
                 return line.rstrip(b"\r\n")  # The literal is read by append().
             self.send("+ go on")
-            line = line[: found.start()] + self.rfile.read(int(found.group(1)))
-            line += self.rfile.readline()
+            literal = self.rfile.read(int(found.group(1)))
+            self.server.literals.append(literal)
+            line = line[: line.rindex(found.group(0))] + literal
+            part = self.rfile.readline()
+            line += part
         return line.rstrip(b"\r\n")
 
     def secure(self):
@@ -203,7 +207,32 @@ class Handler(socketserver.StreamRequestHandler):
         else:
             self.send(tag + " BAD not here")
 
+    def search(self, tag, arguments):
+        """UID SEARCH [CHARSET UTF-8] [UNDELETED] [SINCE day] TEXT text."""
+        criteria, _, text = arguments.partition(b"TEXT ")
+        words = criteria.split()
+        if words[:1] == [b"CHARSET"]:
+            assert words[1] == b"UTF-8", words
+            words = words[2:]
+        else:
+            assert text.isascii(), text
+        since = None
+        if b"SINCE" in words:
+            since = time.strptime(words[words.index(b"SINCE") + 1].decode(), "%d-%b-%Y")
+        found = []
+        for uid, data, flags, date in self.box.messages:
+            if b"UNDELETED" in words and "\\Deleted" in flags:
+                continue
+            if since and time.strptime(date[:11], "%d-%b-%Y") < since:
+                continue
+            if text.decode().lower() in data.decode("utf-8", "replace").lower():
+                found.append(str(uid))
+        self.send(" ".join(["* SEARCH", *found]), tag + " OK done")
+
     def by_uid(self, tag, arguments):
+        if arguments.split(b" ", 1)[0].upper() == b"SEARCH":
+            self.search(tag, arguments.partition(b" ")[2])
+            return
         command, uids, rest = arguments.split(b" ", 2)
         command = command.upper()
         wanted = set()
@@ -289,6 +318,12 @@ class Handler(socketserver.StreamRequestHandler):
         self.send(tail)
 
 
+def tls_context(cert, key):
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert, key)
+    return context
+
+
 class Server(socketserver.ThreadingTCPServer):
     daemon_threads = True
 
@@ -296,13 +331,13 @@ class Server(socketserver.ThreadingTCPServer):
         super().__init__(("127.0.0.1", 0), Handler)
         self.tls = None
         if cert:
-            self.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-            self.tls.load_cert_chain(cert, key)
+            self.tls = tls_context(cert, key)
         self.starttls, self.plain = starttls, plain
         self.password = PASSWORD
         self.size_error = 0
         self.mailboxes = mailboxes()
         self.log = []
+        self.literals = []  # Those of commands other than APPEND.
         self.forbidden = []
         self.unselect = True
         self.log_file = None

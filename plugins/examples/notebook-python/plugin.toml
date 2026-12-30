@@ -1,0 +1,58 @@
+id = "org.example.notebook"
+name = "Jupyter notebooks"
+version = "1.0"
+author = "The lcmd authors"
+description = "Shows Jupyter notebooks in the viewer and adds fields about them."
+protocol = 1
+
+[names]
+pl = "Notatniki Jupytera"
+
+[descriptions]
+pl = "Pokazuje notatniki Jupytera w przeglądarce i dodaje pola na ich temat."
+
+[program]
+interpreter = "python3"
+file = "notebook.py"
+
+# F3 and Quick View: the notebook as Markdown.
+[[provides]]
+kind = "viewer"
+id = "notebook"
+name = "Notebook"
+names = { pl = "Notatnik" }
+suffixes = [".ipynb"]
+mime_types = ["application/x-ipynb+json"]
+gives = ["markdown"]
+
+# Columns, sorting, scripts and Properties.
+[[provides]]
+kind = "metadata"
+id = "about"
+name = "Notebook"
+names = { pl = "Notatnik" }
+suffixes = [".ipynb"]
+
+[[provides.fields]]
+id = "language"
+label = "Language"
+labels = { pl = "Język" }
+type = "text"
+
+[[provides.fields]]
+id = "cells"
+label = "Cells"
+labels = { pl = "Komórki" }
+type = "number"
+
+[[provides.fields]]
+id = "code_cells"
+label = "Code cells"
+labels = { pl = "Komórki z kodem" }
+type = "number"
+
+[[provides.fields]]
+id = "outputs"
+label = "Has outputs"
+labels = { pl = "Ma wyniki" }
+type = "bool"

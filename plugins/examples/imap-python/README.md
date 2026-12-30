@@ -1,9 +1,8 @@
 # IMAP mailboxes as folders (sample plugin)
 
 A sample plugin for lcmd that is useful as it is: a mailbox on an IMAP server
-opens in a panel, mail folders are folders, every message is a file, and a
-message opens like a folder with its texts and attachments. Python 3, standard
-library only. It is meant to be read and copied; it is not a mail program.
+opens in a panel, mail folders are folders, every message is a file, and the
+server can be searched. Python 3, standard library only. It is meant to be read and copied; it is not a mail program.
 
 ## Install
 
@@ -22,11 +21,17 @@ It needs Python 3 (on Windows, from python.org).
 3. In Preferences > Plugins choose **Look for plugins again** and turn the plugin
    on.
 4. Under **Network locations** add a location with the protocol **IMAP mailbox**:
-   server, security (TLS, or STARTTLS), user name and password. The port may
-   stay empty (993, or 143 with STARTTLS).
+   server, security (TLS, or STARTTLS), port, user name and password. lcmd 1.1
+   fills in the port for the chosen security (993, or 143 with STARTTLS); it may
+   also stay empty.
 
-There is no unencrypted connection, and the server's certificate must be one the
-system trusts. There is no way to accept another one.
+There is no unencrypted connection. If the system does not trust the server's
+certificate, lcmd 1.1 shows the server, the reason and the certificate's SHA-256
+fingerprint and asks: connect once, always trust this certificate, or cancel.
+Say yes only if the fingerprint is the server's: ask whoever runs it. The password
+is sent only after your answer. "Always" is kept with the location, for this
+server, port and certificate; another certificate is asked about again. With
+lcmd 1.0 such a server cannot be used.
 
 **No OAuth.** The plugin logs in with a password only. Providers such as Gmail
 need an "app password" made for this in the account's settings; Microsoft 365
@@ -37,7 +42,8 @@ does not allow password logins to IMAP, so it does not work.
 | In lcmd | In the mailbox |
 |---|---|
 | Browse, view (F3), copy out | Folders are read with `EXAMINE`, messages with `BODY.PEEK`: nothing changes, not even the "read" mark. |
-| Open a message (Enter) | `message.txt`, `message.html`, the attachments, attached messages as `.eml` and `headers.txt`. lcmd opens `.eml` files itself, and does so before it asks a plugin; `eml.py` stays as an example of an archive type. HTML is never rendered or fetched. |
+| Open a message (Ctrl+Page Down) | lcmd opens e-mail messages itself: the text, headers and attachments. |
+| **Search on the server** (command palette) | The messages that have the text, as a folder (lcmd 1.1). |
 | Copy messages or folders in (F5) | The message is added, byte for byte. |
 | New folder (F7) | A mail folder is made. |
 | Delete (F8) | The message is **marked as deleted** (see below). |
@@ -53,6 +59,9 @@ Message-ID, date and size. So the same message has the same name in every
 mailbox: copying it again asks what to do about the existing file (skip it;
 overwriting is refused). Two equal messages in one folder are numbered `(2)`.
 
+In the plugin's settings (lcmd 1.1, **Preferences > Plugins**) **Message names**
+can be set to the subject alone.
+
 A file copied in under another name (`note.eml`, or a name you typed in the copy
 dialog) gets the mailbox's own name in the next listing. lcmd still finds it
 under the old name while the plugin runs; after that, copying the same file
@@ -61,6 +70,20 @@ again adds a second copy.
 Names of mail folders that a file cannot have are written with `%XX` (`a%2Fb`
 is the folder "a/b"). A new folder's name cannot contain the server's separator,
 usually `/` or `.`.
+
+### Searching on the server
+
+Open a folder of the mailbox and run **Search on the server**. Give the text, look
+in this folder or also in those inside it, and optionally a date (messages the
+server received since then). The text field suggests senders of messages listed
+before. The server searches headers and text, the way it likes: how it matches
+words and accented letters differs between servers.
+
+The result opens as a folder of at most 1000 messages (the newest of each folder
+first). It can be read, viewed and copied out, not changed. Its name holds the
+search, so it works again after the plugin was stopped, and searches again each
+time it is listed. The text reaches the server as counted bytes (a "literal"),
+never as part of a command.
 
 ### Copying messages
 
@@ -101,8 +124,8 @@ folders out works. To delete the messages of a folder, open it and mark them.
 
 ## Limits
 
-- Messages up to 100 MiB are opened like folders, up to 256 MiB stored. Depth,
-  number of parts and unpacked size of a message are limited.
+- Messages larger than 256 MiB are listed, but cannot be opened, copied out or
+  copied in. The settings of the plugin change the limit (lcmd 1.1).
 - A message is downloaded whole before lcmd shows it.
 - Messages arriving or expunged by others during a listing may be missed until
   the next one.
@@ -110,16 +133,18 @@ folders out works. To delete the messages of a folder, open it and mark them.
   right, and names may then differ between two servers.
 - A server without `AUTH=PLAIN` takes only passwords without accented letters.
 - The plugin's messages are in English.
+- The archive type for `.eml` files that this sample had is gone: lcmd opens
+  messages itself.
 
 ## For programmers
 
 | File | What it shows |
 |---|---|
-| `plugin.toml` | A file system with a form and an archive type in one plugin. |
-| `imap.py` | Joining the two. |
-| `mailbox_fs.py` | A `FileSystemPlugin`: listing in parts, stable names, reading, writing, deleting, the password question. |
+| `plugin.toml` | A file system with a form, a command and a settings page in one plugin; a group "Advanced" and a default that follows another field. |
+| `imap.py` | Joining the file system and the command. |
+| `mailbox_fs.py` | A `FileSystemPlugin`: listing in parts, stable names, reading, writing, deleting, the password question, a question about an unknown certificate. |
+| `search.py` | A command with a form (date, suggestions, a field's error) that opens a folder; input that reaches a server. |
 | `imap_link.py` | TLS, login, cancelling a blocking call, errors in words. |
-| `eml.py` | An `ArchivePlugin` over untrusted input. |
 | `names.py` | Safe file names from strangers' text. |
 
 The tests are in `crates/lcmd-plugin/tests/` (`imap.rs`, `python/test_imap.py`

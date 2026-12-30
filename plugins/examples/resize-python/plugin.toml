@@ -1,0 +1,36 @@
+id = "org.example.resize"
+name = "Resize pictures"
+version = "1.0"
+author = "The lcmd authors"
+description = "Makes smaller copies of pictures. Needs the Python library Pillow."
+protocol = 1
+
+[program]
+interpreter = "python3"
+file = "resize.py"
+
+[[provides]]
+kind = "command"
+id = "resize"
+title = "Resize pictures"
+description = "Makes smaller copies of the marked pictures."
+for = "files"
+suffixes = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff"]
+local = true
+
+# The settings page of the plugin (lcmd 1.1).
+[settings]
+
+[[settings.fields]]
+key = "quality"
+type = "number"
+label = "Quality for JPEG and WebP (default)"
+default = 85
+min = 1
+max = 100
+
+[[settings.fields]]
+key = "keep_data"
+type = "bool"
+label = "Keep date and camera data"
+help = "Keeps the EXIF data (date, camera, descriptions and, if recorded, the place) when a JPEG, PNG or WebP picture is copied to one of these formats. XMP and other data are always left out."

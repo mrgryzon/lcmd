@@ -656,6 +656,13 @@ fn labels_are_named_in_sentences() {
             "WebDAV (secure) locations",
             "WebDAV (secure)",
         ),
+        // A name of a plugin, not known here.
+        (
+            "IMAP mailbox",
+            "IMAP mailboxes",
+            "IMAP mailboxes",
+            "IMAP mailbox",
+        ),
         ("SFTP", "SFTP locations", "SFTP locations", "SFTP"),
         (
             "Local file system (vfat)",

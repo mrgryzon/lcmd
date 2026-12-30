@@ -413,7 +413,7 @@ open like a folder. An archive or disk image named after a time
 (`1700000000.backup.tar.gz`) is what it is, not a message.
 
 With a [plugin](plugins.md) turned on that has an archive type for one of these
-endings (the IMAP sample has one for `.eml`), **Enter** opens such files like a
+endings, **Enter** opens such files like a
 folder, as for its other types.
 
 **Messages saved by Outlook** are `.msg` files, and `.oft` for templates. They open

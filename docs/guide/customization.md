@@ -43,7 +43,7 @@ advanced things can also be written by hand in
 | **Windows** | Whether the viewer, search, Multi-rename, Synchronize and Preferences open inside the main window or in a window of their own (Preferences has none of its own: it is then a dialog over the main window); viewer line wrapping |
 | **Network** | Connection timeout, where passwords are saved, built-in clients where GVfs offers a choice (see [Network places](network.md)) |
 | **Terminal** | Shell, whether the terminal follows the active folder, focus after commands (see [Command line and terminal](terminal.md)) |
-| **Plugins** | Turning [plugins](plugins.md) on and off |
+| **Plugins** | Turning [plugins](plugins.md) on and off, and their [settings](plugins.md#settings-of-a-plugin) |
 
 Some settings in more detail:
 
@@ -608,8 +608,16 @@ the ones that make sense.
 | `settings.toml` | behaviour, shortcuts, toolbar and button bar, view modes, colour rules, custom columns, rename presets and scripts, user commands, language, theme and layout choices | yes | yes |
 | `desktop.toml` | what depends on the system or desktop: terminal and shell commands, editor, associations, fonts, icon themes, notifications | yes | between similar systems |
 | `machine.toml` | this computer: bookmarks, network locations, buffer sizes, parallel jobs, archive limits | yes | no |
-| `secrets.toml` | encrypted passwords of saved network locations (only if you saved one) | no | never |
+| `secrets.toml` | encrypted passwords of saved network locations and plugins (only if you saved one) | no | never |
 | `state.toml` | what lcmd remembers: last pack, copy and disk usage choices, panel ratio, terminal height | no | no, safe to delete |
+
+The [settings of plugins](plugins.md#settings-of-a-plugin) are in
+`settings.toml` (`[plugin_settings."<id>"]`), except those that mean something on
+this computer only, such as a path, which are in `machine.toml`
+(`[plugin_settings_here."<id>"]`). The last answers of a plugin's forms are in
+`state.toml`. A [portable copy](windows.md#portable-mode) does not rewrite paths
+in the settings of plugins for the drive it is on, so check them on another
+computer.
 
 To share your "dot files", copy `settings.toml` (and `desktop.toml` for a similar
 system) to the other computer.

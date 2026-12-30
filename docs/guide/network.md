@@ -114,7 +114,8 @@ location has:
 
 An SFTP location can also name a [key file](#key-file-per-location), and an FTP
 location has an [encoding of file names](#ftp-and-ftps-without-gvfs) under
-**Advanced**.
+**Advanced**. The protocols of [plugins](plugins.md#servers-and-places) have
+fields of their own.
 
 The buttons add, edit, duplicate and delete a location. A location with a saved
 password is deleted after a question; any other goes at once, with
@@ -145,7 +146,8 @@ encrypted settings without a question.
 
 In the keyring, each item is called `lcmd: <name>`, after the location, with the
 attribute `application = io.github.mrgryzon.lcmd`. A plugin may keep several
-passwords for one place, each as an item of its own. lcmd never lets GVfs save
+passwords for one place, each as an item of its own, and one for a field of its
+[settings page](plugins.md#settings-of-a-plugin). lcmd never lets GVfs save
 a password itself.
 
 **The desktop's questions.** A new account, or one that logs in without a

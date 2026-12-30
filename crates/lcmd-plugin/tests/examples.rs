@@ -4,7 +4,7 @@
 #[allow(dead_code)]
 mod support;
 
-use std::io::Read as _;
+use std::io::{Read as _, Write as _};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -16,9 +16,9 @@ use lcmd_core::plugins::{
     PluginArchiveOptions, PluginArchives, PluginConnection, PluginFileSystemOptions,
     PluginFileSystems, PluginHost, PluginPlace,
 };
-use lcmd_core::vfs::VfsRegistry;
 use lcmd_core::vfs::archive::rewritable::{Changes, CreateOptions, NewData, NewMember};
 use lcmd_core::vfs::plugin::SCHEME;
+use lcmd_core::vfs::{VfsRegistry, WriteOpts};
 use lcmd_core::{CancelToken, LocalVfs, Location, Vfs as _};
 use support::{Fixture, eventually, folder};
 
@@ -287,8 +287,120 @@ fn the_python_example_of_fields_counts_text_files() {
     host.shutdown();
 }
 
+/// Runs `tests` next to the files of the sample they test.
+fn python_unit_tests(module: &str, files: &[(&str, &str)]) {
+    if !Fixture::new().python() {
+        return;
+    }
+    let tests = folder();
+    let helper = include_str!("../../../plugins/python/lcmd_plugin.py");
+    for (name, text) in files.iter().chain([&("lcmd_plugin.py", helper)]) {
+        std::fs::write(tests.path.join(name), text).unwrap();
+    }
+    let output = std::process::Command::new(if cfg!(windows) { "python" } else { "python3" })
+        .args(["-B", "-m", "unittest", "-v", module])
+        .current_dir(&tests.path)
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{said}");
+    println!("{said}");
+}
+
 #[test]
-fn the_python_example_of_a_file_system_shows_its_folder() {
+fn the_unit_tests_of_the_folder_example_pass() {
+    python_unit_tests(
+        "test_folder",
+        &[
+            (
+                "folder.py",
+                include_str!("../../../plugins/examples/folder-python/folder.py"),
+            ),
+            ("test_folder.py", include_str!("python/test_folder.py")),
+        ],
+    );
+}
+
+#[test]
+fn the_unit_tests_of_the_notebook_example_pass() {
+    python_unit_tests(
+        "test_notebook",
+        &[
+            (
+                "notebook.py",
+                include_str!("../../../plugins/examples/notebook-python/notebook.py"),
+            ),
+            ("test_notebook.py", include_str!("python/test_notebook.py")),
+        ],
+    );
+}
+
+#[test]
+fn the_python_example_of_notebooks_shows_one_and_gives_its_fields() {
+    let plugins = Fixture::new();
+    if !plugins.python() {
+        return;
+    }
+    let id = "org.example.notebook";
+    let viewers = viewers(
+        &plugins,
+        id,
+        &[
+            (
+                "plugin.toml",
+                include_str!("../../../plugins/examples/notebook-python/plugin.toml"),
+            ),
+            (
+                "notebook.py",
+                include_str!("../../../plugins/examples/notebook-python/notebook.py"),
+            ),
+        ],
+    );
+    let data = br##"{"nbformat": 4, "metadata": {"language_info": {"name": "python"}},
+        "cells": [{"cell_type": "markdown", "source": ["# Sales"]},
+                  {"cell_type": "code", "source": "1 + 1", "outputs": []}]}"##;
+    let provider = viewers.matching("a.ipynb", data, &[]).remove(0);
+    let shown = read::show(
+        &viewers,
+        &provider,
+        &subject("a.ipynb", data),
+        &CancelToken::default(),
+    )
+    .unwrap();
+    let Shown::Markdown(document) = shown else {
+        panic!("no Markdown");
+    };
+    // As lcmd reads it: a heading and a block of code.
+    let said = format!("{document:?}");
+    assert!(said.contains("Sales") && said.contains("1 + 1"), "{said}");
+    assert!(!said.contains("```"), "{said}");
+
+    let host = Arc::new(PluginHost::new(plugins.options()));
+    let reader = FieldReader::new(Arc::clone(&host), Arc::new(FieldStore::default()));
+    reader.set_enabled(&[id.to_owned()].into());
+    let files = folder();
+    let path = files.path.join("a.ipynb");
+    std::fs::write(&path, data).unwrap();
+    let entry = Arc::new(LocalVfs.stat(&Location::local(path)).unwrap());
+    let keys = ["language", "cells", "code_cells", "outputs"]
+        .map(|field| format!("plugin.{id}.about.{field}"));
+    let request = reader.request(&entry, &keys, true).expect("a notebook");
+    eventually("the answer", || request.is_done());
+    assert_eq!(request.error(), None);
+    assert_eq!(
+        keys.each_ref().map(|key| reader.store().value(&entry, key)),
+        [
+            Some(FieldValue::Text("python".into())),
+            Some(FieldValue::Number(2.0)),
+            Some(FieldValue::Number(1.0)),
+            Some(FieldValue::Bool(false)),
+        ]
+    );
+    host.shutdown();
+}
+
+#[test]
+fn the_python_example_of_a_file_system_shows_and_changes_its_folder() {
     let plugins = Fixture::new();
     if !plugins.python() {
         return;
@@ -320,13 +432,20 @@ fn the_python_example_of_a_file_system_shows_its_folder() {
         PluginFileSystemOptions::default(),
     );
     systems.set_enabled([id.to_owned()]);
-    systems.set_connections([PluginConnection {
+    let connection = PluginConnection {
         id: "one".into(),
         plugin: id.into(),
         scheme: "folder".into(),
         settings: [("folder".to_owned(), files.path.display().to_string().into())].into(),
         ..PluginConnection::default()
-    }]);
+    };
+    // A connection from before the box "Read only" stays read only.
+    let mut writable = connection.clone();
+    writable.id = "two".into();
+    writable
+        .settings
+        .insert("read_only".to_owned(), false.into());
+    systems.set_connections([connection, writable]);
     let registry = VfsRegistry::default();
     registry.register_scheme(SCHEME, systems.vfs());
     let root = PluginPlace::root(id, "folder", Some("one"));
@@ -353,7 +472,39 @@ fn the_python_example_of_a_file_system_shows_its_folder() {
         .read_to_string(&mut text)
         .unwrap();
     assert_eq!(text, "Hello");
+
+    let refused = registry
+        .resolve(&root_location(&root))
+        .create_dir(&root_location(&root.child("new")))
+        .unwrap_err();
+    assert!(refused.to_string().contains("Read only"), "{refused}");
+    assert!(!files.path.join("new").exists());
+
+    let root = PluginPlace::root(id, "folder", Some("two"));
+    let new = root_location(&root.child("new"));
+    let vfs = registry.resolve(&new);
+    vfs.create_dir(&new).unwrap();
+    let note = root_location(&root.child("new").child("note.txt"));
+    let mut writer = vfs.open_write(&note, WriteOpts).unwrap();
+    writer.write_all(b"Changed").unwrap();
+    writer.flush().unwrap();
+    drop(writer);
+    let renamed = root_location(&root.child("sub").child("note.txt"));
+    vfs.rename(&note, &renamed).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(files.path.join("sub/note.txt")).unwrap(),
+        "Changed"
+    );
+    vfs.remove(&renamed, false).unwrap();
+    vfs.remove(&new, false).unwrap();
+    assert!(!files.path.join("new").exists() && !files.path.join("sub/note.txt").exists());
     systems.host().shutdown();
+}
+
+fn root_location(place: &PluginPlace) -> Location {
+    Location::Remote {
+        uri: place.to_uri(),
+    }
 }
 
 /// The viewers of the plugin `id`, installed with its `files`.

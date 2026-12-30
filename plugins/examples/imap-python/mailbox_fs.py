@@ -1,5 +1,8 @@
 """The file system "imap": mail folders are folders, messages are files.
 
+A search on the server (search.py) shows as a folder of its own, which is only
+read.
+
 Messages can be added (copied in), folders made and messages deleted, which only
 sets their \\Deleted flag. Nothing is ever removed for good (no EXPUNGE, and no
 CLOSE, which expunges), replaced or renamed, and reading changes nothing: folders
@@ -20,29 +23,29 @@ import email.utils
 import hashlib
 import imaplib
 import re
+import ssl
 import threading
 
 import lcmd_plugin
 
 import imap_link
 import names
-from imap_link import checked, fetched, quoted
+import search
+from imap_link import ITEMS, checked, fetched, quoted
 
 # How many messages one FETCH of a listing asks for.
 PIECE = 200
 # How many bytes one FETCH of a message asks for.
 BODY_PIECE = 256 * 1024
-# The largest message that is stored.
-MAX_APPEND = 256 * 1024 * 1024
-# What a listing needs to know of each message.
-ITEMS = (
-    "(UID FLAGS RFC822.SIZE INTERNALDATE "
-    "BODY.PEEK[HEADER.FIELDS (DATE FROM SUBJECT MESSAGE-ID)])"
-)
+# The largest message that is read or stored, when the settings do not say.
+MAX_MESSAGE_MIB = 256
+# How many senders are offered when searching.
+MAX_SENDERS = 50
 # The flags a copy keeps. Never \Deleted or \Recent.
 KEPT = ("\\Seen", "\\Answered", "\\Flagged", "\\Draft")
 # Ends the name of a message that is marked as deleted, when those are shown.
 DELETED = " (deleted).eml"
+TOO_LARGE = "The message is larger than the plugin's settings allow."
 # How many messages per mailbox are still looked for after a cancel or a lost
 # connection (see Mailbox.store).
 MAX_PENDING = 20
@@ -62,8 +65,8 @@ def parsed_date(text):
         return None
 
 
-def describe(header, size):
-    """(name without ending, digest) of a message, from its header and size alone,
+def describe(header, size, subject_only=False):
+    """(name without ending, digest, sender) of a message, from its header and size alone,
     which a copy keeps. `header`: at least the fields of ITEMS, and the whole
     header when there is no Message-ID."""
     # A header can be as long as a sender likes; the start is enough.
@@ -77,7 +80,7 @@ def describe(header, size):
     name, address = email.utils.parseaddr(sender)
     sender = names.header_text(name or address or sender) or "(no sender)"
     subject = names.header_text(message.get("Subject"))
-    return names.message_name(day, sender, subject, digest), digest
+    return names.message_name(day, sender, subject, digest, subject_only), digest, sender
 
 
 def internal_date(attributes):
@@ -180,8 +183,11 @@ class Index:
 class Session:
     """What is kept of one place between requests."""
 
-    def __init__(self, settings):
+    def __init__(self, settings, subject_only):
         self.settings = settings
+        self.subject_only = subject_only
+        self.senders = {}  # Of the messages looked at, as suggestions for a search.
+        self.searches = {}  # {(folder, name): {name of a message: where it is}}
         self.lock = threading.Lock()
         self.connection = None
         self.tree = None  # See imap_link.mailbox_tree.
@@ -201,12 +207,12 @@ class Session:
 
 
 class Mailbox(lcmd_plugin.FileSystemPlugin):
-    id = "org.example.imap"
-    version = "1.0"
-
     def __init__(self):
         self.sessions = {}  # by the id of lcmd's connection
         self.guard = threading.Lock()
+        # Certificates the user said yes to while this program runs, by
+        # (connection, host, port). Only "always" is kept longer, by lcmd.
+        self.accepted = {}
         # What the bytes of a message do not carry, by its digest: the flags and
         # date it had where it was seen, for a copy into another mailbox.
         self.meta = {}
@@ -215,17 +221,26 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
 
     # The connection.
 
-    @contextlib.contextmanager
-    def session(self, target):
-        """The session of the place, connected and logged in, for this request
-        alone. lcmd stops a plugin that is idle, so it may be a new one."""
+    def kept(self, target):
+        """The session of the place, also when it is not connected."""
         settings = dict(target.settings)
+        subject_only = target.request.settings.get("names") == "subject"
         with self.guard:
             session = self.sessions.get(target.connection)
-            if session is None or session.settings != settings:
+            wanted = (settings, subject_only)
+            if session is None or (session.settings, session.subject_only) != wanted:
                 if session is not None:
                     session.close()
-                session = self.sessions[target.connection] = Session(settings)
+                session = self.sessions[target.connection] = Session(*wanted)
+        return session
+
+    @contextlib.contextmanager
+    def session(self, target, of_folder=False):
+        """The session of the place, connected and logged in, for this request
+        alone. lcmd stops a plugin that is idle, so it may be a new one.
+        `of_folder`: for a command, which names the password so."""
+        session = self.kept(target)
+        settings = session.settings
         host = settings.get("host", "").strip()
         with session.lock, imap_link.server_errors(target.request, host):
             if session.connection is not None:
@@ -236,7 +251,7 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
                     session.close()
                     target.request.check_cancelled()
             if session.connection is None:
-                session.connection = self.sign_in(target.request, host, settings)
+                session.connection = self.sign_in(target, host, settings, of_folder)
             try:
                 with imap_link.watched(target.request, session.connection):
                     yield session
@@ -244,23 +259,63 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
                 session.close()
                 raise
 
-    def sign_in(self, request, host, settings):
+    def open_server(self, request, connection_id, host, port, security):
+        """A connection with TLS. A certificate the system does not trust is shown
+        to the user, and nothing secret is sent before they said yes."""
+        try:
+            return imap_link.open_connection(host, port, security)
+        except ssl.SSLCertVerificationError as error:
+            port = port or imap_link.default_port(security)
+            shown = imap_link.certificate(host, port, security)
+            place = (connection_id, host, port)
+            if self.accepted.get(place) != shown:
+                # Only what this program saw itself can be called a change.
+                changed = place in self.accepted
+                self.confirm(request, error, host, port, shown, changed)
+                self.accepted[place] = shown
+            return imap_link.open_connection(host, port, security, shown)
+
+    def confirm(self, request, error, host, port, shown, changed):
+        """Returns when the user accepts the certificate, once or always."""
+        pairs = [shown[at : at + 2].upper() for at in range(0, len(shown), 2)]
+        text = "The certificate of %s:%d is not trusted: %s." % (host, port, error.verify_message)
+        if changed:
+            text = "The certificate has changed since you accepted it.\n\n" + text
+        text += "\n\nSHA-256 fingerprint:\n%s\n%s" % (":".join(pairs[:16]), ":".join(pairs[16:]))
+        # The answer "always" holds for exactly this server and certificate.
+        key = hashlib.sha256(("%s\0%d\0%s" % (host, port, shown)).encode()).hexdigest()
+        choices = [
+            {"id": "once", "label": "Connect once"},
+            {"id": "always", "label": "Always trust", "remember": True},
+        ]
+        try:
+            request.ask("certificate " + key, "Certificate not trusted", text, choices)
+        except lcmd_plugin.Error as refused:
+            if refused.code in ("unsupported", "unknown_method"):
+                raise error from None  # No way to ask: the certificate stays refused.
+            raise
+
+    def sign_in(self, target, host, settings, of_folder):
+        request = target.request
         user = settings.get("user", "")
         port, security = settings.get("port"), settings.get("security")
         if any(c in user + host for c in "\r\n\0"):
             raise lcmd_plugin.Error("invalid_params", "A name with a line break cannot be used.")
         request.progress()
-        connection = imap_link.open_connection(host, port, security)
+
+        def connect():
+            return self.open_server(request, target.connection, host, port, security)
+
+        connection = connect()
+        which = {"of": "folder"} if of_folder else {}
         wrong, lost = False, False
         try:
             while True:
                 # lcmd answers with the password it knows, or asks the user (only
                 # during filesystem.connect). The plugin keeps no copy.
                 password = request.password(
-                    prompt="Password of %s on %s" % (user, host), wrong=wrong
+                    prompt="Password of %s on %s" % (user, host), wrong=wrong, **which
                 )
-                if connection is None:
-                    connection = imap_link.open_connection(host, port, security)
                 request.progress()
                 try:
                     if imap_link.log_in(connection, user, password):
@@ -272,7 +327,8 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
                     lost = True  # The server gave up while the user typed: once more.
                 with contextlib.suppress(OSError):
                     connection.shutdown()
-                connection = imap_link.open_connection(host, port, security)
+                connection = None
+                connection = connect()
         except BaseException:
             if connection is not None:
                 with contextlib.suppress(OSError):
@@ -324,7 +380,9 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
         for uid, size, date, attributes, header in found:
             if uid in index.messages:
                 continue
-            base, digest = describe(headers.get(uid, header), size)
+            base, digest, sender = describe(headers.get(uid, header), size, session.subject_only)
+            if len(session.senders) < MAX_SENDERS:
+                session.senders[sender] = True
             if date:
                 self.meta[digest] = (date[0], kept_flags(attributes))
             entry = index.add(
@@ -391,7 +449,12 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
         return self.folder(session, path)
 
     def find(self, request, session, path):
-        """The entry of a path, and for a message (mailbox, uid)."""
+        """The entry of a path, and for a message (mailbox, uid), whose mailbox is
+        then the one examined."""
+        if path and search.decode(path[-1]):
+            return lcmd_plugin.entry(path[-1], folder=True), None
+        if len(path) > 1 and search.decode(path[-2]):
+            return search.message(self, request, session, path[:-2], path[-2], path[-1])
         parent = self.folder(session, path[:-1]) if len(path) > 1 else None
         found = self.folder_at(session, path)
         if found:
@@ -411,6 +474,11 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
     def list(self, target):
         path = tuple(target.names)
         with self.session(target) as session:
+            if path and search.decode(path[-1]):
+                results = search.results(self, target.request, session, path[:-1], path[-1])
+                for _, _, _, entry in results.values():
+                    yield entry
+                return []  # Nothing can be changed here.
             session.tree = None  # A listing shows what is there now.
             tree = self.tree(session, path)
             folder = self.folder(session, path) if path else None
@@ -422,6 +490,7 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
             if folder and folder[1]:
                 count, index = self.examine(session, folder[0])
                 yield from self.scan(target.request, session, count, index)
+        return None
 
     def stat(self, target):
         with self.session(target) as session:
@@ -430,9 +499,11 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
     def read(self, target, offset, length):
         # Without "ranges" in the manifest, lcmd reads whole files.
         with self.session(target) as session:
-            where = self.find(target.request, session, tuple(target.names))[1]
+            entry, where = self.find(target.request, session, tuple(target.names))
             if where is None:
                 raise lcmd_plugin.Error("unsupported", "This is a folder.")
+            if entry["size"] > largest(target.request):
+                raise lcmd_plugin.Error("unsupported", TOO_LARGE)
             uid = str(where[1])
             start, seen = 0, hashlib.sha256()
             while True:
@@ -552,14 +623,17 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
 
     def write(self, target, data):
         path = tuple(target.names)
+        search.refuse_changes(path)
+        limit = largest(target.request)
+        subject_only = target.request.settings.get("names") == "subject"
         with self.session(target) as session:
             # Said before a byte goes to the server.
             mailbox = self.destination(target.request, session, path)
         content = bytearray()
         for piece in data:
             content += piece
-            if len(content) > MAX_APPEND:
-                raise lcmd_plugin.Error("no_space", "The message is too large.")
+            if len(content) > limit:
+                raise lcmd_plugin.Error("no_space", TOO_LARGE)
         content = bytes(content)
         if not _MESSAGE_START.match(content):
             raise lcmd_plugin.Error(
@@ -569,7 +643,7 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
             # A file of this computer: IMAP wants CR LF at the end of a line.
             content = re.sub(rb"(?<!\r)\n", b"\r\n", content)
         header = header_of(content)
-        base, digest = describe(header, len(content))
+        base, digest, _ = describe(header, len(content), subject_only)
         date, flags = self.meta.get(digest) or (None, ["\\Seen"])
         if date is None:
             found = email.message_from_bytes(header[:65536]).get("Date", "")
@@ -586,6 +660,7 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
     def remove(self, target, folder):
         """Marks a message as deleted (\\Deleted). Nothing is expunged."""
         path = tuple(target.names)
+        search.refuse_changes(path)
         with self.session(target) as session:
             where = None
             if not folder:
@@ -644,6 +719,9 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
         """Within one mailbox account the server copies by itself (UID COPY), which
         keeps the flags and the date."""
         path = tuple(name for name in to.split("/") if name)
+        search.refuse_changes(path)
+        if any(search.decode(name) for name in target.names):
+            raise lcmd_plugin.Error("unsupported", "Copied by reading it.")
         with self.session(target) as session:
             where = self.find(target.request, session, tuple(target.names))[1]
             if where is None:
@@ -664,6 +742,7 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
 
     def create_folder(self, target):
         path = tuple(target.names)
+        search.refuse_changes(path)
         with self.session(target) as session:
             if self.folder(session, path):
                 raise lcmd_plugin.Error("already_exists", "The folder exists already.")
@@ -690,6 +769,11 @@ class Mailbox(lcmd_plugin.FileSystemPlugin):
             session.tree = None
             if path not in self.tree(session, path):
                 session.folder_aliases[path] = (mailbox, True)
+
+
+def largest(request):
+    """The largest message to read or store, in bytes."""
+    return request.settings.get("max_message_mib", MAX_MESSAGE_MIB) * 1024 * 1024
 
 
 def header_of(content):

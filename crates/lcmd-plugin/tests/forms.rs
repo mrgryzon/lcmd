@@ -367,3 +367,29 @@ fn passwords_named_by_setting_field_and_folder() {
     assert_eq!(result[0]["error"], "unsupported");
     assert_eq!(result[1]["error"], "password_required");
 }
+
+/// The forms of the Python helper, on their own (`python/test_helper.py`).
+#[test]
+fn the_unit_tests_of_the_python_helper_pass() {
+    if !Fixture::new().python() {
+        return;
+    }
+    let tests = support::folder();
+    for (name, text) in [
+        (
+            "lcmd_plugin.py",
+            include_str!("../../../plugins/python/lcmd_plugin.py"),
+        ),
+        ("test_helper.py", include_str!("python/test_helper.py")),
+    ] {
+        std::fs::write(tests.path.join(name), text).unwrap();
+    }
+    let python = if cfg!(windows) { "python" } else { "python3" };
+    let output = std::process::Command::new(python)
+        .args(["-B", "-m", "unittest", "-v", "test_helper"])
+        .current_dir(&tests.path)
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{said}");
+}

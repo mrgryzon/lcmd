@@ -16,10 +16,10 @@ from unittest import mock
 
 import lcmd_plugin
 
-import eml
 import fake_imap
 import mailbox_fs
 import names
+import search
 
 
 class Names(unittest.TestCase):
@@ -62,22 +62,11 @@ class Names(unittest.TestCase):
             self.assertEqual(names.folder_text(names.folder_name(text)), text)
         self.assertEqual(names.folder_text("50%41"), "50%41")
 
-    def test_attachment_names(self):
-        for given, expected in [
-            ("../../etc/passwd", "passwd"),
-            ("C:\\temp\\a.txt", "a.txt"),
-            ("..", "part"),
-            ("a\0b\nc.txt", "ab c.txt"),
-            ("", "part"),
-        ]:
-            self.assertEqual(names.file_name(given, "part"), expected)
-        long = names.file_name("ż" * 300 + ".pdf", "part")
-        self.assertLessEqual(len(long.encode()), names.MAX_NAME)
-        self.assertTrue(long.endswith(".pdf"))
+    def test_two_of_a_name_are_numbered(self):
         taken = set()
         self.assertEqual(
-            [names.numbered(n, taken) for n in ("a.txt", "A.txt", "a.txt", ".rc", ".rc")],
-            ["a.txt", "A (2).txt", "a (3).txt", ".rc", ".rc (2)"],
+            [names.numbered(n, taken) for n in ("a.eml", "A.eml", "a.eml")],
+            ["a.eml", "A (2).eml", "a (3).eml"],
         )
 
     def test_headers(self):
@@ -116,104 +105,44 @@ class Names(unittest.TestCase):
             names.header_text(email.message_from_bytes(b"Subject: \xc5\xbc\r\n\r\n")["Subject"]), "ż"
         )
 
-    def test_raw_bytes_in_a_message(self):
-        inner = "Subject: Żółw\r\n\r\nx".encode()
-        found = files(
-            "Subject: Zażółć\r\nContent-Type: message/rfc822\r\n\r\n".encode() + inner
-        )
-        self.assertIn("Subject: Zażółć", found["headers.txt"].decode())
-        self.assertIn("Żółw.eml", found)
-
-
-def files(data):
-    return dict(eml.parts_of(data)[1])
-
-
-class Messages(unittest.TestCase):
-    def test_parts_become_files(self):
-        message = email.message.EmailMessage()
-        message["Subject"] = "Zażółć"
-        message["Date"] = "Mon, 05 Jan 2026 10:00:00 +0000"
-        message.set_content("Text ź\n")
-        message.add_alternative("<p>ź</p>", subtype="html")
-        message.add_attachment(b"\0\1\2", "application", "pdf", filename="a.pdf")
-        message.add_attachment(b"one", "application", "pdf", filename="a.pdf")
-        message.add_attachment(b"x", "image", "png")
-        inner = email.message.EmailMessage()
-        inner["Subject"] = "Inner"
-        inner.set_content("deeper")
-        message.add_attachment(inner)
-        modified, found = eml.parts_of(message.as_bytes())
-        self.assertEqual(modified, 1767607200)
-        found = dict(found)
-        self.assertEqual(
-            sorted(found),
-            sorted(
-                ["headers.txt", "message.txt", "message.html", "a.pdf", "a (2).pdf",
-                 "part.png", "Inner.eml"]
-            ),
-        )
-        self.assertEqual(found["message.txt"], "Text ź\n".encode())
-        self.assertEqual(found["a.pdf"], b"\0\1\2")
-        self.assertIn("Subject: Zażółć", found["headers.txt"].decode())
-        # The attached message opens again.
-        self.assertIn(b"deeper", files(found["Inner.eml"])["message.txt"])
-
-    def test_character_sets(self):
-        head = b"Content-Type: text/plain; charset=%s\n\n"
-        self.assertEqual(files(head % b"iso-8859-2" + b"\xbf")["message.txt"], "ż".encode())
-        for unknown in (b"nothing", b"punycode", b"rot13", b"zip"):
-            self.assertEqual(files(head % unknown + b"\xbf")["message.txt"], b"\xbf")
-        html = b"Content-Type: text/html; charset=latin1\n\n\xe9"
-        self.assertEqual(files(html)["message.html"], b"\xef\xbb\xbf\xc3\xa9")
-
-    def test_broken_encodings_give_what_can_be_read(self):
-        head = b"Content-Type: application/x\nContent-Transfer-Encoding: base64\n\n"
-        self.assertEqual(files(head + b"aGVsbG8")["part.bin"], b"hello")
-        self.assertEqual(files(head + b"aGVs!!bG8=x")["part.bin"][:5], b"hello")
-        files(head + b"====a")
-        files(b"Content-Type: multipart/mixed\n\nno boundary")
-        files(b'Content-Type: text/plain; name*=nothing\'\'%ff\n\nx')
-        files(b"")
-        files(bytes(range(256)) * 10)
-
-    def test_an_attached_message_in_base64(self):
-        inner = b"Subject: in\n\nbody\n"
-        data = (
-            b"Content-Type: message/rfc822\nContent-Transfer-Encoding: base64\n\n"
-            + lcmd_plugin.base64.encodebytes(inner)
-        )
-        self.assertEqual(files(data)["in.eml"].strip(), inner.strip())
-
-    def test_limits(self):
-        def nested(depth):
-            data = b"x"
-            for number in range(depth):
-                data = b'Content-Type: multipart/mixed; boundary="%d"\n\n--%d\n%s\n--%d--\n' % (
-                    number, number, data, number)
-            return data
-
-        self.assertIn("omitted.txt", files(nested(eml.MAX_DEPTH + 5)))
-        self.assertIn("omitted.txt", files(nested(2000)))
-        many = b'Content-Type: multipart/mixed; boundary="b"\n\n' + b"--b\n\nx\n" * 3000 + b"--b--\n"
-        found = files(many)
-        self.assertLessEqual(len(found), eml.MAX_PARTS + 1)
-        self.assertIn("omitted.txt", found)
-        with mock.patch.object(eml, "MAX_DECODED", 10):
-            found = files(b"Content-Type: application/x\n\n" + b"y" * 20)
-        self.assertEqual(sorted(found), ["headers.txt", "omitted.txt"])
-
 
 class Request:
     """What the plugin uses of a request of lcmd."""
 
     cancelled = False
+    features = ("forms",)
 
     def __init__(self, *passwords):
         self.passwords = list(passwords)
         self.asked = []
+        self.settings = {}  # Of the settings page of the plugin.
+        self.of = []
+        self.answers = []  # To the certificate question: a choice, or an error code.
+        self.questions = []
+        self.forms = []  # (fields, errors) of each form shown.
+        self.filled = []  # What the user fills in, or None to cancel.
+        self.server = None
 
-    def password(self, prompt=None, wrong=False):
+    def ask(self, key, title, text, choices):
+        # Nothing secret may have gone to the server before the answer.
+        sent = b"\n".join(self.server.log).upper() if self.server else b""
+        assert b"AUTHENTICATE" not in sent and b"LOGIN" not in sent, sent
+        assert not self.asked, "a password was asked before the certificate"
+        self.questions.append((key, title, text, choices))
+        answer = self.answers.pop(0)
+        if answer not in ("once", "always"):
+            raise lcmd_plugin.Error(answer, "no answer")
+        return answer
+
+    def form(self, key, fields, ok=None, values=None, errors=None):
+        self.forms.append((fields, errors))
+        answers = self.filled.pop(0)
+        if answers is None:
+            raise lcmd_plugin.Error("cancelled", "cancelled")
+        return answers
+
+    def password(self, prompt=None, wrong=False, of=None):
+        self.of.append(of)
         self.asked.append(wrong)
         if not self.passwords:
             raise lcmd_plugin.Error("password_required", "none")
@@ -237,8 +166,8 @@ FILES = "2026-10-05 10.00 Józef - Files_and_ more"
 NEW = b"Subject: new\r\nFrom: me@example.org\r\nMessage-ID: <new@x>\r\n\r\nbody\r\n"
 
 
-class Places(unittest.TestCase):
-    """The file system against the scripted server, without TLS."""
+class Server(unittest.TestCase):
+    """The plugin against the scripted server, without TLS."""
 
     def setUp(self):
         self.server = fake_imap.Server()
@@ -290,6 +219,10 @@ class Places(unittest.TestCase):
         self.assertEqual(raised.exception.code, code, raised.exception.message)
         return raised.exception.message
 
+
+class Places(Server):
+    """The file system."""
+
     def test_folders_and_messages(self):
         self.assertIn("Lists", self.list("/"))
         inbox = sorted(self.list("/INBOX"))
@@ -324,7 +257,6 @@ class Places(unittest.TestCase):
         )
         data = self.read(path)
         self.assertEqual(data, fake_imap.with_attachment())
-        self.assertEqual(files(data)["data.bin"], fake_imap.ATTACHMENT)
         for forbidden in (b" SELECT ", b" STORE ", b" BODY[", b"RFC822)"):
             self.assertNotIn(forbidden, self.sent())
         # Only a name that fits completely finds a message.
@@ -566,6 +498,243 @@ class Tls(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+
+def command(request, path, server):
+    """"Search on the server" started in `path` of the mailbox."""
+    settings = {"host": "127.0.0.1", "port": server.port, "user": fake_imap.USER}
+    folder = {"name": "x", "place": {"scheme": "imap", "connection": "1", "path": path,
+                                     "settings": settings}}
+    params = {"command": "search", "folder": folder, "other_folder": {"name": "y"},
+              "items": [], "language": "en"}
+    return lcmd_plugin.Command(request, params)
+
+
+class Searching(Server):
+    """The command and the folders of what it found."""
+
+    def search(self, path="/INBOX", **filled):
+        self.request.filled = [dict({"text": "Hello", "in": "folder"}, **filled)]
+        return search.command(self.plugin, command(self.request, path, self.server))
+
+    def found(self, result):
+        return result["open"]["place"]["path"]
+
+    def test_what_is_found_is_a_folder_that_survives_a_restart(self):
+        result = self.search()
+        self.assertEqual(result["message"], "Messages found: 1")
+        path = self.found(result)
+        self.assertEqual(path, "/INBOX/%search text=Hello&since=&in=folder")
+        self.assertEqual(self.request.of, ["folder"])
+        (name,) = self.list(path)
+        self.assertRegex(name, r"^2026-01-05 10\.00 Ann - First ")
+        data = self.read(path + "/" + name)
+        self.assertEqual(data, self.box(b"INBOX")[0][1])
+        # A new process knows nothing but the name of the folder.
+        self.plugin.sessions["1"].close()
+        self.plugin = mailbox_fs.Mailbox()
+        self.assertEqual(self.plugin.stat(self.target(path + "/" + name))["name"], name)
+        self.assertEqual(self.read(path + "/" + name), data)
+        self.assertTrue(self.plugin.stat(self.target(path))["folder"])
+        self.fails("not_found", self.read, path + "/other.eml")
+
+    def test_all_folders_and_a_date(self):
+        path = self.found(self.search("/", text="@example.org", **{"in": "all"}))
+        found = self.list(path)
+        self.assertEqual(len(found), search.MAX_FOUND)
+        path = self.found(self.search("/INBOX", text="example.org", **{"in": "all"}))
+        self.assertEqual(len(self.list(path)), 3)
+        result = self.search(since="2026-01-06")
+        self.assertEqual(result, {"message": "No messages found."})
+        self.assertIn(b"SINCE 6-JAN-2026", self.sent())
+        self.assertIn("since=2026-01-05", self.found(self.search(since="2026-01-05")))
+        # From a result, the folder it was found in is searched.
+        again = self.search(path + "/", text="Draft", **{"in": "all"})
+        self.assertEqual(self.found(again), "/INBOX/%search text=Draft&since=&in=all")
+
+    def test_text_goes_as_a_literal_and_never_as_a_command(self):
+        for text in ('" ALL', "x {3}", ") UID STORE 1 +FLAGS (\\Deleted", "a/b&in=all%", "Józef"):
+            self.server.literals.clear()
+            self.search(text=text)
+            self.assertEqual(self.server.literals, [text.encode()], text)
+        self.assertIn(b"CHARSET UTF-8", self.sent())
+        self.assertNotIn(b" STORE ", self.sent().replace(b"UID STORE 1 +FLAGS (\\DELETED", b""))
+        # The same from a name anyone could type.
+        self.server.literals.clear()
+        self.list("/INBOX/%search text=a%0D%0Ab&since=&in=folder")
+        self.assertEqual(self.server.literals, [b"a\r\nb"])
+        for name in ("%search text=a%00&since=&in=folder", "%search text=a&since=2026&in=folder",
+                     "%search text=a&since=&in=other", "%search text=%FF&since=&in=folder"):
+            self.fails("not_found", self.list, "/INBOX/" + name)
+
+    def test_the_results_are_only_read(self):
+        path = self.found(self.search())
+        (name,) = self.list(path)
+        inner = path + "/" + name
+        entries = self.plugin.list(self.target(path))
+        limit = []
+
+        def listed():
+            limit.append((yield from entries))
+
+        list(listed())
+        self.assertEqual(limit, [[]])
+        self.fails("unsupported", self.write, path + "/new.eml", NEW)
+        for call in (
+            lambda: self.plugin.remove(self.target(inner), False),
+            lambda: self.plugin.create_folder(self.target(path + "/new")),
+            lambda: self.plugin.create_folder(self.target("/INBOX/%search text=a&since=&in=all")),
+            lambda: self.plugin.copy(self.target(inner), "/Lists/copy.eml"),
+            lambda: self.plugin.copy(self.target("/INBOX"), path + "/copy.eml"),
+        ):
+            self.fails("unsupported", call)
+        self.assertNotIn(b" STORE ", self.sent())
+
+    def test_suggestions_errors_and_what_cannot_be(self):
+        self.list("/INBOX")
+        self.search()
+        text = self.request.forms[0][0][0]
+        self.assertIn("Ann", text["suggest"])
+        self.request.filled = [{"text": "ż" * 300, "in": "folder"}, None]
+        self.fails("cancelled", search.command, self.plugin,
+                   command(self.request, "/INBOX", self.server))
+        self.assertEqual(self.request.forms[-1][1], {"text": "This is too long."})
+        choices = [choice["value"] for choice in search.form_fields(
+            self.plugin.sessions["1"], True)[1]["choices"]]
+        self.assertEqual(choices, ["all"])
+        self.request.features = ()
+        self.fails("unsupported", search.command, self.plugin,
+                   command(self.request, "/INBOX", self.server))
+        self.request.features = ("forms",)
+        other = command(self.request, "/", self.server)
+        other.folder = {"name": "home", "path": "/home"}
+        self.fails("unsupported", search.command, self.plugin, other)
+
+
+class Settings(Server):
+    """The settings page of the plugin."""
+
+    def test_names_of_the_subject_alone(self):
+        self.request.settings = {"names": "subject"}
+        found = [name for name in self.list("/INBOX") if name.startswith("First [")]
+        self.assertEqual(len(found), 1)
+        self.assertEqual(self.read("/INBOX/" + found[0]), self.box(b"INBOX")[0][1])
+        self.write("/INBOX/a.eml", NEW)
+        self.assertEqual(len([n for n in self.list("/INBOX") if n.startswith("new [")]), 1)
+
+    def test_the_largest_message(self):
+        self.request.settings = {"max_message_mib": 1}
+        large = b"Subject: large\r\n\r\n" + b"x" * (1024 * 1024)
+        self.box(b"INBOX").append([90, large, set(), fake_imap.DATE])
+        name = self.name("/INBOX", "0000-00-00 00.00 (no sender) - large")
+        self.fails("unsupported", self.read, "/INBOX/" + name)
+        self.fails("no_space", self.write, "/Big/a.eml", large)
+
+
+class Certificates(unittest.TestCase):
+    """A certificate the system does not trust, with TLS as a user meets it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.mkdtemp()
+        cls.certificates = []
+        for number in ("1", "2"):
+            cert, key = (os.path.join(cls.folder, number + ending) for ending in (".crt", ".key"))
+            command_line = ["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt",
+                            "ec_paramgen_curve:prime256v1", "-nodes", "-days", "2", "-subj",
+                            "/CN=localhost", "-keyout", key, "-out", cert]
+            try:
+                subprocess.run(command_line, check=True, capture_output=True)
+            except (OSError, subprocess.CalledProcessError):
+                raise unittest.SkipTest("openssl is not installed") from None
+            cls.certificates.append((cert, key))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.folder)
+
+    def start(self, starttls=False, *answers):
+        self.server = fake_imap.Server(*self.certificates[0], starttls=starttls)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.plugin = mailbox_fs.Mailbox()
+        self.addCleanup(self.close)
+        self.request = Request(fake_imap.PASSWORD)
+        self.request.server = self.server
+        self.request.answers = list(answers)
+        self.security = "starttls" if starttls else "tls"
+
+    def close(self):
+        for session in self.plugin.sessions.values():
+            session.close()
+
+    def list(self):
+        settings = {"host": "127.0.0.1", "port": self.server.port,
+                    "security": self.security, "user": fake_imap.USER}
+        params = {"scheme": "imap", "path": "/",
+                  "connection": {"id": "1", "settings": settings}}
+        return list(self.plugin.list(lcmd_plugin.Target(self.request, params)))
+
+    def reconnect(self):
+        """As after the server or the network dropped the connection."""
+        self.close()
+        self.request.server, self.request.asked = None, []
+
+    def fails(self, code):
+        with self.assertRaises(lcmd_plugin.Error) as raised:
+            self.list()
+        self.assertEqual(raised.exception.code, code, raised.exception.message)
+        self.assertEqual(self.request.asked, [], "no password")
+        self.assertNotIn(b"AUTHENTICATE", b"".join(self.server.log))
+        return raised.exception.message
+
+    def test_connect_once(self):
+        for starttls in (False, True):
+            self.start(starttls, "once")
+            self.assertTrue(self.list())
+            (key, title, text, choices), = self.request.questions
+            self.assertIn("127.0.0.1:%d" % self.server.port, text)
+            self.assertRegex(text, r"SHA-256 fingerprint:\n([0-9A-F]{2}:){15}[0-9A-F]{2}\n")
+            self.assertIn("not trusted: ", text)
+            self.assertNotIn("changed", text)
+            self.assertEqual(
+                [(c["id"], c.get("remember", False)) for c in choices],
+                [("once", False), ("always", True)],
+            )
+            self.assertLessEqual(len(key), 200)
+            # Kept while the program runs: not asked again.
+            self.reconnect()
+            self.assertTrue(self.list())
+            self.assertEqual(len(self.request.questions), 1)
+
+    def test_no_password_without_a_yes(self):
+        self.start(False, "cancelled", "question_required", "unsupported")
+        self.fails("cancelled")
+        self.fails("question_required")
+        # When lcmd cannot ask, the certificate is just refused.
+        self.assertIn("is not trusted", self.fails("unavailable"))
+
+    def test_a_changed_certificate_asks_again(self):
+        self.start(False, "always", "once", "once")
+        self.list()
+        first = self.request.questions[0]
+        self.reconnect()
+        self.server.tls = fake_imap.tls_context(*self.certificates[1])
+        self.list()
+        second = self.request.questions[1]
+        self.assertNotEqual(first[0], second[0])
+        self.assertIn("changed since you accepted it", second[2])
+        # A new process cannot know that it changed, and does not say so.
+        self.reconnect()
+        self.plugin = mailbox_fs.Mailbox()
+        self.list()
+        self.assertNotIn("changed", self.request.questions[2][2])
+
+    def test_only_the_accepted_certificate_is_used(self):
+        self.start(False)
+        with self.assertRaises(lcmd_plugin.Error):
+            mailbox_fs.imap_link.open_connection("127.0.0.1", self.server.port, "tls", "0" * 64)
+        self.assertNotIn(b"AUTHENTICATE", b"".join(self.server.log))
 
 
 if __name__ == "__main__":

@@ -103,6 +103,7 @@ RUN sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.li
         blueprint-compiler \
         # GUI tests and X11 smoke scripts
         python3-gi \
+        python3-pil \
         gir1.2-gtk-4.0 \
         gir1.2-adw-1 \
         libxtst6 \

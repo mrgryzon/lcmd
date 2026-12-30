@@ -5,6 +5,7 @@ This file is part of lcmd (GPL-3.0-or-later).
 """
 
 import contextlib
+import hashlib
 import imaplib
 import re
 import select
@@ -19,6 +20,11 @@ import names
 
 # Seconds a single read or write of the socket may take.
 TIMEOUT = 20
+# What a listing needs to know of each message.
+ITEMS = (
+    "(UID FLAGS RFC822.SIZE INTERNALDATE "
+    "BODY.PEEK[HEADER.FIELDS (DATE FROM SUBJECT MESSAGE-ID)])"
+)
 
 _LIST = re.compile(rb'\((?P<flags>[^)]*)\) (?:NIL|"(?P<delimiter>\\?.)") (?P<name>.*)\Z', re.S)
 
@@ -54,13 +60,48 @@ class Socket(ssl.SSLSocket):
         return super().recv_into(*arguments)
 
 
-def open_connection(host, port, security):
+def default_port(security):
+    return 143 if security == "starttls" else 993
+
+
+def fingerprint(connection):
+    """The SHA-256 of the certificate the server showed for this connection."""
+    return hashlib.sha256(connection.sock.getpeercert(binary_form=True)).hexdigest()
+
+
+def certificate(host, port, security):
+    """The fingerprint of a certificate that was not trusted. Nothing but the
+    handshake goes over this connection, which is then closed."""
+    connection = _connect(host, port, security, verify=False)
+    try:
+        return fingerprint(connection)
+    finally:
+        with contextlib.suppress(OSError):
+            connection.shutdown()
+
+
+def open_connection(host, port, security, accepted=None):
     """A connection with TLS, not yet logged in. The certificate is checked
-    against the system's authorities; there is no way around that."""
+    against the system's authorities, or with `accepted`, the fingerprint the
+    user said yes to, must be exactly that one."""
+    connection = _connect(host, port, security, verify=accepted is None)
+    if accepted is not None and fingerprint(connection) != accepted:
+        with contextlib.suppress(OSError):
+            connection.shutdown()
+        raise lcmd_plugin.Error(
+            "unavailable", "%s showed another certificate than the accepted one." % host
+        )
+    return connection
+
+
+def _connect(host, port, security, verify):
     context = ssl.create_default_context()
     context.sslsocket_class = Socket
+    if not verify:  # The caller compares the fingerprint before anything secret.
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
     if security == "starttls":
-        connection = imaplib.IMAP4(host, port or 143, timeout=TIMEOUT)
+        connection = imaplib.IMAP4(host, port or default_port(security), timeout=TIMEOUT)
         try:
             # Raises when the server does not offer it: never go on without TLS.
             connection.starttls(context)
@@ -70,7 +111,9 @@ def open_connection(host, port, security):
                 connection.shutdown()
             raise
         return connection
-    return imaplib.IMAP4_SSL(host, port or 993, ssl_context=context, timeout=TIMEOUT)
+    return imaplib.IMAP4_SSL(
+        host, port or default_port(security), ssl_context=context, timeout=TIMEOUT
+    )
 
 
 def log_in(connection, user, password):
