@@ -3977,7 +3977,7 @@ text: 101 LICENSE
 
 ================================================================ crate
 name: zbus
-version: 6.9.0
+version: 6.11.1
 license: MIT
 repository: https://github.com/z-galaxy/zbus/
 authors: Zeeshan Ali Khan
@@ -3985,7 +3985,7 @@ text: 272 LICENSE
 
 ================================================================ crate
 name: zbus_macros
-version: 6.9.0
+version: 6.11.1
 license: MIT
 repository: https://github.com/z-galaxy/zbus/
 authors: Marc-André Lureau, Zeeshan Ali Khan
@@ -3993,7 +3993,7 @@ text: 272 LICENSE
 
 ================================================================ crate
 name: zbus_utils
-version: 6.2.0
+version: 6.2.2
 license: MIT
 repository: https://github.com/z-galaxy/zbus/
 authors: Zeeshan Ali Khan, turbocooler
@@ -4115,7 +4115,7 @@ text: 8 LICENSE-MIT
 
 ================================================================ crate
 name: zocket
-version: 0.2.2
+version: 0.3.0
 license: MIT
 repository: https://github.com/z-galaxy/zocket
 authors: Zeeshan Ali Khan
@@ -4123,7 +4123,7 @@ text: 279 LICENSE
 
 ================================================================ crate
 name: zoter
-version: 0.3.0
+version: 0.3.1
 license: MIT
 repository: https://github.com/z-galaxy/zoter
 authors: Zeeshan Ali Khan
@@ -4131,7 +4131,7 @@ text: 280 LICENSE
 
 ================================================================ crate
 name: zruntime
-version: 0.2.5
+version: 0.3.1
 license: MIT
 repository: https://github.com/z-galaxy/zruntime
 authors: Zeeshan Ali Khan
@@ -21960,9 +21960,10 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-The broadcast channel (`src/broadcast.rs`), its tests (`src/tests/broadcast.rs`) and its
-benchmark (`benches/broadcast.rs`) come from the async-broadcast crate
-(https://github.com/smol-rs/async-broadcast), under the license above and this notice:
+The broadcast channel (`src/broadcast/` and `src/sync/broadcast.rs`), its tests
+(`src/tests/broadcast.rs`) and its benchmark (`benches/broadcast.rs`) come from the
+async-broadcast crate (https://github.com/smol-rs/async-broadcast), under the license above and
+this notice:
 
 Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
 

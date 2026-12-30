@@ -17,6 +17,9 @@ update.
   computer. Windows offers your sign-in to that computer then. The panel now
   follows the terminal only to folders on drive letters. Both earlier betas have
   this problem on Windows; Linux is not affected.
+- Linux: `zbus`, the library lcmd reads and saves passwords with, is updated to a
+  version without the weakness RUSTSEC-2026-0740. Another program of your session
+  could make lcmd use much memory or lose its connection to the keyring.
 
 ### New
 
