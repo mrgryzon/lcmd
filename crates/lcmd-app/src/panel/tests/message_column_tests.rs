@@ -16,6 +16,7 @@ use lcmd_core::plugin_fields::messages::SENDER;
 use lcmd_core::{AppState, ConfigStore, Location, Side, SortKey};
 
 use crate::plugins::fields;
+use crate::tests::patience::PATIENCE;
 use crate::window::{LcmdWindow, WindowOptions};
 
 struct Harness {
@@ -36,7 +37,7 @@ fn pump(duration: Duration) {
 }
 
 fn wait(what: &str, condition: &dyn Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + PATIENCE;
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         pump(Duration::from_millis(20));

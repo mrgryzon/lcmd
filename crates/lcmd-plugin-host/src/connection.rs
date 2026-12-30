@@ -949,7 +949,9 @@ impl Connection {
         let wrong = |reason| Err(ErrorReply::new(ErrorCode::InvalidParams, reason));
         let named = [&params.field, &params.setting, &params.of];
         let count = named.iter().filter(|name| name.is_some()).count();
-        if count > 1 || count == 1 && params.key.is_some() {
+        // `of` with `field`: another password of the folder.
+        let of_field = count == 2 && params.of.is_some() && params.field.is_some();
+        if count > 1 && !of_field || count > 0 && params.key.is_some() {
             return wrong("only one of \"key\", \"field\", \"setting\" and \"of\"");
         }
         if let Some(key) = &params.setting {
@@ -974,11 +976,12 @@ impl Connection {
                     "\"of\" is only for commands",
                 ));
             }
-        } else if let Some(field) = &params.field {
+        }
+        if let Some(field) = &params.field {
             if !self.offers.secret_fields.contains(field) {
                 return wrong("no such secret field");
             }
-        } else {
+        } else if params.of.is_none() {
             return callbacks.password(params, cancel);
         }
         callbacks.named_password(params, cancel)

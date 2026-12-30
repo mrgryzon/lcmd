@@ -3542,8 +3542,20 @@ The app turns the feature `forms` on (`HostOptions::forms`).
   given fields, groups, first values and errors by field. It gives the values, tells of
   changes made by the user (`connect_changed`), checks them with the rules of the protocol
   (`check`, which marks the field and says where the focus goes) and takes errors by field
-  (`show_error`). It is for the form of a command, and is meant for the settings of a
-  plugin too; the form of a plugin's place (`PluginForm`) does not use it yet.
+  (`show_error`). The form of a command, the form of a plugin's place and the settings of a
+  plugin are made with it.
+- *The form of a place* (`PluginForm`): `Look::Rows` keeps the rows of libadwaita for the
+  plain kinds of fields. The passwords of fields are kept by the location's one choice;
+  when its settings change, those of the form's fields stay and those a plugin asked for
+  with a key of its own are removed, as they may be for another server. Settings count as
+  unchanged when the plugin would get the same. The field a plugin blames for a failed
+  connection is kept in memory and marked when the location is next edited.
+- *The settings page* (`settings/plugin_settings_page.rs`) writes through
+  `Config::set_plugin_value`, never a default. After a change `plugins::configure` gets the
+  plugins with other settings from `SavedPluginSettings::replace`, reads again what
+  `remembered_parts` names (archive indexes, columns, thumbnails, Quick View, tabs at their
+  places or in their archives) and tells the open pages, so two windows stay in step. The
+  key of a plugin's thumbnail includes a digest of its saved settings.
 - *The form of a command* (`plugins/form_dialog.rs`): the question comes from the job's
   thread over the channel of `plugins/places.rs` with the request's cancel token, which
   closes the dialog when the job or the plugin ends. Each window shows one at a time.

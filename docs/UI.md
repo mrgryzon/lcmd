@@ -764,15 +764,36 @@ author, what it adds, the folder, the last error and output, and **Try again** a
 repeated crashes. With none found the list says so. Manifest texts are never markup.
 Turning on a plugin that has not been trusted asks first (`plugin-trust-question`,
 Cancel is the default and Esc). A trusted plugin's row has **Forget trust**: the plugin
-stops, is off and asks again when turned on; the focus moves to the switch. The page has no "Reset to defaults". Opening it starts
+stops, is off and asks again when turned on; the focus moves to the switch. The page has no
+"Reset to defaults". **Remove saved settings…** (insensitive when nothing is saved) lists the
+plugins something is saved for, installed or not, each with a button that asks
+(`plugin-remove-saved-question`, Cancel is the default) and removes its settings, passwords
+and last answers. Opening the page starts
 no plugin. A panel inside an archive of a plugin that is turned off goes to the folder of
 the archive, one in a place of it back to where it was (or home), with one notice per
 window.
 
+**The settings of a plugin** (`settings/plugin_settings_page.rs`, `plugin-settings`). A
+plugin with `[settings]` has **Settings…** in its row, also when it is off; the search of
+Preferences finds the row by it and by the labels of the settings. It opens a dialog over
+Preferences with the fields, under "Plugin “name”"; nothing is started. A change counts at
+once: a switch or choice when changed, a text or number after a short pause, on Enter, on
+leaving the field and on closing. A value that does not fit is said at the field and not
+saved. Defaults are not written. **Reset to defaults** removes the saved settings, not the
+passwords, with Undo in a toast. A password is saved on Enter, on leaving the field or on
+closing; under it stands whether one is saved, with **Remove password**, or that "Save
+passwords of network locations" forbids it. Two windows show the same.
+
 **Places** (`plugins/places.rs`, `plugins/form.rs`). The file systems of plugins that are
 on follow the other protocols in the form of a network location; the rows come from the
-manifest, their texts are never markup. A saved place whose plugin cannot be used says
-why and only its name can be changed. Opening connects first, so declining leaves the
+manifest, their texts are never markup. Text, number, switch, list and password fields are
+the rows of the rest of the form; fields with help and the other kinds look as in the form
+of a command (below). `show_if` hides fields, which keep what was typed while the form is
+open. The one choice "Ask every time / Remember password" stands before the first password
+and counts for all of them; under each password it says which plugin it is sent to. A
+saved password's field says that empty keeps it. When a connection failed and the plugin
+named a field, Edit marks that field and shows the message, until the field is changed. A
+saved place whose plugin cannot be used says why and only its name can be changed. Opening connects first, so declining leaves the
 panel where it was: `plugin-password-question` (with "Remember password") and
 `plugin-choice-question` (Cancel is the default) name the plugin. A listing that needs a
 password, as after a restart, shows the error with Retry. When a listing fails
@@ -808,7 +829,8 @@ of a list, one list for each group, an advanced group folded in an expander row:
 
 GUI tests: `plugins/tests/plugins_tests.rs` (`--filter plugins_tests`),
 `plugins/tests/places_tests.rs` (`--filter plugins::gui_tests::places_tests`) and
-`plugins/tests/forms_tests.rs` (`--filter forms_tests`); with `LCMD_SHOT_DIR` they save
+`plugins/tests/forms_tests.rs` (`--filter forms_tests`, with `settings_page_tests.rs` and, for
+places, `connection_form_tests.rs`); with `LCMD_SHOT_DIR` they save
 light, dark and 360 px screenshots.
 
 ## RAR archives (read-only)

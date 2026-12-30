@@ -677,6 +677,18 @@ msgstr "Το συνθηματικό διατηρείται μόνο μαζί μ�
 msgid "A password is needed. Connect again to enter it."
 msgstr "Απαιτείται συνθηματικό. Συνδεθείτε ξανά για να το εισαγάγετε."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"A password is saved, encrypted in lcmd’s settings file: the keyring did not "
+"take it."
+msgstr ""
+"Ένα συνθηματικό έχει αποθηκευτεί κρυπτογραφημένο στο αρχείο ρυθμίσεων του "
+"lcmd: η κλειδοθήκη δεν το δέχτηκε."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "A password is saved. A new one replaces it."
+msgstr "Υπάρχει αποθηκευμένο συνθηματικό. Ένα νέο το αντικαθιστά."
+
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid ""
 "A plugin is a program in a folder of its own that adds types of archives, "
@@ -2373,6 +2385,7 @@ msgstr "Δυνατότητα εγγραφής"
 #: crates/lcmd-app/src/properties/mod.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 #: crates/lcmd-app/src/settings/keyboard.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/settings/plugins_page.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
@@ -5645,7 +5658,6 @@ msgid "Enter what the link points to"
 msgstr "Πληκτρολογήστε πού δείχνει ο σύνδεσμος"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Enter “{field}”."
 msgstr "Εισαγάγετε «{field}»."
@@ -7962,6 +7974,15 @@ msgstr ""
 msgid "Items summarized by the Others row"
 msgstr "Στοιχεία που συνοψίζονται στη γραμμή «Άλλα»"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Its settings, saved passwords and the last answers of its commands are "
+"deleted. This cannot be undone. Saved network locations stay."
+msgstr ""
+"Οι ρυθμίσεις του, τα αποθηκευμένα συνθηματικά και οι τελευταίες απαντήσεις "
+"των εντολών του θα διαγραφούν. Αυτό δεν αναιρείται. Οι αποθηκευμένες "
+"τοποθεσίες δικτύου παραμένουν."
+
 #: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 msgid "JSON"
 msgstr "JSON"
@@ -8214,6 +8235,10 @@ msgstr "Τελευταίοι 3 χαρακτήρες του ονόματος [N-3
 #: crates/lcmd-vfs/src/property.rs
 msgid "Last access time"
 msgstr "Ώρα τελευταίας πρόσβασης"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Last answers"
+msgstr "Τελευταίες απαντήσεις"
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "Last error"
@@ -9781,6 +9806,7 @@ msgid "New name (blank = automatic)"
 msgstr "Νέο όνομα (κενό = αυτόματα)"
 
 #: crates/lcmd-app/src/network/net_locations.rs
+#: crates/lcmd-app/src/plugins/form.rs
 msgid "New password (empty keeps the saved one)"
 msgstr "Νέο συνθηματικό (κενό: διατηρείται το αποθηκευμένο)"
 
@@ -10034,6 +10060,10 @@ msgstr "Δεν βρέθηκαν τοποθεσίες δικτύου."
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "No operations to perform."
 msgstr "Δεν υπάρχουν λειτουργίες προς εκτέλεση."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "No password is saved."
+msgstr "Δεν υπάρχει αποθηκευμένο συνθηματικό."
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "No plugins found"
@@ -11384,6 +11414,19 @@ msgstr "Συνθηματικό αποθηκευμένο κρυπτογραφημ
 msgid "Password; use the icon to show or hide it"
 msgstr "Συνθηματικό· με το εικονίδιο το εμφανίζετε ή το αποκρύπτετε"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Passwords"
+msgstr "Συνθηματικά"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Passwords are not saved: “Save passwords of network locations” is set to "
+"never, so the plugin cannot get one."
+msgstr ""
+"Τα συνθηματικά δεν αποθηκεύονται: η «Αποθήκευση συνθηματικών τοποθεσιών "
+"δικτύου» έχει οριστεί σε «Ποτέ», οπότε το πρόσθετο δεν μπορεί να λάβει "
+"κανένα."
+
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Paste"
 msgstr "Επικόλληση"
@@ -11597,7 +11640,13 @@ msgstr "Αναφέρετε τα προβλήματα στη σελίδα του 
 msgid "Plugin"
 msgstr "Πρόσθετο"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Plugin not installed"
+msgstr "Το πρόσθετο δεν είναι εγκατεστημένο"
+
+#. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form_dialog.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Plugin “{plugin}”"
 msgstr "Πρόσθετο «{plugin}»"
 
@@ -12200,6 +12249,7 @@ msgstr "Αφαιρούμενος δίσκος"
 #: crates/lcmd-app/src/appearance/skin_add.rs
 #: crates/lcmd-app/src/settings/editors.rs
 #: crates/lcmd-app/src/settings/pattern_prefs.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Remove"
 msgstr "Αφαίρεση"
 
@@ -12240,6 +12290,10 @@ msgstr "Αφαίρεση από την προβολή"
 msgid "Remove one of your skins"
 msgstr "Αφαίρεση ενός από τα δικά σας θέματα εμφάνισης"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove password"
+msgstr "Αφαίρεση συνθηματικού"
+
 #: crates/lcmd-app/src/settings/programs_editor.rs
 msgid "Remove rule"
 msgstr "Αφαίρεση κανόνα"
@@ -12247,6 +12301,10 @@ msgstr "Αφαίρεση κανόνα"
 #: crates/lcmd-app/src/network/net_locations.rs
 msgid "Remove saved password"
 msgstr "Αφαίρεση αποθηκευμένου συνθηματικού"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Remove saved settings…"
+msgstr "Αφαίρεση αποθηκευμένων ρυθμίσεων…"
 
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Remove shortcuts"
@@ -12260,6 +12318,16 @@ msgstr "Αφαίρεση θέματος εμφάνισης…"
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Remove the Multi-rename step"
 msgstr "Αφαίρεση του βήματος μαζικής μετονομασίας"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”"
+msgstr "Αφαίρεση των αποθηκευμένων ρυθμίσεων του «{plugin}»"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”?"
+msgstr "Να αφαιρεθούν οι αποθηκευμένες ρυθμίσεις του «{plugin}»;"
 
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Remove the step"
@@ -12528,6 +12596,7 @@ msgid "Reset to default"
 msgstr "Επαναφορά στην προεπιλογή"
 
 #: crates/lcmd-app/src/settings/pages.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Reset to defaults"
 msgstr "Επαναφορά των προεπιλογών"
 
@@ -13148,6 +13217,10 @@ msgstr "Αποθηκευμένα μοτίβα"
 msgid "Saved script"
 msgstr "Αποθηκευμένο σενάριο"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Saved settings of plugins"
+msgstr "Αποθηκευμένες ρυθμίσεις προσθέτων"
+
 #. Translators: {error} is the reason.
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "Saved, but the row could not be compared: {error}"
@@ -13548,6 +13621,7 @@ msgctxt "column header"
 msgid "Sender"
 msgstr "Αποστολέας"
 
+#. Translators: under a password field; {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Sent to the plugin “{plugin}”."
 msgstr "Αποστέλλεται στο πρόσθετο «{plugin}»."
@@ -13589,14 +13663,26 @@ msgstr "Ορισμός σε τώρα"
 msgid "Set user ID"
 msgstr "Ορισμός αναγνωριστικού χρήστη"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings"
+msgstr "Ρυθμίσεις"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgctxt "page title"
 msgid "Settings"
 msgstr "Ρυθμίσεις"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings reset to defaults"
+msgstr "Οι ρυθμίσεις επανήλθαν στις προεπιλογές"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Settings sections"
 msgstr "Ενότητες ρυθμίσεων"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Settings…"
+msgstr "Ρυθμίσεις…"
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "Several folders"
@@ -16458,6 +16544,11 @@ msgstr "Το πρόσθετο «{plugin}» ρωτά για το «{place}»."
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr "Το πρόσθετο «{plugin}» ζητά το συνθηματικό του «{place}»."
 
+#. Translators: {field} is the label of a password field of a connection.
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
+msgid "The plugin “{plugin}” asks for “{field}” of “{place}”."
+msgstr "Το πρόσθετο «{plugin}» ζητά το «{field}» του «{place}»."
+
 #. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/places.rs
 msgid "The plugin “{plugin}” cannot be used"
@@ -16888,6 +16979,10 @@ msgstr ""
 "Δεν ήταν δυνατή η εύρεση της διεύθυνσης από το όνομα του διακομιστή. Το "
 "όνομα μπορεί να είναι λανθασμένο ή να μην υπάρχει σύνδεση δικτύου."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "The settings of this plugin are too long together."
+msgstr "Οι ρυθμίσεις αυτού του προσθέτου είναι συνολικά υπερβολικά μεγάλες."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr ""
@@ -17268,10 +17363,6 @@ msgstr "Δεν ήρθε απάντηση εγκαίρως."
 #: crates/lcmd-vfs/src/denial.rs
 msgid "These locations"
 msgstr "Αυτές οι τοποθεσίες"
-
-#: crates/lcmd-app/src/plugins/form.rs
-msgid "These settings are not valid."
-msgstr "Αυτές οι ρυθμίσεις δεν είναι έγκυρες."
 
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "These text files are larger than {size} MiB and are not compared."
@@ -18183,6 +18274,7 @@ msgstr "Ασυμπίεστα αρχεία"
 #: crates/lcmd-app/src/operations/jobs.rs
 #: crates/lcmd-app/src/operations/multi_rename_jobs.rs
 #: crates/lcmd-app/src/operations/undo.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 #: crates/lcmd-app/src/window/removal.rs
 #: crates/lcmd-formats/src/archive/vdisk/vdi.rs
@@ -27109,6 +27201,11 @@ msgstr "Αρχείο {extension}"
 msgid "{family} (generic)"
 msgstr "{family} (γενική)"
 
+#. Translators: {field} is the label of a password field.
+#: crates/lcmd-app/src/plugins/form.rs
+msgid "{field} (empty keeps the saved one)"
+msgstr "{field} (κενό διατηρεί το αποθηκευμένο)"
+
 #. Translators: a ready-made custom column: {field} is the name of a field, {plugin} the name of the plugin that reads it.
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "{field} ({plugin})"
@@ -28211,6 +28308,11 @@ msgid_plural "{percent}% done, {done} of {n} items"
 msgstr[0] "Ολοκληρώθηκε το {percent}%, {done} από 1 στοιχείο"
 msgstr[1] "Ολοκληρώθηκε το {percent}%, {done} από {n} στοιχεία"
 
+#. Translators: how a keyring names a password of a setting of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "{plugin}: {field}"
+msgstr "{plugin}: {field}"
+
 #. Translators: {program} is a program, {error} the reason from the system.
 #: crates/lcmd-core/src/script/user/process.rs
 msgid "{program} could not be started: {error}"
@@ -28713,7 +28815,6 @@ msgid "“{field}” is not valid in the settings of this connection"
 msgstr "Το «{field}» δεν είναι έγκυρο στις ρυθμίσεις αυτής της σύνδεσης"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” is not valid."
 msgstr "Το «{field}» δεν είναι έγκυρο."
@@ -28726,7 +28827,6 @@ msgstr ""
 "2026-01-31."
 
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a whole number from {min} to {max}."
 msgstr "Το «{field}» πρέπει να είναι ακέραιος από {min} έως {max}."
@@ -29051,6 +29151,9 @@ msgstr "→ {target} (κατεστραμμένος)"
 #~ "Δεν ήταν δυνατή η σύνδεση με τον διακομιστή: {detail}\n"
 #~ "Δεν βρέθηκε διακομιστής για αυτό το όνομα λογαριασμού αποθήκευσης: "
 #~ "ελέγξτε ότι έχει γραφτεί σωστά."
+
+#~ msgid "These settings are not valid."
+#~ msgstr "Αυτές οι ρυθμίσεις δεν είναι έγκυρες."
 
 #~ msgid "New column"
 #~ msgstr "Νέα στήλη"

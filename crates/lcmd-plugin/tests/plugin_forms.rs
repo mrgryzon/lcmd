@@ -430,6 +430,64 @@ fn a_command_gets_no_password_of_a_folder_that_is_not_its_own() {
 }
 
 #[test]
+fn a_command_gets_another_password_of_its_folder_by_the_field() {
+    let Some(world) = World::new() else { return };
+    let settings = json!({"server": "a.test", "proxy": true, "proxy_host": "p.test"});
+    let work = world.connection(ONE, "mail", settings.clone());
+    let other = world.connection(TWO, "mail", settings);
+    let spec = &world.systems.available()[0].spec;
+    let proxy = form_passwords(spec)[1].1.clone().unwrap();
+    world.save(&work, None, "s3cret own");
+    world.save(&work, Some(&proxy), "s3cret proxy");
+    world.save(&other, Some(&proxy), "s3cret other");
+    let asks = [
+        json!({"of": "folder", "field": "proxy_password"}),
+        json!({"of": "folder", "field": "password"}),
+        // A field of another kind of place, one that is no password, and no field.
+        json!({"of": "folder", "field": "token"}),
+        json!({"of": "folder", "field": "server"}),
+        json!({"of": "folder", "field": "none"}),
+        // What is only for requests about places.
+        json!({"field": "proxy_password"}),
+    ];
+    world.passwords(ONE, "command.run", &asks);
+    let user = Arc::default();
+    let got = world.run(ONE, place(&work), &user);
+    assert_eq!(
+        got["answers"],
+        json!([
+            given("s3cret proxy"),
+            given("s3cret own"),
+            refused("invalid_params"),
+            refused("invalid_params"),
+            refused("invalid_params"),
+            refused("unsupported"),
+        ])
+    );
+    assert_eq!(user.dialogs(), 0);
+
+    // Nothing of the place of another plugin, also with its field.
+    world.passwords(
+        ONE,
+        "command.run",
+        &[json!({"of": "folder", "field": "proxy_password"})],
+    );
+    let user = User::typing("s3cret typed");
+    let got = world.run(ONE, place(&other), &user);
+    assert_eq!(got["answers"], json!([refused("unsupported")]));
+    assert_eq!(user.dialogs(), 0);
+
+    // One that is not known is asked for, with the name of the field.
+    let unsaved = world.connection(ONE, "mail", json!({"server": "b.test"}));
+    let user = User::typing("s3cret typed");
+    let got = world.run(ONE, place(&unsaved), &user);
+    assert_eq!(got["answers"], json!([given("s3cret typed")]));
+    let asked = user.asked.lock().unwrap().remove(0);
+    let prompt = asked.prompt.unwrap();
+    assert!(prompt.contains("“Password of the proxy”"), "{prompt}");
+}
+
+#[test]
 fn every_password_of_a_connection_is_its_own() {
     let Some(world) = World::new() else { return };
     let settings = json!({"server": "a.test", "proxy": true, "proxy_host": "p.test"});

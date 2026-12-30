@@ -542,9 +542,18 @@ A command asks for the password of the folder it was started in, a place of this
 {"type":"request","method":"password","for":7,"params":{"of":"folder"}}
 ```
 
-At most one of `key`, `field`, `setting` and `of` is given. A `field` or `setting` that the
-manifest does not declare as a `secret` is the error `invalid_params`; `of` outside a command is
-`unsupported`.
+With `field` too, a command gets another password of that connection: the one of the `secret`
+field of its form.
+
+```json password of-field
+{"type":"request","method":"password","for":7,"params":{"of":"folder","field":"proxy_password"}}
+```
+
+At most one of `key`, `field`, `setting` and `of` is given, except `of` with `field`. A `field`
+or `setting` that the manifest does not declare as a `secret` is the error `invalid_params`, and
+so is a `field` that the form of the folder's place does not have; `of` outside a command, or in
+a folder that is no place of the plugin, is `unsupported`. A plugin never gets the password of
+another plugin or of another place.
 
 ### A field at fault
 

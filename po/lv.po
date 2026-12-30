@@ -715,6 +715,18 @@ msgstr "Paroli saglabā tikai kopā ar saglabātu vietu."
 msgid "A password is needed. Connect again to enter it."
 msgstr "Nepieciešama parole. Lai to ievadītu, savienojieties vēlreiz."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"A password is saved, encrypted in lcmd’s settings file: the keyring did not "
+"take it."
+msgstr ""
+"Parole ir saglabāta šifrēta lcmd iestatījumu datnē: atslēgu saišķis to "
+"nepieņēma."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "A password is saved. A new one replaces it."
+msgstr "Parole ir saglabāta. Jauna to aizstās."
+
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid ""
 "A plugin is a program in a folder of its own that adds types of archives, "
@@ -2383,6 +2395,7 @@ msgstr "Var rakstīt"
 #: crates/lcmd-app/src/properties/mod.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 #: crates/lcmd-app/src/settings/keyboard.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/settings/plugins_page.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
@@ -5613,7 +5626,6 @@ msgid "Enter what the link points to"
 msgstr "Ievadiet, uz ko saite norāda"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Enter “{field}”."
 msgstr "Ievadiet “{field}”."
@@ -7901,6 +7913,14 @@ msgstr ""
 msgid "Items summarized by the Others row"
 msgstr "Rindā “Pārējie” apkopotie vienumi"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Its settings, saved passwords and the last answers of its commands are "
+"deleted. This cannot be undone. Saved network locations stay."
+msgstr ""
+"Tiks dzēsti tā iestatījumi, saglabātās paroles un komandu pēdējās atbildes. "
+"To nevar atsaukt. Saglabātās tīkla vietas paliek."
+
 #: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 msgid "JSON"
 msgstr "JSON"
@@ -8147,6 +8167,10 @@ msgstr "Nosaukuma pēdējās 3 rakstzīmes [N-3-]"
 #: crates/lcmd-vfs/src/property.rs
 msgid "Last access time"
 msgstr "Pēdējās piekļuves laiks"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Last answers"
+msgstr "Pēdējās atbildes"
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "Last error"
@@ -9689,6 +9713,7 @@ msgid "New name (blank = automatic)"
 msgstr "Jaunais nosaukums (tukšs = automātiski)"
 
 #: crates/lcmd-app/src/network/net_locations.rs
+#: crates/lcmd-app/src/plugins/form.rs
 msgid "New password (empty keeps the saved one)"
 msgstr "Jauna parole (tukšs — paturēt saglabāto)"
 
@@ -9940,6 +9965,10 @@ msgstr "Tīkla vietas nav atrastas."
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "No operations to perform."
 msgstr "Nav veicamu darbību."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "No password is saved."
+msgstr "Parole nav saglabāta."
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "No plugins found"
@@ -11267,6 +11296,18 @@ msgstr "Parole glabājas šifrēta iestatījumos"
 msgid "Password; use the icon to show or hide it"
 msgstr "Parole; ar ikonu to parāda vai paslēpj"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Passwords"
+msgstr "Paroles"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Passwords are not saved: “Save passwords of network locations” is set to "
+"never, so the plugin cannot get one."
+msgstr ""
+"Paroles netiek saglabātas: “Saglabāt tīkla vietu paroles” ir iestatīts uz "
+"“Nekad”, tāpēc spraudnis to nevar saņemt."
+
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Paste"
 msgstr "Ielīmēt"
@@ -11479,7 +11520,13 @@ msgstr "Lūdzu, ziņojiet par problēmām projekta lapā, sadaļā Issues."
 msgid "Plugin"
 msgstr "Spraudnis"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Plugin not installed"
+msgstr "Spraudnis nav instalēts"
+
+#. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form_dialog.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Plugin “{plugin}”"
 msgstr "Spraudnis “{plugin}”"
 
@@ -12079,6 +12126,7 @@ msgstr "Noņemams disks"
 #: crates/lcmd-app/src/appearance/skin_add.rs
 #: crates/lcmd-app/src/settings/editors.rs
 #: crates/lcmd-app/src/settings/pattern_prefs.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Remove"
 msgstr "Noņemt"
 
@@ -12119,6 +12167,10 @@ msgstr "Noņemt no skata"
 msgid "Remove one of your skins"
 msgstr "Noņemt kādu no saviem motīviem"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove password"
+msgstr "Noņemt paroli"
+
 #: crates/lcmd-app/src/settings/programs_editor.rs
 msgid "Remove rule"
 msgstr "Noņemt kārtulu"
@@ -12126,6 +12178,10 @@ msgstr "Noņemt kārtulu"
 #: crates/lcmd-app/src/network/net_locations.rs
 msgid "Remove saved password"
 msgstr "Noņemt saglabāto paroli"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Remove saved settings…"
+msgstr "Noņemt saglabātos iestatījumus…"
 
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Remove shortcuts"
@@ -12139,6 +12195,16 @@ msgstr "Noņemt motīvu…"
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Remove the Multi-rename step"
 msgstr "Noņemt masveida pārdēvēšanas soli"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”"
+msgstr "Noņemt “{plugin}” saglabātos iestatījumus"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”?"
+msgstr "Vai noņemt “{plugin}” saglabātos iestatījumus?"
 
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Remove the step"
@@ -12405,6 +12471,7 @@ msgid "Reset to default"
 msgstr "Atiestatīt uz noklusējumu"
 
 #: crates/lcmd-app/src/settings/pages.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Reset to defaults"
 msgstr "Atiestatīt uz noklusējumiem"
 
@@ -13018,6 +13085,10 @@ msgstr "Saglabātie šabloni"
 msgid "Saved script"
 msgstr "Saglabāts skripts"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Saved settings of plugins"
+msgstr "Spraudņu saglabātie iestatījumi"
+
 #. Translators: {error} is the reason.
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "Saved, but the row could not be compared: {error}"
@@ -13414,6 +13485,7 @@ msgctxt "column header"
 msgid "Sender"
 msgstr "Sūtītājs"
 
+#. Translators: under a password field; {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Sent to the plugin “{plugin}”."
 msgstr "Tiek nosūtīts spraudnim “{plugin}”."
@@ -13455,14 +13527,26 @@ msgstr "Iestatīt uz pašreizējo laiku"
 msgid "Set user ID"
 msgstr "Iestatīt lietotāja ID"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings"
+msgstr "Iestatījumi"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgctxt "page title"
 msgid "Settings"
 msgstr "Iestatījumi"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings reset to defaults"
+msgstr "Atjaunoti noklusējuma iestatījumi"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Settings sections"
 msgstr "Iestatījumu sadaļas"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Settings…"
+msgstr "Iestatījumi…"
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "Several folders"
@@ -16231,6 +16315,11 @@ msgstr "Spraudnis “{plugin}” jautā par “{place}”."
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr "Spraudnis “{plugin}” prasa vietas “{place}” paroli."
 
+#. Translators: {field} is the label of a password field of a connection.
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
+msgid "The plugin “{plugin}” asks for “{field}” of “{place}”."
+msgstr "Spraudnis “{plugin}” prasa “{place}” lauku “{field}”."
+
 #. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/places.rs
 msgid "The plugin “{plugin}” cannot be used"
@@ -16649,6 +16738,10 @@ msgstr ""
 "Neizdevās atrast servera adresi pēc tā nosaukuma. Iespējams, nosaukums ir "
 "nepareizs vai nav tīkla savienojuma."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "The settings of this plugin are too long together."
+msgstr "Šī spraudņa iestatījumi kopā ir pārāk gari."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Koplietojums “{name}” nepastāv krātuves kontā “{account}”."
@@ -17004,10 +17097,6 @@ msgstr "Laikā netika saņemta atbilde."
 #: crates/lcmd-vfs/src/denial.rs
 msgid "These locations"
 msgstr "Šīs vietas"
-
-#: crates/lcmd-app/src/plugins/form.rs
-msgid "These settings are not valid."
-msgstr "Šie iestatījumi nav derīgi."
 
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "These text files are larger than {size} MiB and are not compared."
@@ -17892,6 +17981,7 @@ msgstr "Nesaspiesti faili"
 #: crates/lcmd-app/src/operations/jobs.rs
 #: crates/lcmd-app/src/operations/multi_rename_jobs.rs
 #: crates/lcmd-app/src/operations/undo.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 #: crates/lcmd-app/src/window/removal.rs
 #: crates/lcmd-formats/src/archive/vdisk/vdi.rs
@@ -26514,6 +26604,11 @@ msgstr "{extension} fails"
 msgid "{family} (generic)"
 msgstr "{family} (vispārīgs)"
 
+#. Translators: {field} is the label of a password field.
+#: crates/lcmd-app/src/plugins/form.rs
+msgid "{field} (empty keeps the saved one)"
+msgstr "{field} (tukšs saglabā esošo)"
+
 #. Translators: a ready-made custom column: {field} is the name of a field, {plugin} the name of the plugin that reads it.
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "{field} ({plugin})"
@@ -27633,6 +27728,11 @@ msgstr[0] "Paveikti {percent}%, {done} no {n} vienuma"
 msgstr[1] "Paveikti {percent}%, {done} no {n} vienumiem"
 msgstr[2] "Paveikti {percent}%, {done} no {n} vienumiem"
 
+#. Translators: how a keyring names a password of a setting of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "{plugin}: {field}"
+msgstr "{plugin}: {field}"
+
 #. Translators: {program} is a program, {error} the reason from the system.
 #: crates/lcmd-core/src/script/user/process.rs
 msgid "{program} could not be started: {error}"
@@ -28133,7 +28233,6 @@ msgid "“{field}” is not valid in the settings of this connection"
 msgstr "“{field}” šī savienojuma iestatījumos nav derīgs"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” is not valid."
 msgstr "“{field}” nav derīgs."
@@ -28145,7 +28244,6 @@ msgstr ""
 "“{field}” jābūt datumam formā gads-mēnesis-diena, piemēram, 2026-01-31."
 
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a whole number from {min} to {max}."
 msgstr "“{field}” jābūt veselam skaitlim no {min} līdz {max}."
@@ -28463,6 +28561,9 @@ msgstr "→ {target} (bojāta)"
 #~ "Neizdevās savienoties ar serveri: {detail}\n"
 #~ "Šim krātuves konta nosaukumam serveris netika atrasts: pārbaudiet, vai "
 #~ "tas uzrakstīts pareizi."
+
+#~ msgid "These settings are not valid."
+#~ msgstr "Šie iestatījumi nav derīgi."
 
 #~ msgid "New column"
 #~ msgstr "Jauna kolonna"

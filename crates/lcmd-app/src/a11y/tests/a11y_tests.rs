@@ -510,6 +510,85 @@ fn a11y_audit_file_operation_dialogs() {
     h.finish();
 }
 
+fn all<T: IsA<gtk::Widget>>(root: &gtk::Widget, found: &mut Vec<T>) {
+    if let Some(widget) = root.downcast_ref::<T>() {
+        found.push(widget.clone());
+    }
+    let mut child = root.first_child();
+    while let Some(current) = child {
+        all(&current, found);
+        child = current.next_sibling();
+    }
+}
+
+/// The form of a place of the plugin "Forms" with every field shown; with
+/// `errors` also with a field marked.
+fn plugin_connection_form(h: &Harness, errors: bool) {
+    h.action("network-locations");
+    h.wait("manager", &|| h.dialog().is_some());
+    let manager = crate::network::net_locations::current().unwrap();
+    crate::network::net_locations::EditForm::open(&manager, None);
+    Harness::pump(Duration::from_millis(600));
+    let form = manager.form.borrow().clone().unwrap();
+    let model = form.protocol.model().and_downcast::<gtk::StringList>();
+    let model = model.unwrap();
+    let mail = (0..model.n_items())
+        .find(|index| {
+            model
+                .string(*index)
+                .is_some_and(|text| text.contains("Mail"))
+        })
+        .expect("the file system of the plugin");
+    form.protocol.set_selected(mail);
+    Harness::pump(Duration::from_millis(400));
+    let mut switches = Vec::<libadwaita::SwitchRow>::new();
+    all(form.dialog.upcast_ref(), &mut switches);
+    for row in switches.iter().filter(|row| row.title() == "Use a proxy") {
+        row.set_active(true);
+    }
+    form.plugin_form().unwrap().mode.set_selected(1);
+    if errors {
+        form.submit();
+    }
+}
+
+fn plugin_settings(h: &Harness, errors: bool) {
+    let (_, root) = crate::settings::test_open_page(&h.window, "plugins");
+    Harness::pump(Duration::from_millis(600));
+    let mut rows = Vec::<libadwaita::ButtonRow>::new();
+    all(&root, &mut rows);
+    let row = rows.iter().find(|row| row.title() == "Settings…");
+    row.expect("the row of the settings")
+        .emit_by_name::<()>("activated", &[]);
+    Harness::pump(Duration::from_millis(600));
+    if errors {
+        let mut entries = Vec::<gtk::Entry>::new();
+        all(h.dialog().unwrap().upcast_ref(), &mut entries);
+        entries[0].set_text("many");
+        Harness::pump(Duration::from_millis(1200));
+    }
+}
+
+fn saved_settings_of_plugins(h: &Harness) {
+    let mut table = toml::Table::new();
+    let limit = [("limit".to_owned(), toml::Value::Integer(7))];
+    table.insert(
+        "gone.plugin".to_owned(),
+        toml::Value::Table(limit.into_iter().collect()),
+    );
+    h.window
+        .save_config_setting("plugin_settings", &table)
+        .unwrap();
+    let (_, root) = crate::settings::test_open_page(&h.window, "plugins");
+    Harness::pump(Duration::from_millis(600));
+    let mut rows = Vec::<libadwaita::ButtonRow>::new();
+    all(&root, &mut rows);
+    let row = rows
+        .iter()
+        .find(|row| row.title() == "Remove saved settings…");
+    row.expect("the row").emit_by_name::<()>("activated", &[]);
+}
+
 #[test]
 #[ignore = "requires a graphical display; run in its own process"]
 fn a11y_audit_plugin_form() {
@@ -529,6 +608,17 @@ fn a11y_audit_plugin_form() {
     let mut wrong = every_kind();
     wrong["errors"] = serde_json::json!({"name": "Taken.", "to": "Nobody.", "note": "Too long."});
     h.scenario("plugin form with errors", &open(wrong));
+    for errors in [false, true] {
+        h.scenario(&format!("plugin connection form, errors {errors}"), &|h| {
+            plugin_connection_form(h, errors);
+        });
+        h.scenario(&format!("plugin settings, errors {errors}"), &|h| {
+            plugin_settings(h, errors);
+        });
+    }
+    h.scenario("saved settings of plugins", &|h| {
+        saved_settings_of_plugins(h);
+    });
     crate::plugins::shutdown();
     h.finish();
 }

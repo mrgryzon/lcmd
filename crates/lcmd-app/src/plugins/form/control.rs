@@ -7,6 +7,8 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use lcmd_core::plugins::clean_text;
 use lcmd_core::plugins::protocol::form::{Field, FieldKind, TextHint, is_date};
+use libadwaita as adw;
+use libadwaita::prelude::*;
 use serde_json::Value;
 
 use super::choices::ChoiceList;
@@ -31,6 +33,12 @@ pub(super) enum Control {
     Choices(ChoiceList),
     Switch(gtk::Switch),
     Secret(gtk::PasswordEntry),
+    /// The rows of libadwaita, which carry their own label.
+    TextRow(adw::EntryRow),
+    NumberRow(adw::EntryRow),
+    ComboRow(adw::ComboRow, Vec<String>),
+    SwitchRow(adw::SwitchRow),
+    PasswordRow(adw::PasswordEntryRow),
 }
 
 /// What the chooser of a file or folder could not give.
@@ -98,6 +106,81 @@ impl Control {
         }
     }
 
+    /// The row of libadwaita for `field`, named `name`; `None` for a kind that
+    /// has none, or a field with help, which such a row has no place for. A
+    /// password has its help below the row.
+    pub(super) fn row(field: &Field, name: &str, language: &str) -> Option<Self> {
+        let entry_row = || {
+            let row = adw::EntryRow::new();
+            row.set_use_markup(false);
+            row.set_title(name);
+            row
+        };
+        if field.help_in(language).is_some() && field.kind != FieldKind::Secret {
+            return None;
+        }
+        Some(match &field.kind {
+            FieldKind::Text {
+                hint: TextHint::Plain,
+                ..
+            } => Self::TextRow(entry_row()),
+            FieldKind::Number { .. } => {
+                let row = entry_row();
+                row.set_input_purpose(gtk::InputPurpose::Digits);
+                Self::NumberRow(row)
+            }
+            FieldKind::Choice { choices, .. } => {
+                let (values, labels): (Vec<String>, Vec<String>) = choices
+                    .iter()
+                    .map(|choice| (choice.value.clone(), clean_text(choice.label_in(language))))
+                    .unzip();
+                let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+                let row = adw::ComboRow::builder()
+                    .model(&gtk::StringList::new(&labels))
+                    .build();
+                row.set_use_markup(false);
+                row.set_title(name);
+                Self::ComboRow(row, values)
+            }
+            FieldKind::Bool { .. } => {
+                let row = adw::SwitchRow::new();
+                row.set_use_markup(false);
+                row.set_title(name);
+                Self::SwitchRow(row)
+            }
+            FieldKind::Secret => {
+                let row = adw::PasswordEntryRow::new();
+                row.set_use_markup(false);
+                row.set_title(name);
+                Self::PasswordRow(row)
+            }
+            FieldKind::Text { .. } | FieldKind::Choices { .. } => return None,
+        })
+    }
+
+    /// Calls `activate` when Enter ends the entry of the field.
+    pub(super) fn connect_activate(&self, activate: Rc<dyn Fn()>) {
+        match self {
+            Self::Line { entry, .. } | Self::Number(entry) => {
+                entry.connect_activate(move |_| activate());
+            }
+            Self::Secret(entry) => {
+                entry.connect_activate(move |_| activate());
+            }
+            Self::TextRow(row) | Self::NumberRow(row) => {
+                row.connect_entry_activated(move |_| activate());
+            }
+            Self::PasswordRow(row) => {
+                row.connect_entry_activated(move |_| activate());
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn is_password(&self) -> bool {
+        matches!(self, Self::Secret(_) | Self::PasswordRow(_))
+    }
+
     /// What goes into the row.
     pub(super) fn widget(&self) -> gtk::Widget {
         match self {
@@ -107,6 +190,10 @@ impl Control {
             Self::Choices(list) => list.widget.clone().upcast(),
             Self::Switch(switch) => switch.clone().upcast(),
             Self::Secret(entry) => entry.clone().upcast(),
+            Self::TextRow(row) | Self::NumberRow(row) => row.clone().upcast(),
+            Self::ComboRow(row, _) => row.clone().upcast(),
+            Self::SwitchRow(row) => row.clone().upcast(),
+            Self::PasswordRow(row) => row.clone().upcast(),
         }
     }
 
@@ -123,22 +210,30 @@ impl Control {
                 .map_or_else(|| list.list.clone().upcast(), Cast::upcast),
             Self::Switch(switch) => switch.clone().upcast(),
             Self::Secret(entry) => entry.clone().upcast(),
+            Self::TextRow(_)
+            | Self::NumberRow(_)
+            | Self::ComboRow(..)
+            | Self::SwitchRow(_)
+            | Self::PasswordRow(_) => self.widget(),
         }
+    }
+
+    /// The widget that a screen reader lands on, for the help and errors of
+    /// the field: in an entry row of libadwaita the text inside it.
+    pub(super) fn described(&self) -> gtk::Widget {
+        let delegate = match self {
+            Self::TextRow(row) | Self::NumberRow(row) => row.delegate(),
+            Self::PasswordRow(row) => row.delegate(),
+            _ => None,
+        };
+        delegate.map_or_else(|| self.target(), Cast::upcast)
     }
 
     /// What was entered; `None` for an empty field.
     pub(super) fn value(&self) -> Option<Value> {
         match self {
             Self::Line { entry, .. } => text_value(&entry.text()),
-            Self::Number(entry) => {
-                let text = entry.text();
-                let text = text.trim();
-                // What is no number stays a text, which no number field takes.
-                text.parse::<i64>()
-                    .map(Value::from)
-                    .ok()
-                    .or_else(|| text_value(text))
-            }
+            Self::Number(entry) => number_value(&entry.text()),
             Self::Lines { view, .. } => {
                 let buffer = view.buffer();
                 text_value(&buffer.text(&buffer.start_iter(), &buffer.end_iter(), false))
@@ -149,6 +244,13 @@ impl Control {
             Self::Choices(list) => Some(list.values().into()),
             Self::Switch(switch) => Some(switch.is_active().into()),
             Self::Secret(entry) => text_value(&entry.text()),
+            Self::TextRow(row) => text_value(&row.text()),
+            Self::NumberRow(row) => number_value(&row.text()),
+            Self::ComboRow(row, values) => values
+                .get(row.selected() as usize)
+                .map(|value| value.clone().into()),
+            Self::SwitchRow(row) => Some(row.is_active().into()),
+            Self::PasswordRow(row) => text_value(&row.text()),
         }
     }
 
@@ -192,6 +294,17 @@ impl Control {
             Self::Switch(switch) => {
                 switch.set_active(value.and_then(Value::as_bool).unwrap_or(false));
             }
+            Self::TextRow(row) | Self::NumberRow(row) => set_entry(row.upcast_ref()),
+            Self::PasswordRow(row) => set_entry(row.upcast_ref()),
+            Self::ComboRow(row, values) => {
+                let chosen = value
+                    .and_then(Value::as_str)
+                    .and_then(|chosen| values.iter().position(|value| value == chosen));
+                row.set_selected(u32::try_from(chosen.unwrap_or(0)).unwrap_or_default());
+            }
+            Self::SwitchRow(row) => {
+                row.set_active(value.and_then(Value::as_bool).unwrap_or(false));
+            }
         }
     }
 
@@ -213,12 +326,33 @@ impl Control {
             Self::Switch(switch) => {
                 switch.connect_active_notify(move |_| changed());
             }
+            Self::TextRow(row) | Self::NumberRow(row) => {
+                row.connect_changed(move |_| changed());
+            }
+            Self::PasswordRow(row) => {
+                row.connect_changed(move |_| changed());
+            }
+            Self::ComboRow(row, _) => {
+                row.connect_selected_notify(move |_| changed());
+            }
+            Self::SwitchRow(row) => {
+                row.connect_active_notify(move |_| changed());
+            }
         }
     }
 }
 
 fn text_value(text: &str) -> Option<Value> {
     (!text.is_empty()).then(|| text.into())
+}
+
+fn number_value(text: &str) -> Option<Value> {
+    let text = text.trim();
+    // What is no number stays a text, which no number field takes.
+    text.parse::<i64>()
+        .map(Value::from)
+        .ok()
+        .or_else(|| text_value(text))
 }
 
 fn entry() -> gtk::Entry {

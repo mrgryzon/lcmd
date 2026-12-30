@@ -454,7 +454,14 @@ fn add_form(window: &LcmdWindow, kind: &str) -> Rc<EditForm> {
         .unwrap();
     let index = (0..model.n_items())
         .find(|index| model.string(*index).is_some_and(|text| text.contains(kind)))
-        .unwrap_or_else(|| panic!("no protocol {kind}"));
+        .unwrap_or_else(|| {
+            panic!(
+                "no protocol {kind} in {:?}",
+                (0..model.n_items())
+                    .filter_map(|i| model.string(i))
+                    .collect::<Vec<_>>()
+            )
+        });
     form.protocol.set_selected(index);
     pump(Duration::from_millis(300));
     form
@@ -1358,3 +1365,6 @@ fn folders_that_cannot_be_deleted_are_refused_and_the_question_says_what_deletin
         !harness.directory.join("place/hello.txt").exists()
     });
 }
+
+#[path = "connection_form_tests.rs"]
+mod connection_form_tests;

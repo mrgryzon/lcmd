@@ -664,6 +664,18 @@ msgstr "Parool säilitatakse ainult koos salvestatud asukohaga."
 msgid "A password is needed. Connect again to enter it."
 msgstr "Vaja on parooli. Selle sisestamiseks ühendu uuesti."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"A password is saved, encrypted in lcmd’s settings file: the keyring did not "
+"take it."
+msgstr ""
+"Parool on salvestatud krüptituna lcmd seadistuste faili: võtmehoidja ei "
+"võtnud seda vastu."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "A password is saved. A new one replaces it."
+msgstr "Parool on salvestatud. Uus asendab selle."
+
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid ""
 "A plugin is a program in a folder of its own that adds types of archives, "
@@ -2331,6 +2343,7 @@ msgstr "Saab kirjutada"
 #: crates/lcmd-app/src/properties/mod.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 #: crates/lcmd-app/src/settings/keyboard.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/settings/plugins_page.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
@@ -5552,7 +5565,6 @@ msgid "Enter what the link points to"
 msgstr "Sisesta, millele link viitab"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Enter “{field}”."
 msgstr "Sisesta „{field}“."
@@ -7831,6 +7843,15 @@ msgstr ""
 msgid "Items summarized by the Others row"
 msgstr "Reale „Muud“ koondatud üksused"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Its settings, saved passwords and the last answers of its commands are "
+"deleted. This cannot be undone. Saved network locations stay."
+msgstr ""
+"Selle seadistused, salvestatud paroolid ja käskude viimased vastused "
+"kustutatakse. Seda ei saa tagasi võtta. Salvestatud võrguasukohad jäävad "
+"alles."
+
 #: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 msgid "JSON"
 msgstr "JSON"
@@ -8077,6 +8098,10 @@ msgstr "Nime viimased 3 märki [N-3-]"
 #: crates/lcmd-vfs/src/property.rs
 msgid "Last access time"
 msgstr "Viimase juurdepääsu aeg"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Last answers"
+msgstr "Viimased vastused"
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "Last error"
@@ -9610,6 +9635,7 @@ msgid "New name (blank = automatic)"
 msgstr "Uus nimi (tühi = automaatne)"
 
 #: crates/lcmd-app/src/network/net_locations.rs
+#: crates/lcmd-app/src/plugins/form.rs
 msgid "New password (empty keeps the saved one)"
 msgstr "Uus parool (tühi jätab salvestatu alles)"
 
@@ -9859,6 +9885,10 @@ msgstr "Võrguasukohti ei leitud."
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "No operations to perform."
 msgstr "Tehtavaid toiminguid pole."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "No password is saved."
+msgstr "Parooli pole salvestatud."
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "No plugins found"
@@ -11183,6 +11213,18 @@ msgstr "Parool krüptituna sätetes"
 msgid "Password; use the icon to show or hide it"
 msgstr "Parool; näitamiseks või peitmiseks kasuta ikooni"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Passwords"
+msgstr "Paroolid"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Passwords are not saved: “Save passwords of network locations” is set to "
+"never, so the plugin cannot get one."
+msgstr ""
+"Paroole ei salvestata: „Võrguasukohtade paroolide salvestamine“ on seatud "
+"väärtusele „Mitte kunagi“, seega pistikprogramm ei saa parooli."
+
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Paste"
 msgstr "Aseta"
@@ -11393,7 +11435,13 @@ msgstr "Probleemidest teata palun projekti lehel jaotises Issues."
 msgid "Plugin"
 msgstr "Plugin"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Plugin not installed"
+msgstr "Pistikprogramm pole paigaldatud"
+
+#. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form_dialog.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Plugin “{plugin}”"
 msgstr "Plugin „{plugin}“"
 
@@ -11993,6 +12041,7 @@ msgstr "Eemaldatav ketas"
 #: crates/lcmd-app/src/appearance/skin_add.rs
 #: crates/lcmd-app/src/settings/editors.rs
 #: crates/lcmd-app/src/settings/pattern_prefs.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Remove"
 msgstr "Eemalda"
 
@@ -12033,6 +12082,10 @@ msgstr "Eemalda vaatest"
 msgid "Remove one of your skins"
 msgstr "Eemalda üks enda kujundustest"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove password"
+msgstr "Eemalda parool"
+
 #: crates/lcmd-app/src/settings/programs_editor.rs
 msgid "Remove rule"
 msgstr "Eemalda reegel"
@@ -12040,6 +12093,10 @@ msgstr "Eemalda reegel"
 #: crates/lcmd-app/src/network/net_locations.rs
 msgid "Remove saved password"
 msgstr "Eemalda salvestatud parool"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Remove saved settings…"
+msgstr "Eemalda salvestatud seadistused…"
 
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Remove shortcuts"
@@ -12053,6 +12110,16 @@ msgstr "Eemalda kujundus…"
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Remove the Multi-rename step"
 msgstr "Eemalda hulgiümbernimetamise samm"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”"
+msgstr "Eemalda pistikprogrammi „{plugin}“ salvestatud seadistused"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”?"
+msgstr "Kas eemaldada pistikprogrammi „{plugin}“ salvestatud seadistused?"
 
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Remove the step"
@@ -12317,6 +12384,7 @@ msgid "Reset to default"
 msgstr "Lähtesta vaikeväärtusele"
 
 #: crates/lcmd-app/src/settings/pages.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Reset to defaults"
 msgstr "Taasta vaikeväärtused"
 
@@ -12929,6 +12997,10 @@ msgstr "Salvestatud mustrid"
 msgid "Saved script"
 msgstr "Salvestatud skript"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Saved settings of plugins"
+msgstr "Pistikprogrammide salvestatud seadistused"
+
 #. Translators: {error} is the reason.
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "Saved, but the row could not be compared: {error}"
@@ -13322,6 +13394,7 @@ msgctxt "column header"
 msgid "Sender"
 msgstr "Saatja"
 
+#. Translators: under a password field; {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Sent to the plugin “{plugin}”."
 msgstr "Saadetakse pluginale „{plugin}“."
@@ -13363,14 +13436,26 @@ msgstr "Määra praeguseks ajaks"
 msgid "Set user ID"
 msgstr "Sea kasutaja ID"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings"
+msgstr "Seadistused"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgctxt "page title"
 msgid "Settings"
 msgstr "Sätted"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings reset to defaults"
+msgstr "Seadistused on lähtestatud"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Settings sections"
 msgstr "Sätete jaotised"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Settings…"
+msgstr "Seadistused…"
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "Several folders"
@@ -16132,6 +16217,11 @@ msgstr "Plugin „{plugin}“ küsib koha „{place}“ kohta."
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr "Plugin „{plugin}“ küsib koha „{place}“ parooli."
 
+#. Translators: {field} is the label of a password field of a connection.
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
+msgid "The plugin “{plugin}” asks for “{field}” of “{place}”."
+msgstr "Pistikprogramm „{plugin}“ küsib „{place}“ välja „{field}“."
+
 #. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/places.rs
 msgid "The plugin “{plugin}” cannot be used"
@@ -16545,6 +16635,10 @@ msgstr ""
 "Serveri nime järgi ei leitud aadressi. Nimi võib olla vale või puudub "
 "võrguühendus."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "The settings of this plugin are too long together."
+msgstr "Selle pistikprogrammi seadistused on kokku liiga pikad."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Jagu „{name}“ pole salvestuskontol „{account}“ olemas."
@@ -16905,10 +16999,6 @@ msgstr "Vastust ei tulnud õigel ajal."
 #: crates/lcmd-vfs/src/denial.rs
 msgid "These locations"
 msgstr "Need asukohad"
-
-#: crates/lcmd-app/src/plugins/form.rs
-msgid "These settings are not valid."
-msgstr "Need sätted pole kehtivad."
 
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "These text files are larger than {size} MiB and are not compared."
@@ -17790,6 +17880,7 @@ msgstr "Tihendamata failid"
 #: crates/lcmd-app/src/operations/jobs.rs
 #: crates/lcmd-app/src/operations/multi_rename_jobs.rs
 #: crates/lcmd-app/src/operations/undo.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 #: crates/lcmd-app/src/window/removal.rs
 #: crates/lcmd-formats/src/archive/vdisk/vdi.rs
@@ -26359,6 +26450,11 @@ msgstr "{extension}-fail"
 msgid "{family} (generic)"
 msgstr "{family} (üldine)"
 
+#. Translators: {field} is the label of a password field.
+#: crates/lcmd-app/src/plugins/form.rs
+msgid "{field} (empty keeps the saved one)"
+msgstr "{field} (tühjaks jätmisel jääb salvestatu)"
+
 #. Translators: a ready-made custom column: {field} is the name of a field, {plugin} the name of the plugin that reads it.
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "{field} ({plugin})"
@@ -27437,6 +27533,11 @@ msgid_plural "{percent}% done, {done} of {n} items"
 msgstr[0] "{percent}% valmis, {done}/1 üksus"
 msgstr[1] "{percent}% valmis, {done}/{n} üksust"
 
+#. Translators: how a keyring names a password of a setting of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "{plugin}: {field}"
+msgstr "{plugin}: {field}"
+
 #. Translators: {program} is a program, {error} the reason from the system.
 #: crates/lcmd-core/src/script/user/process.rs
 msgid "{program} could not be started: {error}"
@@ -27930,7 +28031,6 @@ msgid "“{field}” is not valid in the settings of this connection"
 msgstr "„{field}“ pole selle ühenduse sätetes kehtiv"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” is not valid."
 msgstr "„{field}“ pole kehtiv."
@@ -27941,7 +28041,6 @@ msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
 msgstr "„{field}“ peab olema kuupäev kujul aasta-kuu-päev, näiteks 2026-01-31."
 
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a whole number from {min} to {max}."
 msgstr "„{field}“ peab olema täisarv vahemikus {min} kuni {max}."
@@ -28259,6 +28358,9 @@ msgstr "→ {target} (katkine)"
 #~ "Serveriga ei saanud ühendust: {detail}\n"
 #~ "Selle salvestuskonto nimega serverit ei leitud: kontrolli, kas nimi on "
 #~ "õigesti kirjutatud."
+
+#~ msgid "These settings are not valid."
+#~ msgstr "Need sätted pole kehtivad."
 
 #~ msgid "New column"
 #~ msgstr "Uus veerg"

@@ -443,3 +443,25 @@ fn value() -> impl proptest::strategy::Strategy<Value = Value> {
         ]
     })
 }
+
+#[test]
+fn the_settings_of_one_plugin_are_restored_as_they_were() {
+    let before: Config = toml::from_str(
+        "[plugin_settings.a]\nold = \"of another version\"\nport = 9\n[plugin_settings.b]\nx = 1",
+    )
+    .unwrap();
+    let mut config: Config =
+        toml::from_str("[plugin_settings.b]\nx = 2\n[plugin_settings_here.a]\nfolder = \"/new\"")
+            .unwrap();
+    config.restore_plugin_settings("a", &before);
+    assert_eq!(
+        config.plugin_settings.entry("a"),
+        before.plugin_settings.entry("a")
+    );
+    assert_eq!(config.plugin_settings_here.entry("a"), None);
+    // Those of other plugins are not touched.
+    assert_eq!(
+        config.plugin_settings.entry("b"),
+        Some(&Value::Table(toml::toml! { x = 2 }))
+    );
+}

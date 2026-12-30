@@ -1,20 +1,24 @@
 //! The forms of plugins. [`FieldForm`] is the one builder of a form from the
-//! fields a plugin describes; the form before a command is made with it
-//! ([`super::form_dialog`]). [`PluginForm`] is what the form of a network
-//! location shows.
+//! fields a plugin describes: for the form before a command
+//! ([`super::form_dialog`]), the settings of a plugin and [`PluginForm`], what
+//! the form of a network location shows.
 //!
-//! The fields of a place of a plugin in the form of a network location, made
-//! from what the plugin's manifest says (labels as plain text). The password
-//! field goes with a choice of keeping it, like that of a server; its text is
-//! never part of the location.
+//! [`PluginForm`] is made from the plugin's manifest (its texts plain). The
+//! first password field goes with a choice of keeping the passwords, like that
+//! of a server; no password is ever part of the location.
 
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 use gtk::prelude::*;
-use lcmd_core::plugins::protocol::filesystem::{Field, FieldKind, SettingProblem};
-use lcmd_core::plugins::{PluginFileSystem, check_settings, clean_text};
+use lcmd_core::network::{NetworkLocation, Secret};
+use lcmd_core::plugins::protocol::filesystem::FileSystemType;
+use lcmd_core::plugins::protocol::form::{Choice, FieldKind, Values, check_settings};
+use lcmd_core::plugins::{PluginFileSystem, clean_text, form_passwords, merge_settings};
 use libadwaita as adw;
 use libadwaita::prelude::*;
+use serde_json::Value;
 
 use crate::i18n::{Fill as _, gettext};
 
@@ -22,228 +26,283 @@ mod builder;
 mod choices;
 mod control;
 
-pub(crate) use builder::{FieldForm, FormContent};
+pub(crate) use builder::{FieldForm, FormContent, Look, problem_text};
 #[cfg(test)]
 pub(crate) use control::chosen;
 
-enum Input {
-    Text(adw::EntryRow),
-    /// A whole number, typed.
-    Number(adw::EntryRow),
-    Choice(adw::ComboRow, Vec<String>),
-    Bool(adw::SwitchRow),
-    Secret,
-    /// Not shown, and no value of it is saved.
-    Unsupported,
-}
-
 pub(crate) struct PluginForm {
     pub(crate) system: PluginFileSystem,
-    pub(crate) group: adw::PreferencesGroup,
-    inputs: Vec<(Field, Input)>,
-    /// Ask every time or remember, and the password; with a secret field.
+    /// The fields, with what a saved location has that this version of the
+    /// plugin does not offer to choose.
+    spec: FileSystemType,
+    fields: FieldForm,
+    /// What was saved.
+    saved: BTreeMap<String, toml::Value>,
+    /// Ask every time or remember, with a secret field.
     pub(crate) mode: adw::ComboRow,
+    /// The row of the first secret field.
     pub(crate) password: adw::PasswordEntryRow,
     has_secret: bool,
+    /// The field whose problem is shown.
+    marked: Rc<RefCell<Option<String>>>,
+}
+
+/// A value of the settings of a location as the protocol has it.
+fn to_json(value: &toml::Value) -> Option<Value> {
+    match value {
+        toml::Value::Datetime(date) => Some(date.to_string().into()),
+        other => serde_json::to_value(other).ok(),
+    }
+}
+
+fn to_values(settings: &BTreeMap<String, toml::Value>) -> Values {
+    settings
+        .iter()
+        .filter_map(|(key, value)| Some((key.clone(), to_json(value)?)))
+        .collect()
+}
+
+/// `spec`, with the choices of `saved` that it does not offer: a location saved
+/// by a newer version of the plugin keeps them.
+fn with_saved_choices(spec: &FileSystemType, saved: &Values) -> FileSystemType {
+    let mut spec = spec.clone();
+    for field in &mut spec.fields {
+        let Some(value) = saved.get(&field.key) else {
+            continue;
+        };
+        let (FieldKind::Choice { choices, .. } | FieldKind::Choices { choices, .. }) =
+            &mut field.kind
+        else {
+            continue;
+        };
+        let given = value.as_str().into_iter().chain(
+            value
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str),
+        );
+        for given in given {
+            if !choices.iter().any(|choice| choice.value == given) {
+                choices.push(Choice {
+                    value: given.to_owned(),
+                    label: given.to_owned(),
+                    labels: BTreeMap::new(),
+                });
+            }
+        }
+    }
+    spec
 }
 
 impl PluginForm {
-    /// The form of `system`, filled with `settings` (or the defaults).
+    /// The form of `system`, filled with the settings of the saved `location`
+    /// (or the defaults).
     pub(crate) fn new(
         system: PluginFileSystem,
-        settings: Option<&BTreeMap<String, toml::Value>>,
+        location: Option<&NetworkLocation>,
         language: &str,
     ) -> Self {
-        let group = adw::PreferencesGroup::new();
-        // Translators: {plugin} is the name of a plugin.
-        group.set_description(Some(&gettext("Added by the plugin “{plugin}”.").fill(&[(
-            "plugin",
-            &glib::markup_escape_text(&clean_text(&system.plugin_name)),
-        )])));
-        let empty = BTreeMap::new();
-        let settings_given = settings.is_some();
-        let settings = settings.unwrap_or(&empty);
+        let saved = location.map(|location| location.settings.clone());
+        let saved = saved.unwrap_or_default();
+        let values = to_values(&saved);
+        let spec = with_saved_choices(&system.spec, &values);
         let labels = [gettext("Ask every time"), gettext("Remember password")];
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
         let mode = adw::ComboRow::builder()
             .title(gettext("Password"))
             .model(&gtk::StringList::new(&labels))
             .build();
-        let password = adw::PasswordEntryRow::builder()
-            .title(gettext("Password"))
-            .build();
-        password.set_use_markup(false);
-        let mut inputs = Vec::new();
-        let mut has_secret = false;
-        for field in &system.spec.fields {
-            let title = clean_text(field.label_in(language));
-            let value = settings.get(&field.key);
-            let input = match &field.kind {
-                FieldKind::Text { default, .. } => {
-                    let row = entry_row(&title);
-                    let text = value
-                        .and_then(toml::Value::as_str)
-                        .or_else(|| default.as_deref().filter(|_| !settings_given));
-                    row.set_text(text.unwrap_or_default());
-                    group.add(&row);
-                    Input::Text(row)
-                }
-                FieldKind::Number { default, .. } => {
-                    let row = entry_row(&title);
-                    row.set_input_purpose(gtk::InputPurpose::Digits);
-                    let number = value
-                        .and_then(toml::Value::as_integer)
-                        .or_else(|| default.filter(|_| !settings_given));
-                    row.set_text(&number.map(|n| n.to_string()).unwrap_or_default());
-                    group.add(&row);
-                    Input::Number(row)
-                }
-                FieldKind::Choice { default, choices } => {
-                    let names: Vec<String> = choices
-                        .iter()
-                        .map(|choice| clean_text(choice.label_in(language)))
-                        .collect();
-                    let names: Vec<&str> = names.iter().map(String::as_str).collect();
-                    let row = adw::ComboRow::builder()
-                        .model(&gtk::StringList::new(&names))
-                        .build();
-                    row.set_use_markup(false);
-                    row.set_title(&title);
-                    let values: Vec<String> =
-                        choices.iter().map(|choice| choice.value.clone()).collect();
-                    let chosen = value
-                        .and_then(toml::Value::as_str)
-                        .or(default.as_deref())
-                        .and_then(|chosen| values.iter().position(|v| v == chosen));
-                    row.set_selected(u32::try_from(chosen.unwrap_or(0)).unwrap_or_default());
-                    group.add(&row);
-                    Input::Choice(row, values)
-                }
-                FieldKind::Bool { default } => {
-                    let row = adw::SwitchRow::new();
-                    row.set_use_markup(false);
-                    row.set_title(&title);
-                    row.set_active(value.and_then(toml::Value::as_bool).unwrap_or(*default));
-                    group.add(&row);
-                    Input::Bool(row)
-                }
-                // Several choices and further passwords have no rows here yet.
-                FieldKind::Choices { .. } => Input::Unsupported,
-                FieldKind::Secret if has_secret => Input::Unsupported,
-                FieldKind::Secret => {
-                    has_secret = true;
-                    mode.set_title(&title);
-                    mode.set_use_markup(false);
-                    password.set_title(&title);
-                    group.add(&mode);
-                    group.add(&password);
-                    Input::Secret
-                }
+        let fields = FieldForm::new(&FormContent {
+            look: Look::Rows { mode: &mode },
+            plugin: &system.plugin_name,
+            language,
+            fields: &spec.fields,
+            groups: &spec.groups,
+            values: &values,
+            errors: &BTreeMap::new(),
+        });
+        // Translators: {plugin} is the name of a plugin.
+        fields.set_description(&gettext("Added by the plugin “{plugin}”.").fill(&[(
+            "plugin",
+            &glib::markup_escape_text(&clean_text(&system.plugin_name)),
+        )]));
+        let secrets = form_passwords(&spec);
+        let has_secret = !secrets.is_empty();
+        let password = secrets
+            .first()
+            .and_then(|(field, _)| fields.password_row(&field.key))
+            .unwrap_or_default();
+        for (field, key) in &secrets {
+            let (Some(row), Some(location)) = (fields.password_row(&field.key), location) else {
+                continue;
             };
-            inputs.push((field.clone(), input));
+            let kept = match key {
+                None => location.has_own_password(),
+                Some(key) => location
+                    .password_slot(key)
+                    .is_some_and(|slot| location.keyed_passwords.contains_key(&slot)),
+            };
+            if !kept {
+                continue;
+            }
+            row.set_title(&match key {
+                None => gettext("New password (empty keeps the saved one)"),
+                // Translators: {field} is the label of a password field.
+                Some(_) => gettext("{field} (empty keeps the saved one)")
+                    .fill(&[("field", &clean_text(field.label_in(language)))]),
+            });
         }
+        let marked = Rc::new(RefCell::new(None::<String>));
         Self {
             system,
-            group,
-            inputs,
+            spec,
+            fields,
+            saved,
             mode,
             password,
             has_secret,
+            marked,
         }
+    }
+
+    pub(crate) fn widget(&self) -> &gtk::Box {
+        self.fields.widget()
     }
 
     pub(crate) fn has_secret(&self) -> bool {
         self.has_secret
     }
 
-    /// The text rows (Enter in any of them submits the form).
-    pub(crate) fn entries(&self) -> Vec<adw::EntryRow> {
-        self.inputs
-            .iter()
-            .filter_map(|(_, input)| match input {
-                Input::Text(row) | Input::Number(row) => Some(row.clone()),
-                _ => None,
-            })
-            .collect()
+    /// Shows the password fields or hides them, as the choice of keeping says.
+    pub(crate) fn show_passwords(&self, show: bool) {
+        self.fields.show_passwords(show);
     }
 
-    /// The settings as entered, or the first problem with the row to mark.
+    /// Enter in an entry calls `submit`.
+    pub(crate) fn connect_activate(&self, submit: impl Fn() + 'static) {
+        self.fields.connect_activate(submit);
+    }
+
+    /// Calls `fixed` when the user edits the field whose problem is shown.
+    pub(crate) fn connect_fixed(&self, fixed: impl Fn() + 'static) {
+        let marked = Rc::clone(&self.marked);
+        self.fields.connect_changed(move |key| {
+            if marked
+                .borrow_mut()
+                .take_if(|marked| marked == key)
+                .is_some()
+            {
+                fixed();
+            }
+        });
+    }
+
+    /// The settings to save: those entered, with what the form does not know of
+    /// the saved ones. Or the first problem, its field marked: the message and
+    /// the row for the form to mark, when the field does not say it itself.
     pub(crate) fn settings(
         &self,
         language: &str,
     ) -> Result<BTreeMap<String, toml::Value>, (String, Option<adw::EntryRow>)> {
-        let mut entered = BTreeMap::new();
-        for (field, input) in &self.inputs {
-            let value = match input {
-                Input::Text(row) => {
-                    let text = row.text().to_string();
-                    (!text.is_empty()).then_some(toml::Value::String(text))
-                }
-                Input::Number(row) => {
-                    let text = row.text().trim().to_owned();
-                    if text.is_empty() {
-                        None
+        let secrets: BTreeSet<&str> = self
+            .spec
+            .fields
+            .iter()
+            .filter(|field| field.kind == FieldKind::Secret)
+            .map(|field| field.key.as_str())
+            .collect();
+        let mut values = self.fields.values();
+        values.retain(|key, _| !secrets.contains(key.as_str()));
+        if let Err((field, problem)) = check_settings(&self.spec.fields, &values) {
+            let labels: Vec<String> = self
+                .spec
+                .fields
+                .iter()
+                .map(|field| clean_text(field.label_in(language)))
+                .collect();
+            let message = problem_text(field, problem, &self.spec.fields, &labels);
+            return Err(self.mark(&field.key, message));
+        }
+        let entered = values
+            .into_iter()
+            .filter_map(|(key, value)| Some((key, toml::Value::try_from(value).ok()?)))
+            .collect();
+        Ok(merge_settings(&self.spec.fields, &self.saved, &entered))
+    }
+
+    /// Marks the field `key` as the reason of `message` and focuses it. Returns
+    /// what is left for the form to show.
+    pub(crate) fn mark(&self, key: &str, message: String) -> (String, Option<adw::EntryRow>) {
+        let Some(target) = self.fields.target(key) else {
+            return (message, None);
+        };
+        self.fields.show_error(key, &message);
+        *self.marked.borrow_mut() = Some(key.to_owned());
+        match target.downcast::<adw::EntryRow>() {
+            Ok(row) => (message, Some(row)),
+            Err(target) => {
+                target.grab_focus();
+                let said_at_field = !target.is::<adw::PreferencesRow>();
+                (
+                    if said_at_field {
+                        String::new()
                     } else {
-                        let number: i64 = text
-                            .parse()
-                            .map_err(|_| (invalid(field, language), Some(row.clone())))?;
-                        Some(toml::Value::Integer(number))
-                    }
-                }
-                Input::Choice(row, values) => values
-                    .get(row.selected() as usize)
-                    .map(|value| toml::Value::String(value.clone())),
-                Input::Bool(row) => Some(toml::Value::Boolean(row.is_active())),
-                Input::Secret | Input::Unsupported => None,
-            };
-            if let Some(value) = value {
-                entered.insert(field.key.clone(), value);
+                        message
+                    },
+                    None,
+                )
             }
         }
-        if let Err((key, problem)) = check_settings(&self.system.spec, &entered) {
-            let (field, input) = self
-                .inputs
-                .iter()
-                .find(|(field, _)| field.key == key)
-                .ok_or_else(|| (gettext("These settings are not valid."), None))?;
-            let row = match input {
-                Input::Text(row) | Input::Number(row) => Some(row.clone()),
-                _ => None,
-            };
-            let message = match problem {
-                SettingProblem::Missing => {
-                    // Translators: {field} is the label of a field of a form.
-                    gettext("Enter “{field}”.")
-                        .fill(&[("field", &clean_text(field.label_in(language)))])
-                }
-                SettingProblem::Invalid => invalid(field, language),
-            };
-            return Err((message, row));
+    }
+
+    /// Whether the plugin would get the same from `a` as from `b`.
+    pub(crate) fn same_place(
+        &self,
+        a: &BTreeMap<String, toml::Value>,
+        b: &BTreeMap<String, toml::Value>,
+    ) -> bool {
+        let sent = |settings| self.spec.settings(&to_values(settings)).ok();
+        a == b || sent(a).is_some_and(|a| Some(a) == sent(b))
+    }
+
+    /// The typed passwords of the fields that are shown, each with its key.
+    pub(crate) fn typed_passwords(&self) -> Vec<(Option<String>, Secret)> {
+        form_passwords(&self.spec)
+            .into_iter()
+            .filter(|(field, _)| self.fields.is_shown(&field.key))
+            .filter_map(|(field, key)| {
+                let text = self.fields.password_row(&field.key)?.text();
+                (!text.is_empty()).then(|| (key, Secret::new(text.as_str())))
+            })
+            .collect()
+    }
+
+    /// Where `location` lists the passwords of the form's fields other than the
+    /// first: they stay when its settings change, unlike those a plugin asks
+    /// for with a key of its own.
+    pub(crate) fn password_slots(&self, location: &NetworkLocation) -> BTreeSet<String> {
+        form_passwords(&self.spec)
+            .into_iter()
+            .filter_map(|(_, key)| location.password_slot(&key?))
+            .collect()
+    }
+
+    pub(crate) fn clear_passwords(&self) {
+        self.fields.clear_passwords();
+    }
+
+    /// The titles of the password fields when none is saved any more.
+    pub(crate) fn forget_saved_titles(&self, language: &str) {
+        for field in self
+            .spec
+            .fields
+            .iter()
+            .filter(|field| field.kind == FieldKind::Secret)
+        {
+            if let Some(row) = self.fields.password_row(&field.key) {
+                row.set_title(&clean_text(field.label_in(language)));
+            }
         }
-        Ok(entered)
     }
-}
-
-fn invalid(field: &Field, language: &str) -> String {
-    let label = clean_text(field.label_in(language));
-    if let FieldKind::Number { min, max, .. } = field.kind
-        && (min > i64::MIN || max < i64::MAX)
-    {
-        // Translators: {field} is the label of a number field, {min} and {max} its limits.
-        return gettext("“{field}” must be a whole number from {min} to {max}.").fill(&[
-            ("field", &label),
-            ("min", &min.to_string()),
-            ("max", &max.to_string()),
-        ]);
-    }
-    // Translators: {field} is the label of a field of a form.
-    gettext("“{field}” is not valid.").fill(&[("field", &label)])
-}
-
-fn entry_row(title: &str) -> adw::EntryRow {
-    let row = adw::EntryRow::new();
-    row.set_use_markup(false);
-    row.set_title(title);
-    row.connect_changed(|row| row.remove_css_class("error"));
-    row
 }

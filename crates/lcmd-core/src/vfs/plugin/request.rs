@@ -204,6 +204,16 @@ impl Target {
         sign_in_key(&self.place)
     }
 
+    /// The form of a connection of this place.
+    pub(super) fn spec(&self) -> &FileSystemType {
+        &self.spec
+    }
+
+    /// The language of the texts of the plugin.
+    pub(super) fn language(&self) -> &str {
+        self.shared.host.language()
+    }
+
     pub(super) fn settings(&self) -> Option<&BTreeMap<String, Value>> {
         self.connection
             .as_ref()

@@ -11,6 +11,7 @@ mod editors;
 mod keyboard;
 mod pages;
 mod panel_view;
+mod plugin_settings_page;
 mod plugins_page;
 mod rows;
 #[cfg(test)]
@@ -85,6 +86,8 @@ struct SettingsGroup {
     /// Search text of a group that is shown or hidden as a whole (editors
     /// made of several widgets).
     block_text: Rc<RefCell<Option<String>>>,
+    /// Further search text of rows, such as of what they hold inside.
+    keywords: Rc<RefCell<Vec<(gtk::Widget, String)>>>,
 }
 
 impl SettingsGroup {
@@ -97,6 +100,7 @@ impl SettingsGroup {
             widget,
             items: Rc::default(),
             block_text: Rc::default(),
+            keywords: Rc::default(),
         }
     }
 
@@ -104,6 +108,12 @@ impl SettingsGroup {
     fn add_row(&self, row: &impl IsA<gtk::Widget>) {
         self.widget.add(row);
         self.items.borrow_mut().push(row.clone().upcast());
+    }
+
+    /// Makes the search find `row` by `text` too.
+    fn add_keywords(&self, row: &impl IsA<gtk::Widget>, text: &str) {
+        let row = row.clone().upcast();
+        self.keywords.borrow_mut().push((row, text.to_lowercase()));
     }
 
     /// Adds a widget that is always shown with the group.
@@ -180,7 +190,13 @@ impl Section {
                     .as_ref()
                     .is_some_and(|text| text.contains(query));
             for item in group.items.borrow().iter() {
-                let matches = whole || row_text(item).contains(query);
+                let matches = whole
+                    || row_text(item).contains(query)
+                    || group
+                        .keywords
+                        .borrow()
+                        .iter()
+                        .any(|(row, text)| row == item && text.contains(query));
                 item.set_visible(matches);
                 shown |= matches;
             }

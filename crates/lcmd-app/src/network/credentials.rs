@@ -13,6 +13,7 @@
 //! error message.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -356,7 +357,7 @@ async fn forget_in_settings(window: &LcmdWindow, id: &str) -> Result<(), String>
     let Some(location) = config.network.locations.iter().find(|item| item.id == id) else {
         return Ok(());
     };
-    forget_in(window, location, Forget::All, None).await?;
+    forget_in(window, location, Forget::All, &BTreeSet::new(), None).await?;
     let mut locations = window.config_snapshot().network.locations;
     if let Some(location) = locations.iter_mut().find(|item| item.id == id)
         && location.credential == CredentialMode::Stored
@@ -385,7 +386,18 @@ pub async fn forget(
     which: Forget,
 ) -> Result<(), String> {
     let keyring = keyring().await;
-    forget_in(window, location, which, keyring).await
+    forget_in(window, location, which, &BTreeSet::new(), keyring).await
+}
+
+/// Removes the saved passwords with a key of `location`, but those in the slots
+/// `spare`.
+pub async fn forget_keyed_except(
+    window: &LcmdWindow,
+    location: &NetworkLocation,
+    spare: &BTreeSet<String>,
+) -> Result<(), String> {
+    let keyring = keyring().await;
+    forget_in(window, location, Forget::Keyed, spare, keyring).await
 }
 
 /// [`forget`] with the keyring to remove from (`None`: the settings only).
@@ -393,6 +405,7 @@ async fn forget_in(
     window: &LcmdWindow,
     location: &NetworkLocation,
     which: Forget,
+    spare: &BTreeSet<String>,
     keyring: Option<KeyringStore>,
 ) -> Result<(), String> {
     let id = location.id.as_str();
@@ -402,6 +415,7 @@ async fn forget_in(
     if let Some(current) = config.network.locations.iter().find(|item| item.id == id) {
         slots.extend(current.keyed_passwords.clone());
     }
+    slots.retain(|slot, _| !spare.contains(slot));
     let asked = slots.clone();
     let worker_id = id.to_owned();
     let (result, settings, left) = gio::spawn_blocking(move || {

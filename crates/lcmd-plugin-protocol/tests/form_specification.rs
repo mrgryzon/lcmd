@@ -97,6 +97,9 @@ fn the_passwords_and_the_field_at_fault() {
     assert_eq!(setting.setting.as_deref(), Some("api_key"));
     let of: PasswordParams = serde_json::from_value(request_params("password of")).unwrap();
     assert_eq!(of.of.as_deref(), Some(PasswordParams::OF_FOLDER));
+    let both: PasswordParams = serde_json::from_value(request_params("password of-field")).unwrap();
+    assert_eq!(both.of.as_deref(), Some(PasswordParams::OF_FOLDER));
+    assert_eq!(both.field.as_deref(), Some("proxy_password"));
     assert!(matches!(
         message("error field"),
         Message::Error(reply) if reply.field.as_deref() == Some("host")

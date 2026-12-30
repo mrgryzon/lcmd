@@ -2,11 +2,6 @@
 //! (`lcmd_core::network::plugin_passwords`): under the plugin's id and the key of the
 //! field, wherever "Save passwords" in Preferences says.
 
-#![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "for the settings page of plugins")
-)]
-
 use lcmd_core::network::plugin_passwords;
 use lcmd_core::network::{Backend, CredentialError, CredentialStorage, CredentialStore, Secret};
 use lcmd_core::plugins::clean_text;

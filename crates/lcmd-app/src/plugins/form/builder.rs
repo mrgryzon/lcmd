@@ -17,8 +17,20 @@ use libadwaita::prelude::*;
 use super::control::Control;
 use crate::i18n::{Fill as _, gettext};
 
+/// How the rows of a form look.
+#[derive(Clone, Copy)]
+pub(crate) enum Look<'a> {
+    /// The label above the control, with help and error below.
+    Labelled,
+    /// The rows of libadwaita for the kinds that have one, as in the form of a
+    /// network location; `mode`, the choice of keeping passwords, goes before
+    /// the first password.
+    Rows { mode: &'a adw::ComboRow },
+}
+
 /// What a form is made of.
 pub(crate) struct FormContent<'a> {
+    pub(crate) look: Look<'a>,
     /// The plugin, named under each password.
     pub(crate) plugin: &'a str,
     pub(crate) language: &'a str,
@@ -40,6 +52,10 @@ struct Row {
     touched: Cell<bool>,
     /// The group that must be opened to show it.
     expander: Option<adw::ExpanderRow>,
+    /// A row of libadwaita, which has no place for an error inside.
+    native: bool,
+    /// Below a native password row: its texts and error.
+    note: Option<adw::PreferencesRow>,
 }
 
 struct Section {
@@ -59,6 +75,10 @@ struct Inner {
     /// Set while the form itself puts values into the fields.
     updating: Cell<bool>,
     changed: RefCell<Vec<Changed>>,
+    /// The choice of keeping passwords, with [`Look::Rows`].
+    mode: Option<adw::ComboRow>,
+    /// Whether password fields are shown at all.
+    passwords: Cell<bool>,
 }
 
 /// The form. Whoever shows [`FieldForm::widget`] keeps this as long.
@@ -102,6 +122,11 @@ impl Row {
                 }
             })
         };
+        if let Look::Rows { .. } = content.look
+            && let Some(control) = Control::row(field, label, content.language)
+        {
+            return Self::native(field, control, content, error);
+        }
         let control = Control::new(field, label, content.language, refused);
         let target = control.target();
 
@@ -130,24 +155,7 @@ impl Row {
             body.append(&control.widget());
         }
 
-        let mut help = Vec::new();
-        let mut note = |text: &str| {
-            let label = wrapped(text);
-            label.add_css_class("dim-label");
-            label.add_css_class("caption");
-            body.append(&label);
-            help.push(label);
-        };
-        if let Some(text) = field.help_in(content.language) {
-            note(&clean_text(text));
-        }
-        if field.kind == FieldKind::Secret {
-            // Translators: under a password field; {plugin} is the name of a plugin.
-            note(
-                &gettext("Sent to the plugin “{plugin}”.")
-                    .fill(&[("plugin", &clean_text(content.plugin))]),
-            );
-        }
+        let help = notes(field, content, &body);
         body.append(&error);
         describe(&target, &help, &error);
 
@@ -163,15 +171,52 @@ impl Row {
             error,
             touched: Cell::new(false),
             expander: None,
+            native: false,
+            note: None,
+        }
+    }
+
+    /// A row of libadwaita; a password has its texts in a row below it.
+    fn native(field: &Field, control: Control, content: &FormContent, error: gtk::Label) -> Self {
+        let row = control
+            .widget()
+            .downcast::<adw::PreferencesRow>()
+            .expect("the rows of Control::row");
+        row.set_widget_name(&format!("plugin-field-{}", field.key));
+        let target = control.described();
+        let mut help = Vec::new();
+        let note = control.is_password().then(|| {
+            let body = gtk::Box::new(gtk::Orientation::Vertical, 6);
+            body.add_css_class("plugin-field");
+            help = notes(field, content, &body);
+            body.append(&error);
+            describe(&target, &help, &error);
+            let note = adw::PreferencesRow::new();
+            note.set_activatable(false);
+            note.set_focusable(false);
+            note.set_widget_name("plugin-password-note");
+            note.set_child(Some(&body));
+            note
+        });
+        Self {
+            widget: row,
+            control,
+            help,
+            error,
+            touched: Cell::new(false),
+            expander: None,
+            native: true,
+            note,
         }
     }
 
     fn set_error(&self, text: Option<&str>) {
-        let target = self.control.target();
+        let target = self.control.described();
+        let styled = self.control.target();
         self.error.set_label(text.unwrap_or_default());
         self.error.set_visible(text.is_some());
         if text.is_some() {
-            target.add_css_class("error");
+            styled.add_css_class("error");
             target.update_state(&[gtk::accessible::State::Invalid(
                 gtk::AccessibleInvalidState::True,
             )]);
@@ -179,17 +224,56 @@ impl Row {
                 .error
                 .upcast_ref()])]);
         } else {
-            target.remove_css_class("error");
+            styled.remove_css_class("error");
             target.reset_state(gtk::AccessibleState::Invalid);
             target.reset_relation(gtk::AccessibleRelation::ErrorMessage);
         }
-        describe(&target, &self.help, &self.error);
+        if self.native && self.note.is_none() {
+            // The error is said by whoever shows the form.
+            match text {
+                Some(text) => {
+                    target.update_property(&[gtk::accessible::Property::Description(text)]);
+                }
+                None => target.reset_property(gtk::AccessibleProperty::Description),
+            }
+        } else {
+            describe(&target, &self.help, &self.error);
+        }
     }
+}
+
+/// The help of `field` and, for a password, where it goes, added to `body`.
+fn notes(field: &Field, content: &FormContent, body: &gtk::Box) -> Vec<gtk::Label> {
+    let mut texts = Vec::new();
+    if let Some(text) = field.help_in(content.language) {
+        texts.push(clean_text(text));
+    }
+    if field.kind == FieldKind::Secret {
+        texts.push(
+            // Translators: under a password field; {plugin} is the name of a plugin.
+            gettext("Sent to the plugin “{plugin}”.")
+                .fill(&[("plugin", &clean_text(content.plugin))]),
+        );
+    }
+    texts
+        .iter()
+        .map(|text| {
+            let label = wrapped(text);
+            label.add_css_class("dim-label");
+            label.add_css_class("caption");
+            body.append(&label);
+            label
+        })
+        .collect()
 }
 
 /// The boxed lists: the fields of a group together, where its first one is,
 /// and fields without a group as they come.
 fn sections(content: &FormContent, rows: &mut [Row], widget: &gtk::Box) -> Vec<Section> {
+    let mut mode = match content.look {
+        Look::Rows { mode } => Some(mode),
+        Look::Labelled => None,
+    };
     let mut sections: Vec<Section> = Vec::new();
     let mut groups: BTreeMap<&str, (usize, Option<adw::ExpanderRow>)> = BTreeMap::new();
     let mut plain: Option<usize> = None;
@@ -236,9 +320,16 @@ fn sections(content: &FormContent, rows: &mut [Row], widget: &gtk::Box) -> Vec<S
             });
             (section, None)
         };
-        match &expander {
-            Some(expander) => expander.add_row(&rows[index].widget),
-            None => sections[section].widget.add(&rows[index].widget),
+        let row = &rows[index];
+        let before = mode
+            .take_if(|_| row.control.is_password())
+            .map(|mode| mode.clone().upcast::<adw::PreferencesRow>());
+        let parts = before.iter().chain([&row.widget]).chain(row.note.as_ref());
+        for part in parts {
+            match &expander {
+                Some(expander) => expander.add_row(part),
+                None => sections[section].widget.add(part),
+            }
         }
         rows[index].expander = expander;
         sections[section].rows.push(index);
@@ -253,6 +344,18 @@ impl FieldForm {
             .iter()
             .map(|field| clean_text(field.label_in(content.language)))
             .collect();
+        let mode = match content.look {
+            Look::Rows { mode } => Some(mode.clone()),
+            Look::Labelled => None,
+        };
+        let secret = content
+            .fields
+            .iter()
+            .position(|field| field.kind == FieldKind::Secret);
+        if let (Some(mode), Some(label)) = (&mode, secret.and_then(|at| labels.get(at))) {
+            mode.set_use_markup(false);
+            mode.set_title(label);
+        }
         let form = Self(Rc::new_cyclic(|weak| {
             let widget = gtk::Box::new(gtk::Orientation::Vertical, 12);
             let mut rows: Vec<Row> = content
@@ -270,6 +373,8 @@ impl FieldForm {
                 sections,
                 updating: Cell::new(false),
                 changed: RefCell::default(),
+                passwords: Cell::new(mode.is_none()),
+                mode: mode.clone(),
             }
         }));
         form.fill(content.values);
@@ -291,12 +396,47 @@ impl FieldForm {
         &self.0.widget
     }
 
+    /// The title of the first group.
+    pub(crate) fn set_description(&self, text: &str) {
+        if let Some(section) = self.0.sections.first() {
+            section.widget.set_description(Some(text));
+        }
+    }
+
+    /// Shows or hides the password fields, whatever their conditions say.
+    pub(crate) fn show_passwords(&self, show: bool) {
+        self.0.passwords.set(show);
+        self.show_fields();
+    }
+
+    /// Calls `activate` when Enter ends an entry.
+    pub(crate) fn connect_activate(&self, activate: impl Fn() + 'static) {
+        let activate: Rc<dyn Fn()> = Rc::new(activate);
+        for row in &self.0.rows {
+            row.control.connect_activate(Rc::clone(&activate));
+        }
+    }
+
+    /// The password row of the field `key`, with [`Look::Rows`].
+    pub(crate) fn password_row(&self, key: &str) -> Option<adw::PasswordEntryRow> {
+        match &self.row(key)?.control {
+            Control::PasswordRow(row) => Some(row.clone()),
+            _ => None,
+        }
+    }
+
+    /// The widget of the field `key` that takes the focus.
+    pub(crate) fn target(&self, key: &str) -> Option<gtk::Widget> {
+        Some(self.row(key)?.control.target())
+    }
+
+    /// Whether the field `key` is shown under its conditions.
+    pub(crate) fn is_shown(&self, key: &str) -> bool {
+        shown(&self.0.fields, &self.values()).contains(key)
+    }
+
     /// Calls `changed` with the key of each field the user changes, once the
     /// rest of the form has followed.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "for the settings page of a plugin")
-    )]
     pub(crate) fn connect_changed(&self, changed: impl Fn(&str) + 'static) {
         self.0.changed.borrow_mut().push(Rc::new(changed));
     }
@@ -354,13 +494,71 @@ impl FieldForm {
         }
     }
 
+    /// Puts `widget` under the field `key`, with [`Look::Labelled`].
+    pub(crate) fn append_below(&self, key: &str, widget: &impl IsA<gtk::Widget>) {
+        if let Some(body) = self
+            .row(key)
+            .and_then(|row| row.widget.child())
+            .and_downcast::<gtk::Box>()
+        {
+            body.append(widget);
+        }
+    }
+
+    /// Puts new values into the fields, as [`FieldForm::new`] does, and takes
+    /// their errors away. Passwords and the fields `keep` names stay.
+    pub(crate) fn refill(&self, values: &Values, keep: impl Fn(&str) -> bool) {
+        let inner = &self.0;
+        inner.updating.set(true);
+        for (field, row) in inner.fields.iter().zip(&inner.rows) {
+            if row.control.is_password() || keep(&field.key) {
+                continue;
+            }
+            let default = default_value(&inner.fields, &field.key, &self.values());
+            let given = values.get(&field.key);
+            row.control.set(given.or(default.as_ref()));
+            row.touched
+                .set(given.is_some() && given != default.as_ref());
+            row.set_error(None);
+        }
+        inner.updating.set(false);
+        self.show_fields();
+    }
+
+    /// Empties the field `key`.
+    pub(crate) fn clear(&self, key: &str) {
+        if let Some(row) = self.row(key) {
+            self.0.updating.set(true);
+            row.control.set(None);
+            self.0.updating.set(false);
+        }
+    }
+
+    /// Whether the field `key` shows an error.
+    pub(crate) fn has_error(&self, key: &str) -> bool {
+        self.row(key).is_some_and(|row| row.error.get_visible())
+    }
+
     /// Shows the fields whose condition holds.
     fn show_fields(&self) {
         let inner = &self.0;
         let values = self.values();
         let shown = shown(&inner.fields, &values);
+        let passwords = inner.passwords.get();
+        let mut any_password = false;
         for (field, row) in inner.fields.iter().zip(&inner.rows) {
-            row.widget.set_visible(shown.contains(field.key.as_str()));
+            let mut visible = shown.contains(field.key.as_str());
+            if row.control.is_password() {
+                any_password |= visible;
+                visible &= passwords;
+            }
+            row.widget.set_visible(visible);
+            if let Some(note) = &row.note {
+                note.set_visible(visible);
+            }
+        }
+        if let Some(mode) = &inner.mode {
+            mode.set_visible(any_password);
         }
         for section in &inner.sections {
             let any = section
@@ -433,7 +631,7 @@ impl FieldForm {
     pub(crate) fn clear_passwords(&self) {
         self.0.updating.set(true);
         for row in &self.0.rows {
-            if matches!(row.control, Control::Secret(_)) {
+            if row.control.is_password() {
                 row.control.set(None);
             }
         }
@@ -442,7 +640,7 @@ impl FieldForm {
 }
 
 /// lcmd's words for a value of `field` that does not fit.
-fn problem_text(
+pub(crate) fn problem_text(
     field: &Field,
     problem: SettingProblem,
     fields: &[Field],

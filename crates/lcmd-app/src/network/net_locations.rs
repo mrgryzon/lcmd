@@ -9,6 +9,7 @@
 //! the form.
 
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -619,6 +620,51 @@ impl Manager {
     }
 }
 
+/// What saving a location does to its passwords, once it is in the configuration.
+struct PasswordChange {
+    id: String,
+    /// The location as it was, when some of its passwords go.
+    old: Option<NetworkLocation>,
+    /// All of them go: it remembers none any more.
+    forget_old: bool,
+    /// Else those with a key go, but these.
+    spare: BTreeSet<String>,
+    /// The typed ones, each with its key.
+    new: Vec<(Option<String>, Secret)>,
+}
+
+impl PasswordChange {
+    async fn apply(self, window: &LcmdWindow) {
+        if let Some(old) = self.old {
+            let forgotten = if self.forget_old {
+                crate::network::credentials::forget(window, &old, Forget::All).await
+            } else {
+                crate::network::credentials::forget_keyed_except(window, &old, &self.spare).await
+            };
+            if let Err(message) = forgotten {
+                // Translators: {message} is the reason, a sentence.
+                window.show_setting_error(
+                    &gettext("The saved password was not removed from the keyring: {message}")
+                        .fill(&[("message", &message)]),
+                );
+            }
+        }
+        // One after the other: each changes the location.
+        for (key, secret) in self.new {
+            let saved =
+                crate::network::credentials::save_for(window, &self.id, key.as_deref(), secret)
+                    .await;
+            if let Err(message) = saved {
+                // Translators: {message} is the reason, a sentence.
+                window.show_setting_error(
+                    &gettext("The password was not saved: {message}")
+                        .fill(&[("message", &message)]),
+                );
+            }
+        }
+    }
+}
+
 /// Whether deleting `location` also deletes a password.
 fn keeps_password(location: &NetworkLocation) -> bool {
     location.has_saved_password() || location.credential == CredentialMode::Stored
@@ -813,12 +859,10 @@ impl EditForm {
                     place.plugin == system.plugin && place.scheme == system.spec.scheme
                 });
                 if place.is_none() || own {
-                    let settings = existing
-                        .as_ref()
-                        .filter(|_| own)
-                        .map(|location| &location.settings);
                     plugins.push(crate::plugins::form::PluginForm::new(
-                        system, settings, &language,
+                        system,
+                        existing.as_ref().filter(|_| own),
+                        &language,
                     ));
                 }
             }
@@ -1026,7 +1070,7 @@ impl EditForm {
         column.append(&cloud_group);
         column.append(&login);
         for form in &plugins {
-            column.append(&form.group);
+            column.append(form.widget());
         }
         column.append(&answers_group);
         column.append(&error);
@@ -1135,12 +1179,18 @@ impl EditForm {
             if let Some(location) = &form.existing {
                 let stored = location.credential == CredentialMode::Stored;
                 plugin.mode.set_selected(u32::from(stored));
-                if location.has_own_password() {
-                    plugin
-                        .password
-                        .set_title(&gettext("New password (empty keeps the saved one)"));
-                }
             }
+            let weak = Rc::downgrade(&form);
+            plugin.connect_activate(move || {
+                if let Some(form) = weak.upgrade() {
+                    form.submit();
+                }
+            });
+            let error = form.error.clone();
+            plugin.connect_fixed(move || {
+                error.set_text("");
+                error.set_visible(false);
+            });
             let weak = Rc::downgrade(&form);
             plugin.mode.connect_selected_notify(move |_| {
                 if let Some(form) = weak.upgrade() {
@@ -1239,16 +1289,6 @@ impl EditForm {
             let save = save.clone();
             row.connect_entry_activated(move |_| save.emit_clicked());
         }
-        for plugin in &form.plugins {
-            for row in plugin.entries() {
-                let save = save.clone();
-                row.connect_entry_activated(move |_| save.emit_clicked());
-            }
-            let save = save.clone();
-            plugin
-                .password
-                .connect_entry_activated(move |_| save.emit_clicked());
-        }
         for row in [&form.password, &form.cloud.secret] {
             let save_on_enter = save.clone();
             row.connect_entry_activated(move |_| save_on_enter.emit_clicked());
@@ -1262,7 +1302,19 @@ impl EditForm {
         *manager.form.borrow_mut() = Some(form.clone());
         dialog.present(Some(&manager.dialog));
         form.name.grab_focus();
+        form.show_fault();
         form.show_remembered_passphrases();
+    }
+
+    /// Marks the field the plugin blamed when the location was last connected.
+    fn show_fault(&self) {
+        let (Some(existing), Some(plugin)) = (&self.existing, self.plugin_form()) else {
+            return;
+        };
+        if let Some((field, message)) = crate::plugins::places::fault(&existing.id) {
+            let (message, row) = plugin.mark(&field, message);
+            self.show_error(&message, row.as_ref());
+        }
     }
 
     fn kind(&self) -> Kind {
@@ -1335,7 +1387,8 @@ impl EditForm {
             row.set_visible(server);
         }
         for (index, form) in self.plugins.iter().enumerate() {
-            form.group.set_visible(self.kind() == Kind::Plugin(index));
+            form.widget()
+                .set_visible(self.kind() == Kind::Plugin(index));
         }
         // A key file reaches ssh through GVfs, or the built-in SFTP client
         // reads it.
@@ -1552,8 +1605,7 @@ impl EditForm {
             login.set_visible(!plugin);
         }
         if let Some(form) = self.plugin_form() {
-            form.password
-                .set_visible(stored && storage_on && form.has_secret());
+            form.show_passwords(stored && storage_on);
         }
         self.username.set_visible(!cloud);
         self.mode.set_visible(!cloud);
@@ -1659,6 +1711,9 @@ impl EditForm {
                     Ok(()) => {
                         form.show_error("", None);
                         form.saved.set_subtitle(&gettext("Removed"));
+                        for plugin in &form.plugins {
+                            plugin.forget_saved_titles(&crate::plugins::language());
+                        }
                         form.password.set_title(&gettext("Password"));
                         form.cloud.secret.set_title(
                             &if form.cloud.provider() == CloudProvider::S3 {
@@ -1851,6 +1906,58 @@ impl EditForm {
         });
     }
 
+    /// Gives `location` those of the passwords with a key of `saved` that still
+    /// count. Passwords a plugin asked for with a key of its own go when the
+    /// settings change, as they may be for another server; those of the form's
+    /// fields (their slots go into `spare`) stay. Returns the location to
+    /// forget the others of.
+    fn keep_keyed_passwords(
+        &self,
+        location: &mut NetworkLocation,
+        saved: &NetworkLocation,
+        spare: &mut BTreeSet<String>,
+    ) -> Option<NetworkLocation> {
+        let same = self.plugin_form().map_or_else(
+            || saved.settings == location.settings,
+            |form| form.same_place(&saved.settings, &location.settings),
+        );
+        location.keyed_passwords.clone_from(&saved.keyed_passwords);
+        if same && saved.uri == location.uri {
+            return None;
+        }
+        if let Some(form) = self.plugin_form().filter(|_| saved.uri == location.uri) {
+            *spare = form.password_slots(location);
+        }
+        location
+            .keyed_passwords
+            .retain(|slot, _| spare.contains(slot));
+        Some(saved.clone()).filter(|saved| {
+            saved
+                .keyed_passwords
+                .keys()
+                .any(|slot| !spare.contains(slot))
+        })
+    }
+
+    /// The typed passwords to keep, when the location remembers them.
+    fn typed_secrets(
+        &self,
+        location: &NetworkLocation,
+        storage: CredentialStorage,
+    ) -> Vec<(Option<String>, Secret)> {
+        if location.credential != CredentialMode::Stored || storage == CredentialStorage::Never {
+            return Vec::new();
+        }
+        if let Some(form) = self.plugin_form() {
+            return form.typed_passwords();
+        }
+        let typed = self.secret_row().text();
+        (!typed.is_empty())
+            .then(|| (None, Secret::new(typed.as_str())))
+            .into_iter()
+            .collect()
+    }
+
     /// Saves the location, then (off the main loop) its password.
     pub(crate) fn submit(self: &Rc<Self>) {
         let Some(manager) = self.manager.upgrade() else {
@@ -1868,34 +1975,28 @@ impl EditForm {
         };
         self.show_error("", None);
         let storage = window.config_snapshot().network.credential_storage;
-        let typed = self.secret_row().text();
-        let new_secret = (location.credential == CredentialMode::Stored
-            && storage != CredentialStorage::Never
-            && !typed.is_empty())
-        .then(|| Secret::new(typed.as_str()));
+        // Each with its key; only the fields of a plugin have keys.
+        let new_secrets = self.typed_secrets(&location, storage);
         self.password.set_text("");
         self.cloud.secret.set_text("");
         for form in &self.plugins {
-            form.password.set_text("");
+            form.clear_passwords();
         }
         crate::plugins::places::forget(&location);
+        crate::plugins::places::forget_fault(&location.id);
         let saved = self.current();
         // As it was, when the passwords for keys of the plugin are of no use now:
         // they may be for another server.
         let mut stale = None;
+        let mut spare = BTreeSet::new();
         if let Some(saved) = &saved {
             // Not those of when the form opened: the password may be removed.
             location.secret.clone_from(&saved.secret);
             location.in_keyring = saved.in_keyring;
             location.answers.clone_from(&saved.answers);
-            if (&saved.uri, &saved.settings) == (&location.uri, &location.settings) {
-                location.keyed_passwords.clone_from(&saved.keyed_passwords);
-            } else {
-                location.keyed_passwords.clear();
-                stale = Some(saved.clone()).filter(|saved| !saved.keyed_passwords.is_empty());
-            }
+            stale = self.keep_keyed_passwords(&mut location, saved, &mut spare);
             // The built-in FTP client connects anew when its login changed.
-            if new_secret.is_some()
+            if !new_secrets.is_empty()
                 || saved.uri != location.uri
                 || saved.username != location.username
                 || saved.credential != location.credential
@@ -1924,37 +2025,21 @@ impl EditForm {
         manager.refresh(Some(&location.id));
         self.add_include_line(&window, &location);
         self.dialog.close();
-        if new_secret.is_none() && !forget_old && stale.is_none() {
+        if new_secrets.is_empty() && !forget_old && stale.is_none() {
             return;
         }
-        let id = location.id.clone();
+        let old = stale.or(saved.filter(|_| forget_old));
         let manager = Rc::downgrade(&manager);
+        let change = PasswordChange {
+            id: location.id,
+            old,
+            forget_old,
+            spare,
+            new: new_secrets,
+        };
         glib::spawn_future_local(async move {
-            if let Some(old) = stale.or(saved.filter(|_| forget_old)) {
-                let which = if forget_old {
-                    Forget::All
-                } else {
-                    Forget::Keyed
-                };
-                if let Err(message) =
-                    crate::network::credentials::forget(&window, &old, which).await
-                {
-                    // Translators: {message} is the reason, a sentence.
-                    window.show_setting_error(
-                        &gettext("The saved password was not removed from the keyring: {message}")
-                            .fill(&[("message", &message)]),
-                    );
-                }
-            }
-            if let Some(secret) = new_secret
-                && let Err(message) = crate::network::credentials::save(&window, &id, secret).await
-            {
-                // Translators: {message} is the reason, a sentence.
-                window.show_setting_error(
-                    &gettext("The password was not saved: {message}")
-                        .fill(&[("message", &message)]),
-                );
-            }
+            let id = change.id.clone();
+            change.apply(&window).await;
             if let Some(manager) = manager.upgrade() {
                 manager.refresh(Some(&id));
             }

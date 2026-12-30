@@ -14,7 +14,7 @@ use lcmd_core::{Location, Msg, PluginsConfig};
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
-use super::{Section, SettingsGroup};
+use super::{Section, SettingsGroup, plugin_settings_page};
 use crate::dialogs::question_dialog::QuestionDialog;
 use crate::i18n::{Fill as _, gettext, pgettext};
 use crate::window::LcmdWindow;
@@ -80,6 +80,25 @@ pub(super) fn add_plugins_page(window: &LcmdWindow, section: &Section, close: Rc
         }
     });
     actions.add_row(&again);
+    let saved = button_row(&gettext("Remove saved settings…"), "user-trash-symbolic");
+    saved.connect_activated({
+        let weak = window.downgrade();
+        move |row| {
+            if let Some(window) = weak.upgrade() {
+                plugin_settings_page::open_saved(&window, row);
+            }
+        }
+    });
+    actions.add_row(&saved);
+    saved.set_sensitive(!window.config_snapshot().saved_for_plugins().is_empty());
+    let (weak_row, weak_window) = (saved.downgrade(), window.downgrade());
+    crate::plugins::watch_settings(Rc::new(move |_| {
+        let (Some(row), Some(window)) = (weak_row.upgrade(), weak_window.upgrade()) else {
+            return false;
+        };
+        row.set_sensitive(!window.config_snapshot().saved_for_plugins().is_empty());
+        true
+    }));
 
     // What was added to the folder since the last time shows at once.
     crate::plugins::rescan(&window.config_snapshot().plugins);
@@ -160,6 +179,7 @@ fn fill(page: &Rc<Page>) {
         .iter()
         .find(|row| row.switch.has_focus())
         .map(|row| row.plugin.id.clone());
+    page.list.keywords.borrow_mut().clear();
     for row in page.list.items.borrow_mut().drain(..) {
         page.list.widget.remove(&row);
     }
@@ -173,6 +193,9 @@ fn fill(page: &Rc<Page>) {
         let id = shown.plugin.id.as_str();
         shown.row.set_expanded(open.contains(id));
         page.list.add_row(&shown.row);
+        if let Some(keywords) = settings_keywords(&shown.plugin) {
+            page.list.add_keywords(&shown.row, &keywords);
+        }
         if focused.as_deref() == Some(id) {
             shown.switch.grab_focus();
         }
@@ -309,6 +332,11 @@ fn plugin_row(page: &Rc<Page>, plugin: FoundPlugin) -> Shown {
         &gettext("Folder"),
         &plugin.folder.display().to_string(),
     ));
+    if settings_keywords(&plugin).is_some() {
+        let settings = button_row(&gettext("Settings…"), "preferences-system-symbolic");
+        connect_settings(page, &settings, &plugin);
+        row.add_row(&settings);
+    }
     let forget = button_row(&gettext("Forget trust"), "user-trash-symbolic");
     connect_forget(page, &forget, &plugin);
     row.add_row(&forget);
@@ -321,6 +349,35 @@ fn plugin_row(page: &Rc<Page>, plugin: FoundPlugin) -> Shown {
         status: Status::default(),
         status_rows: Vec::new(),
     }
+}
+
+/// What the search of Preferences finds the settings of `plugin` by; `None`
+/// for a plugin without settings.
+fn settings_keywords(plugin: &FoundPlugin) -> Option<String> {
+    let fields = &plugin.manifest.as_ref().ok()?.settings.fields;
+    if fields.is_empty() {
+        return None;
+    }
+    let language = crate::plugins::language();
+    let labels = fields
+        .iter()
+        .map(|field| clean_text(field.label_in(&language)));
+    Some(
+        std::iter::once(gettext("Settings…"))
+            .chain(labels)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
+}
+
+fn connect_settings(page: &Rc<Page>, row: &adw::ButtonRow, plugin: &FoundPlugin) {
+    let weak = page.window.clone();
+    let plugin = plugin.clone();
+    row.connect_activated(move |row| {
+        if let Some(window) = weak.upgrade() {
+            plugin_settings_page::open(&window, &plugin, row);
+        }
+    });
 }
 
 /// What the row of the plugin `id` says about its last runs.

@@ -35,6 +35,7 @@ use lcmd_core::plugins::{
     FoundPlugin, PluginArchives, PluginFileSystem, PluginFileSystems, PluginHost, Status,
     clean_text,
 };
+use lcmd_core::plugins::{PluginSettings as _, RememberedParts, remembered_parts};
 use lcmd_core::vfs::plugin::{SCHEME, plugin_of};
 use lcmd_core::{Config, Location, Msg, PluginsConfig, Side, VfsRegistry};
 
@@ -195,7 +196,7 @@ fn push_configuration() {
 /// With a saved place of a plugin the host is made (to say why it cannot be
 /// opened), without one and with no plugin on nothing happens.
 pub(crate) fn configure(config: &Config) {
-    settings::configure(config);
+    let changed = settings::configure(config);
     let locations: Vec<NetworkLocation> = config
         .network
         .locations
@@ -213,6 +214,104 @@ pub(crate) fn configure(config: &Config) {
     } else {
         push_configuration();
     }
+    if !changed.is_empty() {
+        read_again(&changed);
+        tell_settings_views(&changed);
+    }
+}
+
+/// What shows the settings of plugins, told which of them changed.
+type SettingsView = Rc<dyn Fn(&BTreeSet<String>) -> bool>;
+
+thread_local! {
+    static SETTINGS_VIEWS: RefCell<Vec<SettingsView>> = RefCell::default();
+}
+
+/// Registers what shows settings of plugins; it is called after every change of
+/// them until it returns `false`.
+pub(crate) fn watch_settings(view: SettingsView) {
+    SETTINGS_VIEWS.with_borrow_mut(|views| views.push(view));
+}
+
+fn tell_settings_views(changed: &BTreeSet<String>) {
+    let views = SETTINGS_VIEWS.with_borrow(Clone::clone);
+    let gone: Vec<SettingsView> = views.into_iter().filter(|view| !view(changed)).collect();
+    SETTINGS_VIEWS.with_borrow_mut(|views| {
+        views.retain(|view| !gone.iter().any(|other| Rc::ptr_eq(view, other)));
+    });
+}
+
+/// Reads again what depends on the settings of the plugins `changed`: what they
+/// show may be another now. Nothing is started but for what is shown.
+fn read_again(changed: &BTreeSet<String>) {
+    let Some((archives, on)) = STATE.with_borrow(|state| {
+        let on: BTreeSet<String> = state.on.intersection(changed).cloned().collect();
+        state.archives.clone().map(|archives| (archives, on))
+    }) else {
+        return;
+    };
+    let mut parts = RememberedParts::default();
+    for plugin in archives.host().plugins() {
+        if let Ok(manifest) = &plugin.manifest
+            && on.contains(&plugin.id)
+        {
+            let of = remembered_parts(manifest);
+            parts.columns |= of.columns;
+            parts.views |= of.views;
+            parts.places |= of.places;
+            parts.archives |= of.archives;
+        }
+    }
+    // New formats come with nothing remembered of what their plugins listed.
+    if parts.archives {
+        update_registries(&archives);
+    }
+    if parts.columns {
+        fields::store().clear();
+        refresh_columns();
+    }
+    if parts.views {
+        for window in crate::window::session_windows::open_windows() {
+            window.panel(Side::Left).refresh_thumbnail_size();
+            window.panel(Side::Right).refresh_thumbnail_size();
+            crate::viewer::viewer_integration::refresh_quick_view(&window);
+        }
+    }
+    let mut tabs = Vec::new();
+    if parts.places {
+        for tab in tabs_at_places(&on) {
+            tabs.push((tab.window, tab.side, tab.tab_id));
+        }
+    }
+    if parts.archives {
+        for tab in tabs_inside(&on) {
+            tabs.push((tab.window, tab.side, tab.tab_id));
+        }
+    }
+    for (window, side, tab_id) in tabs {
+        window.dispatch(Msg::RefreshTab { side, tab_id });
+    }
+}
+
+/// What stands for the saved settings of `plugin` in the key of what is kept of
+/// its results; empty when nothing is saved.
+pub(crate) fn settings_mark(plugin: &str) -> String {
+    let Some(archives) = STATE.with_borrow(|state| state.archives.clone()) else {
+        return String::new();
+    };
+    let found = archives.host().plugins();
+    let Some(Ok(manifest)) = found
+        .iter()
+        .find(|found| found.id == plugin)
+        .map(|found| &found.manifest)
+    else {
+        return String::new();
+    };
+    let values = settings::saved().values(plugin, &manifest.settings.fields);
+    if values.is_empty() {
+        return String::new();
+    }
+    serde_json::to_string(&values).unwrap_or_default()
 }
 
 fn registries() -> Vec<Arc<VfsRegistry>> {

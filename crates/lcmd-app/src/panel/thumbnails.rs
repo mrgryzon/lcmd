@@ -220,6 +220,8 @@ struct Job {
     results: mpsc::Sender<ThumbnailResult>,
     /// The viewer plugin that decodes the file; `None`: lcmd does.
     plugin: Option<Box<Provider>>,
+    /// The saved settings of that plugin, whose pictures may differ with them.
+    plugin_settings: String,
 }
 
 impl ThumbnailService {
@@ -291,6 +293,7 @@ impl ThumbnailService {
             cancel,
             results,
             plugin: None,
+            plugin_settings: String::new(),
         })
     }
 
@@ -325,6 +328,7 @@ impl ThumbnailService {
             cancel,
             results,
             plugin: None,
+            plugin_settings: String::new(),
         })
     }
 
@@ -370,6 +374,7 @@ impl ThumbnailService {
             flavour,
             cancel,
             results,
+            plugin_settings: crate::plugins::settings_mark(&provider.plugin),
             plugin: Some(Box::new(provider)),
         })
     }
@@ -656,7 +661,10 @@ fn generate_plugin(cache: &ThumbnailCache, job: &Job, provider: &Provider) -> Th
     let Some(key) = key else {
         return skipped;
     };
-    let key = format!("lcmd-plugin:{}:{}:{key}", provider.key(), provider.version);
+    let mut key = format!("lcmd-plugin:{}:{}:{key}", provider.key(), provider.version);
+    if !job.plugin_settings.is_empty() {
+        key = format!("{key}:{}", md5(job.plugin_settings.as_bytes()));
+    }
     if let Some(path) = cache.valid_thumbnail(&key, job.modified, job.flavour) {
         touch(&path);
         return ThumbnailResult::Ready {

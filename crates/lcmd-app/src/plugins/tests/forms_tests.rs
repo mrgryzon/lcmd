@@ -18,6 +18,7 @@ use lcmd_core::{AppState, ConfigStore, Location, Side};
 use libadwaita as adw;
 use serde_json::{Value, json};
 
+use crate::tests::patience::PATIENCE;
 use crate::window::{LcmdWindow, WindowOptions};
 
 pub(crate) const ID: &str = "test.forms";
@@ -36,7 +37,7 @@ fn pump(duration: Duration) {
 
 #[track_caller]
 fn pump_until(what: &str, predicate: impl Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(20);
+    let deadline = Instant::now() + PATIENCE;
     while !predicate() && Instant::now() < deadline {
         pump(Duration::from_millis(20));
     }
@@ -859,7 +860,7 @@ fn the_keyboard_goes_through_the_form() {
 #[test]
 #[ignore = "GUI test; run in its own process on an isolated display"]
 fn the_form_tells_of_changes_and_checks_the_chooser_paths() {
-    use crate::plugins::form::{FieldForm, FormContent};
+    use crate::plugins::form::{FieldForm, FormContent, Look};
     use lcmd_core::plugins::protocol::form::{FieldSpec, Form, MAX_FORM_CHOICES};
 
     adw::init().unwrap();
@@ -872,6 +873,7 @@ fn the_form_tells_of_changes_and_checks_the_chooser_paths() {
     let form = Form::check(specs, Vec::new(), MAX_FORM_CHOICES).unwrap();
     let values = [("port".to_owned(), json!(""))].into();
     let built = FieldForm::new(&FormContent {
+        look: Look::Labelled,
         plugin: "Test",
         language: "en",
         fields: &form.fields,
@@ -1127,3 +1129,6 @@ fn pictures_of_the_form_light_dark_and_narrow() {
         }
     }
 }
+
+#[path = "settings_page_tests.rs"]
+mod settings_page_tests;

@@ -7,6 +7,7 @@
 //! read back ([`parse`]). Passwords go to the keyring or the settings by the
 //! same setting and code as those of other locations, never into a location.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
@@ -17,7 +18,7 @@ use lcmd_core::network::{CredentialMode, CredentialStorage, Lookup, NetworkLocat
 use lcmd_core::plugins::protocol::form::FormReply;
 use lcmd_core::plugins::{
     ChoiceQuestion, FormQuestion, GivenPassword, PasswordQuestion, PluginFileSystem, PluginPlace,
-    Questions, SavedPassword,
+    Questions, SavedPassword, field_at_fault,
 };
 use lcmd_core::secret::Password;
 use lcmd_core::vfs::CancelToken;
@@ -253,6 +254,29 @@ pub(crate) fn short_name(uri: &str) -> Option<String> {
     }
 }
 
+/// Why connecting failed.
+struct Failure {
+    message: String,
+    /// The field of the connection form the plugin blamed.
+    field: Option<String>,
+}
+
+thread_local! {
+    /// The field a plugin blamed the last time a saved location was connected,
+    /// by its id, with the message: the form of the location marks it.
+    static FAULTS: RefCell<BTreeMap<String, (String, String)>> = const { RefCell::new(BTreeMap::new()) };
+}
+
+/// The field to mark in the form of the location `id`, and why.
+pub(crate) fn fault(id: &str) -> Option<(String, String)> {
+    FAULTS.with_borrow(|faults| faults.get(id).cloned())
+}
+
+/// The settings of the location `id` changed: nothing is known of them.
+pub(crate) fn forget_fault(id: &str) {
+    FAULTS.with_borrow_mut(|faults| faults.remove(id));
+}
+
 /// What a plugin is asked about, for the main loop.
 enum Message {
     Password(
@@ -266,7 +290,7 @@ enum Message {
         CancelToken,
         mpsc::Sender<Option<FormReply>>,
     ),
-    Done(Result<Box<Outcome>, Option<String>>),
+    Done(Result<Box<Outcome>, Option<Failure>>),
 }
 
 struct Outcome {
@@ -583,7 +607,10 @@ pub(crate) fn connect(
             Err(error) => {
                 let vfs = registry.resolve(&worker_location);
                 let message = lcmd_core::vfs::error_message(vfs.as_ref(), &worker_location, &error);
-                Err(Some(readable(&message)))
+                Err(Some(Failure {
+                    message: readable(&message),
+                    field: field_at_fault(&error).map(str::to_owned),
+                }))
             }
         };
         let _ = sender.send_blocking(Message::Done(result));
@@ -620,12 +647,24 @@ pub(crate) fn connect(
                     let _ = reply.send(None);
                 }
                 Message::Done(Ok(outcome)) => {
+                    if let Some(saved) = saved_location(&window, &location) {
+                        forget_fault(&saved.id);
+                    }
                     keep(&window, &location, &outcome);
                     done(Ok(outcome.entry));
                     return;
                 }
-                Message::Done(Err(error)) => {
-                    done(Err(error));
+                Message::Done(Err(failure)) => {
+                    if let (Some(saved), Some(failure)) =
+                        (saved_location(&window, &location), &failure)
+                    {
+                        forget_fault(&saved.id);
+                        if let Some(field) = &failure.field {
+                            let fault = (field.clone(), failure.message.clone());
+                            FAULTS.with_borrow_mut(|faults| faults.insert(saved.id, fault));
+                        }
+                    }
+                    done(Err(failure.map(|failure| failure.message)));
                     return;
                 }
             }

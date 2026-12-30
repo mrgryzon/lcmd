@@ -17,7 +17,7 @@ use lcmd_core::vfs::CancelToken;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
-use super::form::{FieldForm, FormContent};
+use super::form::{FieldForm, FormContent, Look};
 use crate::dialogs::dialog_defaults::{
     FORM_WIDTH, initial_focus, keep_in, scrolled_form, set_dialog_default,
 };
@@ -106,6 +106,7 @@ fn build(question: &FormQuestion) -> Built {
 
     let start = question.start();
     let form = FieldForm::new(&FormContent {
+        look: Look::Labelled,
         plugin: &question.plugin,
         language: &super::language(),
         fields: &request.form.fields,

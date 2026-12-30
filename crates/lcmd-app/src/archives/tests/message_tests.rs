@@ -26,6 +26,7 @@ use lcmd_core::{AppState, ConfigStore, LoadState, Location, Msg, Side};
 
 use crate::archives::archive_open::seam as archive_seam;
 use crate::panel::interactions::launch_seam;
+use crate::tests::patience::PATIENCE;
 use crate::window::{LcmdWindow, WindowOptions};
 
 #[path = "../../../../lcmd-formats/tests/support/outlook_builder.rs"]
@@ -124,7 +125,7 @@ impl Harness {
 
     pub(super) fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + PATIENCE;
         while !condition() {
             assert!(
                 Instant::now() < deadline,

@@ -1,6 +1,7 @@
 //! The saved settings of plugins and the last answers of their commands' forms, as the
 //! host and the jobs get them: a copy of the configuration, replaced after a change.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use lcmd_core::Config;
@@ -30,10 +31,11 @@ pub(crate) fn answers() -> Arc<AnswerMemory> {
     ANSWERS.with(Arc::clone)
 }
 
-/// Takes the settings and answers of a changed configuration.
-pub(super) fn configure(config: &Config) {
-    saved().replace(config);
+/// Takes the settings and answers of a changed configuration; returns the
+/// plugins whose settings or passwords are others now.
+pub(super) fn configure(config: &Config) -> BTreeSet<String> {
     answers().load(&config.plugin_answers);
+    saved().replace(config)
 }
 
 /// Writes the answers the user gave to the configuration, once a command has ended.

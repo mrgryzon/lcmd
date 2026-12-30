@@ -313,6 +313,9 @@ fn passwords_named_by_setting_field_and_folder() {
         json!({"of": "file"}),
         json!({"of": "folder", "setting": "api_key"}),
         json!({"field": "password", "key": "k"}),
+        json!({"of": "folder", "field": "password"}),
+        json!({"of": "folder", "field": "root"}),
+        json!({"of": "folder", "field": "password", "key": "k"}),
     ]
     .map(|params| step("password", params));
     let result = run(
@@ -346,9 +349,12 @@ fn passwords_named_by_setting_field_and_folder() {
             invalid,
             invalid,
             invalid,
+            "of the place",
+            invalid,
+            invalid,
         ]
     );
-    assert_eq!(user.named.lock().unwrap().len(), 2);
+    assert_eq!(user.named.lock().unwrap().len(), 3);
     // The folder is that of a command; nothing saved is said without asking.
     let plain = fixture.host();
     let steps = [

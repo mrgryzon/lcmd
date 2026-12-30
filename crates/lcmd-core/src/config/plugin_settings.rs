@@ -110,6 +110,16 @@ impl PluginSettingsConfig {
         }
     }
 
+    /// Makes the entry of `plugin` as it is in `other`.
+    fn copy_entry(&mut self, other: &Self, plugin: &str) {
+        match other.entry(plugin) {
+            Some(entry) => {
+                table_of(&mut self.0).insert(plugin.to_owned(), entry.clone());
+            }
+            None => self.forget(plugin),
+        }
+    }
+
     fn forget(&mut self, plugin: &str) {
         if let Some(table) = self.0.as_table_mut() {
             table.remove(plugin);
@@ -538,6 +548,15 @@ impl Config {
             saved.entry(plugin.to_owned()).or_default().answers = true;
         }
         saved
+    }
+
+    /// Makes the settings of `plugin`, not its passwords and answers, as they are
+    /// in `before`: what was removed or changed since is taken back.
+    pub fn restore_plugin_settings(&mut self, plugin: &str, before: &Self) {
+        self.plugin_settings
+            .copy_entry(&before.plugin_settings, plugin);
+        self.plugin_settings_here
+            .copy_entry(&before.plugin_settings_here, plugin);
     }
 
     /// Removes the settings and answers saved for `plugin`. Its passwords are removed

@@ -669,6 +669,18 @@ msgstr "Jelszót csak mentett helyhez őriz meg a program."
 msgid "A password is needed. Connect again to enter it."
 msgstr "Jelszó szükséges. A megadásához csatlakozzon újra."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"A password is saved, encrypted in lcmd’s settings file: the keyring did not "
+"take it."
+msgstr ""
+"Egy jelszó titkosítva az lcmd beállításfájljába van mentve: a kulcstartó nem "
+"fogadta el."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "A password is saved. A new one replaces it."
+msgstr "Van mentett jelszó. Egy új lecseréli."
+
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid ""
 "A plugin is a program in a folder of its own that adds types of archives, "
@@ -2350,6 +2362,7 @@ msgstr "Írható"
 #: crates/lcmd-app/src/properties/mod.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 #: crates/lcmd-app/src/settings/keyboard.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/settings/plugins_page.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
@@ -5586,7 +5599,6 @@ msgid "Enter what the link points to"
 msgstr "Adja meg, hova mutasson a link"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Enter “{field}”."
 msgstr "Adja meg: „{field}”."
@@ -7873,6 +7885,14 @@ msgstr ""
 msgid "Items summarized by the Others row"
 msgstr "Az „Egyebek” sorban összesített elemek"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Its settings, saved passwords and the last answers of its commands are "
+"deleted. This cannot be undone. Saved network locations stay."
+msgstr ""
+"A beállításai, a mentett jelszavai és a parancsai utolsó válaszai törlődnek. "
+"Ez nem vonható vissza. A mentett hálózati helyek megmaradnak."
+
 #: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 msgid "JSON"
 msgstr "JSON"
@@ -8121,6 +8141,10 @@ msgstr "A név utolsó 3 karaktere [N-3-]"
 #: crates/lcmd-vfs/src/property.rs
 msgid "Last access time"
 msgstr "Utolsó hozzáférés ideje"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Last answers"
+msgstr "Utolsó válaszok"
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "Last error"
@@ -9667,6 +9691,7 @@ msgid "New name (blank = automatic)"
 msgstr "Új név (üresen = automatikus)"
 
 #: crates/lcmd-app/src/network/net_locations.rs
+#: crates/lcmd-app/src/plugins/form.rs
 msgid "New password (empty keeps the saved one)"
 msgstr "Új jelszó (üresen a mentett marad)"
 
@@ -9918,6 +9943,10 @@ msgstr "Nem található hálózati hely."
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "No operations to perform."
 msgstr "Nincs végrehajtandó művelet."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "No password is saved."
+msgstr "Nincs mentett jelszó."
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "No plugins found"
@@ -11253,6 +11282,18 @@ msgstr "Jelszó titkosítva a beállításokban tárolva"
 msgid "Password; use the icon to show or hide it"
 msgstr "Jelszó; az ikonnal megjeleníthető vagy elrejthető"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Passwords"
+msgstr "Jelszavak"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Passwords are not saved: “Save passwords of network locations” is set to "
+"never, so the plugin cannot get one."
+msgstr ""
+"A jelszavak nem kerülnek mentésre: a „Hálózati helyek jelszavainak mentése” "
+"beállítás értéke „Soha”, ezért a bővítmény nem kaphat jelszót."
+
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Paste"
 msgstr "Beillesztés"
@@ -11465,7 +11506,13 @@ msgstr "A hibákat a projekt oldalán, az Issues alatt jelentheti."
 msgid "Plugin"
 msgstr "Bővítmény"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Plugin not installed"
+msgstr "A bővítmény nincs telepítve"
+
+#. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form_dialog.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Plugin “{plugin}”"
 msgstr "„{plugin}” bővítmény"
 
@@ -12069,6 +12116,7 @@ msgstr "Cserélhető lemez"
 #: crates/lcmd-app/src/appearance/skin_add.rs
 #: crates/lcmd-app/src/settings/editors.rs
 #: crates/lcmd-app/src/settings/pattern_prefs.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Remove"
 msgstr "Eltávolítás"
 
@@ -12109,6 +12157,10 @@ msgstr "Eltávolítás a nézetből"
 msgid "Remove one of your skins"
 msgstr "Egy saját téma eltávolítása"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove password"
+msgstr "Jelszó eltávolítása"
+
 #: crates/lcmd-app/src/settings/programs_editor.rs
 msgid "Remove rule"
 msgstr "Szabály eltávolítása"
@@ -12116,6 +12168,10 @@ msgstr "Szabály eltávolítása"
 #: crates/lcmd-app/src/network/net_locations.rs
 msgid "Remove saved password"
 msgstr "Mentett jelszó eltávolítása"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Remove saved settings…"
+msgstr "Mentett beállítások eltávolítása…"
 
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Remove shortcuts"
@@ -12129,6 +12185,16 @@ msgstr "Téma eltávolítása…"
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Remove the Multi-rename step"
 msgstr "A csoportos átnevezés lépésének eltávolítása"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”"
+msgstr "A(z) „{plugin}” mentett beállításainak eltávolítása"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”?"
+msgstr "Eltávolítja a(z) „{plugin}” mentett beállításait?"
 
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Remove the step"
@@ -12392,6 +12458,7 @@ msgid "Reset to default"
 msgstr "Visszaállítás alapértelmezettre"
 
 #: crates/lcmd-app/src/settings/pages.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Reset to defaults"
 msgstr "Alapértékek visszaállítása"
 
@@ -13005,6 +13072,10 @@ msgstr "Mentett minták"
 msgid "Saved script"
 msgstr "Mentett parancsfájl"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Saved settings of plugins"
+msgstr "Bővítmények mentett beállításai"
+
 #. Translators: {error} is the reason.
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "Saved, but the row could not be compared: {error}"
@@ -13405,6 +13476,7 @@ msgctxt "column header"
 msgid "Sender"
 msgstr "Feladó"
 
+#. Translators: under a password field; {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Sent to the plugin “{plugin}”."
 msgstr "A(z) „{plugin}” bővítmény kapja meg."
@@ -13446,14 +13518,26 @@ msgstr "Beállítás a jelenlegi időre"
 msgid "Set user ID"
 msgstr "Felhasználóazonosító beállítása (SUID)"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings"
+msgstr "Beállítások"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgctxt "page title"
 msgid "Settings"
 msgstr "Beállítások"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings reset to defaults"
+msgstr "A beállítások visszaállítva az alapértékekre"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Settings sections"
 msgstr "Beállítások szakaszai"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Settings…"
+msgstr "Beállítások…"
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "Several folders"
@@ -16258,6 +16342,11 @@ msgstr "A(z) „{plugin}” bővítmény kérdést tesz fel erről: „{place}�
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr "A(z) „{plugin}” bővítmény ennek a jelszavát kéri: „{place}”."
 
+#. Translators: {field} is the label of a password field of a connection.
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
+msgid "The plugin “{plugin}” asks for “{field}” of “{place}”."
+msgstr "A(z) „{plugin}” bővítmény ezt kéri: „{field}” („{place}”)."
+
 #. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/places.rs
 msgid "The plugin “{plugin}” cannot be used"
@@ -16685,6 +16774,10 @@ msgstr ""
 "A kiszolgáló nevéhez nem sikerült címet találni. Lehet, hogy a név hibás, "
 "vagy nincs hálózati kapcsolat."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "The settings of this plugin are too long together."
+msgstr "A bővítmény beállításai együtt túl hosszúak."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Nem létezik ilyen megosztás: „{name}” (tárfiók: „{account}”)."
@@ -17051,10 +17144,6 @@ msgstr "Nem érkezett válasz időben."
 #: crates/lcmd-vfs/src/denial.rs
 msgid "These locations"
 msgstr "Ezek a helyek"
-
-#: crates/lcmd-app/src/plugins/form.rs
-msgid "These settings are not valid."
-msgstr "Ezek a beállítások érvénytelenek."
 
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "These text files are larger than {size} MiB and are not compared."
@@ -17947,6 +18036,7 @@ msgstr "Tömörítetlen fájlok"
 #: crates/lcmd-app/src/operations/jobs.rs
 #: crates/lcmd-app/src/operations/multi_rename_jobs.rs
 #: crates/lcmd-app/src/operations/undo.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 #: crates/lcmd-app/src/window/removal.rs
 #: crates/lcmd-formats/src/archive/vdisk/vdi.rs
@@ -26646,6 +26736,11 @@ msgstr "{extension} fájl"
 msgid "{family} (generic)"
 msgstr "{family} (általános)"
 
+#. Translators: {field} is the label of a password field.
+#: crates/lcmd-app/src/plugins/form.rs
+msgid "{field} (empty keeps the saved one)"
+msgstr "{field} (üresen a mentett marad)"
+
 #. Translators: a ready-made custom column: {field} is the name of a field, {plugin} the name of the plugin that reads it.
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "{field} ({plugin})"
@@ -27739,6 +27834,11 @@ msgid_plural "{percent}% done, {done} of {n} items"
 msgstr[0] "{percent}% kész, {done} / 1 elem"
 msgstr[1] "{percent}% kész, {done} / {n} elem"
 
+#. Translators: how a keyring names a password of a setting of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "{plugin}: {field}"
+msgstr "{plugin}: {field}"
+
 #. Translators: {program} is a program, {error} the reason from the system.
 #: crates/lcmd-core/src/script/user/process.rs
 msgid "{program} could not be started: {error}"
@@ -28237,7 +28337,6 @@ msgid "“{field}” is not valid in the settings of this connection"
 msgstr "„{field}” érvénytelen a kapcsolat beállításaiban"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” is not valid."
 msgstr "„{field}” érvénytelen."
@@ -28248,7 +28347,6 @@ msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
 msgstr "„{field}” csak év-hónap-nap alakú dátum lehet, például 2026-01-31."
 
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a whole number from {min} to {max}."
 msgstr "„{field}” értéke {min} és {max} közötti egész szám legyen."
@@ -28566,6 +28664,9 @@ msgstr "→ {target} (törött)"
 #~ "Nem sikerült csatlakozni a kiszolgálóhoz: {detail}\n"
 #~ "Ehhez a tárfióknévhez nem található kiszolgáló: ellenőrizze, hogy "
 #~ "helyesen írta-e."
+
+#~ msgid "These settings are not valid."
+#~ msgstr "Ezek a beállítások érvénytelenek."
 
 #~ msgid "New column"
 #~ msgstr "Új oszlop"

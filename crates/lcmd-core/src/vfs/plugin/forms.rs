@@ -6,14 +6,14 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use lcmd_plugin_host::protocol::ErrorReply;
 use lcmd_plugin_host::protocol::form::{
     Field, FieldKind, FormReply, FormRequest, Values, check_answers, shown,
 };
+use lcmd_plugin_host::protocol::{ErrorCode, ErrorReply};
 use lcmd_plugin_host::{PluginError, clean_text};
 use serde_json::Value;
 
-use super::request::{Target, lock};
+use super::request::{Target, form_passwords, lock};
 use super::{PasswordQuestion, PluginFileSystems, PluginPlace, Questions};
 use crate::config::PluginAnswers;
 use crate::i18n::{Fill as _, gettext};
@@ -186,25 +186,51 @@ impl CommandPlace {
         self.0.settings()
     }
 
-    /// The password of the place, asked for only when it is not known, or was refused.
-    /// What the user types is for this command alone: whether the place takes it is
-    /// not known here.
+    /// The password of the place, or of the `secret` field `field` of its connection
+    /// form, asked for only when it is not known, or was refused. What the user types
+    /// is for this command alone: whether the place takes it is not known here.
     pub(crate) fn password(
         &self,
+        field: Option<&str>,
         prompt: Option<&str>,
         wrong: bool,
         questions: &dyn Questions,
         cancel: &CancelToken,
     ) -> Result<Password, ErrorReply> {
-        if !wrong && let Some(known) = self.0.known_password("") {
+        // Only a field of the form of this very place: another file system of the
+        // plugin may have one of the same name.
+        let named = field
+            .map(|name| {
+                form_passwords(self.0.spec())
+                    .into_iter()
+                    .find(|(secret, _)| secret.key == name)
+                    .ok_or_else(|| {
+                        ErrorReply::new(ErrorCode::InvalidParams, "no such secret field here")
+                    })
+            })
+            .transpose()?;
+        let key = named
+            .as_ref()
+            .and_then(|(_, key)| key.clone())
+            .unwrap_or_default();
+        if !wrong && let Some(known) = self.0.known_password(&key) {
             return Ok(known);
         }
-        let mut question: PasswordQuestion = self.0.password_question("", prompt, wrong);
+        let mut question: PasswordQuestion = self.0.password_question(&key, prompt, wrong);
+        // The first password is that of the place; another has the name of its field.
+        let label = named
+            .filter(|_| !key.is_empty())
+            .map(|(secret, _)| clean_text(secret.label_in(self.0.language())));
         question.prompt.get_or_insert_with(|| {
-            gettext("The plugin “{plugin}” asks for the password of “{place}”.").fill(&[
-                ("plugin", &clean_text(&question.plugin)),
-                ("place", &clean_text(&question.place)),
-            ])
+            let plugin = clean_text(&question.plugin);
+            let place = clean_text(&question.place);
+            match &label {
+                // Translators: {field} is the label of a password field of a connection.
+                Some(field) => gettext("The plugin “{plugin}” asks for “{field}” of “{place}”.")
+                    .fill(&[("plugin", &plugin), ("field", field), ("place", &place)]),
+                None => gettext("The plugin “{plugin}” asks for the password of “{place}”.")
+                    .fill(&[("plugin", &plugin), ("place", &place)]),
+            }
         });
         questions
             .password(&question, cancel)

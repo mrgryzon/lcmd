@@ -156,6 +156,9 @@ def mask_hint(application):
     return ["copy dialog: the mask field is not described by its hint"]
 
 
+PLUGIN_NAME = "Forms"
+
+
 def install_plugin(work, config):
     """The test plugin of the forms, trusted and on, its command on
     Ctrl+Alt+G. Returns the environment it needs."""
@@ -168,10 +171,16 @@ def install_plugin(work, config):
     script = {"command.run": {"steps": [{"method": "form", "params": FORM}]}}
     (folder / "script.json").write_text(json.dumps(script), encoding="utf-8")
     (config / "machine.toml").write_text(
-        f'[[plugins.trusted]]\nid = "{PLUGIN_ID}"\nfolder = "{folder}"\non = true\n',
+        f'[[plugins.trusted]]\nid = "{PLUGIN_ID}"\nfolder = "{folder}"\non = true\n'
+        f'[[network.locations]]\nid = "a11y-mail"\nname = "Post"\n'
+        f'uri = "lcmd-plugin://mail.{PLUGIN_ID}/a11y-mail"\ncredential = "stored"\n'
+        '[network.locations.settings]\nserver = "mail.example.org"\nproxy = true\n'
+        'proxy_host = "proxy.example.org"\n',
         encoding="utf-8")
     (config / "settings.toml").write_text(
-        f'[keymap.bindings]\n"plugin.{PLUGIN_ID}.go" = ["<Control><Alt>g"]\n',
+        f'[keymap.bindings]\n"plugin.{PLUGIN_ID}.go" = ["<Control><Alt>g"]\n'
+        '"help.preferences" = ["<Control><Alt>p"]\n'
+        '"network.locations" = ["<Control><Alt>n"]\n',
         encoding="utf-8")
     return {"XDG_DATA_HOME": str(work / "data")}
 
@@ -212,6 +221,96 @@ def plugin_form(application):
     if names:
         problems.append(f"plugin form: controls without a name: {names}")
     problems += tab_walk(application, "plugin form", steps=20, least=8)
+    keys("Escape")
+    return problems
+
+
+def act(application, name, last=False):
+    """Does the first (or last) action of a shown thing named `name`."""
+    found = [node for node in walk(application)
+             if (node.get_name() or "") == name and node.get_action_iface()
+             and node.get_action_iface().get_n_actions() > 0]
+    if not found:
+        return False
+    found[-1 if last else 0].get_action_iface().do_action(0)
+    time.sleep(1.5)
+    return True
+
+
+def read_as(application, name, *texts):
+    """Whether something shown is named `name` and described with `texts`."""
+    for node in walk(application):
+        if showing(node) and (node.get_name() or "") == name and \
+                all(text in " ".join(described_by(node)) for text in texts):
+            return True
+    return False
+
+
+def connection_form(application):
+    """The form of a saved place of the plugin: every field named, the
+    passwords read with where they go."""
+    keys("Control_L+Alt_L+n")
+    time.sleep(1.5)
+    if not act(application, "Edit location (F2)"):
+        keys("Escape")
+        return ["connection form: no way to edit the location"]
+    problems = []
+    for label in ("Server", "Port", "Use a proxy", "Proxy"):
+        if not any(showing(node) and (node.get_name() or "").startswith(label)
+                   for node in walk(application)):
+            problems.append(f"connection form: nothing is named {label!r}")
+    for label in ("Password", "Password of the proxy"):
+        if not read_as(application, label, "Sent to the plugin"):
+            seen = [(node.get_role_name(), node.get_name(), described_by(node))
+                    for node in walk(application)
+                    if showing(node) and "assword" in (node.get_name() or "")]
+            problems.append(f"connection form: {label!r} is not read with its note: {seen}")
+    names = unnamed(application)
+    if names:
+        problems.append(f"connection form: controls without a name: {names}")
+    problems += tab_walk(application, "connection form", steps=20, least=8)
+    keys("Escape")
+    keys("Escape")
+    return problems
+
+
+def tab_to(application, name, steps=12):
+    """Presses Tab until something named `name` has the focus."""
+    for _ in range(steps):
+        node = focused(application)
+        if node is not None and (node.get_name() or "").startswith(name):
+            return True
+        keys("Tab")
+    return False
+
+
+def plugin_settings(application):
+    """The settings page of the plugin, opened with the keyboard: the search
+    of Preferences finds the plugin's row by a label of its settings."""
+    keys("Control_L+Alt_L+p")
+    time.sleep(2)
+    keys("l", "i", "m", "i", "t")
+    time.sleep(1.5)
+    opened = tab_to(application, PLUGIN_NAME)
+    if opened:
+        keys("Return")
+        opened = tab_to(application, "Settings…")
+    if not opened:
+        node = focused(application)
+        keys("Escape")
+        keys("Escape")
+        return [f"plugin settings: no way to open them, at {node and node.get_name()!r}"]
+    keys("Return")
+    time.sleep(1.5)
+    problems = []
+    for label, texts in (("Limit", ()), ("Folder", ()), ("Key", ("Sent to the plugin",))):
+        if not read_as(application, label, *texts):
+            problems.append(f"plugin settings: {label!r} is not read with {texts}")
+    names = unnamed(application)
+    if names:
+        problems.append(f"plugin settings: controls without a name: {names}")
+    problems += tab_walk(application, "plugin settings", steps=12, least=4)
+    keys("Escape")
     keys("Escape")
     return problems
 
@@ -299,6 +398,8 @@ def main():
             keys("Escape")
             keys("Escape")
         problems += plugin_form(application)
+        problems += connection_form(application)
+        problems += plugin_settings(application)
         # a.txt exists on both sides: copying it asks.
         problems += conflict_walk(application)
     finally:

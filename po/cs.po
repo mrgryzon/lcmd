@@ -713,6 +713,17 @@ msgstr "Heslo se uchovává jen spolu s uloženým umístěním."
 msgid "A password is needed. Connect again to enter it."
 msgstr "Je potřeba heslo. Připojte se znovu a zadejte ho."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"A password is saved, encrypted in lcmd’s settings file: the keyring did not "
+"take it."
+msgstr ""
+"Heslo je uložené zašifrované v souboru nastavení lcmd: klíčenka ho nepřijala."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "A password is saved. A new one replaces it."
+msgstr "Heslo je uložené. Nové ho nahradí."
+
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid ""
 "A plugin is a program in a folder of its own that adds types of archives, "
@@ -2377,6 +2388,7 @@ msgstr "Lze zapisovat"
 #: crates/lcmd-app/src/properties/mod.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 #: crates/lcmd-app/src/settings/keyboard.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/settings/plugins_page.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
@@ -5605,7 +5617,6 @@ msgid "Enter what the link points to"
 msgstr "Zadejte, na co odkaz ukazuje"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Enter “{field}”."
 msgstr "Zadejte „{field}“."
@@ -7894,6 +7905,14 @@ msgstr ""
 msgid "Items summarized by the Others row"
 msgstr "Položky shrnuté řádkem Ostatní"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Its settings, saved passwords and the last answers of its commands are "
+"deleted. This cannot be undone. Saved network locations stay."
+msgstr ""
+"Jeho nastavení, uložená hesla a poslední odpovědi jeho příkazů budou "
+"smazány. Tuto akci nelze vrátit zpět. Uložená síťová umístění zůstanou."
+
 #: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 msgid "JSON"
 msgstr "JSON"
@@ -8142,6 +8161,10 @@ msgstr "Poslední 3 znaky názvu [N-3-]"
 #: crates/lcmd-vfs/src/property.rs
 msgid "Last access time"
 msgstr "Čas posledního přístupu"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Last answers"
+msgstr "Poslední odpovědi"
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "Last error"
@@ -9690,6 +9713,7 @@ msgid "New name (blank = automatic)"
 msgstr "Nový název (prázdné = automaticky)"
 
 #: crates/lcmd-app/src/network/net_locations.rs
+#: crates/lcmd-app/src/plugins/form.rs
 msgid "New password (empty keeps the saved one)"
 msgstr "Nové heslo (prázdné ponechá uložené)"
 
@@ -9943,6 +9967,10 @@ msgstr "Nebyla nalezena žádná síťová umístění."
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "No operations to perform."
 msgstr "Žádné operace k provedení."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "No password is saved."
+msgstr "Žádné heslo není uložené."
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "No plugins found"
@@ -11269,6 +11297,18 @@ msgstr "Heslo uložené šifrovaně v nastavení"
 msgid "Password; use the icon to show or hide it"
 msgstr "Heslo; ikonou ho zobrazíte nebo skryjete"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Passwords"
+msgstr "Hesla"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Passwords are not saved: “Save passwords of network locations” is set to "
+"never, so the plugin cannot get one."
+msgstr ""
+"Hesla se neukládají: „Ukládat hesla síťových umístění“ je nastaveno na "
+"nikdy, takže ho zásuvný modul nemůže získat."
+
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Paste"
 msgstr "Vložit"
@@ -11479,7 +11519,13 @@ msgstr "Problémy prosím hlaste na stránce projektu v sekci Issues."
 msgid "Plugin"
 msgstr "Zásuvný modul"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Plugin not installed"
+msgstr "Zásuvný modul není nainstalovaný"
+
+#. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form_dialog.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Plugin “{plugin}”"
 msgstr "Zásuvný modul „{plugin}“"
 
@@ -12080,6 +12126,7 @@ msgstr "Výměnný disk"
 #: crates/lcmd-app/src/appearance/skin_add.rs
 #: crates/lcmd-app/src/settings/editors.rs
 #: crates/lcmd-app/src/settings/pattern_prefs.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Remove"
 msgstr "Odebrat"
 
@@ -12120,6 +12167,10 @@ msgstr "Odebrat ze zobrazení"
 msgid "Remove one of your skins"
 msgstr "Odebrat některý z vlastních skinů"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove password"
+msgstr "Odstranit heslo"
+
 #: crates/lcmd-app/src/settings/programs_editor.rs
 msgid "Remove rule"
 msgstr "Odebrat pravidlo"
@@ -12127,6 +12178,10 @@ msgstr "Odebrat pravidlo"
 #: crates/lcmd-app/src/network/net_locations.rs
 msgid "Remove saved password"
 msgstr "Odebrat uložené heslo"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Remove saved settings…"
+msgstr "Odstranit uložená nastavení…"
 
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Remove shortcuts"
@@ -12140,6 +12195,16 @@ msgstr "Odebrat skin…"
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Remove the Multi-rename step"
 msgstr "Odebrat krok hromadného přejmenování"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”"
+msgstr "Odstranit uložená nastavení modulu „{plugin}“"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”?"
+msgstr "Odstranit uložená nastavení modulu „{plugin}“?"
 
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Remove the step"
@@ -12404,6 +12469,7 @@ msgid "Reset to default"
 msgstr "Obnovit výchozí"
 
 #: crates/lcmd-app/src/settings/pages.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Reset to defaults"
 msgstr "Obnovit výchozí hodnoty"
 
@@ -13017,6 +13083,10 @@ msgstr "Uložené vzorky"
 msgid "Saved script"
 msgstr "Uložený skript"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Saved settings of plugins"
+msgstr "Uložená nastavení zásuvných modulů"
+
 #. Translators: {error} is the reason.
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "Saved, but the row could not be compared: {error}"
@@ -13413,6 +13483,7 @@ msgctxt "column header"
 msgid "Sender"
 msgstr "Odesílatel"
 
+#. Translators: under a password field; {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Sent to the plugin “{plugin}”."
 msgstr "Odesílá se zásuvnému modulu „{plugin}“."
@@ -13454,14 +13525,26 @@ msgstr "Nastavit na nyní"
 msgid "Set user ID"
 msgstr "Nastavit ID uživatele"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings"
+msgstr "Nastavení"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgctxt "page title"
 msgid "Settings"
 msgstr "Nastavení"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings reset to defaults"
+msgstr "Nastavení vrácena na výchozí"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Settings sections"
 msgstr "Sekce nastavení"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Settings…"
+msgstr "Nastavení…"
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "Several folders"
@@ -16235,6 +16318,11 @@ msgstr "Zásuvný modul „{plugin}“ se ptá na „{place}“."
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr "Zásuvný modul „{plugin}“ žádá o heslo k „{place}“."
 
+#. Translators: {field} is the label of a password field of a connection.
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
+msgid "The plugin “{plugin}” asks for “{field}” of “{place}”."
+msgstr "Zásuvný modul „{plugin}“ žádá „{field}“ pro „{place}“."
+
 #. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/places.rs
 msgid "The plugin “{plugin}” cannot be used"
@@ -16654,6 +16742,10 @@ msgstr ""
 "Název serveru se nepodařilo přeložit na adresu. Název může být chybný, nebo "
 "chybí připojení k síti."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "The settings of this plugin are too long together."
+msgstr "Nastavení tohoto zásuvného modulu jsou dohromady příliš dlouhá."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr "Sdílená složka „{name}“ v účtu úložiště „{account}“ neexistuje."
@@ -17014,10 +17106,6 @@ msgstr "Odpověď nepřišla včas."
 #: crates/lcmd-vfs/src/denial.rs
 msgid "These locations"
 msgstr "Tato umístění"
-
-#: crates/lcmd-app/src/plugins/form.rs
-msgid "These settings are not valid."
-msgstr "Tato nastavení nejsou platná."
 
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "These text files are larger than {size} MiB and are not compared."
@@ -17903,6 +17991,7 @@ msgstr "Nekomprimované soubory"
 #: crates/lcmd-app/src/operations/jobs.rs
 #: crates/lcmd-app/src/operations/multi_rename_jobs.rs
 #: crates/lcmd-app/src/operations/undo.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 #: crates/lcmd-app/src/window/removal.rs
 #: crates/lcmd-formats/src/archive/vdisk/vdi.rs
@@ -26511,6 +26600,11 @@ msgstr "Soubor {extension}"
 msgid "{family} (generic)"
 msgstr "{family} (obecné)"
 
+#. Translators: {field} is the label of a password field.
+#: crates/lcmd-app/src/plugins/form.rs
+msgid "{field} (empty keeps the saved one)"
+msgstr "{field} (prázdné ponechá uložené)"
+
 #. Translators: a ready-made custom column: {field} is the name of a field, {plugin} the name of the plugin that reads it.
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "{field} ({plugin})"
@@ -27634,6 +27728,11 @@ msgstr[0] "{percent} % hotovo, {done} z 1 položky"
 msgstr[1] "{percent} % hotovo, {done} z {n} položek"
 msgstr[2] "{percent} % hotovo, {done} z {n} položek"
 
+#. Translators: how a keyring names a password of a setting of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "{plugin}: {field}"
+msgstr "{plugin}: {field}"
+
 #. Translators: {program} is a program, {error} the reason from the system.
 #: crates/lcmd-core/src/script/user/process.rs
 msgid "{program} could not be started: {error}"
@@ -28135,7 +28234,6 @@ msgid "“{field}” is not valid in the settings of this connection"
 msgstr "„{field}“ v nastavení tohoto připojení není platné"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” is not valid."
 msgstr "„{field}“ není platné."
@@ -28146,7 +28244,6 @@ msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
 msgstr "„{field}“ musí být datum ve tvaru rok-měsíc-den, například 2026-01-31."
 
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a whole number from {min} to {max}."
 msgstr "„{field}“ musí být celé číslo od {min} do {max}."
@@ -28464,6 +28561,9 @@ msgstr "→ {target} (porušený)"
 #~ "Nelze se připojit k serveru: {detail}\n"
 #~ "Pro tento název účtu úložiště nebyl nalezen žádný server: zkontrolujte, "
 #~ "zda je správně napsán."
+
+#~ msgid "These settings are not valid."
+#~ msgstr "Tato nastavení nejsou platná."
 
 #~ msgid "New column"
 #~ msgstr "Nový sloupec"

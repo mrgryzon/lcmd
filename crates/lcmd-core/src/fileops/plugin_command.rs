@@ -371,6 +371,7 @@ impl Callbacks for Asked {
         }
         match &self.place {
             Some(place) => place.password(
+                params.field.as_deref(),
                 params.prompt.as_deref(),
                 params.wrong,
                 &*self.questions,

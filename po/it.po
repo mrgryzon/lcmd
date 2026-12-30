@@ -676,6 +676,18 @@ msgstr "La password viene conservata solo insieme a una posizione salvata."
 msgid "A password is needed. Connect again to enter it."
 msgstr "È necessaria una password. Connettersi di nuovo per inserirla."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"A password is saved, encrypted in lcmd’s settings file: the keyring did not "
+"take it."
+msgstr ""
+"Una password è salvata, cifrata, nel file delle impostazioni di lcmd: il "
+"portachiavi non l’ha accettata."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "A password is saved. A new one replaces it."
+msgstr "Una password è salvata. Una nuova la sostituisce."
+
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid ""
 "A plugin is a program in a folder of its own that adds types of archives, "
@@ -2359,6 +2371,7 @@ msgstr "Scrittura consentita"
 #: crates/lcmd-app/src/properties/mod.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 #: crates/lcmd-app/src/settings/keyboard.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/settings/plugins_page.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
@@ -5613,7 +5626,6 @@ msgid "Enter what the link points to"
 msgstr "Inserire la destinazione a cui punta il collegamento"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Enter “{field}”."
 msgstr "Inserire «{field}»."
@@ -7918,6 +7930,15 @@ msgstr ""
 msgid "Items summarized by the Others row"
 msgstr "Elementi riassunti nella riga «Altri»"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Its settings, saved passwords and the last answers of its commands are "
+"deleted. This cannot be undone. Saved network locations stay."
+msgstr ""
+"Le impostazioni, le password salvate e le ultime risposte dei suoi comandi "
+"verranno eliminate. L’operazione non può essere annullata. Le posizioni di "
+"rete salvate restano."
+
 #: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 msgid "JSON"
 msgstr "JSON"
@@ -8166,6 +8187,10 @@ msgstr "Ultimi 3 caratteri del nome [N-3-]"
 #: crates/lcmd-vfs/src/property.rs
 msgid "Last access time"
 msgstr "Ora dell'ultimo accesso"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Last answers"
+msgstr "Ultime risposte"
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "Last error"
@@ -9720,6 +9745,7 @@ msgid "New name (blank = automatic)"
 msgstr "Nuovo nome (vuoto = automatico)"
 
 #: crates/lcmd-app/src/network/net_locations.rs
+#: crates/lcmd-app/src/plugins/form.rs
 msgid "New password (empty keeps the saved one)"
 msgstr "Nuova password (se vuota si mantiene quella salvata)"
 
@@ -9974,6 +10000,10 @@ msgstr "Nessuna posizione di rete trovata."
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "No operations to perform."
 msgstr "Nessuna operazione da eseguire."
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "No password is saved."
+msgstr "Nessuna password salvata."
 
 #: crates/lcmd-app/src/settings/plugins_page.rs
 msgid "No plugins found"
@@ -11320,6 +11350,18 @@ msgstr "Password memorizzata cifrata nelle impostazioni"
 msgid "Password; use the icon to show or hide it"
 msgstr "Password; usare l'icona per mostrarla o nasconderla"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Passwords"
+msgstr "Password"
+
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid ""
+"Passwords are not saved: “Save passwords of network locations” is set to "
+"never, so the plugin cannot get one."
+msgstr ""
+"Le password non vengono salvate: «Salvataggio delle password delle posizioni "
+"di rete» è impostato su «Mai», quindi il plugin non può ottenerne."
+
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Paste"
 msgstr "Incolla"
@@ -11533,7 +11575,13 @@ msgstr "Segnalare i problemi nella pagina del progetto, alla voce «Issues»."
 msgid "Plugin"
 msgstr "Plugin"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Plugin not installed"
+msgstr "Plugin non installato"
+
+#. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form_dialog.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Plugin “{plugin}”"
 msgstr "Plugin «{plugin}»"
 
@@ -12135,6 +12183,7 @@ msgstr "Disco rimovibile"
 #: crates/lcmd-app/src/appearance/skin_add.rs
 #: crates/lcmd-app/src/settings/editors.rs
 #: crates/lcmd-app/src/settings/pattern_prefs.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Remove"
 msgstr "Rimuovi"
 
@@ -12175,6 +12224,10 @@ msgstr "Rimuovi dalla vista"
 msgid "Remove one of your skins"
 msgstr "Rimuovi uno dei propri temi"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove password"
+msgstr "Rimuovi password"
+
 #: crates/lcmd-app/src/settings/programs_editor.rs
 msgid "Remove rule"
 msgstr "Rimuovi regola"
@@ -12182,6 +12235,10 @@ msgstr "Rimuovi regola"
 #: crates/lcmd-app/src/network/net_locations.rs
 msgid "Remove saved password"
 msgstr "Rimuovi la password salvata"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Remove saved settings…"
+msgstr "Rimuovi impostazioni salvate…"
 
 #: crates/lcmd-app/src/settings/keyboard.rs
 msgid "Remove shortcuts"
@@ -12195,6 +12252,16 @@ msgstr "Rimuovi tema…"
 #: crates/lcmd-app/src/commands/command_surfaces.rs
 msgid "Remove the Multi-rename step"
 msgstr "Rimuovi il passaggio di rinomina multipla"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”"
+msgstr "Rimuovi le impostazioni salvate di «{plugin}»"
+
+#. Translators: {plugin} is the name of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Remove the saved settings of “{plugin}”?"
+msgstr "Rimuovere le impostazioni salvate di «{plugin}»?"
 
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Remove the step"
@@ -12462,6 +12529,7 @@ msgid "Reset to default"
 msgstr "Ripristina il predefinito"
 
 #: crates/lcmd-app/src/settings/pages.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 msgid "Reset to defaults"
 msgstr "Ripristina i valori predefiniti"
 
@@ -13077,6 +13145,10 @@ msgstr "Modelli salvati"
 msgid "Saved script"
 msgstr "Script salvato"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Saved settings of plugins"
+msgstr "Impostazioni salvate dei plugin"
+
 #. Translators: {error} is the reason.
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "Saved, but the row could not be compared: {error}"
@@ -13476,6 +13548,7 @@ msgctxt "column header"
 msgid "Sender"
 msgstr "Mittente"
 
+#. Translators: under a password field; {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Sent to the plugin “{plugin}”."
 msgstr "Inviato al plugin «{plugin}»."
@@ -13517,14 +13590,26 @@ msgstr "Imposta ad adesso"
 msgid "Set user ID"
 msgstr "Imposta ID utente"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings"
+msgstr "Impostazioni"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgctxt "page title"
 msgid "Settings"
 msgstr "Impostazioni"
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "Settings reset to defaults"
+msgstr "Impostazioni ripristinate"
+
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Settings sections"
 msgstr "Sezioni delle impostazioni"
+
+#: crates/lcmd-app/src/settings/plugins_page.rs
+msgid "Settings…"
+msgstr "Impostazioni…"
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "Several folders"
@@ -16361,6 +16446,11 @@ msgstr "Il plugin «{plugin}» chiede qualcosa su «{place}»."
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr "Il plugin «{plugin}» chiede la password di «{place}»."
 
+#. Translators: {field} is the label of a password field of a connection.
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
+msgid "The plugin “{plugin}” asks for “{field}” of “{place}”."
+msgstr "Il plugin «{plugin}» chiede «{field}» di «{place}»."
+
 #. Translators: {plugin} is the name of a plugin.
 #: crates/lcmd-app/src/plugins/places.rs
 msgid "The plugin “{plugin}” cannot be used"
@@ -16785,6 +16875,10 @@ msgstr ""
 "Impossibile risolvere il nome del server. Il nome potrebbe essere errato o "
 "la connessione di rete potrebbe mancare."
 
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "The settings of this plugin are too long together."
+msgstr "Le impostazioni di questo plugin sono nel complesso troppo lunghe."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The share “{name}” does not exist in the storage account “{account}”."
 msgstr ""
@@ -17162,10 +17256,6 @@ msgstr "Nessuna risposta in tempo."
 #: crates/lcmd-vfs/src/denial.rs
 msgid "These locations"
 msgstr "Queste posizioni"
-
-#: crates/lcmd-app/src/plugins/form.rs
-msgid "These settings are not valid."
-msgstr "Queste impostazioni non sono valide."
 
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 msgid "These text files are larger than {size} MiB and are not compared."
@@ -18059,6 +18149,7 @@ msgstr "File non compressi"
 #: crates/lcmd-app/src/operations/jobs.rs
 #: crates/lcmd-app/src/operations/multi_rename_jobs.rs
 #: crates/lcmd-app/src/operations/undo.rs
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
 #: crates/lcmd-app/src/sync_window/compare_view.rs
 #: crates/lcmd-app/src/window/removal.rs
 #: crates/lcmd-formats/src/archive/vdisk/vdi.rs
@@ -26829,6 +26920,11 @@ msgstr "File {extension}"
 msgid "{family} (generic)"
 msgstr "{family} (generico)"
 
+#. Translators: {field} is the label of a password field.
+#: crates/lcmd-app/src/plugins/form.rs
+msgid "{field} (empty keeps the saved one)"
+msgstr "{field} (vuoto mantiene quella salvata)"
+
 #. Translators: a ready-made custom column: {field} is the name of a field, {plugin} the name of the plugin that reads it.
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "{field} ({plugin})"
@@ -27921,6 +28017,11 @@ msgid_plural "{percent}% done, {done} of {n} items"
 msgstr[0] "{percent}% completato, {done} di 1 elemento"
 msgstr[1] "{percent}% completato, {done} di {n} elementi"
 
+#. Translators: how a keyring names a password of a setting of a plugin.
+#: crates/lcmd-app/src/settings/plugin_settings_page.rs
+msgid "{plugin}: {field}"
+msgstr "{plugin}: {field}"
+
 #. Translators: {program} is a program, {error} the reason from the system.
 #: crates/lcmd-core/src/script/user/process.rs
 msgid "{program} could not be started: {error}"
@@ -28414,7 +28515,6 @@ msgid "“{field}” is not valid in the settings of this connection"
 msgstr "«{field}» non è valido nelle impostazioni di questa connessione"
 
 #. Translators: {field} is the label of a field of a form.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” is not valid."
 msgstr "«{field}» non è valido."
@@ -28427,7 +28527,6 @@ msgstr ""
 "2026-01-31."
 
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
-#: crates/lcmd-app/src/plugins/form.rs
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a whole number from {min} to {max}."
 msgstr "«{field}» deve essere un numero intero da {min} a {max}."
@@ -28747,6 +28846,9 @@ msgstr "→ {target} (interrotto)"
 #~ "Impossibile connettersi al server: {detail}\n"
 #~ "Nessun server trovato per questo nome di account di archiviazione: "
 #~ "controllare che sia scritto correttamente."
+
+#~ msgid "These settings are not valid."
+#~ msgstr "Queste impostazioni non sono valide."
 
 #~ msgid "New column"
 #~ msgstr "Nuova colonna"
