@@ -16,6 +16,10 @@
 //! `cd` that erases its own echo, and OSC 7 reports of the shell's directory,
 //! delivered to [`Terminal::connect_directory_changed`].
 //!
+//! A `wsl:NAME` shell is the login shell of a distribution of WSL (see
+//! `wsl.rs`): the panel names folders the Windows way, the shell gets and
+//! reports them as the distribution names them.
+//!
 //! Construction/input validation errors are returned to the caller. Asynchronous
 //! spawn errors go to `on_error` on the main thread. No shell is substituted after
 //! a failed launch. Input accepted during spawning is queued in order; a launch
@@ -30,17 +34,21 @@ use std::time::{Duration, Instant};
 
 use gtk::prelude::*;
 use lcmd_core::platform::blockers::TerminalFolder;
+use lcmd_core::wsl::Message;
 use lcmd_core::{Location, TerminalColorScheme, TerminalConfig};
 use libadwaita as adw;
 
 use crate::i18n::{Fill, gettext};
 use crate::shell_integration::{self, Report, ShellKind};
 use crate::term::{self, Backend, BackendEvent, SpawnRequest};
+use crate::wsl_shell::{self, Target};
 
 const SCROLLBACK_LINES: u32 = 10_000;
 const TICK: Duration = Duration::from_millis(100);
 /// Input for an integrated shell waits this long at most for its first prompt.
 const FIRST_PROMPT_TIMEOUT: Duration = Duration::from_secs(3);
+/// The same for a distribution of WSL, which may have to start first.
+const WSL_PROMPT_TIMEOUT: Duration = Duration::from_secs(30);
 /// Input waits this long at most for a signalled `cd` to be acknowledged.
 const ACK_TIMEOUT: Duration = Duration::from_secs(1);
 /// Output must have settled this long before a `cd` is sent, so the cursor
@@ -49,6 +57,8 @@ const QUIET_BEFORE_CD: Duration = Duration::from_millis(200);
 type DirectoryHandler = Box<dyn Fn(&Path)>;
 /// Called once with the exit status of a watched command (`None`: unknown).
 type FinishedHandler = Box<dyn FnOnce(Option<i32>)>;
+/// Called with the distribution and the folder it cannot reach.
+type UnreachableHandler = Box<dyn Fn(&str, &Path)>;
 
 /// A validation, shell-launch, or terminal-lifecycle error.
 #[derive(Debug)]
@@ -58,6 +68,8 @@ pub enum TerminalError {
     NotRunning(String),
     /// A command runs in the foreground; the input was not sent.
     Busy(String),
+    /// The chosen distribution of WSL is not installed.
+    NoDistribution(String),
 }
 
 impl fmt::Display for TerminalError {
@@ -66,6 +78,14 @@ impl fmt::Display for TerminalError {
             Self::InvalidInput(message) | Self::NotRunning(message) | Self::Busy(message) => {
                 formatter.write_str(message)
             }
+            Self::NoDistribution(name) => formatter.write_str(
+                // Translators: {name} is a Linux distribution of WSL, e.g. Ubuntu.
+                &gettext(
+                    "The WSL distribution {name} is not installed. \
+                     Choose another shell in Preferences.",
+                )
+                .fill(&[("name", name)]),
+            ),
             Self::Spawn(error) => {
                 // Translators: {error} is the reason, as reported by the system.
                 formatter.write_str(
@@ -158,6 +178,8 @@ struct State {
     // The exit status of the watched command that ended, for the owner of
     // the watch to take.
     finished: Option<i32>,
+    // Set for the shell of a distribution of WSL.
+    wsl: Option<wsl_shell::Session>,
 }
 
 impl State {
@@ -184,7 +206,82 @@ impl State {
             command_running: false,
             watch: None,
             finished: None,
+            wsl: None,
         }
+    }
+
+    /// The input that changes the shell's folder to `directory`. `None` while
+    /// a distribution has not said what it can reach.
+    fn command_for(
+        &self,
+        directory: &Path,
+        integrated: bool,
+        seq: u64,
+        rows: u32,
+    ) -> Result<Option<(String, Option<String>)>, TerminalError> {
+        let Some(session) = &self.wsl else {
+            return cd_command(directory, self.kind, integrated, seq, rows)
+                .map(|command| Some((command, None)));
+        };
+        let path = match session.target(directory) {
+            Target::NotYet => return Ok(None),
+            Target::Unreachable => {
+                return Err(TerminalError::InvalidInput(
+                    // Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+                    gettext("{location} is not reachable from {name}").fill(&[
+                        ("location", &directory.display()),
+                        ("name", &session.distribution),
+                    ]),
+                ));
+            }
+            Target::Path(path) => path,
+        };
+        // Keys that the line editor would act on.
+        if path.chars().any(char::is_control) {
+            return Err(not_quotable(&path));
+        }
+        // Without its first prompt the integration may not be there.
+        let integrated = integrated && self.prompt == Prompt::Confirmed;
+        let command = shell_integration::cd_input(&path, self.kind, integrated, seq, rows);
+        Ok(Some((command, Some(path))))
+    }
+
+    /// The panel wants a folder that the distribution cannot reach: give up
+    /// its `cd`. Returns what there is to say about it, once for each folder.
+    fn strand(&mut self) -> Option<(String, PathBuf)> {
+        let session = self.wsl.as_mut()?;
+        if !self.deferred || session.target(&self.directory) != Target::Unreachable {
+            return None;
+        }
+        self.deferred = false;
+        session
+            .strand(&self.directory)
+            .then(|| (session.distribution.clone(), self.directory.clone()))
+    }
+
+    /// A report of the integration in a distribution. Returns the folder the
+    /// shell changed to by itself, and a folder to report as unreachable.
+    fn wsl_report(
+        &mut self,
+        report: lcmd_core::wsl::Report,
+    ) -> (Option<PathBuf>, Option<(String, PathBuf)>) {
+        let superseded = report.ack.is_some_and(|ack| ack < self.last_seq);
+        let Some(session) = self.wsl.as_mut() else {
+            return (None, None);
+        };
+        let reported = session.report(report, &self.directory, self.deferred, superseded);
+        let unreachable = reported
+            .unreachable
+            .map(|folder| (session.distribution.clone(), folder));
+        self.kind = reported.kind;
+        let Some((folder, ack, status)) = reported.prompt else {
+            // The greeting of a shell that reports nothing else.
+            self.integrated = false;
+            self.prompt = Prompt::Ready;
+            return (None, None);
+        };
+        let moved = self.report(Report::Prompt(folder, ack, status), true);
+        (moved, unreachable)
     }
 
     /// Handle a parsed OSC 7 report. `foreground_idle`: the shell is the
@@ -325,14 +422,26 @@ impl State {
     /// the folder it was last asked to be in when that one is free. `None`
     /// when it holds none of them, or reports nothing to tell.
     fn leave_target(&self, held: &dyn Fn(&Path) -> bool, to: &Path) -> Option<PathBuf> {
-        if !self.tracks_submit() {
-            return None;
-        }
-        let (reported, _) = self.last_reported.as_ref()?;
+        let reported = if let Some(session) = &self.wsl {
+            // bash, zsh and fish say when a command runs.
+            if self.prompt != Prompt::Confirmed {
+                return None;
+            }
+            session.folder()?
+        } else {
+            if !self.tracks_submit() {
+                return None;
+            }
+            self.last_reported.as_ref()?.0.as_path()
+        };
         if !held(reported) {
             return None;
         }
-        Some(if held(&self.directory) {
+        let unreachable = self
+            .wsl
+            .as_ref()
+            .is_some_and(|session| session.to_linux(&self.directory).is_none());
+        Some(if held(&self.directory) || unreachable {
             to.to_path_buf()
         } else {
             self.directory.clone()
@@ -359,7 +468,12 @@ impl State {
     /// Whether input must wait (first prompt or a signalled `cd` pending).
     fn holding(&mut self) -> bool {
         let waited = self.hold_since.elapsed();
-        if self.prompt == Prompt::Waiting && waited >= FIRST_PROMPT_TIMEOUT {
+        let first_prompt = if self.wsl.is_some() {
+            WSL_PROMPT_TIMEOUT
+        } else {
+            FIRST_PROMPT_TIMEOUT
+        };
+        if self.prompt == Prompt::Waiting && waited >= first_prompt {
             self.prompt = Prompt::Ready;
         }
         if self.awaiting_ack.is_some() && waited >= ACK_TIMEOUT {
@@ -407,6 +521,10 @@ impl State {
         {
             return None;
         }
+        if let Some(session) = &self.wsl {
+            // A plain `wsl` starts in the user's own folder.
+            return (!session.setup).then(|| session.folder().unwrap_or(&self.directory));
+        }
         let reported = self.last_reported.as_ref().map(|(folder, _)| folder);
         Some(reported.unwrap_or(&self.directory))
     }
@@ -425,6 +543,7 @@ struct Shared {
     on_activity: RefCell<Option<Box<dyn Fn()>>>,
     // Where fish and zsh read a signalled `cd` (None: `cd` is typed).
     sync_file: Option<PathBuf>,
+    on_unreachable: RefCell<Option<UnreachableHandler>>,
 }
 
 impl Shared {
@@ -434,6 +553,14 @@ impl Shared {
         self.pid
             .get()
             .is_none_or(|pid| self.backend.foreground_idle(pid))
+    }
+
+    /// What runs in the shell of a distribution, which only its reports can
+    /// tell.
+    fn wsl_program(&self) -> Option<Running> {
+        let state = self.state.borrow();
+        // Without integration it cannot be told from the prompt.
+        (!state.integrated || state.command_running).then_some(Running::Unnamed)
     }
 
     #[cfg(target_os = "linux")]
@@ -486,8 +613,24 @@ impl Shared {
 
     fn needs_tick(&self) -> bool {
         let mut state = self.state.borrow_mut();
+        let holding = state.holding();
+        // A distribution's `cd` waits for its first report, which wakes it.
+        let waits = state.prompt != Prompt::Waiting
+            && state
+                .wsl
+                .as_ref()
+                .is_some_and(|session| !session.knows_mounts());
         matches!(state.phase, Phase::Running)
-            && (state.deferred || (state.holding() && !state.pending.is_empty()))
+            && ((state.deferred && !waits) || (holding && !state.pending.is_empty()))
+    }
+
+    /// Say that the panel's folder is not reachable, when it is new.
+    fn tell_unreachable(&self, unreachable: Option<(String, PathBuf)>) {
+        if let Some((distribution, folder)) = unreachable
+            && let Some(handler) = self.on_unreachable.borrow().as_ref()
+        {
+            handler(&distribution, &folder);
+        }
     }
 
     /// Send the deferred `cd`, if any. Without `force` it waits until the
@@ -495,6 +638,27 @@ impl Shared {
     fn flush(&self, force: bool) -> Result<bool, TerminalError> {
         if !self.state.borrow().deferred {
             return Ok(false);
+        }
+        // Before looking at the shell: nothing is typed for it.
+        let unreachable = self.state.borrow_mut().strand();
+        self.tell_unreachable(unreachable);
+        {
+            let state = self.state.borrow();
+            if !state.deferred {
+                return Ok(false);
+            }
+            if let Some(session) = &state.wsl
+                && !session.knows_mounts()
+            {
+                if force {
+                    return Err(TerminalError::Busy(
+                        // Translators: {name} is a Linux distribution of WSL.
+                        gettext("{name} is still starting")
+                            .fill(&[("name", &session.distribution)]),
+                    ));
+                }
+                return Ok(true);
+            }
         }
         let idle = self.idle();
         if idle && self.signal_cd() {
@@ -511,14 +675,23 @@ impl Shared {
             // Only erase the echo when the cursor is known to be at the prompt.
             let rows = if running && settled && state.integrated {
                 let column = self.backend.cursor_column();
-                let probe = cd_command(&state.directory, state.kind, true, seq, 0)?;
-                shell_integration::echo_rows(column, &probe, self.backend.column_count())
+                let probe = state.command_for(&state.directory, true, seq, 0)?;
+                probe.map_or(0, |(probe, _)| {
+                    shell_integration::echo_rows(column, &probe, self.backend.column_count())
+                })
             } else {
                 0
             };
-            let command = cd_command(&state.directory, state.kind, state.integrated, seq, rows)?;
+            let Some((command, path)) =
+                state.command_for(&state.directory, state.integrated, seq, rows)?
+            else {
+                return Ok(true);
+            };
             let input = state.accept(command.into_bytes())?;
             state.mark_sent();
+            if let (Some(session), Some(path)) = (state.wsl.as_mut(), path) {
+                session.sent(path);
+            }
             state.last_activity = Instant::now();
             input
         };
@@ -628,16 +801,40 @@ impl Terminal {
         };
         let directory = local_directory(directory)?;
         let working_directory = directory_text(&directory)?.to_owned();
-        let reports = match term::kind() {
+        let argv = shell_argv(config)?;
+        let shell = argv[0].clone();
+        let kind = if lcmd_core::wsl::distribution_in(&shell).is_some() {
+            term::titles_kind()
+        } else {
+            term::kind()
+        };
+        let reports = match kind {
             #[cfg(vte_terminal)]
             term::Kind::Vte => shell_integration::Reports::Osc7,
             #[cfg(builtin_terminal)]
             term::Kind::Builtin => shell_integration::Reports::Title,
         };
-        let argv = shell_argv(config)?;
-        let shell = argv[0].clone();
-        let launch = shell_integration::prepare(argv, reports);
-        let backend = term::new_backend(SCROLLBACK_LINES);
+        let (launch, working_directory, session) =
+            if let Some(name) = lcmd_core::wsl::distribution_in(&shell) {
+                let distribution = lcmd_core::wsl::installed()
+                    .into_iter()
+                    .find(|distribution| distribution.name == name)
+                    .ok_or_else(|| TerminalError::NoDistribution(name.to_owned()))?;
+                let token = lcmd_core::wsl::report_token().unwrap_or_default();
+                let launch = wsl_shell::prepare(&distribution, &directory, &argv[1..], &token);
+                let session = wsl_shell::Session::new(&distribution, &directory, token);
+                // `wsl.exe` would keep a folder it was started in from being
+                // renamed: the script in the distribution goes there.
+                let home = directory_text(&glib::home_dir())?.to_owned();
+                (launch, home, Some(session))
+            } else {
+                (
+                    shell_integration::prepare(argv, reports),
+                    working_directory,
+                    None,
+                )
+            };
+        let backend = term::new_backend(kind, SCROLLBACK_LINES);
 
         let style = adw::StyleManager::default();
         let scheme = Rc::new(Cell::new(config.color_scheme));
@@ -650,13 +847,11 @@ impl Terminal {
             }
         });
 
+        let mut state = State::new(directory.clone(), launch.kind, launch.integrated);
+        state.wsl = session;
         let shared = Rc::new(Shared {
             backend: Rc::clone(&backend),
-            state: RefCell::new(State::new(
-                directory.clone(),
-                launch.kind,
-                launch.integrated,
-            )),
+            state: RefCell::new(state),
             pid: Cell::new(None),
             folder: TerminalFolder::default(),
             ticking: Cell::new(false),
@@ -664,6 +859,7 @@ impl Terminal {
             on_finished: RefCell::new(None),
             on_activity: RefCell::new(None),
             sync_file: launch.sync_file.clone(),
+            on_unreachable: RefCell::new(None),
         });
         let on_error = Rc::new(on_error);
         let weak = Rc::downgrade(&shared);
@@ -675,7 +871,13 @@ impl Terminal {
             };
             match event {
                 BackendEvent::Contents => shared.state.borrow_mut().last_activity = Instant::now(),
-                BackendEvent::DirectoryUri(uri) => shared.directory_reported(&uri, &local_hosts),
+                BackendEvent::DirectoryUri(uri) => {
+                    shared.directory_reported(&uri, &local_hosts);
+                    // A `cd` may have waited for this report.
+                    if shared.needs_tick() {
+                        ensure_ticker(&shared);
+                    }
+                }
                 BackendEvent::Submitted => shared.state.borrow_mut().submitted(),
                 BackendEvent::Exited(status) => {
                     // Translators: {status} is the numeric wait status of the process.
@@ -917,7 +1119,14 @@ impl Terminal {
     /// Rejects unrepresentable local paths and stopped shells. The requested
     /// directory is unchanged on validation/lifecycle failure.
     pub fn update_location(&self, location: &Location) -> Result<(), TerminalError> {
-        if !self.follow_active_directory {
+        let setup = self
+            .shared
+            .state
+            .borrow()
+            .wsl
+            .as_ref()
+            .is_some_and(|session| session.setup);
+        if !self.follow_active_directory || setup {
             return Ok(());
         }
         let Location::Local(directory) = location else {
@@ -959,11 +1168,14 @@ impl Terminal {
                 return Leave::Busy;
             }
             let seq = state.last_seq + 1;
-            let Ok(input) = cd_command(&target, state.kind, true, seq, 0) else {
+            let Ok(Some((input, path))) = state.command_for(&target, true, seq, 0) else {
                 return Leave::Busy;
             };
             state.directory.clone_from(&target);
             state.mark_sent();
+            if let (Some(session), Some(path)) = (state.wsl.as_mut(), path) {
+                session.sent(path);
+            }
             state.submitted();
             state.leaving = Some(seq);
             state.last_activity = Instant::now();
@@ -996,6 +1208,83 @@ impl Terminal {
         *self.shared.on_activity.borrow_mut() = Some(Box::new(handler));
     }
 
+    /// The distribution of WSL the shell runs in.
+    #[must_use]
+    pub fn distribution(&self) -> Option<String> {
+        let state = self.shared.state.borrow();
+        state
+            .wsl
+            .as_ref()
+            .map(|session| session.distribution.clone())
+    }
+
+    /// The family of the running shell, which decides how words are quoted
+    /// for it.
+    #[must_use]
+    pub fn kind(&self) -> ShellKind {
+        self.shared.state.borrow().kind
+    }
+
+    /// The path of the panel's `folder` as the shell of a distribution names
+    /// it.
+    ///
+    /// # Errors
+    /// The reason when it has no such path (yet), or the shell is not one of a
+    /// distribution.
+    pub fn path_in_distribution(&self, folder: &Path) -> Result<String, TerminalError> {
+        let state = self.shared.state.borrow();
+        let Some(session) = &state.wsl else {
+            return directory_text(folder).map(str::to_owned);
+        };
+        match session.target(folder) {
+            Target::Path(path) if !path.chars().any(char::is_control) => Ok(path),
+            Target::Path(path) => Err(not_quotable(&path)),
+            Target::Unreachable => Err(TerminalError::InvalidInput(
+                gettext("{location} is not reachable from {name}").fill(&[
+                    ("location", &folder.display()),
+                    ("name", &session.distribution),
+                ]),
+            )),
+            Target::NotYet => Err(TerminalError::Busy(
+                gettext("{name} is still starting").fill(&[("name", &session.distribution)]),
+            )),
+        }
+    }
+
+    /// Why a command line for the panel's folder `location` must not be typed
+    /// into this shell: a distribution that cannot reach it (the command would
+    /// run elsewhere, unless it only `changes_folder`), or one that is still
+    /// being set up.
+    #[must_use]
+    pub fn refusal(&self, location: &Location, changes_folder: bool) -> Option<String> {
+        let state = self.shared.state.borrow();
+        let session = state.wsl.as_ref()?;
+        if session.setup {
+            Some(
+                // Translators: {name} is a Linux distribution of WSL; exit is a shell command.
+                gettext(
+                    "Finish setting up {name} in the terminal, then end its shell \
+                     with “exit” and open the terminal again",
+                )
+                .fill(&[("name", &session.distribution)]),
+            )
+        } else if self.follow_active_directory && !changes_folder && session.stranded() {
+            Some(
+                // Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+                gettext("Cannot execute commands in {location}: not reachable from {name}")
+                    .fill(&[("location", location), ("name", &session.distribution)]),
+            )
+        } else {
+            None
+        }
+    }
+
+    /// Call `handler` with the distribution and the folder when the panel
+    /// shows one the shell cannot reach, once for each folder.
+    pub fn connect_unreachable(&self, handler: impl Fn(&str, &Path) + 'static) {
+        *self.shared.on_unreachable.borrow_mut() = Some(Box::new(handler));
+    }
+
     /// Process id of the shell, once it has started.
     #[must_use]
     pub fn shell_pid(&self) -> Option<i32> {
@@ -1020,6 +1309,9 @@ impl Terminal {
         self.shared.backend.settle();
         if !matches!(self.shared.state.borrow().phase, Phase::Running) {
             return None;
+        }
+        if self.shared.state.borrow().wsl.is_some() {
+            return self.shared.wsl_program();
         }
         self.shared.program(self.shared.pid.get()?)
     }
@@ -1226,17 +1518,27 @@ impl Shared {
 
     /// Deliver an OSC 7 report that is not an echo of our own `cd` to the handler.
     fn directory_reported(&self, uri: &str, local_hosts: &[String]) {
-        let Some(report) = shell_integration::parse_report(uri, local_hosts) else {
-            return;
-        };
         let foreground = self.foreground_idle();
-        let (changed, finished) = {
+        let (changed, finished, unreachable) = {
             let mut state = self.state.borrow_mut();
-            let changed = state.report(report, foreground);
-            (changed, state.finished.take())
+            let (changed, unreachable) = if let Some(session) = &state.wsl {
+                // Only what carries the shell's token: the rest is output.
+                match session.parse(uri) {
+                    Some(Message::Busy) => (state.report(Report::Busy, foreground), None),
+                    Some(Message::Report(report)) => state.wsl_report(report),
+                    None => return,
+                }
+            } else {
+                match shell_integration::parse_report(uri, local_hosts) {
+                    Some(report) => (state.report(report, foreground), None),
+                    None => return,
+                }
+            };
+            (changed, state.finished.take(), unreachable)
         };
         self.release();
         self.note_folder();
+        self.tell_unreachable(unreachable);
         if let Some(status) = finished
             && let Some(handler) = self.on_finished.borrow_mut().take()
         {
@@ -1255,6 +1557,14 @@ fn shell_quote(text: &str) -> String {
     shell_integration::quote(text, ShellKind::Other)
 }
 
+fn not_quotable(directory: &str) -> TerminalError {
+    TerminalError::InvalidInput(
+        // Translators: {directory} is a folder path.
+        gettext("Cannot change the shell to {directory}: its name cannot be quoted for this shell")
+            .fill(&[("directory", &directory)]),
+    )
+}
+
 fn cd_command(
     directory: &Path,
     kind: ShellKind,
@@ -1265,13 +1575,7 @@ fn cd_command(
     let directory = local_directory(directory)?;
     let text = directory_text(&directory)?;
     if !shell_integration::directory_is_quotable(text, kind) {
-        return Err(TerminalError::InvalidInput(
-            // Translators: {directory} is a folder path.
-            gettext(
-                "Cannot change the shell to {directory}: its name cannot be quoted for this shell",
-            )
-            .fill(&[("directory", &text)]),
-        ));
+        return Err(not_quotable(text));
     }
     Ok(shell_integration::cd_input(
         text, kind, integrated, seq, rows,
@@ -1343,6 +1647,42 @@ mod tests {
     #[test]
     fn a_folder_left_behind_does_not_come_back_without_acknowledgements() {
         back_to_a_folder_on_the_way(|_| None);
+    }
+
+    #[test]
+    fn a_folder_left_behind_does_not_replace_an_unreachable_one() {
+        let distribution = lcmd_core::wsl::Distribution {
+            name: "Ubuntu".into(),
+            first_run: false,
+        };
+        let mut state = State::new(r"C:\".into(), ShellKind::Bash, true);
+        state.phase = Phase::Running;
+        let session = wsl_shell::Session::new(&distribution, Path::new(r"C:\"), "t".into());
+        state.wsl = Some(session);
+        let report = |state: &mut State, folder: &str, ack: u64| {
+            let uri = format!(
+                "wsl:t:{folder}#lcmd-ack={ack}&lcmd-shell=bash\
+                 &lcmd-mounts=C%3A%20/mnt/c%20drvfs%20rw%0A"
+            );
+            let Some(Message::Report(report)) = state.wsl.as_ref().unwrap().parse(&uri) else {
+                panic!("{uri}");
+            };
+            state.wsl_report(report).0
+        };
+        assert_eq!(report(&mut state, "/mnt/c", 0), None);
+        for (folder, path) in [(r"C:\a", "/mnt/c/a"), (r"C:\b", "/mnt/c/b")] {
+            send_cd(&mut state, folder);
+            state.wsl.as_mut().unwrap().sent(path.into());
+        }
+        let share = r"\\server\share";
+        assert!(state.request(share.into()));
+        assert!(state.strand().is_some());
+        // Both `cd`s arrive after that.
+        assert_eq!(report(&mut state, "/mnt/c/a", 1), None);
+        assert_eq!(report(&mut state, "/mnt/c/b", 2), None);
+        assert_eq!(state.directory, Path::new(share));
+        // The shell's own `cd` is still followed.
+        assert_eq!(report(&mut state, "/mnt/c/x", 2), Some(r"C:\x".into()));
     }
 
     #[test]

@@ -11,6 +11,10 @@
   installed by itself. **Help > Check for updates…** asks at any time.
   Preferences > General > Updates turns the automatic check off and chooses the
   Stable or Preview channel.
+- Windows: each WSL distribution can be the shell of the terminal panel
+  (Preferences > Terminal > Shell, such as "Ubuntu (WSL)"). The panel and its
+  bash, zsh or fish follow each other, and `cd` and inserted names in the
+  command line use the distribution's paths.
 - Windows: `cd C:\Windows` in the command line works; a backslash separates
   folders there and no longer escapes, and a path with spaces needs no quotes.
 - Windows: the panel follows the embedded terminal to folders on drive letters
@@ -30,17 +34,6 @@
   under the name of the archive or of one of its volumes while the job ran.
 - Windows: restoring from the Recycle Bin or deleting from it no longer leaves
   the item's record behind, which made later listings of the bin slower.
-- E-mail messages open like a folder with Enter: `.eml` files and the files of a
-  mail server's Maildir, also those that Dovecot compressed. Inside are the text
-  with the right letters, the headers, the attachments and attached messages. View
-  them with F3, copy them out with F5, or search them with "Search inside archives".
-  Nothing is changed.
-- E-mail messages open like a folder with Enter: `.eml` files, messages saved by
-  Outlook (`.msg`, `.oft`) and the files of a mail server's Maildir, also those that
-  Dovecot compressed. Inside are the text with the right letters, the headers, the
-  attachments and attached messages. View them with F3, copy them out with F5, or
-  search them with "Search inside archives". F3 on a message of Outlook shows its
-  header and text. Nothing is changed.
 - E-mail messages open like a folder with Ctrl+Page Down, and with Right in the
   Full view: `.eml` files, messages saved by Outlook (`.msg`, `.oft`) and the files
   of a mail server's Maildir, also those that Dovecot compressed. Inside are the

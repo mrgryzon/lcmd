@@ -38,6 +38,7 @@ pub mod web_address;
 #[allow(unsafe_code)]
 pub mod window_placement;
 pub mod winpath;
+pub mod wsl;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Capabilities {

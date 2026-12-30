@@ -752,6 +752,13 @@ msgstr ""
 "Egy ilyen nevű megosztás vagy fájlrendszer törlése még folyamatban van. "
 "Próbálja újra egy perc múlva."
 
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/places/drives.rs
+msgid ""
+"A shell of {name} runs in the terminal. WSL may hold the drive for as long "
+"as a distribution runs."
+msgstr "A terminálban a(z) {name} parancsértelmezője fut. A WSL addig foghatja a meghajtót, amíg egy disztribúció fut."
+
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
 msgstr "Téma mappából vagy ZIP- vagy TAR-archívumból adható hozzá."
@@ -2438,6 +2445,11 @@ msgstr "Nem hasonlítható össze: az egyik panel mappáját nem sikerült megny
 #: crates/lcmd-app/src/window/commands.rs
 msgid "Cannot execute commands in {location}: not a local folder"
 msgstr "Parancsok itt nem hajthatók végre: {location}, mert nem helyi mappa"
+
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "Cannot execute commands in {location}: not reachable from {name}"
+msgstr "Parancsok itt nem hajthatók végre: {location}, mert innen nem érhető el: {name}"
 
 #. Translators: {error} is the reason the text could not be formatted.
 #: crates/lcmd-app/src/viewer/viewer_widget/formatted.rs
@@ -6289,6 +6301,13 @@ msgstr "Szöveg vagy hexadecimális bájtok keresése"
 #: crates/lcmd-app/src/network/ftp.rs
 msgid "Fingerprint trusted before"
 msgstr "Korábban megbízhatónak tartott ujjlenyomat"
+
+#. Translators: {name} is a Linux distribution of WSL; exit is a shell command.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid ""
+"Finish setting up {name} in the terminal, then end its shell with “exit” and "
+"open the terminal again"
+msgstr "Fejezze be a(z) {name} beállítását a terminálban, majd lépjen ki a parancsértelmezőjéből az „exit” paranccsal, és nyissa meg újra a terminált"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15014,6 +15033,13 @@ msgstr "A VHDX képfájl nem növelhető tovább"
 msgid "The VMDK image cannot grow any more"
 msgstr "A VMDK képfájl nem növelhető tovább"
 
+#. Translators: {name} is a Linux distribution of WSL, e.g. Ubuntu.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid ""
+"The WSL distribution {name} is not installed. Choose another shell in "
+"Preferences."
+msgstr "A(z) {name} WSL-disztribúció nincs telepítve. Válasszon másik parancsértelmezőt a Beállításokban."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
 msgstr "A fiókban nem lehet több vödör."
@@ -17623,6 +17649,10 @@ msgid "This multipart archive has more than {count} volume"
 msgid_plural "This multipart archive has more than {count} volumes"
 msgstr[0] "Ez a többrészes archívum több mint {count} kötetből áll"
 msgstr[1] "Ez a többrészes archívum több mint {count} kötetből áll"
+
+#: crates/lcmd-app/src/window/commands.rs
+msgid "This name cannot be typed into a shell"
+msgstr "Ez a név nem írható be parancsértelmezőbe"
 
 #: crates/lcmd-app/src/operations/copy_here.rs
 msgid "This name cannot be used here"
@@ -27216,6 +27246,16 @@ msgstr ""
 "Nem helyi mappa: {location}; a felhasználói parancsok csak helyi fájlokon "
 "működnek"
 
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "{location} is not reachable from {name}"
+msgstr "Ez a hely: {location}, nem érhető el innen: {name}"
+
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/window/terminal_panel.rs
+msgid "{location} is not reachable from {name}: the terminal stays where it is"
+msgstr "Ez a hely: {location}, nem érhető el innen: {name}. A terminál ott marad, ahol van"
+
 #. Translators: the file system of a partition that is a member of a volume group; {manager} is a volume manager such as LVM2, {group} the name of the group.
 #. Translators: as above, the volume group a partition belongs to.
 #: crates/lcmd-formats/src/archive/vdisk/mod.rs
@@ -27283,6 +27323,11 @@ msgid "{names}, +{n} more"
 msgid_plural "{names}, +{n} more"
 msgstr[0] "{names}, +{n} további"
 msgstr[1] "{names}, +{n} további"
+
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/settings/rows.rs
+msgid "{name} (WSL, not installed)"
+msgstr "{name} (WSL, nincs telepítve)"
 
 #. Translators: {name} is the name of a network location that is copied.
 #: crates/lcmd-core/src/network/location.rs
@@ -27488,6 +27533,11 @@ msgid ""
 msgstr ""
 "{name} olyan fájlrendszeren van, amely programfuttatási jog nélkül van "
 "csatolva; megnyitás dokumentumként"
+
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "{name} is still starting"
+msgstr "A(z) {name} még indul"
 
 #. Translators: {name} is a quoted name.
 #: crates/lcmd-core/src/tools/rename/paths.rs

@@ -807,6 +807,13 @@ msgstr ""
 "O partajare sau un sistem de fișiere cu acest nume este încă în curs de "
 "ștergere. Încercați din nou peste un minut."
 
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/places/drives.rs
+msgid ""
+"A shell of {name} runs in the terminal. WSL may hold the drive for as long "
+"as a distribution runs."
+msgstr "În terminal rulează un shell din {name}. WSL poate reține unitatea cât timp rulează o distribuție."
+
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
 msgstr "Un skin se adaugă dintr-un dosar sau dintr-o arhivă ZIP sau TAR."
@@ -2495,6 +2502,11 @@ msgstr "Nu se poate compara: dosarul unui panou nu a putut fi deschis"
 #: crates/lcmd-app/src/window/commands.rs
 msgid "Cannot execute commands in {location}: not a local folder"
 msgstr "Nu se pot executa comenzi în {location}: nu este un dosar local"
+
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "Cannot execute commands in {location}: not reachable from {name}"
+msgstr "Nu se pot executa comenzi în {location}: nu este accesibil din {name}"
 
 #. Translators: {error} is the reason the text could not be formatted.
 #: crates/lcmd-app/src/viewer/viewer_widget/formatted.rs
@@ -6365,6 +6377,13 @@ msgstr "Caută text sau octeți hexazecimali"
 #: crates/lcmd-app/src/network/ftp.rs
 msgid "Fingerprint trusted before"
 msgstr "Amprentă de încredere anterioară"
+
+#. Translators: {name} is a Linux distribution of WSL; exit is a shell command.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid ""
+"Finish setting up {name} in the terminal, then end its shell with “exit” and "
+"open the terminal again"
+msgstr "Încheiați configurarea {name} în terminal, apoi închideți shell-ul cu „exit” și deschideți din nou terminalul"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15145,6 +15164,13 @@ msgstr "Imaginea VHDX nu mai poate crește"
 msgid "The VMDK image cannot grow any more"
 msgstr "Imaginea VMDK nu mai poate crește"
 
+#. Translators: {name} is a Linux distribution of WSL, e.g. Ubuntu.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid ""
+"The WSL distribution {name} is not installed. Choose another shell in "
+"Preferences."
+msgstr "Distribuția WSL {name} nu este instalată. Alegeți alt shell în Preferințe."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
 msgstr "Contul nu poate avea mai multe bucketuri."
@@ -17785,6 +17811,10 @@ msgid_plural "This multipart archive has more than {count} volumes"
 msgstr[0] "Această arhivă în mai multe părți are mai mult de {count} volum"
 msgstr[1] "Această arhivă în mai multe părți are mai mult de {count} volume"
 msgstr[2] "Această arhivă în mai multe părți are mai mult de {count} de volume"
+
+#: crates/lcmd-app/src/window/commands.rs
+msgid "This name cannot be typed into a shell"
+msgstr "Acest nume nu poate fi tastat într-un shell"
 
 #: crates/lcmd-app/src/operations/copy_here.rs
 msgid "This name cannot be used here"
@@ -27466,6 +27496,16 @@ msgstr ""
 "{location} nu este un dosar local; comenzile de utilizator lucrează doar cu "
 "fișiere locale"
 
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "{location} is not reachable from {name}"
+msgstr "{location} nu este accesibil din {name}"
+
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/window/terminal_panel.rs
+msgid "{location} is not reachable from {name}: the terminal stays where it is"
+msgstr "{location} nu este accesibil din {name}: terminalul rămâne unde este"
+
 #. Translators: the file system of a partition that is a member of a volume group; {manager} is a volume manager such as LVM2, {group} the name of the group.
 #. Translators: as above, the volume group a partition belongs to.
 #: crates/lcmd-formats/src/archive/vdisk/mod.rs
@@ -27538,6 +27578,11 @@ msgid_plural "{names}, +{n} more"
 msgstr[0] "{names}, +{n} în plus"
 msgstr[1] "{names}, +{n} în plus"
 msgstr[2] "{names}, +{n} în plus"
+
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/settings/rows.rs
+msgid "{name} (WSL, not installed)"
+msgstr "{name} (WSL, neinstalată)"
 
 #. Translators: {name} is the name of a network location that is copied.
 #: crates/lcmd-core/src/network/location.rs
@@ -27745,6 +27790,11 @@ msgid ""
 msgstr ""
 "{name} este pe un sistem de fișiere montat fără permisiunea de a rula "
 "programe; se deschide ca document"
+
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "{name} is still starting"
+msgstr "{name} încă pornește"
 
 #. Translators: {name} is a quoted name.
 #: crates/lcmd-core/src/tools/rename/paths.rs

@@ -90,6 +90,13 @@ impl LcmdWindow {
             .is_some_and(lcmd_app::terminal::Terminal::is_idle)
     }
 
+    /// What the terminal panel says instead of showing a shell.
+    #[cfg(all(test, embedded_terminal))]
+    pub(crate) fn terminal_missing_text(&self) -> Option<String> {
+        let missing = self.imp().terminal_missing.borrow();
+        missing.as_ref().map(|label| label.label().to_string())
+    }
+
     /// What closing this window would stop in its terminal.
     #[cfg(embedded_terminal)]
     pub(crate) fn terminal_program(&self) -> Option<lcmd_app::terminal::Running> {
@@ -190,10 +197,15 @@ impl LcmdWindow {
         on_mount: &dyn Fn(&std::path::Path) -> bool,
         to: &std::path::Path,
     ) -> crate::places::drives::TerminalLeave {
-        use crate::places::drives::TerminalLeave;
+        // What a shell of WSL has open is only in its reports.
+        #[cfg(embedded_terminal)]
+        if self.running_distribution().is_some() {
+            return self.leave_reported_dir(on_mount, to);
+        }
         // The shell's folder is read from /proc (Linux).
         #[cfg(all(target_os = "linux", embedded_terminal))]
         {
+            use crate::places::drives::TerminalLeave;
             let terminal = self.imp().terminal.borrow();
             let Some(terminal) = terminal.as_ref() else {
                 return TerminalLeave::NotThere;
@@ -223,28 +235,7 @@ impl LcmdWindow {
         // Windows: from what the shell itself reports.
         #[cfg(all(windows, embedded_terminal))]
         {
-            use lcmd_app::terminal::Leave;
-            let terminal = self.imp().terminal.borrow();
-            let Some(terminal) = terminal.as_ref() else {
-                return TerminalLeave::NotThere;
-            };
-            // cmd cannot `cd` into a network folder.
-            let home = glib::home_dir();
-            let to = if to.to_string_lossy().starts_with(r"\\") {
-                home.as_path()
-            } else {
-                to
-            };
-            match terminal.leave_folders(on_mount, to) {
-                Leave::NotThere => TerminalLeave::NotThere,
-                Leave::Busy => TerminalLeave::Busy,
-                Leave::Sent(folder) => {
-                    // Not always `to`: recording another folder than the
-                    // shell's would skip the `cd` of a later visit there.
-                    *self.imp().terminal_location.borrow_mut() = Some(Location::Local(folder));
-                    TerminalLeave::Moved
-                }
-            }
+            self.leave_reported_dir(on_mount, to)
         }
         #[cfg(not(any(
             all(target_os = "linux", embedded_terminal),
@@ -252,8 +243,82 @@ impl LcmdWindow {
         )))]
         {
             let _ = (on_mount, to);
-            TerminalLeave::NotThere
+            crate::places::drives::TerminalLeave::NotThere
         }
+    }
+
+    /// [`Self::leave_terminal_dir`] for a shell that reports its folder.
+    #[cfg(embedded_terminal)]
+    fn leave_reported_dir(
+        &self,
+        on_mount: &dyn Fn(&std::path::Path) -> bool,
+        to: &std::path::Path,
+    ) -> crate::places::drives::TerminalLeave {
+        use crate::places::drives::TerminalLeave;
+        use lcmd_app::terminal::Leave;
+        let terminal = self.imp().terminal.borrow();
+        let Some(terminal) = terminal.as_ref() else {
+            return TerminalLeave::NotThere;
+        };
+        // cmd cannot `cd` into a network folder.
+        let home = glib::home_dir();
+        let to = if to.to_string_lossy().starts_with(r"\\") {
+            home.as_path()
+        } else {
+            to
+        };
+        match terminal.leave_folders(on_mount, to) {
+            Leave::NotThere => TerminalLeave::NotThere,
+            Leave::Busy => TerminalLeave::Busy,
+            Leave::Sent(folder) => {
+                // Not always `to`: recording another folder than the
+                // shell's would skip the `cd` of a later visit there.
+                *self.imp().terminal_location.borrow_mut() = Some(Location::Local(folder));
+                TerminalLeave::Moved
+            }
+        }
+    }
+
+    /// The distribution of WSL whose shell runs in the terminal panel.
+    #[cfg_attr(not(embedded_terminal), allow(clippy::unused_self))]
+    pub(crate) fn running_distribution(&self) -> Option<String> {
+        #[cfg(embedded_terminal)]
+        return self
+            .imp()
+            .terminal
+            .borrow()
+            .as_ref()
+            .filter(|terminal| !terminal.is_stopped())
+            .and_then(lcmd_app::terminal::Terminal::distribution);
+        #[cfg(not(embedded_terminal))]
+        None
+    }
+
+    /// Whether the terminal panel's shell is, or would be, one of WSL.
+    pub(crate) fn panel_shell_in_wsl(&self) -> bool {
+        #[cfg(embedded_terminal)]
+        return self
+            .embedded_shell()
+            .is_ok_and(|shell| lcmd_core::wsl::distribution_in(&shell).is_some());
+        #[cfg(not(embedded_terminal))]
+        false
+    }
+
+    /// The panel shows a folder the shell of `distribution` cannot reach.
+    #[cfg(embedded_terminal)]
+    fn terminal_cannot_reach(&self, distribution: &str, folder: &std::path::Path) {
+        if !self.imp().terminal_slot.is_visible() {
+            return;
+        }
+        // Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+        let message =
+            gettext("{location} is not reachable from {name}: the terminal stays where it is")
+                .fill(&[("location", &folder.display()), ("name", &distribution)]);
+        self.notify(
+            crate::window::notice::Notice::new(message)
+                .anywhere()
+                .replacing("terminal-unreachable"),
+        );
     }
 
     /// Whether the shell has still to run the `cd` of
@@ -292,6 +357,9 @@ impl LcmdWindow {
             if let Some(old) = self.imp().terminal.borrow_mut().take() {
                 self.imp().terminal_slot.remove(old.widget());
             }
+            if let Some(old) = self.imp().terminal_missing.take() {
+                self.imp().terminal_slot.remove(&old);
+            }
             let location = self.location(self.active());
             let mut config = self.config_snapshot().terminal;
             // The window gates following so changes to the setting apply to the existing shell.
@@ -302,7 +370,19 @@ impl LcmdWindow {
                     window.show_setting_error(&error.to_string());
                 }
             })
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| {
+                let message = error.to_string();
+                if matches!(error, lcmd_app::terminal::TerminalError::NoDistribution(_)) {
+                    self.show_terminal_missing(&message);
+                }
+                message
+            })?;
+            let weak = self.downgrade();
+            terminal.connect_unreachable(move |distribution, folder| {
+                if let Some(window) = weak.upgrade() {
+                    window.terminal_cannot_reach(distribution, folder);
+                }
+            });
             let weak = self.downgrade();
             terminal.connect_directory_changed(move |directory| {
                 if let Some(window) = weak.upgrade() {
@@ -316,6 +396,24 @@ impl LcmdWindow {
             *self.imp().terminal_location.borrow_mut() = Some(location);
         }
         Ok(())
+    }
+
+    /// Says in the terminal panel why it has no shell. No other one is
+    /// started in its place.
+    #[cfg(embedded_terminal)]
+    fn show_terminal_missing(&self, message: &str) {
+        let label = gtk::Label::builder()
+            .label(message)
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .hexpand(true)
+            .vexpand(true)
+            .margin_start(12)
+            .margin_end(12)
+            .build();
+        self.imp().terminal_slot.append(&label);
+        self.imp().terminal_missing.replace(Some(label));
+        self.restore_terminal_height();
     }
 
     /// The program of the shell in the terminal panel, or of the one that will
@@ -369,7 +467,10 @@ impl LcmdWindow {
         }
         let location = Location::local(directory);
         *self.imp().terminal_location.borrow_mut() = Some(location.clone());
-        if self.location(self.active()) != location && directory.is_dir() {
+        // Looking at a folder of a distribution may block; its shell is there.
+        if self.location(self.active()) != location
+            && (directory.to_str().is_some_and(lcmd_core::wsl::is_share) || directory.is_dir())
+        {
             self.dispatch(Msg::Navigate(location));
         }
     }

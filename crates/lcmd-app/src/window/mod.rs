@@ -233,6 +233,9 @@ mod imp {
         pub(super) command_result: RefCell<Option<String>>,
         #[cfg(embedded_terminal)]
         pub(super) terminal: RefCell<Option<lcmd_app::terminal::Terminal>>,
+        /// Shown in the terminal panel instead of a shell that cannot start.
+        #[cfg(embedded_terminal)]
+        pub(super) terminal_missing: RefCell<Option<gtk::Label>>,
         #[cfg(embedded_terminal)]
         pub(super) terminal_location: RefCell<Option<Location>>,
         /// The shell covers the panels, command line and function-key bar.

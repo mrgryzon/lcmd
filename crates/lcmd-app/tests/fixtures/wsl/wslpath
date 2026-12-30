@@ -1,0 +1,9 @@
+#!/bin/sh
+# `wslpath -u`: the folder of the stand-in's drive is mounted at another path.
+case $2 in
+    "$LCMD_TEST_DRIVE"*) printf '%s\n' "$LCMD_TEST_MOUNT${2#"$LCMD_TEST_DRIVE"}" ;;
+    *)
+        echo "wslpath: $2" >&2
+        exit 1
+        ;;
+esac

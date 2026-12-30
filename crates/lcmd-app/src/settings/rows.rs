@@ -438,7 +438,19 @@ pub(super) fn add_shell_picker(window: &LcmdWindow, group: &SettingsGroup, setti
             return;
         }
     };
-    let shells = Rc::new(lcmd_core::shells::installed_shells());
+    let mut shells = lcmd_core::shells::installed_shells();
+    // A distribution that is gone keeps its row, so that the choice stays
+    // readable.
+    if let Some(name) = lcmd_core::wsl::distribution_in(&value)
+        && !shells.iter().any(|shell| shell.command == value)
+    {
+        shells.push(Shell {
+            command: value.clone(),
+            // Translators: {name} is a Linux distribution of WSL.
+            label: gettext("{name} (WSL, not installed)").fill(&[("name", &name)]),
+        });
+    }
+    let shells = Rc::new(shells);
     let (labels, selected) = shell_picker_rows(&value, &shells, &default_shell_name());
     let other = u32::try_from(labels.len() - 1).unwrap_or(0);
     let model = gtk::StringList::new(&labels.iter().map(String::as_str).collect::<Vec<_>>());

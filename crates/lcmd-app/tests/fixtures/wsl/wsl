@@ -1,0 +1,14 @@
+#!/bin/sh
+# Stands in for wsl.exe in tests: drops its options and runs the rest here.
+# Tests link to it from a folder of their own, whose file `env` sets up the
+# "distribution".
+set -e
+. "${0%/*}/env"
+PATH=$(dirname "$(readlink -f "$0")"):$PATH
+export PATH
+shift 2
+if [ "$1" = --exec ]; then
+    shift
+    exec "$@"
+fi
+exec /bin/sh

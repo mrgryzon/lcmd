@@ -114,7 +114,8 @@ fn program_context(window: &LcmdWindow) -> ProgramContext {
 /// command interpreter).
 pub(super) fn user_shell(config: &Config) -> String {
     let configured = config.terminal.shell.trim();
-    if !configured.is_empty() {
+    // A distribution of WSL is for the terminal panel only.
+    if !configured.is_empty() && lcmd_core::wsl::distribution_in(configured).is_none() {
         return configured.to_owned();
     }
     if cfg!(windows) {
@@ -206,7 +207,12 @@ fn run_as(window: &LcmdWindow, command: &UserCommandConfig, test: bool) {
     let context = program_context(window);
     let prompts = program.prompts().to_vec();
     let title = command.display_title().to_owned();
-    let command = command.clone();
+    let mut command = command.clone();
+    // Commands are Windows programs with Windows paths: a shell of WSL in the
+    // terminal panel cannot take them, so they get a window of their own.
+    if command.run == RunMode::EmbeddedTerminal && window.panel_shell_in_wsl() {
+        command.run = RunMode::ExternalTerminal;
+    }
     let weak = window.downgrade();
     let with_answers = move |answers: BTreeMap<String, String>| {
         let Some(window) = weak.upgrade() else {

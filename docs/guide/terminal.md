@@ -9,8 +9,8 @@ are looking at.
 - [The command line](#the-command-line)
 - [`cd` moves the panel](#cd-moves-the-panel)
 - [Showing the output](#showing-the-output)
-- [The terminal](#the-terminal), [shells](#which-shell) and
-  [colours](#colours)
+- [The terminal](#the-terminal), [shells](#which-shell),
+  [WSL](#wsl-distributions-on-windows) and [colours](#colours)
 - [Platform notes](#platform-notes)
 
 ## The command line
@@ -152,6 +152,45 @@ With no arguments of your own, fish, bash and zsh are started so that lcmd can
 follow and change the folder without printing a `cd` command. Your configuration
 files (such as `~/.bashrc`) are used and not changed. The fish greeting is not shown. Other shells get
 a plain `cd` command. PowerShell loads your profile as usual.
+
+### WSL distributions on Windows
+
+With WSL installed, the "Shell" list also offers each distribution, such as
+"Ubuntu (WSL)". The terminal then runs that distribution's own login shell.
+bash, zsh and fish follow the panel as above; with another shell the panel moves
+the shell, but not the other way round.
+
+```toml
+[terminal]
+shell = "wsl:Ubuntu"
+```
+
+What changes while such a shell runs:
+
+- The shell has its own paths. `C:\Users\me` is `/mnt/c/Users/me` there, and a
+  folder of the distribution is `\\wsl.localhost\Ubuntu\...` in the panel.
+- `cd` in the command line goes to the shell, so type Linux paths there
+  (`cd /etc`, `cd ~`). The panel follows.
+- **Ctrl+Enter** and **Ctrl+Shift+Enter** insert names and paths as the
+  distribution knows them.
+- A folder the distribution cannot reach (a network share, a drive it has not
+  mounted, another distribution) is said once; the shell stays where it is, and
+  the command line refuses to run commands there.
+- A distribution that has to start first can take a while to show its prompt.
+  What you run meanwhile waits for it.
+
+The command line and the terminal are the only places that use the
+distribution. Your own commands, scripts, "Run" and "Open terminal" outside lcmd
+stay on the Windows side, with Windows paths; a command set to run in the
+terminal panel gets a window of its own instead.
+
+A distribution that was never started is set up first: lcmd starts it plainly,
+types nothing into it, and follows it from the next start of the terminal (type
+`exit` and open the terminal again). If the chosen distribution is removed, the
+terminal says so and starts no other shell.
+
+WSL can hold a drive for as long as a distribution runs, wherever its shell is.
+lcmd moves the shell off a drive you eject, but never ends a distribution.
 
 ### Colours
 

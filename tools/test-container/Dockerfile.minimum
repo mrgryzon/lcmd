@@ -5,7 +5,8 @@
 # ProFTPD and vsftpd are for the tests of the FTP client; Debian does not let
 # both be installed, so vsftpd is only unpacked.
 # Dovecot is for the tests of the IMAP sample plugin, at-spi2-core for those
-# that read the accessibility bus, Pillow for the picture sample.
+# that read the accessibility bus, Pillow for the picture sample, zsh and fish
+# for those of the shell integration.
 # Used by `tools/test-in-container.sh --minimum`.
 FROM debian:13
 
@@ -23,7 +24,7 @@ RUN apt-get update \
         adwaita-icon-theme fonts-dejavu-core shared-mime-info gvfs gvfs-backends xdg-utils \
         gstreamer1.0-plugins-base gstreamer1.0-plugins-good imagemagick \
         zip unzip 7zip libarchive-tools zstd locales e2fsprogs openssh-client openssh-server \
-        openssl proftpd-core proftpd-mod-crypto libwrap0 libcap2 libpam0g dovecot-imapd \
+        openssl proftpd-core proftpd-mod-crypto libwrap0 libcap2 libpam0g dovecot-imapd zsh fish \
     && (cd /tmp && apt-get download vsftpd && dpkg -x vsftpd_*.deb /opt/vsftpd && rm vsftpd_*.deb) \
     && ln -s /opt/vsftpd/usr/sbin/vsftpd /usr/sbin/vsftpd \
     && echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen && locale-gen \

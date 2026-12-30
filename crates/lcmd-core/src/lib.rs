@@ -45,7 +45,7 @@ pub use model::{
     grid_nav, name_order, optional_columns, places, session, sort, state, store, windows_clipboard,
     windows_drag,
 };
-pub use platform::{elevate, fonts, icon_themes, launch, plugins, shells, updates};
+pub use platform::{elevate, fonts, icon_themes, launch, plugins, shells, updates, winpath, wsl};
 pub use tools::{
     diff, disk_usage, duplicates, file_list, folder_size, git, mark_conditions, metadata, owner,
     plugin_fields, plugin_viewer, quick_compare, rename, results_check, search, sync, viewer,

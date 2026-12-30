@@ -2,7 +2,8 @@
 //!
 //! On Unix the list comes from `/etc/shells`; on Windows it is PowerShell 7
 //! (`pwsh.exe`), Windows PowerShell and the command interpreter, wherever they
-//! are found. The parsing and the search take the file system as a predicate,
+//! are found. Each distribution of WSL is one more ([`crate::wsl`]).
+//! The parsing and the search take the file system as a predicate,
 //! so they are testable anywhere.
 
 use std::ffi::{OsStr, OsString};
@@ -142,9 +143,23 @@ pub fn windows_shells(
     shells
 }
 
-/// The shells installed on this system (see the module documentation).
+/// The shells installed on this system (see the module documentation),
+/// followed by the distributions of WSL.
 #[must_use]
 pub fn installed_shells() -> Vec<Shell> {
+    let mut shells = system_shells();
+    shells.extend(
+        crate::wsl::installed()
+            .into_iter()
+            .map(|distribution| Shell {
+                command: crate::wsl::setting_value(&distribution.name),
+                label: format!("{} (WSL)", distribution.name),
+            }),
+    );
+    shells
+}
+
+fn system_shells() -> Vec<Shell> {
     #[cfg(windows)]
     {
         let program_files = ["ProgramFiles", "ProgramW6432"]

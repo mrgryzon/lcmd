@@ -1,0 +1,3 @@
+#!/bin/sh
+# The login shell of the stand-in's user.
+printf 'user:x:1000:1000::%s:%s\n' "$HOME" "$LCMD_TEST_SHELL"

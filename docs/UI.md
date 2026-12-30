@@ -320,6 +320,19 @@ entry, so it is not typed into the running program (use the terminal itself
 for that). A shell without integration (custom arguments, other shells) relies
 on the foreground process group check only.
 
+On Windows a shell may be the login shell of a WSL distribution
+(`terminal.shell = "wsl:NAME"`). `lcmd_core::wsl` reads the list from the
+registry only, so that looking starts nothing, and translates paths with the
+drive mounts the shell reports; `terminal/wsl.rs` starts it with `wsl.exe`,
+`WSLENV` carrying the integration. The reports are window titles, each the last
+title of its prompt (the Windows console forwards no title that another follows
+at once). A panel folder the distribution cannot reach is said once in a notice,
+nothing is typed, and the command line refuses commands (not `cd`) until the
+folders agree again. `\\wsl.localhost` folders are never looked at on the main
+thread. Only the terminal panel, the command line and inserted names use the
+distribution; a user command set to run in the panel gets an external window
+(`tests/wsl_shell_tests.rs`, with a stand-in for `wsl.exe`).
+
 Thumbnails are available from Left/Right > Thumbnails or Ctrl+Shift+F2. They also
 show images inside archives and disk images (ZIP, TAR, 7z, RAR, ISO/UDF/CUE discs,
 floppies, partitions of virtual disks): the previews are made in the background

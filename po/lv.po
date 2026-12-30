@@ -796,6 +796,13 @@ msgstr ""
 "Koplietojums vai failu sistēma ar šādu nosaukumu vēl tiek dzēsta. Mēģiniet "
 "vēlreiz pēc minūtes."
 
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/places/drives.rs
+msgid ""
+"A shell of {name} runs in the terminal. WSL may hold the drive for as long "
+"as a distribution runs."
+msgstr "Terminālī darbojas {name} čaula. WSL var turēt disku, kamēr darbojas kāds distributīvs."
+
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
 msgstr "Motīvu pievieno no mapes vai no ZIP vai TAR arhīva."
@@ -2469,6 +2476,11 @@ msgstr "Nevar salīdzināt: viena paneļa mapi neizdevās atvērt"
 #: crates/lcmd-app/src/window/commands.rs
 msgid "Cannot execute commands in {location}: not a local folder"
 msgstr "Nevar izpildīt komandas vietā {location}: tā nav lokāla mape"
+
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "Cannot execute commands in {location}: not reachable from {name}"
+msgstr "Nevar izpildīt komandas vietā {location}: tā nav sasniedzama no {name}"
 
 #. Translators: {error} is the reason the text could not be formatted.
 #: crates/lcmd-app/src/viewer/viewer_widget/formatted.rs
@@ -6315,6 +6327,13 @@ msgstr "Atrast tekstu vai heksadecimālus baitus"
 #: crates/lcmd-app/src/network/ftp.rs
 msgid "Fingerprint trusted before"
 msgstr "Iepriekš uzticētais pirkstu nospiedums"
+
+#. Translators: {name} is a Linux distribution of WSL; exit is a shell command.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid ""
+"Finish setting up {name} in the terminal, then end its shell with “exit” and "
+"open the terminal again"
+msgstr "Pabeidziet {name} iestatīšanu terminālī, tad beidziet tā čaulu ar “exit” un atveriet termināli vēlreiz"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15008,6 +15027,13 @@ msgstr "VHDX attēls vairs nevar augt"
 msgid "The VMDK image cannot grow any more"
 msgstr "VMDK attēls vairs nevar augt"
 
+#. Translators: {name} is a Linux distribution of WSL, e.g. Ubuntu.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid ""
+"The WSL distribution {name} is not installed. Choose another shell in "
+"Preferences."
+msgstr "WSL distributīvs {name} nav instalēts. Iestatījumos izvēlieties citu čaulu."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
 msgstr "Kontā nevar būt vairāk spaiņu."
@@ -17571,6 +17597,10 @@ msgid_plural "This multipart archive has more than {count} volumes"
 msgstr[0] "Šim daudzdaļu arhīvam ir vairāk nekā {count} sējums"
 msgstr[1] "Šim daudzdaļu arhīvam ir vairāk nekā {count} sējumi"
 msgstr[2] "Šim daudzdaļu arhīvam ir vairāk nekā {count} sējumu"
+
+#: crates/lcmd-app/src/window/commands.rs
+msgid "This name cannot be typed into a shell"
+msgstr "Šo nosaukumu nevar ierakstīt čaulā"
 
 #: crates/lcmd-app/src/operations/copy_here.rs
 msgid "This name cannot be used here"
@@ -27076,6 +27106,16 @@ msgstr ""
 "{location} nav lokāla mape; lietotāja komandas darbojas tikai ar lokāliem "
 "failiem"
 
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "{location} is not reachable from {name}"
+msgstr "{location} nav sasniedzama no {name}"
+
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/window/terminal_panel.rs
+msgid "{location} is not reachable from {name}: the terminal stays where it is"
+msgstr "{location} nav sasniedzama no {name}: terminālis paliek, kur ir"
+
 #. Translators: the file system of a partition that is a member of a volume group; {manager} is a volume manager such as LVM2, {group} the name of the group.
 #. Translators: as above, the volume group a partition belongs to.
 #: crates/lcmd-formats/src/archive/vdisk/mod.rs
@@ -27146,6 +27186,11 @@ msgid_plural "{names}, +{n} more"
 msgstr[0] "{names}, vēl +{n}"
 msgstr[1] "{names}, vēl +{n}"
 msgstr[2] "{names}, vēl +{n}"
+
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/settings/rows.rs
+msgid "{name} (WSL, not installed)"
+msgstr "{name} (WSL, nav instalēts)"
 
 #. Translators: {name} is the name of a network location that is copied.
 #: crates/lcmd-core/src/network/location.rs
@@ -27348,6 +27393,11 @@ msgid ""
 msgstr ""
 "{name} atrodas failu sistēmā, kas montēta bez atļaujas palaist programmas; "
 "atver to kā dokumentu"
+
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "{name} is still starting"
+msgstr "{name} vēl startējas"
 
 #. Translators: {name} is a quoted name.
 #: crates/lcmd-core/src/tools/rename/paths.rs

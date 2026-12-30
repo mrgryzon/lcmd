@@ -135,10 +135,24 @@ pub fn kind() -> Kind {
     }
 }
 
-/// A new backend of the current [`kind`], with `scrollback` lines of history.
+/// The backend for a shell whose reports come in window titles only (a
+/// distribution of WSL): the built-in emulator, which hands them on.
 #[must_use]
-pub fn new_backend(scrollback: u32) -> Rc<dyn Backend> {
-    match kind() {
+pub fn titles_kind() -> Kind {
+    #[cfg(builtin_terminal)]
+    {
+        Kind::Builtin
+    }
+    #[cfg(not(builtin_terminal))]
+    {
+        kind()
+    }
+}
+
+/// A new backend of `kind`, with `scrollback` lines of history.
+#[must_use]
+pub fn new_backend(kind: Kind, scrollback: u32) -> Rc<dyn Backend> {
+    match kind {
         #[cfg(vte_terminal)]
         Kind::Vte => Rc::new(vte_backend::VteBackend::new(scrollback)),
         #[cfg(builtin_terminal)]

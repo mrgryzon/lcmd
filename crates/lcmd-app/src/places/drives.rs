@@ -490,7 +490,20 @@ fn start_operation(
                     window.notify(if eject { notice.anywhere() } else { notice });
                 }
                 Err(error) if error.is_empty() => {}
-                Err(error) => {
+                Err(mut error) => {
+                    // WSL holds drives for as long as a distribution runs, and
+                    // lcmd does not end one.
+                    if eject && let Some(distribution) = window.running_distribution() {
+                        error.push('\n');
+                        error.push_str(
+                            // Translators: {name} is a Linux distribution of WSL.
+                            &gettext(
+                                "A shell of {name} runs in the terminal. WSL may hold the drive \
+                                 for as long as a distribution runs.",
+                            )
+                            .fill(&[("name", &distribution)]),
+                        );
+                    }
                     // Translators: {name} is a drive name, {error} the reason.
                     let message = if eject {
                         gettext("Could not eject {name}: {error}")

@@ -660,6 +660,11 @@ msgstr ""
 msgid "A share or file system of this name is still being deleted. Try again in a minute."
 msgstr ""
 
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/places/drives.rs
+msgid "A shell of {name} runs in the terminal. WSL may hold the drive for as long as a distribution runs."
+msgstr ""
+
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
 msgstr ""
@@ -2222,6 +2227,11 @@ msgstr ""
 #: crates/lcmd-app/src/commands/command_line.rs
 #: crates/lcmd-app/src/window/commands.rs
 msgid "Cannot execute commands in {location}: not a local folder"
+msgstr ""
+
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "Cannot execute commands in {location}: not reachable from {name}"
 msgstr ""
 
 #. Translators: {error} is the reason the text could not be formatted.
@@ -5925,6 +5935,11 @@ msgstr ""
 
 #: crates/lcmd-app/src/network/ftp.rs
 msgid "Fingerprint trusted before"
+msgstr ""
+
+#. Translators: {name} is a Linux distribution of WSL; exit is a shell command.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "Finish setting up {name} in the terminal, then end its shell with “exit” and open the terminal again"
 msgstr ""
 
 #: crates/lcmd-app/src/operations/mod.rs
@@ -14148,6 +14163,11 @@ msgstr ""
 msgid "The VMDK image cannot grow any more"
 msgstr ""
 
+#. Translators: {name} is a Linux distribution of WSL, e.g. Ubuntu.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "The WSL distribution {name} is not installed. Choose another shell in Preferences."
+msgstr ""
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
 msgstr ""
@@ -16286,6 +16306,10 @@ msgid "This multipart archive has more than {count} volume"
 msgid_plural "This multipart archive has more than {count} volumes"
 msgstr[0] ""
 msgstr[1] ""
+
+#: crates/lcmd-app/src/window/commands.rs
+msgid "This name cannot be typed into a shell"
+msgstr ""
 
 #: crates/lcmd-app/src/operations/copy_here.rs
 msgid "This name cannot be used here"
@@ -24900,6 +24924,15 @@ msgstr[1] ""
 msgid "{location} is not a local folder; user commands work on local files only"
 msgstr ""
 
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "{location} is not reachable from {name}"
+msgstr ""
+
+#: crates/lcmd-app/src/window/terminal_panel.rs
+msgid "{location} is not reachable from {name}: the terminal stays where it is"
+msgstr ""
+
 #. Translators: the file system of a partition that is a member of a volume group; {manager} is a volume manager such as LVM2, {group} the name of the group.
 #. Translators: as above, the volume group a partition belongs to.
 #: crates/lcmd-formats/src/archive/vdisk/mod.rs
@@ -24959,6 +24992,11 @@ msgid "{names}, +{n} more"
 msgid_plural "{names}, +{n} more"
 msgstr[0] ""
 msgstr[1] ""
+
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/settings/rows.rs
+msgid "{name} (WSL, not installed)"
+msgstr ""
 
 #. Translators: {name} is the name of a network location that is copied.
 #: crates/lcmd-core/src/network/location.rs
@@ -25128,6 +25166,11 @@ msgstr ""
 
 #: crates/lcmd-app/src/launch/run_program.rs
 msgid "{name} is on a file system mounted without permission to run programs; opening it as a document"
+msgstr ""
+
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "{name} is still starting"
 msgstr ""
 
 #. Translators: {name} is a quoted name.

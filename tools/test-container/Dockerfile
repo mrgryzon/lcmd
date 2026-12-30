@@ -3,7 +3,8 @@
 # OpenSSH (a throwaway sshd and ssh-agent for the SFTP tests) and vsftpd (the
 # same for the FTP tests; Arch has no package of ProFTPD, the other server of
 # those tests: it is in Dockerfile.minimum) and Dovecot (a throwaway server for
-# the tests of the IMAP sample plugin) and Pillow (the picture sample).
+# the tests of the IMAP sample plugin), Pillow (the picture sample), and zsh
+# and fish (the shell integration).
 # Built and used by tools/test-in-container.sh; the test binaries are built on
 # the host and mounted in, so the image has no Rust toolchain.
 FROM archlinux:latest
@@ -15,7 +16,7 @@ RUN pacman -Syu --noconfirm --needed \
         gst-plugins-base gst-plugins-good glycin imagemagick \
         xorg-server-xvfb xorg-xauth libxtst dbus \
         adwaita-icon-theme ttf-dejavu shared-mime-info gvfs xdg-utils \
-        zip unzip unrar 7zip libarchive git e2fsprogs openssh vsftpd dovecot \
+        zip unzip unrar 7zip libarchive git e2fsprogs openssh vsftpd dovecot zsh fish \
     && pacman -Scc --noconfirm
 
 # One real (non-C) locale: gettext ignores LANGUAGE in the C locale, and the

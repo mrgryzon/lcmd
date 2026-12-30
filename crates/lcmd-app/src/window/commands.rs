@@ -169,6 +169,16 @@ impl LcmdWindow {
                     // in the terminal until it is shown (Ctrl+O), or until
                     // `terminal.command_line_output` shows it.
                     window.ensure_terminal()?;
+                    let changes_folder = lcmd_app::command_line::parse_cd(command).is_some();
+                    let refusal = window
+                        .imp()
+                        .terminal
+                        .borrow()
+                        .as_ref()
+                        .and_then(|terminal| terminal.refusal(&location, changes_folder));
+                    if let Some(refusal) = refusal {
+                        return Err(refusal);
+                    }
                     let finished_window = weak.clone();
                     window
                         .imp()
@@ -247,6 +257,12 @@ impl LcmdWindow {
         if !self.config_snapshot().terminal.follow_active_directory {
             return Ok(false);
         }
+        // The paths of a distribution are its own: its shell reads them, and
+        // the panel follows its report.
+        #[cfg(embedded_terminal)]
+        if self.panel_shell_in_wsl() && matches!(self.location(self.active()), Location::Local(_)) {
+            return Ok(false);
+        }
         let base = match self.location(self.active()) {
             Location::Local(path) => Some(path),
             #[cfg(embedded_terminal)]
@@ -312,9 +328,49 @@ impl LcmdWindow {
             .or_else(|| std::env::var("SHELL").ok())
             .unwrap_or_default();
         let kind = lcmd_app::shell_integration::ShellKind::detect(&shell);
+        #[cfg(embedded_terminal)]
+        let (word, kind) = if self.panel_shell_in_wsl() {
+            match self.word_for_distribution(&entry, full_path) {
+                Ok(word) => word,
+                Err(error) => {
+                    self.show_setting_error(&error);
+                    return;
+                }
+            }
+        } else {
+            (word, kind)
+        };
         let text = append_word(&line.text(), &shell_quote(&word, kind));
         line.set_text(&text);
         line.set_position(-1);
+    }
+
+    /// The name (or full path) of `entry` as the shell of a distribution
+    /// knows it, and that shell's kind.
+    #[cfg(embedded_terminal)]
+    fn word_for_distribution(
+        &self,
+        entry: &lcmd_core::Entry,
+        full_path: bool,
+    ) -> Result<(String, lcmd_app::shell_integration::ShellKind), String> {
+        // Its drives are what it has mounted: the shell has to say.
+        self.ensure_terminal()?;
+        let terminal = self.imp().terminal.borrow();
+        let terminal = terminal
+            .as_ref()
+            .ok_or_else(|| gettext("Terminal is unavailable"))?;
+        let word = match &entry.location {
+            Location::Local(path) if full_path => terminal
+                .path_in_distribution(path)
+                .map_err(|error| error.to_string())?,
+            location if full_path => location.to_string(),
+            _ => lcmd_core::wsl::linux_name(&entry.name.to_string_lossy()),
+        };
+        // Keys that the line editor would act on.
+        if word.chars().any(char::is_control) {
+            return Err(gettext("This name cannot be typed into a shell"));
+        }
+        Ok((word, terminal.kind()))
     }
 
     /// After an in-window dialog closes, GTK restores the focus to the widget

@@ -798,6 +798,13 @@ msgstr ""
 "Zdieľaný priečinok alebo súborový systém s týmto názvom sa stále odstraňuje. "
 "Skúste to znova o minútu."
 
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/places/drives.rs
+msgid ""
+"A shell of {name} runs in the terminal. WSL may hold the drive for as long "
+"as a distribution runs."
+msgstr "V termináli beží shell distribúcie {name}. WSL môže disk držať, kým distribúcia beží."
+
 #: crates/lcmd-core/src/appearance/skin/install.rs
 msgid "A skin is added from a folder or from a ZIP or TAR archive."
 msgstr "Skin sa pridáva z priečinka alebo z archívu ZIP či TAR."
@@ -2470,6 +2477,11 @@ msgstr "Nemožno porovnať: priečinok niektorého panela sa nepodarilo otvoriť
 msgid "Cannot execute commands in {location}: not a local folder"
 msgstr ""
 "Príkazy nemožno spúšťať v umiestnení {location}: nie je to lokálny priečinok"
+
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "Cannot execute commands in {location}: not reachable from {name}"
+msgstr "Príkazy nemožno spúšťať v {location}: z {name} nie je dostupné"
 
 #. Translators: {error} is the reason the text could not be formatted.
 #: crates/lcmd-app/src/viewer/viewer_widget/formatted.rs
@@ -6332,6 +6344,13 @@ msgstr "Hľadať text alebo bajty v šestnástkovej sústave"
 #: crates/lcmd-app/src/network/ftp.rs
 msgid "Fingerprint trusted before"
 msgstr "Predtým dôveryhodný odtlačok"
+
+#. Translators: {name} is a Linux distribution of WSL; exit is a shell command.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid ""
+"Finish setting up {name} in the terminal, then end its shell with “exit” and "
+"open the terminal again"
+msgstr "Dokončite v termináli nastavenie distribúcie {name}, potom jej shell ukončite príkazom „exit“ a otvorte terminál znova"
 
 #: crates/lcmd-app/src/operations/mod.rs
 msgid "Finishing write to {name}…"
@@ -15044,6 +15063,13 @@ msgstr "Obraz VHDX už nemôže rásť"
 msgid "The VMDK image cannot grow any more"
 msgstr "Obraz VMDK už nemôže rásť"
 
+#. Translators: {name} is a Linux distribution of WSL, e.g. Ubuntu.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid ""
+"The WSL distribution {name} is not installed. Choose another shell in "
+"Preferences."
+msgstr "Distribúcia WSL {name} nie je nainštalovaná. Vyberte v Predvoľbách iný shell."
+
 #: crates/lcmd-cloud/src/error.rs
 msgid "The account cannot have more buckets."
 msgstr "Účet nemôže mať ďalšie buckety."
@@ -17631,6 +17657,10 @@ msgid_plural "This multipart archive has more than {count} volumes"
 msgstr[0] "Tento viacdielny archív má viac ako {count} diel"
 msgstr[1] "Tento viacdielny archív má viac ako {count} diely"
 msgstr[2] "Tento viacdielny archív má viac ako {count} dielov"
+
+#: crates/lcmd-app/src/window/commands.rs
+msgid "This name cannot be typed into a shell"
+msgstr "Tento názov nemožno do shellu napísať"
 
 #: crates/lcmd-app/src/operations/copy_here.rs
 msgid "This name cannot be used here"
@@ -27158,6 +27188,16 @@ msgstr ""
 "{location} nie je miestny priečinok; používateľské príkazy pracujú iba s "
 "miestnymi súbormi"
 
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "{location} is not reachable from {name}"
+msgstr "{location} nie je z {name} dostupné"
+
+#. Translators: {location} is a folder path, {name} a Linux distribution of WSL.
+#: crates/lcmd-app/src/window/terminal_panel.rs
+msgid "{location} is not reachable from {name}: the terminal stays where it is"
+msgstr "{location} nie je z {name} dostupné: terminál zostáva, kde je"
+
 #. Translators: the file system of a partition that is a member of a volume group; {manager} is a volume manager such as LVM2, {group} the name of the group.
 #. Translators: as above, the volume group a partition belongs to.
 #: crates/lcmd-formats/src/archive/vdisk/mod.rs
@@ -27228,6 +27268,11 @@ msgid_plural "{names}, +{n} more"
 msgstr[0] "{names}, +{n} ďalší"
 msgstr[1] "{names}, +{n} ďalšie"
 msgstr[2] "{names}, +{n} ďalších"
+
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/settings/rows.rs
+msgid "{name} (WSL, not installed)"
+msgstr "{name} (WSL, nenainštalované)"
 
 #. Translators: {name} is the name of a network location that is copied.
 #: crates/lcmd-core/src/network/location.rs
@@ -27431,6 +27476,11 @@ msgid ""
 msgstr ""
 "{name} je na súborovom systéme pripojenom bez oprávnenia spúšťať programy; "
 "otvára sa ako dokument"
+
+#. Translators: {name} is a Linux distribution of WSL.
+#: crates/lcmd-app/src/terminal/terminal.rs
+msgid "{name} is still starting"
+msgstr "{name} sa ešte spúšťa"
 
 #. Translators: {name} is a quoted name.
 #: crates/lcmd-core/src/tools/rename/paths.rs

@@ -26,3 +26,6 @@ pub mod term;
 #[cfg(embedded_terminal)]
 #[path = "terminal/terminal.rs"]
 pub mod terminal;
+#[cfg(embedded_terminal)]
+#[path = "terminal/wsl.rs"]
+mod wsl_shell;

@@ -4,6 +4,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use gio::prelude::FileExt;
+
 use lcmd_core::coding::{EncodeConfig, EncodeFiles};
 use lcmd_core::{BasicPlatform, JobEvent, JobManager, JobState, Location, Outcome, VfsRegistry};
 
@@ -16,8 +18,12 @@ fn a_missing_remote_target_folder_is_made_with_its_parents() {
     registry.set_remote(Arc::new(lcmd_gio::GioVfs));
     let manager = JobManager::with_services(1, Arc::new(registry), Arc::new(BasicPlatform));
     let events = manager.subscribe();
+    // The URI of a local folder, spelled so that only GIO knows it as one.
+    let uri = gio::File::for_path(&directory)
+        .uri()
+        .replacen("file://", "file://localhost", 1);
     let target = Location::Remote {
-        uri: format!("file://localhost{}/new/deeper", directory.display()),
+        uri: format!("{uri}/new/deeper"),
     };
     let id = manager.submit(
         EncodeFiles::new(
