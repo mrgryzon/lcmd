@@ -2,6 +2,8 @@
 //! that they run on every system. Ignored: each must run in its own process on
 //! an isolated X11 display.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -202,4 +204,52 @@ fn windows_high_contrast_takes_nothing_from_windows() {
     assert_ne!(harness.color("accent_bg_color"), "#0067c0");
     assert!(!skin_subtitle(&harness).starts_with("Follows"));
     assert!(!fluent(&harness, "go-next-symbolic"));
+}
+
+#[test]
+#[ignore = "GUI test: run in its own process (tools/test-in-container.sh --ignored)"]
+fn a_start_sets_up_the_icons_once() {
+    let _registry = Fake::windows();
+    gtk::init().unwrap();
+    let settings = gtk::Settings::default().unwrap();
+    let names = Rc::new(Cell::new(0));
+    settings.connect_gtk_icon_theme_name_notify({
+        let names = Rc::clone(&names);
+        move |_| names.set(names.get() + 1)
+    });
+    let harness = Harness::new("windows-once", &[], "desktop");
+    harness.wait("the Fluent icons", &|| fluent(&harness, "go-next-symbolic"));
+    Harness::pump(Duration::from_millis(500));
+    // Each more would look up all the interface icons again and style
+    // everything anew.
+    assert_eq!(crate::appearance::kept_icons::renewals(), 1);
+    assert_eq!(names.get(), 1);
+}
+
+/// What the skin and the icon themes leave behind.
+fn look(harness: &Harness) -> Vec<String> {
+    let settings = gtk::Settings::default().unwrap();
+    vec![
+        format!("{:?}", settings.gtk_icon_theme_name()),
+        format!("{:?}", crate::appearance::theming::file_theme_name()),
+        format!("{:?}", adw::StyleManager::default().color_scheme()),
+        harness.color("accent_bg_color"),
+        shown(harness, "go-next-symbolic", gtk::TextDirection::Ltr),
+        shown(harness, "folder", gtk::TextDirection::Ltr),
+    ]
+}
+
+#[test]
+#[ignore = "GUI test: run in its own process (tools/test-in-container.sh --ignored)"]
+fn a_skin_changed_live_ends_as_a_fresh_start() {
+    let _registry = Fake::windows();
+    let harness = Harness::new("windows-again", &[], "desktop");
+    harness.wait("the Fluent icons", &|| fluent(&harness, "go-next-symbolic"));
+    let fresh = look(&harness);
+    harness.set("appearance.skin", "adwaita");
+    harness.wait("Adwaita's", &|| !fluent(&harness, "go-next-symbolic"));
+    harness.set("appearance.theme", "dark");
+    harness.set("appearance.skin", "desktop");
+    harness.set("appearance.theme", "skin");
+    harness.wait("as at the start", &|| look(&harness) == fresh);
 }

@@ -414,6 +414,69 @@ fn a_delta_replaces_only_the_rows_of_what_changed() {
     harness.delta(&all, &[]);
 }
 
+/// The name cells that are in `widget`: how many there are, and how many of
+/// them have an editor.
+fn name_cells(widget: &gtk::Widget, found: &mut (usize, usize)) {
+    if let Some(stack) = widget.downcast_ref::<gtk::Stack>()
+        && stack.child_by_name("display").is_some()
+    {
+        found.0 += 1;
+        found.1 += usize::from(stack.child_by_name("editor").is_some());
+    }
+    let mut child = widget.first_child();
+    while let Some(widget) = child {
+        name_cells(&widget, found);
+        child = widget.next_sibling();
+    }
+}
+
+/// A list makes hundreds of rows: the name cells get their text fields at the
+/// first rename, all of them, and a row is as high with one as without.
+fn editors_are_made_at_the_first_rename(id: &str, mode: &str) {
+    let harness = Harness::new(id, mode);
+    harness.window.add_css_class("compact");
+    harness.cursor_on("f0001.txt");
+    harness.pump(Duration::from_millis(300));
+    let panel = harness.window.panel(Side::Left);
+    let count = || {
+        let mut found = (0, 0);
+        name_cells(panel.upcast_ref(), &mut found);
+        found
+    };
+    let (cells, editors) = count();
+    assert!(cells > 10, "{cells}");
+    assert_eq!(editors, 0);
+    let row = panel.name_cell_display().expect("the cell of the cursor");
+    let cell = row.parent().expect("its stack");
+    let height = cell.height();
+    for _ in 0..2 {
+        assert!(panel.begin_inline_rename());
+        harness.wait("the editor", &|| panel.editing_name_cell().is_some());
+        harness.pump(Duration::from_millis(300));
+        let (cells, editors) = count();
+        assert_eq!(editors, cells, "the row an editor moves to has one");
+        assert_eq!(cell.height(), height);
+        let editor = panel.editing_name_cell().unwrap();
+        assert_eq!(editor.text(), "f0001.txt");
+        editor.emit_activate();
+        harness.wait("the editor to close", &|| {
+            panel.editing_name_cell().is_none()
+        });
+    }
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn name_cells_of_the_full_view_get_editors_at_the_first_rename() {
+    editors_are_made_at_the_first_rename("NameEditorFull", "full");
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn name_cells_of_the_brief_view_get_editors_at_the_first_rename() {
+    editors_are_made_at_the_first_rename("NameEditorBrief", "brief");
+}
+
 /// A file that changes while its name is being typed (a download, a log): the
 /// editor stays open with the typed text, and nothing is renamed before Enter.
 fn a_change_of_the_edited_file_keeps_the_editor(id: &str, mode: &str) {

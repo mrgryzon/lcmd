@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Windows: lcmd starts faster.
+- In the Brief view, a file that changed while you were typing its new name
+  could be renamed to what you had typed so far.
 - A server whose name cannot be looked up is now reported as such, with a note
   that the name may be wrong or that there may be no network connection.
   Without a network, SFTP used to say that no SSH key was found.

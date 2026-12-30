@@ -364,7 +364,9 @@ fn pictures_show_keep_the_layout_and_follow_their_files() {
         "{}",
         icon_theme_name()
     );
-    assert!(theming::file_theme_name().unwrap().ends_with("-files"));
+    // Both fall back on the same theme here, so one theme of the skin serves
+    // the files too.
+    assert_eq!(theming::file_theme_name(), Some(icon_theme_name()));
     assert!(
         icon_file("folder").contains("lcmd-skin-icons-"),
         "{}",

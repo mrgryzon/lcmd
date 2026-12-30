@@ -904,6 +904,10 @@ fn watch_name(
     });
 }
 
+/// The cell of a name: a stack that shows the name. A list has hundreds of
+/// cells, and a text field each was much of the time a folder took to show: the
+/// editors are added at the first rename of the panel, to all its cells at once
+/// (see `PanelView::make_name_editors`), and to cells made after that here.
 fn name_cell(item: &gtk::ListItem, weak_panel: &glib::WeakRef<PanelView>) -> gtk::Stack {
     let stack = gtk::Stack::new();
     stack.set_hexpand(true);
@@ -913,14 +917,27 @@ fn name_cell(item: &gtk::ListItem, weak_panel: &glib::WeakRef<PanelView>) -> gtk
     display.set_hexpand(true);
     display.add_css_class("name-cell-label");
     stack.add_named(&display, Some("display"));
+    stack.set_visible_child_name("display");
+    if let Some(panel) = weak_panel.upgrade()
+        && !panel.keep_name_cell(&stack, item)
+    {
+        add_name_editor(&stack, item, weak_panel);
+    }
+    stack
+}
 
+/// Adds the editor of the name to `stack`, the cell of `item`.
+pub(super) fn add_name_editor(
+    stack: &gtk::Stack,
+    item: &gtk::ListItem,
+    weak_panel: &glib::WeakRef<PanelView>,
+) {
     let editor = gtk::Entry::new();
     editor.set_has_frame(false);
     crate::a11y::label(&editor, &gettext("Name"));
     editor.set_hexpand(true);
     stack.add_named(&editor, Some("editor"));
-    stack.set_visible_child_name("display");
-    watch_name(&stack, &editor, item, weak_panel);
+    watch_name(stack, &editor, item, weak_panel);
 
     let weak_item = item.downgrade();
     let weak_stack = stack.downgrade();
@@ -952,7 +969,6 @@ fn name_cell(item: &gtk::ListItem, weak_panel: &glib::WeakRef<PanelView>) -> gtk
         }
     });
     editor.add_controller(focus);
-    stack
 }
 
 fn unregister_name(item: &gtk::ListItem, weak_panel: &glib::WeakRef<PanelView>, grid: bool) {

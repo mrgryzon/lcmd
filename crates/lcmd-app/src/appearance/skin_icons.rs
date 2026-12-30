@@ -69,16 +69,30 @@ pub(super) fn install(
     loaded.icons.index("").hash(&mut hasher);
     (&interface, &files).hash(&mut hasher);
     let hash = hasher.finish();
+    let interface_theme = format!("lcmd-skin-{hash:016x}-ui");
+    // One theme serves both where they fall back on the same one: its files
+    // are then written once.
+    let files_theme = if files == interface {
+        interface_theme.clone()
+    } else {
+        format!("lcmd-skin-{hash:016x}-files")
+    };
     let themes = Themes {
-        interface: format!("lcmd-skin-{hash:016x}-ui"),
-        files: format!("lcmd-skin-{hash:016x}-files"),
+        interface: interface_theme,
+        files: files_theme,
     };
     let folder = root().join(format!("{hash:016x}"));
     if !folder.join(&themes.files).join("index.theme").is_file()
         && let Err(error) = loaded
             .icons
             .write(&folder, &themes.interface, &interface)
-            .and_then(|()| loaded.icons.write(&folder, &themes.files, &files))
+            .and_then(|()| {
+                if themes.files == themes.interface {
+                    Ok(())
+                } else {
+                    loaded.icons.write(&folder, &themes.files, &files)
+                }
+            })
     {
         messages.push(
             // Translators: {reason} is why the icons could not be written.

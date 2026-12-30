@@ -15,7 +15,7 @@
 //! libadwaita's style changes.
 
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -73,6 +73,9 @@ struct Current {
     reload: Option<glib::SourceId>,
     windows: Vec<glib::WeakRef<LcmdWindow>>,
     hooked: bool,
+    /// The problems of the skin that no window has been told of, as the skin
+    /// was loaded before the first one.
+    untold: bool,
 }
 
 /// Called after the style changed, until it returns false.
@@ -110,6 +113,8 @@ impl DesktopLook for InstalledLook {
 
 /// The names of the installed font families, in lower case.
 fn installed_families() -> Vec<String> {
+    // At a start this is the first widget, ahead of `kept_icons::install`:
+    // a label looks up no icons, so it leaves the icon cache alone.
     gtk::Label::new(None)
         .pango_context()
         .list_families()
@@ -300,10 +305,58 @@ pub(crate) fn messages() -> Vec<String> {
 
 /// The `skins` folder beside the configuration of `window`.
 pub(crate) fn folder(window: &LcmdWindow) -> PathBuf {
-    window
-        .config_dir()
-        .map(|dir| dir.join(skin::FOLDER))
-        .unwrap_or_default()
+    folder_in(window.config_dir().as_deref())
+}
+
+/// The `skins` folder beside the configuration in `dir`.
+pub(crate) fn folder_in(dir: Option<&Path>) -> PathBuf {
+    dir.map(|dir| dir.join(skin::FOLDER)).unwrap_or_default()
+}
+
+/// Loads and applies the skin, the icon themes and light or dark of
+/// `appearance` before the first window has any widget with an icon, so that
+/// what it is built of takes them as it is made: set afterwards, GTK reads the
+/// icon theme again and styles everything anew, several times over. `folder`
+/// is the [`folder`] of the windows. Only the first call does anything, and
+/// says so; [`update`] then finds it all in place.
+pub(crate) fn prepare(appearance: &AppearanceConfig, folder: PathBuf) -> bool {
+    let first = CURRENT.with(|current| {
+        let mut current = current.borrow_mut();
+        if current.source.is_some() {
+            return false;
+        }
+        current.source = Some(Source {
+            choice: appearance.skin.clone(),
+            folder,
+        });
+        current.accent.clone_from(&appearance.accent_color);
+        current.mark.clone_from(&appearance.mark_color);
+        true
+    });
+    if !first {
+        return false;
+    }
+    read();
+    // Before the style is followed and the sheets are made: their colours
+    // depend on it.
+    set_color_scheme(&effective(appearance).theme);
+    hook_style();
+    install();
+    crate::appearance::theming::apply_settings(&effective(appearance));
+    true
+}
+
+/// Asks libadwaita for the light or dark of the setting `theme`.
+pub(crate) fn set_color_scheme(theme: &str) {
+    let scheme = match theme {
+        "light" => adw::ColorScheme::ForceLight,
+        "dark" => adw::ColorScheme::ForceDark,
+        // What a desktop's look says when the system does not.
+        "prefer-light" => adw::ColorScheme::PreferLight,
+        "prefer-dark" => adw::ColorScheme::PreferDark,
+        _ => adw::ColorScheme::Default,
+    };
+    adw::StyleManager::default().set_color_scheme(scheme);
 }
 
 /// Loads and applies the skin of the configuration of `window`, when it is not
@@ -342,7 +395,16 @@ pub(crate) fn update(window: &LcmdWindow) -> bool {
     if restyle {
         install();
     }
+    if CURRENT.with(|current| std::mem::take(&mut current.borrow_mut().untold)) {
+        report_problems(window);
+    }
     restyle
+}
+
+fn report_problems(window: &LcmdWindow) {
+    window.notify(crate::window::notice::Notice::new(gettext(
+        "The skin has problems; see Preferences, Appearance.",
+    )));
 }
 
 /// Reads the skin's files again and watches them.
@@ -925,13 +987,11 @@ fn install() {
         changed
     });
     notify_listeners();
-    if changed
-        && !self::messages().is_empty()
-        && let Some(window) = windows().first()
-    {
-        window.notify(crate::window::notice::Notice::new(gettext(
-            "The skin has problems; see Preferences, Appearance.",
-        )));
+    if changed && !self::messages().is_empty() {
+        match windows().first() {
+            Some(window) => report_problems(window),
+            None => CURRENT.with(|current| current.borrow_mut().untold = true),
+        }
     }
 }
 

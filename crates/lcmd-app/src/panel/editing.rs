@@ -276,6 +276,26 @@ impl PanelView {
             .borrow_mut()
             .insert(key, cell.downgrade());
     }
+    /// Notes a name cell without an editor; false once the panel has been
+    /// renamed in, when a new cell gets its editor at once.
+    pub(super) fn keep_name_cell(&self, cell: &gtk::Stack, item: &gtk::ListItem) -> bool {
+        let imp = self.imp();
+        if imp.name_editors_made.get() {
+            return false;
+        }
+        note_waiting(&mut imp.cells_without_editor.borrow_mut(), cell, item);
+        true
+    }
+    /// Gives every name cell its editor, those that wait for a row to show too:
+    /// from the first rename on, the row an editor moves to has one.
+    fn make_name_editors(&self) {
+        self.imp().name_editors_made.set(true);
+        for (cell, item) in self.imp().cells_without_editor.take() {
+            if let Some((cell, item)) = cell.upgrade().zip(item.upgrade()) {
+                column_view::add_name_editor(&cell, &item, &self.downgrade());
+            }
+        }
+    }
     pub(crate) fn register_parent_cell(&self, cell: &gtk::Stack, item: &gtk::ListItem, grid: bool) {
         self.imp()
             .parent_cells
@@ -305,6 +325,7 @@ impl PanelView {
             .get(&self.name_key(entry.key()))
             .and_then(glib::WeakRef::upgrade);
         if let Some(cell) = label {
+            self.make_name_editors();
             let Some(editor) = cell.child_by_name("editor").and_downcast::<gtk::Entry>() else {
                 return false;
             };
@@ -491,5 +512,45 @@ impl PanelView {
         if let Some(handler) = active.imp().mark_click.borrow().as_ref() {
             handler(key, modifiers);
         }
+    }
+}
+
+/// Adds a cell to those that wait for an editor. The cells of a view that was
+/// rebuilt are gone: they are dropped when the list would grow, so that a panel
+/// that is never renamed in does not collect them.
+fn note_waiting<C: glib::object::ObjectType, I: glib::object::ObjectType>(
+    cells: &mut Vec<(glib::WeakRef<C>, glib::WeakRef<I>)>,
+    cell: &C,
+    item: &I,
+) {
+    if cells.len() == cells.capacity() {
+        cells.retain(|(cell, item)| cell.upgrade().is_some() && item.upgrade().is_some());
+        // Room for as many again, or each further cell would look at all.
+        cells.reserve(cells.len() + 1);
+    }
+    cells.push((cell.downgrade(), item.downgrade()));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cells_that_are_gone_are_not_collected() {
+        let object = glib::Object::new::<glib::Object>;
+        let mut cells = Vec::new();
+        let alive: Vec<_> = (0..10).map(|_| (object(), object())).collect();
+        for (cell, item) in &alive {
+            note_waiting(&mut cells, cell, item);
+        }
+        // Views built and dropped again, over and over.
+        for _ in 0..1000 {
+            note_waiting(&mut cells, &object(), &object());
+        }
+        assert!(cells.len() <= 4 * alive.len(), "{}", cells.len());
+        let kept = cells
+            .iter()
+            .filter(|(cell, item)| cell.upgrade().is_some() && item.upgrade().is_some());
+        assert_eq!(kept.count(), alive.len());
     }
 }

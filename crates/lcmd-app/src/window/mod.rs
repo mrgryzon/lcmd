@@ -702,6 +702,16 @@ impl LcmdWindow {
     #[allow(clippy::too_many_lines, clippy::needless_pass_by_value)]
     pub fn new(application: &adw::Application, state: AppState, options: WindowOptions) -> Self {
         crate::appearance::desktop::register_icon_fallback();
+        // The skin and its icon theme first: what follows then looks icons up
+        // once, in the theme that stays.
+        let skin_folder = crate::appearance::skins::folder_in(
+            options
+                .config_store
+                .borrow()
+                .as_ref()
+                .map(lcmd_core::ConfigStore::dir),
+        );
+        let prepared = crate::appearance::skins::prepare(&options.config.appearance, skin_folder);
         crate::appearance::icon_aliases::install();
         crate::appearance::kept_icons::install();
         crate::diagnostics::watch_windows();
@@ -787,9 +797,12 @@ impl LcmdWindow {
         let initial_active = window.install_layout(&options, initial_active);
         crate::appearance::skins::update(&window);
         window.apply_settings_update_here("appearance.theme");
-        crate::appearance::theming::apply_settings(&crate::appearance::skins::effective(
-            &options.config.appearance,
-        ));
+        // The first window had the icons set up before it was built.
+        if !prepared {
+            crate::appearance::theming::apply_settings(&crate::appearance::skins::effective(
+                &options.config.appearance,
+            ));
+        }
         window.apply_settings_update_here("appearance.mark_color");
         window.apply_settings_update_here("appearance.layout_density");
         window.apply_settings_update_here("appearance.hide_inactive_cursor");

@@ -255,6 +255,17 @@ thread_local! {
     static KEPT: RefCell<Kept> = RefCell::default();
 }
 
+// How often the icons were looked up anew.
+#[cfg(test)]
+thread_local! {
+    static RENEWALS: Cell<u32> = const { Cell::new(0) };
+}
+
+#[cfg(test)]
+pub(crate) fn renewals() -> u32 {
+    RENEWALS.get()
+}
+
 /// Starts keeping the interface icons. To be called before the first widget is
 /// made, once the paths of the icon theme are set. Safe to call more than once.
 pub(crate) fn install() {
@@ -378,6 +389,8 @@ fn renew(theme: &gtk::IconTheme) {
     if is_current(theme) {
         return;
     }
+    #[cfg(test)]
+    RENEWALS.set(RENEWALS.get() + 1);
     let (scales, icons) = KEPT.with_borrow(|kept| {
         (
             scales(gdk::Display::default().as_ref(), &kept.scales),

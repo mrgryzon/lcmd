@@ -1,7 +1,6 @@
 use glib::subclass::prelude::*;
 use gtk::prelude::*;
 use lcmd_core::{Msg, Side};
-use libadwaita as adw;
 
 use super::COMPACT_LAYOUT_CLASS;
 use super::COMPACT_ROW_HEIGHT_REDUCTION;
@@ -140,15 +139,7 @@ impl LcmdWindow {
             }
             "appearance.skin" => self.apply_appearance(),
             "appearance.theme" => {
-                let scheme = match config.appearance.theme.as_str() {
-                    "light" => adw::ColorScheme::ForceLight,
-                    "dark" => adw::ColorScheme::ForceDark,
-                    // What a desktop's look says when the system does not.
-                    "prefer-light" => adw::ColorScheme::PreferLight,
-                    "prefer-dark" => adw::ColorScheme::PreferDark,
-                    _ => adw::ColorScheme::Default,
-                };
-                adw::StyleManager::default().set_color_scheme(scheme);
+                crate::appearance::skins::set_color_scheme(&config.appearance.theme);
             }
             "appearance.file_icon_theme"
             | "appearance.windows_file_icons"

@@ -613,6 +613,14 @@ impl PanelView {
         if list_had_focus && removed_rows > 0 && !editing && !self.list_holds_focus_widget() {
             self.focus_list();
         }
+        // The focus is left where it is while a name is typed, also when the
+        // editor was set aside for its row: a row focused by scrolling gets the
+        // focus at the next layout, after the editor is back, which would end
+        // the edit and take the half-typed name.
+        let refocus = !editing
+            && !set_aside
+                .as_ref()
+                .is_some_and(|key| visible.iter().any(|entry| entry.has_key(key)));
         // The file whose name was being typed is gone: so is the editor.
         if let Some(key) = set_aside
             && !visible.iter().any(|entry| entry.has_key(&key))
@@ -696,7 +704,7 @@ impl PanelView {
             // the folder is read. The cursor row is shown and gets the focus
             // now, or the frame would be seen on the ".." row until then.
             imp.revealed_position.set(target);
-            self.scroll_to_position_with(target, !editing && self.list_has_focus());
+            self.scroll_to_position_with(target, refocus && self.list_has_focus());
         }
         if !restoring
             && list_had_focus
@@ -707,7 +715,7 @@ impl PanelView {
             // The user looks at another part of the folder: only the focus
             // goes back to the cursor row, where that one was replaced.
             if cursor_replaced {
-                self.scroll_to_position_with(selected, !editing);
+                self.scroll_to_position_with(selected, refocus);
                 self.keep_scrolled_at(value);
             }
         } else if !restoring
@@ -719,7 +727,7 @@ impl PanelView {
             // The frame follows the cursor row after rows were removed or
             // inserted next to it (an open name editor keeps the focus).
             let kept = self.visible_scroll_value(selected);
-            self.scroll_to_position_with(selected, !editing);
+            self.scroll_to_position_with(selected, refocus);
             if let Some(value) = kept {
                 // GTK re-anchors on the replaced row and moves the frame by a
                 // row; a cursor row that was in view keeps the frame still.
