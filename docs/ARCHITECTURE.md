@@ -3517,7 +3517,17 @@ has gone to meanwhile. Choices to remember are kept until lcmd exits; passwords 
 
 **Forms, settings and their passwords.** What a form is, and whether values fit, is in
 `lcmd-plugin-protocol/src/form.rs`; the host checks everything again on its way to a plugin.
-The feature `forms` (`HostOptions::forms`) is off as long as the app shows no forms.
+The app turns the feature `forms` on (`HostOptions::forms`).
+
+- *The form builder* (`plugins/form/`): `FieldForm::new(&FormContent)` makes the rows of
+  given fields, groups, first values and errors by field. It gives the values, tells of
+  changes made by the user (`connect_changed`), checks them with the rules of the protocol
+  (`check`, which marks the field and says where the focus goes) and takes errors by field
+  (`show_error`). It is for the form of a command, and is meant for the settings of a
+  plugin too; the form of a plugin's place (`PluginForm`) does not use it yet.
+- *The form of a command* (`plugins/form_dialog.rs`): the question comes from the job's
+  thread over the channel of `plugins/places.rs` with the request's cancel token, which
+  closes the dialog when the job or the plugin ends. Each window shows one at a time.
 
 - *Settings* (`lcmd-core/src/config/plugin_settings.rs`): `[plugin_settings."<id>"]` in
   `settings.toml`, and `[plugin_settings_here."<id>"]` in `machine.toml` for fields with

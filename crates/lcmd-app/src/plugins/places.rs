@@ -14,9 +14,10 @@ use std::time::Duration;
 
 use gtk::prelude::*;
 use lcmd_core::network::{CredentialMode, CredentialStorage, Lookup, NetworkLocation, Secret};
+use lcmd_core::plugins::protocol::form::FormReply;
 use lcmd_core::plugins::{
-    ChoiceQuestion, GivenPassword, PasswordQuestion, PluginFileSystem, PluginPlace, Questions,
-    SavedPassword,
+    ChoiceQuestion, FormQuestion, GivenPassword, PasswordQuestion, PluginFileSystem, PluginPlace,
+    Questions, SavedPassword,
 };
 use lcmd_core::secret::Password;
 use lcmd_core::vfs::CancelToken;
@@ -25,6 +26,7 @@ use lcmd_core::{Entry, Location, Msg, PluginsConfig, Side, VfsError};
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
+use super::form_dialog;
 use crate::dialogs::question_dialog::QuestionDialog;
 use crate::i18n::{Fill as _, gettext};
 use crate::window::LcmdWindow;
@@ -259,6 +261,11 @@ enum Message {
         mpsc::Sender<Option<GivenPassword>>,
     ),
     Choice(ChoiceQuestion, CancelToken, mpsc::Sender<Option<String>>),
+    Form(
+        Box<FormQuestion>,
+        CancelToken,
+        mpsc::Sender<Option<FormReply>>,
+    ),
     Done(Result<Box<Outcome>, Option<String>>),
 }
 
@@ -287,6 +294,18 @@ impl Questions for Asker {
         let (reply, answer) = mpsc::channel();
         self.sender
             .send_blocking(Message::Choice(question.clone(), cancel.clone(), reply))
+            .ok()?;
+        answer.recv().ok()?
+    }
+
+    fn form(&self, question: &FormQuestion, cancel: &CancelToken) -> Option<FormReply> {
+        let (reply, answer) = mpsc::channel();
+        self.sender
+            .send_blocking(Message::Form(
+                Box::new(question.clone()),
+                cancel.clone(),
+                reply,
+            ))
             .ok()?;
         answer.recv().ok()?
     }
@@ -500,9 +519,10 @@ pub(super) fn questions(
     glib::spawn_future_local(async move {
         // Ends when the job that asks is gone.
         while let Ok(message) = receiver.recv().await {
-            let Some(parent) = weak.upgrade().map(Cast::upcast::<gtk::Widget>) else {
+            let Some(window) = weak.upgrade() else {
                 return;
             };
+            let parent: gtk::Widget = window.clone().upcast();
             match message {
                 Message::Password(question, cancel, reply) => {
                     let answer =
@@ -513,6 +533,9 @@ pub(super) fn questions(
                 Message::Choice(question, cancel, reply) => {
                     let answer = ask_choice(&question, &choice_body, &parent, &cancel).await;
                     let _ = reply.send(answer);
+                }
+                Message::Form(question, cancel, reply) => {
+                    let _ = reply.send(form_dialog::show(&question, &window, &cancel).await);
                 }
                 Message::Done(_) => return,
             }
@@ -591,6 +614,10 @@ pub(crate) fn connect(
                     let body = gettext("The plugin “{plugin}” asks about “{place}”.")
                         .fill(&[("plugin", &question.plugin), ("place", &question.place)]);
                     let _ = reply.send(ask_choice(&question, &body, &parent, &cancel).await);
+                }
+                // Only commands show forms.
+                Message::Form(_, _, reply) => {
+                    let _ = reply.send(None);
                 }
                 Message::Done(Ok(outcome)) => {
                     keep(&window, &location, &outcome);

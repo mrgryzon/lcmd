@@ -1,3 +1,8 @@
+//! The forms of plugins. [`FieldForm`] is the one builder of a form from the
+//! fields a plugin describes; the form before a command is made with it
+//! ([`super::form_dialog`]). [`PluginForm`] is what the form of a network
+//! location shows.
+//!
 //! The fields of a place of a plugin in the form of a network location, made
 //! from what the plugin's manifest says (labels as plain text). The password
 //! field goes with a choice of keeping it, like that of a server; its text is
@@ -12,6 +17,14 @@ use libadwaita as adw;
 use libadwaita::prelude::*;
 
 use crate::i18n::{Fill as _, gettext};
+
+mod builder;
+mod choices;
+mod control;
+
+pub(crate) use builder::{FieldForm, FormContent};
+#[cfg(test)]
+pub(crate) use control::chosen;
 
 enum Input {
     Text(adw::EntryRow),

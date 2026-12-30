@@ -68,6 +68,8 @@ struct State {
     selection: gtk::SingleSelection,
     /// Set while the entry text is replaced from code (picking a row).
     setting: Cell<bool>,
+    /// The rows are suggestions, not earlier entries: typing opens the list.
+    suggests: Cell<bool>,
 }
 
 /// The widget and its handle: [`HistoryEntry::widget`] goes into the dialog,
@@ -152,11 +154,21 @@ impl HistoryEntry {
             model,
             selection,
             setting: Cell::new(false),
+            suggests: Cell::new(false),
         });
         let this = Self { root, entry, state };
         this.set_history(history);
         this.connect();
         this.state.update_expanded(false);
+        this
+    }
+
+    /// The same field for values offered while typing: the list opens as the
+    /// user types something one of them contains, and other text is allowed.
+    pub(crate) fn suggestions(suggestions: &[String]) -> Self {
+        let this = Self::new(suggestions);
+        this.state.suggests.set(true);
+        this.state.update_button();
         this
     }
 
@@ -202,6 +214,22 @@ impl HistoryEntry {
         self.entry.add_controller(focus);
     }
 
+    /// An open list follows what is typed, and typing opens suggestions.
+    fn follow_typing(&self) {
+        let state = self.state.clone();
+        self.entry.connect_changed(move |entry| {
+            if state.setting.get() {
+                return;
+            }
+            // Text set by code, in a field nobody is in, opens nothing.
+            let typed =
+                state.suggests.get() && entry.state_flags().contains(gtk::StateFlags::FOCUS_WITHIN);
+            if state.is_open() || typed && !entry.text().is_empty() {
+                state.refresh(true);
+            }
+        });
+    }
+
     fn connect(&self) {
         let state = &self.state;
         let keys = gtk::EventControllerKey::new();
@@ -214,14 +242,7 @@ impl HistoryEntry {
 
         self.close_on_focus_leave();
 
-        self.entry.connect_changed({
-            let state = state.clone();
-            move |_| {
-                if state.is_open() && !state.setting.get() {
-                    state.refresh(true);
-                }
-            }
-        });
+        self.follow_typing();
         if let Some(button) = state.button.upgrade() {
             button.connect_clicked({
                 let state = state.clone();
@@ -322,7 +343,9 @@ impl State {
         };
         let empty = self.history.borrow().is_empty();
         button.set_sensitive(!empty);
-        let tip = if empty {
+        let tip = if self.suggests.get() {
+            gettext("Show suggestions")
+        } else if empty {
             gettext("No earlier entries yet")
         } else {
             gettext("Show earlier entries")

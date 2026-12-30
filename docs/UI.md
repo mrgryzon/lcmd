@@ -780,9 +780,36 @@ because of a plugin, the error page ends with the last line of the plugin's erro
 output (plain text, control characters removed, at most 500 characters). A place is shown as
 `name:/folder` (the path bar also reads it); Copy path keeps the URI.
 
-GUI tests: `plugins/tests/plugins_tests.rs` (`--filter plugins_tests`) and
-`plugins/tests/places_tests.rs` (`--filter plugins::gui_tests::places_tests`); with
-`LCMD_SHOT_DIR` they save light, dark and 360 px screenshots.
+**The form of a command** (`plugins/form_dialog.rs`, `plugin-form`). The title is the
+command's name, under it "Plugin “name”" and the plugin's text, so it cannot pass for a
+question of lcmd; all texts of the plugin are plain text, never markup. The footer has
+Cancel and one button named by the plugin ("Continue" without a name). The fields are rows
+of a list, one list for each group, an advanced group folded in an expander row:
+
+- *Controls*: an entry; for a file or folder with a browse button that opens the system's
+  chooser; a box of several lines; for a date an entry ("Year-month-day") with a calendar
+  button; for suggestions a history entry whose list also opens on typing; a number entry; a
+  drop-down (searchable from 9 entries); for several choices a scrolling list of check boxes
+  with a search from 9 entries; a switch; a password entry. Under it the help and, for a
+  password, "Sent to the plugin “name”.".
+- *While typing*, `show_if` hides and shows rows and `default_when` changes a field only
+  as long as it has not been changed by hand. A list with no visible row is hidden.
+- *Keys*: Tab goes through the fields in order (also out of a box of several lines), every
+  label has a mnemonic if the plugin gives one, the list of choices is one Tab stop with
+  arrows and Space. Enter accepts the form when it is valid, except in a box of several
+  lines. Cancel, Escape and closing the window cancel.
+- *Focus*: the first field with an error, else the first empty one, else the first.
+- *Errors*, from the plugin or from the check of the protocol's rules, stand under their
+  field, which is marked invalid; they are the field's description and error message and are
+  announced. A group with an error opens. What was typed stays when the form comes back.
+- The dialog also closes when the job is cancelled or the plugin ends; a second form for the
+  same window waits for the first. Passwords are cleared as it closes and are not among the
+  remembered answers.
+
+GUI tests: `plugins/tests/plugins_tests.rs` (`--filter plugins_tests`),
+`plugins/tests/places_tests.rs` (`--filter plugins::gui_tests::places_tests`) and
+`plugins/tests/forms_tests.rs` (`--filter forms_tests`); with `LCMD_SHOT_DIR` they save
+light, dark and 360 px screenshots.
 
 ## RAR archives (read-only)
 
@@ -3117,7 +3144,9 @@ list (it does not start the operation), Escape closes only the list, F4 or
 Alt+Up close it too; Enter with no row chosen closes the list and is the
 dialog's Enter. A click on a row picks it; a click elsewhere or Tab closes
 the list. The button is insensitive, with a tooltip, while the history is
-empty. The entry has the combo box role and reports `expanded`. Not used:
+empty. The entry has the combo box role and reports `expanded`. The same widget with
+entries from the caller (`HistoryEntry::suggestions`, the suggestions of a
+plugin's form) also opens the list on typing. Not used:
 `GtkComboBoxText` with an entry and `GtkEntryCompletion` (deprecated). GUI
 tests: `tools/test-in-container.sh --ignored --filter history_entry`.
 Light and dark screenshots: `LCMD_SHOT_DIR=DIR tools/test-in-container.sh

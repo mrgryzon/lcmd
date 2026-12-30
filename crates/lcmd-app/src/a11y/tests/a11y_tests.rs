@@ -512,6 +512,29 @@ fn a11y_audit_file_operation_dialogs() {
 
 #[test]
 #[ignore = "requires a graphical display; run in its own process"]
+fn a11y_audit_plugin_form() {
+    use crate::plugins::gui_tests::forms_tests::{every_kind, run_command, script, turn_on};
+
+    let h = Harness::new("a11ypluginform", &[]);
+    crate::network::credentials::set_config_dir(Some(h.directory.join("config")));
+    turn_on(&h.window);
+    let open = |form: serde_json::Value| {
+        move |h: &Harness| {
+            script(std::slice::from_ref(&form));
+            run_command(&h.window);
+            h.wait("the form", &|| h.dialog().is_some_and(|d| d.is_mapped()));
+        }
+    };
+    h.scenario("plugin form", &open(every_kind()));
+    let mut wrong = every_kind();
+    wrong["errors"] = serde_json::json!({"name": "Taken.", "to": "Nobody.", "note": "Too long."});
+    h.scenario("plugin form with errors", &open(wrong));
+    crate::plugins::shutdown();
+    h.finish();
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
 fn a11y_audit_tools_and_windows() {
     let h = Harness::new("a11ytools", &[]);
     h.cursor_on(Side::Left, "a.txt");

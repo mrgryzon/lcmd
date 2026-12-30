@@ -9,9 +9,13 @@ focus. Needs Python GI with Atspi, the AT-SPI registry daemon and XTEST.
     dbus-run-session -- xvfb-run -a env GSK_RENDERER=cairo \
         python3 crates/lcmd-app/tests/a11y_audit_x11.py
 
+The form of a plugin's command is opened too, which needs `python3` for the
+plugin.
+
 LCMD_BINARY selects another binary (default target/debug/lcmd).
 """
 
+import json
 import os
 import shutil
 import subprocess
@@ -26,6 +30,26 @@ gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
+PLUGIN = HERE.parent.parent / "lcmd-plugin" / "tests" / "python"
+HELPER = HERE.parent.parent.parent / "plugins" / "python" / "lcmd_plugin.py"
+PLUGIN_ID = "test.forms"
+# Help, an error and a password: what the rows of a form have to say.
+FORM = {
+    "key": "audit",
+    "fields": [
+        {"key": "name", "type": "text", "label": "Name", "help": "Used for new files."},
+        {"key": "format", "type": "choice", "label": "Format",
+         "choices": [{"value": "a", "label": "Same as before"}]},
+        {"key": "to", "type": "choices", "label": "Encrypt for",
+         "choices": [{"value": "ann", "label": "Ann Example"}]},
+        {"key": "sign", "type": "bool", "label": "Sign with my key"},
+        {"key": "passphrase", "type": "secret", "label": "Passphrase"},
+        {"key": "target", "type": "text", "browse": "folder", "label": "Save in"},
+        {"key": "since", "type": "text", "format": "date", "label": "Since"},
+        {"key": "note", "type": "text", "lines": 3, "label": "Note"},
+    ],
+    "errors": {"name": "This name is taken."},
+}
 NAMED_ROLES = {
     Atspi.Role.PUSH_BUTTON, Atspi.Role.TOGGLE_BUTTON, Atspi.Role.CHECK_BOX,
     Atspi.Role.RADIO_BUTTON, Atspi.Role.ENTRY, Atspi.Role.PASSWORD_TEXT,
@@ -132,6 +156,66 @@ def mask_hint(application):
     return ["copy dialog: the mask field is not described by its hint"]
 
 
+def install_plugin(work, config):
+    """The test plugin of the forms, trusted and on, its command on
+    Ctrl+Alt+G. Returns the environment it needs."""
+    folder = work / "data" / "lcmd" / "plugins" / PLUGIN_ID
+    folder.mkdir(parents=True)
+    manifest = (PLUGIN / "forms.toml").read_text(encoding="utf-8")
+    (folder / "plugin.toml").write_text(f'id = "{PLUGIN_ID}"\n{manifest}', encoding="utf-8")
+    shutil.copy(PLUGIN / "forms_plugin.py", folder)
+    shutil.copy(HELPER, folder)
+    script = {"command.run": {"steps": [{"method": "form", "params": FORM}]}}
+    (folder / "script.json").write_text(json.dumps(script), encoding="utf-8")
+    (config / "machine.toml").write_text(
+        f'[[plugins.trusted]]\nid = "{PLUGIN_ID}"\nfolder = "{folder}"\non = true\n',
+        encoding="utf-8")
+    (config / "settings.toml").write_text(
+        f'[keymap.bindings]\n"plugin.{PLUGIN_ID}.go" = ["<Control><Alt>g"]\n',
+        encoding="utf-8")
+    return {"XDG_DATA_HOME": str(work / "data")}
+
+
+def plugin_form(application):
+    """What a screen reader gets of a plugin's form: every field named after
+    its label, with its help, note and error, and the dialog naming the
+    plugin."""
+    keys("Control_L+Alt_L+g")
+    time.sleep(2)
+    problems, found = [], {}
+    for node in walk(application):
+        if not showing(node):
+            continue
+        name = node.get_name() or ""
+        states = node.get_state_set()
+        if node.get_role() in NAMED_ROLES | {Atspi.Role.TEXT, Atspi.Role.DIALOG} or \
+                described_by(node):
+            found.setdefault(name, []).append(
+                (node.get_role_name(), described_by(node),
+                 states.contains(Atspi.StateType.INVALID_ENTRY)))
+    for name, what in found.items():
+        print(f"a11y-x11: plugin form: {name!r}: {what}", flush=True)
+
+    def expect(name, *texts, invalid=False):
+        matches = found.get(name, [])
+        if not any(all(text in " ".join(by) for text in texts) and wrong == invalid
+                   for _, by, wrong in matches):
+            problems.append(f"plugin form: {name!r} is not read with {texts}: {matches}")
+
+    expect("Go", "Forms")
+    expect("Name", "Used for new files.", "This name is taken.", invalid=True)
+    expect("Passphrase", "Sent to the plugin")
+    for label in ("Format", "Sign with my key", "Save in", "Since", "Note", "Ann Example"):
+        if label not in found:
+            problems.append(f"plugin form: nothing is named {label!r}")
+    names = unnamed(application)
+    if names:
+        problems.append(f"plugin form: controls without a name: {names}")
+    problems += tab_walk(application, "plugin form", steps=20, least=8)
+    keys("Escape")
+    return problems
+
+
 def conflict_walk(application):
     """One Tab stop per file row of the "already exists" question, the focus
     never lost, and the path of each file in the row's description."""
@@ -177,6 +261,7 @@ def main():
         env = os.environ.copy()
         env.update(GDK_BACKEND="x11", GTK_A11Y="atspi", GSK_RENDERER="cairo")
         env.pop("NO_AT_BRIDGE", None)
+        env.update(install_plugin(work, config))
         bus = subprocess.Popen(
             ["dbus-daemon", "--session", "--nofork", "--print-address=1",
              f"--address=unix:path={work / 'atspi-bus'}"],
@@ -213,6 +298,7 @@ def main():
             problems += tab_walk(application, label, least=1 if label == "command palette" else 2)
             keys("Escape")
             keys("Escape")
+        problems += plugin_form(application)
         # a.txt exists on both sides: copying it asks.
         problems += conflict_walk(application)
     finally:

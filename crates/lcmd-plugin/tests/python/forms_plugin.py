@@ -1,4 +1,4 @@
-"""The plugin of plugin_forms.rs. For each request it does what `script.json` next to
+"""The plugin of plugin_forms.rs and of the GUI tests of forms. For each request it does what `script.json` next to
 it says for the method: it asks lcmd for the `steps` and fails with `error`, if there
 is one. What it got, and its environment, goes to `got.jsonl`: a file, since lcmd takes
 passwords out of what a plugin says."""
@@ -6,6 +6,7 @@ passwords out of what a plugin says."""
 import json
 import os
 import sys
+import threading
 
 import lcmd_plugin
 
@@ -32,6 +33,9 @@ class Forms(lcmd_plugin.Plugin):
     def call(self, request, method, params):
         with open(os.path.join(HERE, "script.json"), encoding="utf-8") as file:
             script = json.load(file).get(method, {})
+        if "exit_after" in script:
+            # As a plugin that ends while lcmd waits for the user.
+            threading.Timer(script["exit_after"], os._exit, [1]).start()
         answers = []
         for step in script.get("steps", []):
             try:

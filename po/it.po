@@ -2344,6 +2344,7 @@ msgstr "Scrittura consentita"
 #: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-app/src/operations/transfer.rs
 #: crates/lcmd-app/src/panel/usage_bar.rs crates/lcmd-app/src/places/busy.rs
+#: crates/lcmd-app/src/plugins/form_dialog.rs
 #: crates/lcmd-app/src/plugins/places.rs
 #: crates/lcmd-app/src/properties/general.rs
 #: crates/lcmd-app/src/properties/mod.rs
@@ -2809,10 +2810,19 @@ msgstr "Scegli un file di certificato"
 msgid "Choose a color"
 msgstr "Scegli un colore"
 
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose a date"
+msgstr "Scegli una data"
+
 #: crates/lcmd-app/src/operations/archive_jobs.rs
 msgid "Choose a destination folder."
 msgstr "Scegliere una cartella di destinazione."
 
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose a file"
+msgstr "Scegli un file"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
 #: crates/lcmd-app/src/tools/usage_view.rs
 msgid "Choose a folder"
 msgstr "Scegli una cartella"
@@ -2844,6 +2854,11 @@ msgstr "Scegli applicazione"
 msgid "Choose archive…"
 msgstr "Scegli archivio…"
 
+#. Translators: {field} is the label of a list with check boxes.
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "Choose at least one entry of “{field}”."
+msgstr "Scegliere almeno una voce di «{field}»."
+
 #: crates/lcmd-app/ui/generated/sync.ui
 msgid "Choose folders and compare."
 msgstr "Scegliere le cartelle e confrontare."
@@ -2855,6 +2870,10 @@ msgstr "Scegli cartella…"
 #: crates/lcmd-app/src/network/net_locations.rs
 msgid "Choose key file"
 msgstr "Scegli file di chiave"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose something on this computer."
+msgstr "Scegliere qualcosa su questo computer."
 
 #: crates/lcmd-app/src/search/search_form.rs
 msgid "Choose the folder to search in"
@@ -3517,6 +3536,7 @@ msgstr "Contenuto"
 
 #. Translators: button of a question a user script asks: hands the answer to the script, which goes on.
 #: crates/lcmd-app/src/commands/user_command_ui.rs
+#: crates/lcmd-app/src/plugins/form_dialog.rs
 msgid "Continue"
 msgstr "Continua"
 
@@ -5582,6 +5602,7 @@ msgstr "Inserire la destinazione a cui punta il collegamento"
 
 #. Translators: {field} is the label of a field of a form.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Enter “{field}”."
 msgstr "Inserire «{field}»."
 
@@ -11460,6 +11481,10 @@ msgstr "Segnalare i problemi nella pagina del progetto, alla voce «Issues»."
 msgid "Plugin"
 msgstr "Plugin"
 
+#: crates/lcmd-app/src/plugins/form_dialog.rs
+msgid "Plugin “{plugin}”"
+msgstr "Plugin «{plugin}»"
+
 #. Translators: {reason} is a sentence from the plugin.
 #: crates/lcmd-formats/src/archive/plugin/mod.rs
 #: crates/lcmd-plugin-host/src/error.rs
@@ -12137,6 +12162,7 @@ msgid "Removed"
 msgstr "Rimossa"
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Removing the password failed."
 msgstr "Rimozione della password non riuscita."
 
@@ -13031,6 +13057,7 @@ msgid "Saving the Right side failed: {error}"
 msgstr "Salvataggio del lato destro non riuscito: {error}"
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Saving the password failed."
 msgstr "Salvataggio della password non riuscito."
 
@@ -13197,10 +13224,18 @@ msgstr "Cerca nelle impostazioni"
 msgid "Search stopped"
 msgstr "Ricerca fermata"
 
+#: crates/lcmd-app/src/plugins/form/choices.rs
+msgid "Search the list"
+msgstr "Cerca nell'elenco"
+
 #. Translators: the title of the search page; {folder} is the folder searched in.
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "Search — {folder}"
 msgstr "Ricerca — {folder}"
+
+#: crates/lcmd-app/src/plugins/form/choices.rs
+msgid "Search “{field}”"
+msgstr "Cerca in «{field}»"
 
 #. Translators: tooltip line of the duplicate results; {folder} is where the search started.
 #: crates/lcmd-app/src/tools/duplicates_view.rs
@@ -13379,6 +13414,10 @@ msgstr "Inviare la password a {host} senza cifratura?"
 msgctxt "column header"
 msgid "Sender"
 msgstr "Mittente"
+
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "Sent to the plugin “{plugin}”."
+msgstr "Inviato al plugin «{plugin}»."
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
@@ -13648,6 +13687,10 @@ msgstr "Mostra i selezionati nel pannello"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Show status bars"
 msgstr "Mostra le barre di stato"
+
+#: crates/lcmd-app/src/dialogs/history_entry.rs
+msgid "Show suggestions"
+msgstr "Mostra suggerimenti"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Show terminal after a command line command"
@@ -16248,6 +16291,7 @@ msgstr "Il plugin «{plugin}» chiede qualcosa su «{place}»."
 
 #. Translators: {plugin} is the name of a plugin, {place} that of a server or place.
 #: crates/lcmd-app/src/plugins/places.rs
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr "Il plugin «{plugin}» chiede la password di «{place}»."
 
@@ -17472,6 +17516,10 @@ msgstr "Questa partizione non contiene file"
 #: crates/lcmd-app/src/places/navigation/typed_path.rs
 msgid "This path cannot be opened: {error}"
 msgstr "Impossibile aprire questo percorso: {error}"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
+msgstr "Questo percorso non è Unicode valido, quindi non può essere inviato al plugin."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -19274,6 +19322,11 @@ msgstr "Anno, 2 cifre [YY]"
 #: crates/lcmd-app/src/tools/multi_rename.rs
 msgid "Year, 4 digits [Y]"
 msgstr "Anno, 4 cifre [Y]"
+
+#. Translators: how a date is typed; the order of the parts stays.
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Year-month-day"
+msgstr "Anno-mese-giorno"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Yellow"
@@ -28248,11 +28301,18 @@ msgstr "«{field}» non è valido nelle impostazioni di questa connessione"
 
 #. Translators: {field} is the label of a field of a form.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” is not valid."
 msgstr "«{field}» non è valido."
 
+#. Translators: {field} is the label of a field for a date.
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
+msgstr "«{field}» deve essere una data nel formato anno-mese-giorno, per esempio 2026-01-31."
+
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a whole number from {min} to {max}."
 msgstr "«{field}» deve essere un numero intero da {min} a {max}."
 

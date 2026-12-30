@@ -2394,6 +2394,7 @@ msgstr "Poate fi scris"
 #: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-app/src/operations/transfer.rs
 #: crates/lcmd-app/src/panel/usage_bar.rs crates/lcmd-app/src/places/busy.rs
+#: crates/lcmd-app/src/plugins/form_dialog.rs
 #: crates/lcmd-app/src/plugins/places.rs
 #: crates/lcmd-app/src/properties/general.rs
 #: crates/lcmd-app/src/properties/mod.rs
@@ -2849,10 +2850,19 @@ msgstr "Alegeți un fișier de certificat"
 msgid "Choose a color"
 msgstr "Alegeți o culoare"
 
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose a date"
+msgstr "Alegeți o dată"
+
 #: crates/lcmd-app/src/operations/archive_jobs.rs
 msgid "Choose a destination folder."
 msgstr "Alegeți un dosar de destinație."
 
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose a file"
+msgstr "Alegeți un fișier"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
 #: crates/lcmd-app/src/tools/usage_view.rs
 msgid "Choose a folder"
 msgstr "Alege un dosar"
@@ -2884,6 +2894,11 @@ msgstr "Alegeți aplicația"
 msgid "Choose archive…"
 msgstr "Alege o arhivă…"
 
+#. Translators: {field} is the label of a list with check boxes.
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "Choose at least one entry of “{field}”."
+msgstr "Alegeți cel puțin o intrare din „{field}”."
+
 #: crates/lcmd-app/ui/generated/sync.ui
 msgid "Choose folders and compare."
 msgstr "Alegeți dosarele și comparați."
@@ -2895,6 +2910,10 @@ msgstr "Alege un dosar…"
 #: crates/lcmd-app/src/network/net_locations.rs
 msgid "Choose key file"
 msgstr "Alegeți fișierul de cheie"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose something on this computer."
+msgstr "Alegeți ceva de pe acest calculator."
 
 #: crates/lcmd-app/src/search/search_form.rs
 msgid "Choose the folder to search in"
@@ -3556,6 +3575,7 @@ msgstr "Cuprins"
 
 #. Translators: button of a question a user script asks: hands the answer to the script, which goes on.
 #: crates/lcmd-app/src/commands/user_command_ui.rs
+#: crates/lcmd-app/src/plugins/form_dialog.rs
 msgid "Continue"
 msgstr "Continuă"
 
@@ -5627,6 +5647,7 @@ msgstr "Introduceți ce indică legătura"
 
 #. Translators: {field} is the label of a field of a form.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Enter “{field}”."
 msgstr "Introduceți „{field}”."
 
@@ -11512,6 +11533,10 @@ msgstr "Raportați problemele pe pagina proiectului, la „Issues”."
 msgid "Plugin"
 msgstr "Plugin"
 
+#: crates/lcmd-app/src/plugins/form_dialog.rs
+msgid "Plugin “{plugin}”"
+msgstr "Pluginul „{plugin}”"
+
 #. Translators: {reason} is a sentence from the plugin.
 #: crates/lcmd-formats/src/archive/plugin/mod.rs
 #: crates/lcmd-plugin-host/src/error.rs
@@ -12188,6 +12213,7 @@ msgid "Removed"
 msgstr "Eliminat"
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Removing the password failed."
 msgstr "Eliminarea parolei a eșuat."
 
@@ -13088,6 +13114,7 @@ msgid "Saving the Right side failed: {error}"
 msgstr "Salvarea părții drepte a eșuat: {error}"
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Saving the password failed."
 msgstr "Salvarea parolei a eșuat."
 
@@ -13255,10 +13282,18 @@ msgstr "Caută în configurări"
 msgid "Search stopped"
 msgstr "Căutare oprită"
 
+#: crates/lcmd-app/src/plugins/form/choices.rs
+msgid "Search the list"
+msgstr "Căutare în listă"
+
 #. Translators: the title of the search page; {folder} is the folder searched in.
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "Search — {folder}"
 msgstr "Căutare — {folder}"
+
+#: crates/lcmd-app/src/plugins/form/choices.rs
+msgid "Search “{field}”"
+msgstr "Căutare în „{field}”"
 
 #. Translators: tooltip line of the duplicate results; {folder} is where the search started.
 #: crates/lcmd-app/src/tools/duplicates_view.rs
@@ -13437,6 +13472,10 @@ msgstr "Trimiteți parola necriptată către {host}?"
 msgctxt "column header"
 msgid "Sender"
 msgstr "Expeditor"
+
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "Sent to the plugin “{plugin}”."
+msgstr "Se trimite pluginului „{plugin}”."
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
@@ -13705,6 +13744,10 @@ msgstr "Afișează în panou selecția"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Show status bars"
 msgstr "Afișează barele de stare"
+
+#: crates/lcmd-app/src/dialogs/history_entry.rs
+msgid "Show suggestions"
+msgstr "Arată sugestiile"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Show terminal after a command line command"
@@ -16298,6 +16341,7 @@ msgstr "Pluginul „{plugin}” întreabă despre „{place}”."
 
 #. Translators: {plugin} is the name of a plugin, {place} that of a server or place.
 #: crates/lcmd-app/src/plugins/places.rs
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr "Pluginul „{plugin}” cere parola pentru „{place}”."
 
@@ -17522,6 +17566,10 @@ msgstr "Această partiție nu conține fișiere"
 #: crates/lcmd-app/src/places/navigation/typed_path.rs
 msgid "This path cannot be opened: {error}"
 msgstr "Această cale nu poate fi deschisă: {error}"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
+msgstr "Această cale nu este Unicode valid, deci nu poate fi trimisă pluginului."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -19344,6 +19392,11 @@ msgstr "An, 2 cifre [YY]"
 #: crates/lcmd-app/src/tools/multi_rename.rs
 msgid "Year, 4 digits [Y]"
 msgstr "An, 4 cifre [Y]"
+
+#. Translators: how a date is typed; the order of the parts stays.
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Year-month-day"
+msgstr "An-lună-zi"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Yellow"
@@ -28363,11 +28416,18 @@ msgstr "„{field}” nu este valid în setările acestei conexiuni"
 
 #. Translators: {field} is the label of a field of a form.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” is not valid."
 msgstr "„{field}” nu este valid."
 
+#. Translators: {field} is the label of a field for a date.
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
+msgstr "„{field}” trebuie să fie o dată de forma an-lună-zi, de exemplu 2026-01-31."
+
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a whole number from {min} to {max}."
 msgstr "„{field}” trebuie să fie un număr întreg de la {min} la {max}."
 

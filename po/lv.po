@@ -2368,6 +2368,7 @@ msgstr "Var rakstīt"
 #: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-app/src/operations/transfer.rs
 #: crates/lcmd-app/src/panel/usage_bar.rs crates/lcmd-app/src/places/busy.rs
+#: crates/lcmd-app/src/plugins/form_dialog.rs
 #: crates/lcmd-app/src/plugins/places.rs
 #: crates/lcmd-app/src/properties/general.rs
 #: crates/lcmd-app/src/properties/mod.rs
@@ -2823,10 +2824,19 @@ msgstr "Izvēlieties sertifikāta failu"
 msgid "Choose a color"
 msgstr "Izvēlieties krāsu"
 
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose a date"
+msgstr "Izvēlieties datumu"
+
 #: crates/lcmd-app/src/operations/archive_jobs.rs
 msgid "Choose a destination folder."
 msgstr "Izvēlieties mērķa mapi."
 
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose a file"
+msgstr "Izvēlieties datni"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
 #: crates/lcmd-app/src/tools/usage_view.rs
 msgid "Choose a folder"
 msgstr "Izvēlieties mapi"
@@ -2858,6 +2868,11 @@ msgstr "Izvēlieties lietotni"
 msgid "Choose archive…"
 msgstr "Izvēlēties arhīvu…"
 
+#. Translators: {field} is the label of a list with check boxes.
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "Choose at least one entry of “{field}”."
+msgstr "Izvēlieties vismaz vienu “{field}” ierakstu."
+
 #: crates/lcmd-app/ui/generated/sync.ui
 msgid "Choose folders and compare."
 msgstr "Izvēlieties mapes un salīdziniet."
@@ -2869,6 +2884,10 @@ msgstr "Izvēlēties mapi…"
 #: crates/lcmd-app/src/network/net_locations.rs
 msgid "Choose key file"
 msgstr "Izvēlēties atslēgas failu"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose something on this computer."
+msgstr "Izvēlieties kaut ko šajā datorā."
 
 #: crates/lcmd-app/src/search/search_form.rs
 msgid "Choose the folder to search in"
@@ -3527,6 +3546,7 @@ msgstr "Saturs"
 
 #. Translators: button of a question a user script asks: hands the answer to the script, which goes on.
 #: crates/lcmd-app/src/commands/user_command_ui.rs
+#: crates/lcmd-app/src/plugins/form_dialog.rs
 msgid "Continue"
 msgstr "Turpināt"
 
@@ -5582,6 +5602,7 @@ msgstr "Ievadiet, uz ko saite norāda"
 
 #. Translators: {field} is the label of a field of a form.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Enter “{field}”."
 msgstr "Ievadiet “{field}”."
 
@@ -11406,6 +11427,10 @@ msgstr "Lūdzu, ziņojiet par problēmām projekta lapā, sadaļā Issues."
 msgid "Plugin"
 msgstr "Spraudnis"
 
+#: crates/lcmd-app/src/plugins/form_dialog.rs
+msgid "Plugin “{plugin}”"
+msgstr "Spraudnis “{plugin}”"
+
 #. Translators: {reason} is a sentence from the plugin.
 #: crates/lcmd-formats/src/archive/plugin/mod.rs
 #: crates/lcmd-plugin-host/src/error.rs
@@ -12081,6 +12106,7 @@ msgid "Removed"
 msgstr "Noņemts"
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Removing the password failed."
 msgstr "Neizdevās noņemt paroli."
 
@@ -12972,6 +12998,7 @@ msgid "Saving the Right side failed: {error}"
 msgstr "Neizdevās saglabāt labo pusi: {error}"
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Saving the password failed."
 msgstr "Neizdevās saglabāt paroli."
 
@@ -13135,10 +13162,18 @@ msgstr "Meklēt iestatījumos"
 msgid "Search stopped"
 msgstr "Meklēšana apturēta"
 
+#: crates/lcmd-app/src/plugins/form/choices.rs
+msgid "Search the list"
+msgstr "Meklēt sarakstā"
+
 #. Translators: the title of the search page; {folder} is the folder searched in.
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "Search — {folder}"
 msgstr "Meklēšana — {folder}"
+
+#: crates/lcmd-app/src/plugins/form/choices.rs
+msgid "Search “{field}”"
+msgstr "Meklēt laukā “{field}”"
 
 #. Translators: tooltip line of the duplicate results; {folder} is where the search started.
 #: crates/lcmd-app/src/tools/duplicates_view.rs
@@ -13317,6 +13352,10 @@ msgstr "Vai sūtīt paroli serverim {host} nešifrētu?"
 msgctxt "column header"
 msgid "Sender"
 msgstr "Sūtītājs"
+
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "Sent to the plugin “{plugin}”."
+msgstr "Tiek nosūtīts spraudnim “{plugin}”."
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
@@ -13585,6 +13624,10 @@ msgstr "Rādīt izvēlētos panelī"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Show status bars"
 msgstr "Rādīt statusa joslas"
+
+#: crates/lcmd-app/src/dialogs/history_entry.rs
+msgid "Show suggestions"
+msgstr "Rādīt ieteikumus"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Show terminal after a command line command"
@@ -16118,6 +16161,7 @@ msgstr "Spraudnis “{plugin}” jautā par “{place}”."
 
 #. Translators: {plugin} is the name of a plugin, {place} that of a server or place.
 #: crates/lcmd-app/src/plugins/places.rs
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr "Spraudnis “{plugin}” prasa vietas “{place}” paroli."
 
@@ -17309,6 +17353,10 @@ msgstr "Šajā nodalījumā nav failu"
 #: crates/lcmd-app/src/places/navigation/typed_path.rs
 msgid "This path cannot be opened: {error}"
 msgstr "Šo ceļu nevar atvērt: {error}"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
+msgstr "Šis ceļš nav derīgs unikods, tāpēc to nevar nosūtīt spraudnim."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -19112,6 +19160,11 @@ msgstr "Gads, 2 cipari [YY]"
 #: crates/lcmd-app/src/tools/multi_rename.rs
 msgid "Year, 4 digits [Y]"
 msgstr "Gads, 4 cipari [Y]"
+
+#. Translators: how a date is typed; the order of the parts stays.
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Year-month-day"
+msgstr "Gads-mēnesis-diena"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Yellow"
@@ -27966,11 +28019,18 @@ msgstr "“{field}” šī savienojuma iestatījumos nav derīgs"
 
 #. Translators: {field} is the label of a field of a form.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” is not valid."
 msgstr "“{field}” nav derīgs."
 
+#. Translators: {field} is the label of a field for a date.
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
+msgstr "“{field}” jābūt datumam formā gads-mēnesis-diena, piemēram, 2026-01-31."
+
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a whole number from {min} to {max}."
 msgstr "“{field}” jābūt veselam skaitlim no {min} līdz {max}."
 

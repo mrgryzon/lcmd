@@ -2327,6 +2327,7 @@ msgstr "Voi kirjoittaa"
 #: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-app/src/operations/transfer.rs
 #: crates/lcmd-app/src/panel/usage_bar.rs crates/lcmd-app/src/places/busy.rs
+#: crates/lcmd-app/src/plugins/form_dialog.rs
 #: crates/lcmd-app/src/plugins/places.rs
 #: crates/lcmd-app/src/properties/general.rs
 #: crates/lcmd-app/src/properties/mod.rs
@@ -2784,10 +2785,19 @@ msgstr "Valitse varmennetiedosto"
 msgid "Choose a color"
 msgstr "Valitse väri"
 
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose a date"
+msgstr "Valitse päivämäärä"
+
 #: crates/lcmd-app/src/operations/archive_jobs.rs
 msgid "Choose a destination folder."
 msgstr "Valitse kohdekansio."
 
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose a file"
+msgstr "Valitse tiedosto"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
 #: crates/lcmd-app/src/tools/usage_view.rs
 msgid "Choose a folder"
 msgstr "Valitse kansio"
@@ -2819,6 +2829,11 @@ msgstr "Valitse sovellus"
 msgid "Choose archive…"
 msgstr "Valitse arkisto…"
 
+#. Translators: {field} is the label of a list with check boxes.
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "Choose at least one entry of “{field}”."
+msgstr "Valitse kohdasta ”{field}” vähintään yksi vaihtoehto."
+
 #: crates/lcmd-app/ui/generated/sync.ui
 msgid "Choose folders and compare."
 msgstr "Valitse kansiot ja vertaa."
@@ -2830,6 +2845,10 @@ msgstr "Valitse kansio…"
 #: crates/lcmd-app/src/network/net_locations.rs
 msgid "Choose key file"
 msgstr "Valitse avaintiedosto"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose something on this computer."
+msgstr "Valitse jotakin tältä tietokoneelta."
 
 #: crates/lcmd-app/src/search/search_form.rs
 msgid "Choose the folder to search in"
@@ -3489,6 +3508,7 @@ msgstr "Sisältö"
 
 #. Translators: button of a question a user script asks: hands the answer to the script, which goes on.
 #: crates/lcmd-app/src/commands/user_command_ui.rs
+#: crates/lcmd-app/src/plugins/form_dialog.rs
 msgid "Continue"
 msgstr "Jatka"
 
@@ -5539,6 +5559,7 @@ msgstr "Kirjoita, mihin linkki osoittaa"
 
 #. Translators: {field} is the label of a field of a form.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Enter “{field}”."
 msgstr "Täytä ”{field}”."
 
@@ -11377,6 +11398,10 @@ msgstr "Ilmoita ongelmista projektin sivulla, kohdassa Issues."
 msgid "Plugin"
 msgstr "Liitännäinen"
 
+#: crates/lcmd-app/src/plugins/form_dialog.rs
+msgid "Plugin “{plugin}”"
+msgstr "Liitännäinen ”{plugin}”"
+
 #. Translators: {reason} is a sentence from the plugin.
 #: crates/lcmd-formats/src/archive/plugin/mod.rs
 #: crates/lcmd-plugin-host/src/error.rs
@@ -12054,6 +12079,7 @@ msgid "Removed"
 msgstr "Poistettu"
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Removing the password failed."
 msgstr "Salasanan poistaminen epäonnistui."
 
@@ -12943,6 +12969,7 @@ msgid "Saving the Right side failed: {error}"
 msgstr "Oikean puolen tallentaminen epäonnistui: {error}"
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Saving the password failed."
 msgstr "Salasanan tallentaminen epäonnistui."
 
@@ -13104,10 +13131,18 @@ msgstr "Etsi asetuksista"
 msgid "Search stopped"
 msgstr "Haku pysäytetty"
 
+#: crates/lcmd-app/src/plugins/form/choices.rs
+msgid "Search the list"
+msgstr "Hae luettelosta"
+
 #. Translators: the title of the search page; {folder} is the folder searched in.
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "Search — {folder}"
 msgstr "Haku — {folder}"
+
+#: crates/lcmd-app/src/plugins/form/choices.rs
+msgid "Search “{field}”"
+msgstr "Hae kohdasta ”{field}”"
 
 #. Translators: tooltip line of the duplicate results; {folder} is where the search started.
 #: crates/lcmd-app/src/tools/duplicates_view.rs
@@ -13286,6 +13321,10 @@ msgstr "Lähetetäänkö salasana salaamattomana palvelimelle {host}?"
 msgctxt "column header"
 msgid "Sender"
 msgstr "Lähettäjä"
+
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "Sent to the plugin “{plugin}”."
+msgstr "Lähetetään liitännäiselle ”{plugin}”."
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
@@ -13555,6 +13594,10 @@ msgstr "Näytä valittu paneelissa"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Show status bars"
 msgstr "Näytä tilarivit"
+
+#: crates/lcmd-app/src/dialogs/history_entry.rs
+msgid "Show suggestions"
+msgstr "Näytä ehdotukset"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Show terminal after a command line command"
@@ -16115,6 +16158,7 @@ msgstr "Liitännäinen ”{plugin}” kysyy paikasta ”{place}”."
 
 #. Translators: {plugin} is the name of a plugin, {place} that of a server or place.
 #: crates/lcmd-app/src/plugins/places.rs
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr "Liitännäinen ”{plugin}” pyytää paikan ”{place}” salasanaa."
 
@@ -17326,6 +17370,10 @@ msgstr "Tällä osiolla ei ole tiedostoja"
 #: crates/lcmd-app/src/places/navigation/typed_path.rs
 msgid "This path cannot be opened: {error}"
 msgstr "Tätä polkua ei voi avata: {error}"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
+msgstr "Tämä polku ei ole kelvollista Unicodea, joten sitä ei voi lähettää liitännäiselle."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -19126,6 +19174,11 @@ msgstr "Vuosi, 2 numeroa [YY]"
 #: crates/lcmd-app/src/tools/multi_rename.rs
 msgid "Year, 4 digits [Y]"
 msgstr "Vuosi, 4 numeroa [Y]"
+
+#. Translators: how a date is typed; the order of the parts stays.
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Year-month-day"
+msgstr "Vuosi-kuukausi-päivä"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Yellow"
@@ -27958,11 +28011,18 @@ msgstr "”{field}” ei kelpaa tämän yhteyden asetuksissa"
 
 #. Translators: {field} is the label of a field of a form.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” is not valid."
 msgstr "”{field}” ei kelpaa."
 
+#. Translators: {field} is the label of a field for a date.
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
+msgstr "Kohdan ”{field}” on oltava päivämäärä muodossa vuosi-kuukausi-päivä, esimerkiksi 2026-01-31."
+
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a whole number from {min} to {max}."
 msgstr "Kentän ”{field}” on oltava kokonaisluku väliltä {min}–{max}."
 

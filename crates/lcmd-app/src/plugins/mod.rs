@@ -5,7 +5,8 @@
 //! [`lcmd_core::PluginsConfig`].
 //!
 //! The places of plugins that are file systems are in [`places`], with the
-//! form of a connection in [`form`]. The fields that metadata plugins give
+//! form of a connection in [`form`], which also builds the form that a command
+//! shows. The fields that metadata plugins give
 //! files are in [`fields`], the viewers of files in [`viewers`].
 //!
 //! Nothing here starts a plugin: that happens when one of its archives is read
@@ -14,6 +15,7 @@
 pub(crate) mod commands;
 pub(crate) mod fields;
 pub(crate) mod form;
+mod form_dialog;
 pub(crate) mod places;
 pub(crate) mod settings;
 pub(crate) mod viewers;
@@ -109,6 +111,8 @@ fn archives(config: &PluginsConfig) -> Rc<PluginArchives> {
     }
     let mut options = lcmd_core::plugins::host_options(&language());
     options.settings = Some(settings::saved());
+    // Commands show their forms ([`form_dialog`]).
+    options.forms = true;
     let host = Arc::new(PluginHost::new(options));
     let archives = Rc::new(lcmd_core::plugins::archives(
         Arc::clone(&host),

@@ -2362,6 +2362,7 @@ msgstr "Lze zapisovat"
 #: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-app/src/operations/transfer.rs
 #: crates/lcmd-app/src/panel/usage_bar.rs crates/lcmd-app/src/places/busy.rs
+#: crates/lcmd-app/src/plugins/form_dialog.rs
 #: crates/lcmd-app/src/plugins/places.rs
 #: crates/lcmd-app/src/properties/general.rs
 #: crates/lcmd-app/src/properties/mod.rs
@@ -2815,10 +2816,19 @@ msgstr "Vyberte soubor certifikátu"
 msgid "Choose a color"
 msgstr "Vyberte barvu"
 
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose a date"
+msgstr "Vybrat datum"
+
 #: crates/lcmd-app/src/operations/archive_jobs.rs
 msgid "Choose a destination folder."
 msgstr "Vyberte cílovou složku."
 
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose a file"
+msgstr "Vybrat soubor"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
 #: crates/lcmd-app/src/tools/usage_view.rs
 msgid "Choose a folder"
 msgstr "Vybrat složku"
@@ -2850,6 +2860,11 @@ msgstr "Vybrat aplikaci"
 msgid "Choose archive…"
 msgstr "Vybrat archiv…"
 
+#. Translators: {field} is the label of a list with check boxes.
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "Choose at least one entry of “{field}”."
+msgstr "Vyberte alespoň jednu položku v „{field}“."
+
 #: crates/lcmd-app/ui/generated/sync.ui
 msgid "Choose folders and compare."
 msgstr "Vyberte složky a porovnejte je."
@@ -2861,6 +2876,10 @@ msgstr "Vybrat složku…"
 #: crates/lcmd-app/src/network/net_locations.rs
 msgid "Choose key file"
 msgstr "Vybrat soubor klíče"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Choose something on this computer."
+msgstr "Vyberte něco v tomto počítači."
 
 #: crates/lcmd-app/src/search/search_form.rs
 msgid "Choose the folder to search in"
@@ -3520,6 +3539,7 @@ msgstr "Obsah"
 
 #. Translators: button of a question a user script asks: hands the answer to the script, which goes on.
 #: crates/lcmd-app/src/commands/user_command_ui.rs
+#: crates/lcmd-app/src/plugins/form_dialog.rs
 msgid "Continue"
 msgstr "Pokračovat"
 
@@ -5574,6 +5594,7 @@ msgstr "Zadejte, na co odkaz ukazuje"
 
 #. Translators: {field} is the label of a field of a form.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "Enter “{field}”."
 msgstr "Zadejte „{field}“."
 
@@ -11406,6 +11427,10 @@ msgstr "Problémy prosím hlaste na stránce projektu v sekci Issues."
 msgid "Plugin"
 msgstr "Zásuvný modul"
 
+#: crates/lcmd-app/src/plugins/form_dialog.rs
+msgid "Plugin “{plugin}”"
+msgstr "Zásuvný modul „{plugin}“"
+
 #. Translators: {reason} is a sentence from the plugin.
 #: crates/lcmd-formats/src/archive/plugin/mod.rs
 #: crates/lcmd-plugin-host/src/error.rs
@@ -12082,6 +12107,7 @@ msgid "Removed"
 msgstr "Odebráno"
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Removing the password failed."
 msgstr "Odebrání hesla se nezdařilo."
 
@@ -12971,6 +12997,7 @@ msgid "Saving the Right side failed: {error}"
 msgstr "Uložení pravé strany se nezdařilo: {error}"
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Saving the password failed."
 msgstr "Uložení hesla se nezdařilo."
 
@@ -13134,10 +13161,18 @@ msgstr "Hledat v nastavení"
 msgid "Search stopped"
 msgstr "Hledání zastaveno"
 
+#: crates/lcmd-app/src/plugins/form/choices.rs
+msgid "Search the list"
+msgstr "Hledat v seznamu"
+
 #. Translators: the title of the search page; {folder} is the folder searched in.
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "Search — {folder}"
 msgstr "Hledání — {folder}"
+
+#: crates/lcmd-app/src/plugins/form/choices.rs
+msgid "Search “{field}”"
+msgstr "Hledat v „{field}“"
 
 #. Translators: tooltip line of the duplicate results; {folder} is where the search started.
 #: crates/lcmd-app/src/tools/duplicates_view.rs
@@ -13316,6 +13351,10 @@ msgstr "Odeslat heslo na {host} nešifrovaně?"
 msgctxt "column header"
 msgid "Sender"
 msgstr "Odesílatel"
+
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "Sent to the plugin “{plugin}”."
+msgstr "Odesílá se zásuvnému modulu „{plugin}“."
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Separate column"
@@ -13584,6 +13623,10 @@ msgstr "Zobrazit vybrané v panelu"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Show status bars"
 msgstr "Zobrazit stavové řádky"
+
+#: crates/lcmd-app/src/dialogs/history_entry.rs
+msgid "Show suggestions"
+msgstr "Zobrazit návrhy"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Show terminal after a command line command"
@@ -16122,6 +16165,7 @@ msgstr "Zásuvný modul „{plugin}“ se ptá na „{place}“."
 
 #. Translators: {plugin} is the name of a plugin, {place} that of a server or place.
 #: crates/lcmd-app/src/plugins/places.rs
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr "Zásuvný modul „{plugin}“ žádá o heslo k „{place}“."
 
@@ -17320,6 +17364,10 @@ msgstr "Tento oddíl neobsahuje žádné soubory"
 #: crates/lcmd-app/src/places/navigation/typed_path.rs
 msgid "This path cannot be opened: {error}"
 msgstr "Tuto cestu nelze otevřít: {error}"
+
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
+msgstr "Tato cesta není platný Unicode, proto ji nelze odeslat zásuvnému modulu."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -19124,6 +19172,11 @@ msgstr "Rok, 2 číslice [YY]"
 #: crates/lcmd-app/src/tools/multi_rename.rs
 msgid "Year, 4 digits [Y]"
 msgstr "Rok, 4 číslice [Y]"
+
+#. Translators: how a date is typed; the order of the parts stays.
+#: crates/lcmd-app/src/plugins/form/control.rs
+msgid "Year-month-day"
+msgstr "Rok-měsíc-den"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Yellow"
@@ -27969,11 +28022,18 @@ msgstr "„{field}“ v nastavení tohoto připojení není platné"
 
 #. Translators: {field} is the label of a field of a form.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” is not valid."
 msgstr "„{field}“ není platné."
 
+#. Translators: {field} is the label of a field for a date.
+#: crates/lcmd-app/src/plugins/form/builder.rs
+msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
+msgstr "„{field}“ musí být datum ve tvaru rok-měsíc-den, například 2026-01-31."
+
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
 #: crates/lcmd-app/src/plugins/form.rs
+#: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a whole number from {min} to {max}."
 msgstr "„{field}“ musí být celé číslo od {min} do {max}."
 

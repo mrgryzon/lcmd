@@ -102,6 +102,19 @@
 .dialog-content-footer {
   margin: 12px 24px 24px 24px;
 }
+/* A field of a plugin's form, in a boxed list. */
+.plugin-field {
+  margin: 12px;
+}
+.compact .plugin-field {
+  margin: 8px;
+}
+/* The list of a `choices` field, inside the row of the field. */
+.plugin-choices,
+.plugin-choices > listview {
+  border-radius: 8px;
+  background: transparent;
+}
 .jobs-list {
   margin: 12px;
   border-spacing: 8px;

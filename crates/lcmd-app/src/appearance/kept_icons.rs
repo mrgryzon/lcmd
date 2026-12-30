@@ -145,6 +145,7 @@ pub(crate) const INTERFACE: &[&str] = &[
     "view-sort-descending-symbolic",
     "window-close-symbolic",
     "window-new-symbolic",
+    "x-office-calendar-symbolic",
     "zoom-fit-best-symbolic",
     "zoom-in-symbolic",
     "zoom-out-symbolic",

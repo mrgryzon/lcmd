@@ -351,6 +351,8 @@ gui_test() {
     case $test in *atspi*) a11y=atspi ;; esac
     contrast=()
     case $test in *high_contrast*) contrast=(ADW_DEBUG_HIGH_CONTRAST=1) ;; esac
+    # The *file_chooser* ones drive the chooser of GTK, not that of a portal.
+    case $test in *file_chooser*) contrast+=(GDK_DEBUG=no-portals) ;; esac
     if env XDG_CONFIG_HOME="$xdg/config" XDG_DATA_HOME="$xdg/data" XDG_CACHE_HOME="$xdg/cache" \
         XDG_STATE_HOME="$xdg/state" TMPDIR="${TMPDIR:-/tmp}" GTK_A11Y=$a11y "${contrast[@]}" \
         timeout 300 "$exe" "$test" --exact --ignored --test-threads=1 \

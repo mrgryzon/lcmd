@@ -2580,6 +2580,7 @@ dependencies = [
  "rustix",
  "rustls",
  "serde",
+ "serde_json",
  "signal-hook",
  "toml",
  "vte4",
