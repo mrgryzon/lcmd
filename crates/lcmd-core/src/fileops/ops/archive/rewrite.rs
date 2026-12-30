@@ -21,6 +21,7 @@ use super::pack::{
     refuse_disc_write, refuse_rar_write, refuse_volume_write, tar_entry, walk_sources,
 };
 use super::plugin_write;
+use super::tar_delete::{self, changed_while_deleting};
 use super::tar_extract::{finish_stream, refuse_sparse_blocks, scan_archive, tar_stream};
 use super::time::zip_timestamp;
 use super::unpack::CancellableFile;
@@ -160,24 +161,21 @@ pub(super) fn existing_zip_to_temp(
     Ok(())
 }
 
-/// Copies the TAR stream `input` to `output` without the members at or under
-/// the paths `excluded` (as the archive browser shows them; every copy of a
-/// member stored more than once), then appends `additions` (under `directory`).
+/// Copies the TAR stream `input` to `output`, then appends `additions` (under
+/// `directory`).
 ///
 /// An addition does not remove a member of the same name: the last copy is the
 /// one shown and extracted, and hard links stored before it keep the content of
-/// the earlier one. A hard link to an `excluded` member is copied as it is and
-/// would lead to nothing (no caller excludes members yet).
+/// the earlier one. Deleting members is up to [`super::tar_delete`].
 ///
 /// `input` is read to its end, so a damaged or cut compressed stream fails.
 /// What it holds after the end marker of the archive is not kept: nothing shows
 /// it.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn rewrite_tar_body<R: Read, W: Write>(
+fn rewrite_tar_body<R: Read, W: Write>(
     input: R,
     output: W,
     archive_path: &Path,
-    excluded: &[PathBuf],
     additions: &[SourceItem],
     directory: &Path,
     ctx: &JobCtx,
@@ -193,8 +191,6 @@ pub(super) fn rewrite_tar_body<R: Read, W: Write>(
     let initial = ctx.progress();
     let mut progress = (initial.bytes_done, initial.files_done);
     let mut extensions = crate::tar_headers::Extensions::default();
-    // The names the browser shows, which `excluded` holds.
-    let mut names = MemberNames::native().replacing();
     for result in entries {
         if ctx.cancel.is_cancelled() {
             return Err(VfsError::Cancelled);
@@ -214,24 +210,10 @@ pub(super) fn rewrite_tar_body<R: Read, W: Write>(
         // Members stay whatever their names are, the folder of the archive
         // itself (`./`) and names that are not shown as well: nothing is
         // written under them here.
-        let is_dir = entry.header().entry_type().is_dir();
-        let keep = !names
-            .place_tracked(&resolved.path, is_dir)
-            .is_ok_and(|placement| excluded.iter().any(|path| placement.path.starts_with(path)));
-        // A member's long-name and PAX headers go (or stay) with it; global
-        // headers belong to the whole archive and are always kept.
         for raw in resolved.headers {
-            if keep || raw.global {
-                builder
-                    .append(&raw.header, raw.data.as_slice())
-                    .map_err(|error| io_error(archive_path, error))?;
-            }
-        }
-        if !keep {
-            advance_file(ctx, archive_path);
-            let current = ctx.progress();
-            progress = (current.bytes_done, current.files_done);
-            continue;
+            builder
+                .append(&raw.header, raw.data.as_slice())
+                .map_err(|error| io_error(archive_path, error))?;
         }
         let header = entry.header().clone();
         {
@@ -274,107 +256,67 @@ pub(super) fn rewrite_tar_body<R: Read, W: Write>(
         .map_err(|error| VfsError::from_io(&"temporary tar archive", error))
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(super) fn rewrite_tar_to_temp(
+/// Lets `write` write the TAR stream of an archive of `format` into
+/// `temporary`, compressed as the format says, and flushes the file.
+pub(super) fn compressed_to<T>(
+    temporary: &tempfile::NamedTempFile,
+    format: PackFormat,
+    archive_path: &Path,
+    write: impl FnOnce(&mut dyn Write) -> Result<T, VfsError>,
+) -> Result<T, VfsError> {
+    let failed = |error| io_error(temporary.path(), error);
+    let mut output = temporary.reopen().map_err(failed)?;
+    let (written, output) = match format {
+        PackFormat::Tar => (write(&mut output)?, output),
+        PackFormat::TarGz => {
+            let mut encoder = flate2::write::GzEncoder::new(output, flate2::Compression::default());
+            (write(&mut encoder)?, encoder.finish().map_err(failed)?)
+        }
+        PackFormat::TarBz2 => {
+            let mut encoder = bzip2::write::BzEncoder::new(output, bzip2::Compression::new(9));
+            (write(&mut encoder)?, encoder.finish().map_err(failed)?)
+        }
+        PackFormat::TarXz => {
+            let mut encoder = liblzma::write::XzEncoder::new(output, 6);
+            (write(&mut encoder)?, encoder.finish().map_err(failed)?)
+        }
+        PackFormat::TarZst => {
+            let mut encoder = zstd::stream::write::Encoder::new(output, 3).map_err(failed)?;
+            (write(&mut encoder)?, encoder.finish().map_err(failed)?)
+        }
+        PackFormat::SevenZip | PackFormat::Rar | PackFormat::Zip => {
+            return Err(invalid(archive_path, "not a tar archive"));
+        }
+    };
+    output.sync_all().map_err(failed)?;
+    Ok(written)
+}
+
+/// Rebuilds the TAR archive `archive_path` into `temporary` with `additions`
+/// (under `directory`).
+fn rewrite_tar_to_temp(
     archive_path: &Path,
     temporary: &tempfile::NamedTempFile,
     format: PackFormat,
-    excluded: &[PathBuf],
     additions: &[SourceItem],
     directory: &Path,
     ctx: &JobCtx,
     changed: &mut Vec<JobError>,
 ) -> Result<(), VfsError> {
     let file = File::open(archive_path).map_err(|error| io_error(archive_path, error))?;
-    let output = temporary
-        .reopen()
-        .map_err(|error| io_error(temporary.path(), error))?;
     let input = tar_stream(archive_path, format, Box::new(file))?;
-    let output = match format {
-        PackFormat::Tar => {
-            let file = rewrite_tar_body(
-                input,
-                output,
-                archive_path,
-                excluded,
-                additions,
-                directory,
-                ctx,
-                changed,
-            )?;
-            file.sync_all()
-                .map_err(|error| io_error(temporary.path(), error))?;
-            return Ok(());
-        }
-        PackFormat::TarGz => {
-            let encoder = flate2::write::GzEncoder::new(output, flate2::Compression::default());
-            rewrite_tar_body(
-                input,
-                encoder,
-                archive_path,
-                excluded,
-                additions,
-                directory,
-                ctx,
-                changed,
-            )?
-            .finish()
-            .map_err(|error| io_error(temporary.path(), error))?
-        }
-        PackFormat::TarBz2 => {
-            let encoder = bzip2::write::BzEncoder::new(output, bzip2::Compression::new(9));
-            rewrite_tar_body(
-                input,
-                encoder,
-                archive_path,
-                excluded,
-                additions,
-                directory,
-                ctx,
-                changed,
-            )?
-            .finish()
-            .map_err(|error| io_error(temporary.path(), error))?
-        }
-        PackFormat::TarXz => {
-            let encoder = liblzma::write::XzEncoder::new(output, 6);
-            rewrite_tar_body(
-                input,
-                encoder,
-                archive_path,
-                excluded,
-                additions,
-                directory,
-                ctx,
-                changed,
-            )?
-            .finish()
-            .map_err(|error| io_error(temporary.path(), error))?
-        }
-        PackFormat::TarZst => {
-            let encoder = zstd::stream::write::Encoder::new(output, 3)
-                .map_err(|error| io_error(temporary.path(), error))?;
-            rewrite_tar_body(
-                input,
-                encoder,
-                archive_path,
-                excluded,
-                additions,
-                directory,
-                ctx,
-                changed,
-            )?
-            .finish()
-            .map_err(|error| io_error(temporary.path(), error))?
-        }
-        // Refused by `tar_stream`.
-        PackFormat::SevenZip | PackFormat::Rar | PackFormat::Zip => {
-            return Err(invalid(archive_path, "not a tar archive"));
-        }
-    };
-    output
-        .sync_all()
-        .map_err(|error| io_error(temporary.path(), error))
+    compressed_to(temporary, format, archive_path, |output| {
+        rewrite_tar_body(
+            input,
+            output,
+            archive_path,
+            additions,
+            directory,
+            ctx,
+            changed,
+        )
+        .map(|_| ())
+    })
 }
 
 /// Tells whether another program wrote the archive between two looks at it.
@@ -557,7 +499,6 @@ impl Operation for AddToArchive {
                     &self.archive,
                     &temporary,
                     format,
-                    &[],
                     &additions,
                     directory,
                     ctx,
@@ -576,6 +517,17 @@ impl Operation for AddToArchive {
         }
     }
 }
+
+/// What [`DeleteFromZip`] found out about a TAR archive in its plan, for its
+/// run.
+#[derive(Clone, Debug)]
+pub(super) struct PlannedDeletion {
+    /// The archive that was read.
+    stamp: Stamp,
+    deletion: tar_delete::Deletion,
+}
+
+const UNSUPPORTED_DELETION: &str = "deleting entries is supported for ZIP and TAR only";
 
 impl Operation for DeleteFromZip {
     fn kind(&self) -> JobKind {
@@ -613,13 +565,20 @@ impl Operation for DeleteFromZip {
         let mut file = File::open(&self.archive).map_err(|error| io_error(&self.archive, error))?;
         let format = detect_format(&self.archive, &mut file)?;
         refuse_rar_write(&self.archive, format)?;
-        if format != PackFormat::Zip {
-            return Err(invalid(
-                &self.archive,
-                "deleting entries is supported for ZIP only",
-            ));
+        let stamp = Stamp::of(&file, &self.archive)?;
+        drop(file);
+        match format {
+            PackFormat::Zip => Ok(scan_archive(&self.archive, format, ctx)?.0),
+            PackFormat::SevenZip | PackFormat::Rar => {
+                Err(invalid(&self.archive, UNSUPPORTED_DELETION))
+            }
+            _ => {
+                let deletion = tar_delete::plan(&self.archive, format, &self.members, ctx)?;
+                let plan = deletion.plan.clone();
+                self.planned = Some(PlannedDeletion { stamp, deletion });
+                Ok(plan)
+            }
         }
-        Ok(scan_archive(&self.archive, format, ctx)?.0)
     }
 
     fn run(&mut self, ctx: &mut JobCtx) -> Outcome {
@@ -637,30 +596,44 @@ impl Operation for DeleteFromZip {
                 detect_format(&self.archive, &mut input)?
             };
             refuse_rar_write(&self.archive, format)?;
-            if format != PackFormat::Zip {
-                return Err(invalid(
-                    &self.archive,
-                    "deleting entries is supported for ZIP only",
-                ));
-            }
             let stamp = Stamp::at(&self.archive)?;
             let target = archive_file(&self.archive)?;
             let parent = target.parent().unwrap_or_else(|| Path::new("."));
             let temporary = partial_file(parent).map_err(|error| io_error(parent, error))?;
-            existing_zip_to_temp(
-                &self.archive,
-                &temporary,
-                &self.members,
-                &[],
-                Path::new(""),
-                ctx,
-            )?;
-            commit_temp(temporary, &target, ctx, || {
-                stamp.still(
+            match format {
+                PackFormat::Zip => existing_zip_to_temp(
                     &self.archive,
-                    // Translators: why deleting from an archive failed: another program wrote the archive while lcmd was rewriting it.
-                    gettext("the archive was changed by another program; nothing was deleted"),
-                )
+                    &temporary,
+                    &self.members,
+                    &[],
+                    Path::new(""),
+                    ctx,
+                )?,
+                PackFormat::SevenZip | PackFormat::Rar => {
+                    return Err(invalid(&self.archive, UNSUPPORTED_DELETION));
+                }
+                _ => {
+                    // What was found out is about the archive as it was then.
+                    let deletion = self
+                        .planned
+                        .take()
+                        .filter(|planned| planned.stamp == stamp)
+                        .map(|planned| planned.deletion)
+                        .ok_or_else(|| invalid(&self.archive, changed_while_deleting()))?;
+                    if !tar_delete::delete_to_temp(
+                        &self.archive,
+                        &temporary,
+                        format,
+                        &self.members,
+                        &deletion,
+                        ctx,
+                    )? {
+                        return Ok(());
+                    }
+                }
+            }
+            commit_temp(temporary, &target, ctx, || {
+                stamp.still(&self.archive, changed_while_deleting())
             })
         })();
         match result {

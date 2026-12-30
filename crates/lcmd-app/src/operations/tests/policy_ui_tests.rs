@@ -425,6 +425,90 @@ fn f8_in_a_zip_still_deletes_a_member() {
     assert!(names.contains("docs/a.txt"), "archive members: {names}");
 }
 
+/// A file (or hard link to `link`) as a TAR archive stores it.
+fn tar_member(name: &str, link: Option<&str>, data: &[u8]) -> Vec<u8> {
+    let mut header = vec![0_u8; 512];
+    let mut put = |at: usize, text: &str| {
+        header[at..at + text.len()].copy_from_slice(text.as_bytes());
+    };
+    put(0, name);
+    put(100, "0000644");
+    put(108, "0000000");
+    put(116, "0000000");
+    put(124, &format!("{:011o}", data.len()));
+    put(136, "14524770400");
+    put(148, "        ");
+    put(156, if link.is_some() { "1" } else { "0" });
+    put(157, link.unwrap_or_default());
+    put(257, "ustar  ");
+    let sum: u32 = header.iter().map(|&byte| u32::from(byte)).sum();
+    header[148..156].copy_from_slice(format!("{sum:07o}\0").as_bytes());
+    header.extend_from_slice(data);
+    header.resize(header.len().next_multiple_of(512), 0);
+    header
+}
+
+/// F8 in a TAR asks and deletes as in a ZIP; a hard link to the file keeps its
+/// content.
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn f8_in_a_tar_deletes_a_member() {
+    let harness = Harness::new("policytardelete");
+    let archive = harness.left.join("test.tar");
+    let bytes = [
+        tar_member("guide.txt", None, b"hello"),
+        tar_member("linked.txt", Some("guide.txt"), b""),
+        vec![0; 1024],
+    ];
+    std::fs::write(&archive, bytes.concat()).unwrap();
+    harness.window.dispatch(Msg::Navigate(Location::Archive {
+        container: Box::new(Location::local(&archive)),
+        inner: lcmd_core::location::ArchivePath(PathBuf::new()),
+    }));
+    let names = || -> Vec<String> {
+        harness
+            .window
+            .panel(Side::Left)
+            .entries()
+            .iter()
+            .map(|entry| entry.name.to_string_lossy().into_owned())
+            .collect()
+    };
+    harness.wait("the archive listed", &|| {
+        names().iter().any(|name| name == "guide.txt")
+            && harness
+                .window
+                .panel_fs_info(Side::Left)
+                .is_some_and(|info| info.kind.as_str() == "archive/tar")
+    });
+    harness.window.panel(Side::Left).view().grab_focus();
+    Harness::pump(Duration::from_millis(200));
+    harness.press(&["Home", "Down"]);
+    assert_eq!(
+        harness
+            .window
+            .panel(Side::Left)
+            .selected_entry()
+            .map(|entry| entry.name.to_string_lossy().into_owned()),
+        Some("guide.txt".to_owned())
+    );
+    assert!(harness.enabled("delete"));
+    harness.press(&["F8"]);
+    assert!(
+        harness.toasts().is_empty(),
+        "toasts: {:?}",
+        harness.toasts()
+    );
+    harness.window.operations().test_confirm_delete();
+    harness.wait("member removed from the listing", &|| {
+        let names = names();
+        names.iter().any(|name| name == "linked.txt")
+            && !names.iter().any(|name| name == "guide.txt")
+    });
+    let expected = [tar_member("linked.txt", None, b"hello"), vec![0; 1024]];
+    assert_eq!(std::fs::read(&archive).unwrap(), expected.concat());
+}
+
 /// Copying into a ZIP shown in the other panel adds the file (`AddToArchive`) and
 /// the other panel's listing shows it afterwards.
 #[test]

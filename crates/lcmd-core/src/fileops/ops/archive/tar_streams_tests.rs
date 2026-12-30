@@ -4,15 +4,12 @@
 use std::fs;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
 
-use crate::jobs::FailureText;
-use crate::jobs::{ConflictPolicy, JobCtx, JobKind, Operation, Outcome, Plan};
+use crate::jobs::{ConflictPolicy, Outcome};
 use crate::vfs::archive::Codec;
-use crate::{Location, Vfs, VfsError};
+use crate::{Location, Vfs};
 
 use super::limits::Limits;
-use super::rewrite::rewrite_tar_body;
 use super::tar_replace_tests::{
     add, assert_only_appended, browsed, compress, has_gnu_tar, run_tar, stream,
 };
@@ -319,55 +316,16 @@ fn a_rewrite_keeps_members_whatever_their_names() {
     assert_eq!(browsed(&archive, "abs").unwrap(), b"abs");
 }
 
-/// Rewrites the TAR stream `input` without the members `excluded`.
-struct Exclude {
-    input: Vec<u8>,
-    excluded: Vec<PathBuf>,
-    output: Arc<Mutex<Vec<u8>>>,
-}
-
-impl Operation for Exclude {
-    fn kind(&self) -> JobKind {
-        JobKind::Pack
-    }
-
-    fn plan(&mut self, _ctx: &JobCtx) -> Result<Plan, VfsError> {
-        Ok(Plan::default())
-    }
-
-    fn run(&mut self, ctx: &mut JobCtx) -> Outcome {
-        let rewritten = rewrite_tar_body(
-            &self.input[..],
-            Vec::new(),
-            Path::new("odd.tar"),
-            &self.excluded,
-            &[],
-            Path::new(""),
-            ctx,
-            &mut Vec::new(),
-        );
-        match rewritten {
-            Ok(bytes) => {
-                *self.output.lock().unwrap() = bytes;
-                Outcome::Ok
-            }
-            Err(error) => Outcome::Failed(FailureText::of(&error)),
-        }
-    }
-}
-
 #[test]
-fn members_left_out_of_a_rewrite_are_matched_by_their_shown_names() {
-    let before = odd_names();
+fn members_to_delete_are_matched_by_their_shown_names() {
     let outside = crate::vfs::archive::member_names::outside_folder_name();
-    let output = Arc::new(Mutex::new(Vec::new()));
-    let job = Exclude {
-        input: before,
-        excluded: vec!["a".into(), "dir".into(), "abs".into(), outside.into()],
-        output: output.clone(),
-    };
+    let root = tempfile::tempdir().unwrap();
+    let archive = root.path().join("odd.tar");
+    fs::write(&archive, odd_names()).unwrap();
+    let members = vec!["a".into(), "dir".into(), "abs".into(), outside.into()];
+    let job = DeleteFromZip::new(&archive, members);
     assert_eq!(await_job(&manager(), job), Outcome::Ok);
-    let after = output.lock().unwrap().clone();
+    let after = fs::read(&archive).unwrap();
     let names: Vec<_> = tar::Archive::new(&after[..])
         .entries()
         .unwrap()

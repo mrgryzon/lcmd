@@ -7746,8 +7746,8 @@ msgstr ""
 "Položky sem lze kopírovat nebo přesunout jen do místní nebo vzdálené složky"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
-msgid "Items can be deleted only inside ZIP archives"
-msgstr "Položky lze mazat pouze uvnitř archivů ZIP"
+msgid "Items can be deleted only inside ZIP and TAR archives"
+msgstr "Položky lze mazat pouze uvnitř archivů ZIP a TAR"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "Items cannot be copied from one archive into another"
@@ -22801,6 +22801,15 @@ msgstr ""
 msgid "orphan archive metadata"
 msgstr "osiřelá metadata archivu"
 
+#. Translators: why nothing can be deleted from a TAR archive: something else follows it in the same file.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
+msgid ""
+"other data follows the archive in its file, such as a second archive or a "
+"signature, and would be lost"
+msgstr ""
+"za archivem jsou v jeho souboru další data, například druhý archiv nebo "
+"podpis, a ta by se ztratila"
+
 #: crates/lcmd-core/src/tools/rename/pipeline.rs
 msgid "parent folder name is not valid UTF-8"
 msgstr "název nadřazené složky není platné UTF-8"
@@ -24131,7 +24140,7 @@ msgid "the archive was changed by another program; nothing was added"
 msgstr "archiv změnil jiný program; nic nebylo přidáno"
 
 #. Translators: why deleting from an archive failed: another program wrote the archive while lcmd was rewriting it.
-#: crates/lcmd-core/src/fileops/ops/archive/rewrite.rs
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
 msgid "the archive was changed by another program; nothing was deleted"
 msgstr "archiv změnil jiný program; nic nebylo smazáno"
 
@@ -24909,6 +24918,11 @@ msgstr "nový archiv má příliš mnoho nebo příliš málo souborů"
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "the new archive is damaged: {reason}"
 msgstr "nový archiv je poškozený: {reason}"
+
+#. Translators: why deleting from an archive failed: lcmd reads the new archive before it replaces the old one.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
+msgid "the new archive was not written correctly; nothing was deleted"
+msgstr "nový archiv nebyl zapsán správně; nic nebylo smazáno"
 
 #: crates/lcmd-cloud/src/io.rs
 msgid "the object is shorter than its listed size"
@@ -28173,6 +28187,9 @@ msgstr "→ {target} (porušený)"
 #~ "Nelze se připojit k serveru: {detail}\n"
 #~ "Pro tento název účtu úložiště nebyl nalezen žádný server: zkontrolujte, "
 #~ "zda je správně napsán."
+
+#~ msgid "Items can be deleted only inside ZIP archives"
+#~ msgstr "Položky lze mazat pouze uvnitř archivů ZIP"
 
 #~ msgid "could not create destination folder"
 #~ msgstr "cílovou složku se nepodařilo vytvořit"

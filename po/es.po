@@ -7751,8 +7751,8 @@ msgstr ""
 "Aquí solo se pueden copiar o mover elementos a una carpeta local o remota"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
-msgid "Items can be deleted only inside ZIP archives"
-msgstr "Solo se pueden eliminar elementos dentro de archivos ZIP"
+msgid "Items can be deleted only inside ZIP and TAR archives"
+msgstr "Solo se pueden eliminar elementos dentro de archivos ZIP y TAR"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "Items cannot be copied from one archive into another"
@@ -23065,6 +23065,15 @@ msgstr ""
 msgid "orphan archive metadata"
 msgstr "metadatos huérfanos del archivo comprimido"
 
+#. Translators: why nothing can be deleted from a TAR archive: something else follows it in the same file.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
+msgid ""
+"other data follows the archive in its file, such as a second archive or a "
+"signature, and would be lost"
+msgstr ""
+"después del archivo comprimido hay otros datos en su archivo, como un "
+"segundo archivo comprimido o una firma, y se perderían"
+
 #: crates/lcmd-core/src/tools/rename/pipeline.rs
 msgid "parent folder name is not valid UTF-8"
 msgstr "el nombre de la carpeta superior no es UTF-8 válido"
@@ -24439,7 +24448,7 @@ msgid "the archive was changed by another program; nothing was added"
 msgstr "otro programa cambió el archivo comprimido; no se añadió nada"
 
 #. Translators: why deleting from an archive failed: another program wrote the archive while lcmd was rewriting it.
-#: crates/lcmd-core/src/fileops/ops/archive/rewrite.rs
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
 msgid "the archive was changed by another program; nothing was deleted"
 msgstr "otro programa modificó el archivo comprimido; no se ha eliminado nada"
 
@@ -25244,6 +25253,13 @@ msgstr ""
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "the new archive is damaged: {reason}"
 msgstr "el archivo comprimido nuevo está dañado: {reason}"
+
+#. Translators: why deleting from an archive failed: lcmd reads the new archive before it replaces the old one.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
+msgid "the new archive was not written correctly; nothing was deleted"
+msgstr ""
+"el nuevo archivo comprimido no se escribió correctamente; no se ha eliminado "
+"nada"
 
 #: crates/lcmd-cloud/src/io.rs
 msgid "the object is shorter than its listed size"
@@ -28489,6 +28505,9 @@ msgstr "→ {target} (roto)"
 #~ "No se pudo conectar con el servidor: {detail}\n"
 #~ "No se encontró ningún servidor para este nombre de cuenta de "
 #~ "almacenamiento: compruebe que está bien escrito."
+
+#~ msgid "Items can be deleted only inside ZIP archives"
+#~ msgstr "Solo se pueden eliminar elementos dentro de archivos ZIP"
 
 #~ msgid "could not create destination folder"
 #~ msgstr "no se pudo crear la carpeta de destino"

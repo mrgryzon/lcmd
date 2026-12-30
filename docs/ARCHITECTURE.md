@@ -1920,7 +1920,20 @@ Rewriting a ZIP (`existing_zip_to_temp`) copies kept
 members raw (`ZipWriter::raw_copy_file`: name bytes, flag, data, extra
 fields), matching the paths to delete or replace by the same decoded and
 placed names; a member named by a Unicode Path field is written under that
-name with the UTF-8 flag. Spanned ZIP archives go through 7-Zip with
+name with the UTF-8 flag.
+Deleting from a TAR (`fileops/ops/archive/tar_delete.rs`) reads the archive once
+to find out what hard links lose (`Members`, which follows the data each path
+stands for as the index does), writes the new one, and reads that back before it
+takes the old one's place: the bytes must be those written, and each member that
+stays must stand for the data it had. Members that stay are copied with their
+header blocks, extension headers and data; global PAX headers stay in their
+places. The first hard link left of a deleted file becomes the file, with that
+file's header under its own name (`tar_headers::set_name`; the data waits in a
+partial file of its own), and later links lead to it. A link never leads to a
+name that was stored again since. Data behind the end marker or the compressed
+streams, which nothing would keep, and GNU sparse files whose map goes on in
+blocks of its own, which a reader of raw entries does not skip, are refused.
+Spanned ZIP archives go through 7-Zip with
 `-mcp=<code page>` (honoured by 7-Zip for Windows only).
 RAR names in a DOS code page (RAR 2.x and older): 7-Zip for Linux
 lists the stored bytes; `tool::parse_slt_listing_bytes` decodes a `Path`

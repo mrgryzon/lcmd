@@ -359,3 +359,30 @@ fn adding_to_an_archive_counts_old_and_new_members() {
         }
     }
 }
+
+#[test]
+fn deleting_from_an_archive_counts_its_members() {
+    let temp = tempfile::tempdir().unwrap();
+    for (format, name) in [(PackFormat::Zip, "t.zip"), (PackFormat::TarGz, "t.tar.gz")] {
+        let (archive, packed) = pack(temp.path(), format, name);
+        let members = crate::ops::archive::DeleteFromZip::new(&archive, vec!["nowhere".into()]);
+        let nothing = run(members);
+        assert_eq!(nothing.outcome, Outcome::Ok);
+        let listed = packed.last().files_total;
+        let vfs = crate::vfs::ArchiveVfs::default();
+        let mut top = Vec::new();
+        crate::Vfs::read_dir(
+            &vfs,
+            &Location::Archive {
+                container: Box::new(Location::local(&archive)),
+                inner: crate::location::ArchivePath(std::path::PathBuf::new()),
+            },
+            &crate::CancelToken::default(),
+            &mut |part| top.extend(part.into_iter().map(|entry| entry.name.into())),
+        )
+        .unwrap();
+        let done = run(crate::ops::archive::DeleteFromZip::new(&archive, top));
+        assert_eq!(done.outcome, Outcome::Ok);
+        done.assert_all(listed);
+    }
+}

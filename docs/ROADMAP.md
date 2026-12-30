@@ -18,8 +18,7 @@ shows.
 
 Each of these waits until somebody needs it; an issue that says what for helps.
 
-- **Archives and disc images:** deleting inside TAR archives; Nero, Alcohol 120%
-  and CloneCD images.
+- **Disc images:** Nero, Alcohol 120% and CloneCD images.
 - **Disk images:** HFS+ and APFS, more kinds of BitLocker and LUKS keys, rare
   variants of NTFS, ext and Btrfs. All read-only.
 - **File system snapshots:** browse the Btrfs, Snapper or ZFS snapshots of a

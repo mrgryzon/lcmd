@@ -7742,8 +7742,8 @@ msgstr ""
 "remota"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
-msgid "Items can be deleted only inside ZIP archives"
-msgstr "Só é possível eliminar itens dentro de arquivos ZIP"
+msgid "Items can be deleted only inside ZIP and TAR archives"
+msgstr "Só é possível eliminar itens dentro de arquivos ZIP e TAR"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "Items cannot be copied from one archive into another"
@@ -22948,6 +22948,15 @@ msgstr ""
 msgid "orphan archive metadata"
 msgstr "metadados órfãos do arquivo"
 
+#. Translators: why nothing can be deleted from a TAR archive: something else follows it in the same file.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
+msgid ""
+"other data follows the archive in its file, such as a second archive or a "
+"signature, and would be lost"
+msgstr ""
+"a seguir ao arquivo há outros dados no mesmo ficheiro, como um segundo "
+"arquivo ou uma assinatura, que se perderiam"
+
 #: crates/lcmd-core/src/tools/rename/pipeline.rs
 msgid "parent folder name is not valid UTF-8"
 msgstr "o nome da pasta superior não é UTF-8 válido"
@@ -24310,7 +24319,7 @@ msgid "the archive was changed by another program; nothing was added"
 msgstr "o arquivo foi alterado por outro programa; nada foi adicionado"
 
 #. Translators: why deleting from an archive failed: another program wrote the archive while lcmd was rewriting it.
-#: crates/lcmd-core/src/fileops/ops/archive/rewrite.rs
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
 msgid "the archive was changed by another program; nothing was deleted"
 msgstr "o arquivo foi alterado por outro programa; nada foi eliminado"
 
@@ -25113,6 +25122,11 @@ msgstr "o novo arquivo tem ficheiros a mais ou a menos"
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "the new archive is damaged: {reason}"
 msgstr "o novo arquivo está danificado: {reason}"
+
+#. Translators: why deleting from an archive failed: lcmd reads the new archive before it replaces the old one.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
+msgid "the new archive was not written correctly; nothing was deleted"
+msgstr "o novo arquivo não foi escrito corretamente; nada foi eliminado"
 
 #: crates/lcmd-cloud/src/io.rs
 msgid "the object is shorter than its listed size"
@@ -28344,6 +28358,9 @@ msgstr "→ {target} (quebrada)"
 #~ "Não foi possível ligar ao servidor: {detail}\n"
 #~ "Não foi encontrado nenhum servidor para este nome de conta de "
 #~ "armazenamento: verifique se está bem escrito."
+
+#~ msgid "Items can be deleted only inside ZIP archives"
+#~ msgstr "Só é possível eliminar itens dentro de arquivos ZIP"
 
 #~ msgid "could not create destination folder"
 #~ msgstr "não foi possível criar a pasta de destino"

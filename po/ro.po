@@ -7818,8 +7818,8 @@ msgstr ""
 "distanță"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
-msgid "Items can be deleted only inside ZIP archives"
-msgstr "Elementele pot fi șterse doar din arhivele ZIP"
+msgid "Items can be deleted only inside ZIP and TAR archives"
+msgstr "Elementele pot fi șterse doar din arhivele ZIP și TAR"
 
 #: crates/lcmd-app/src/operations/policy_ui.rs
 msgid "Items cannot be copied from one archive into another"
@@ -23090,6 +23090,15 @@ msgstr ""
 msgid "orphan archive metadata"
 msgstr "metadate de arhivă orfane"
 
+#. Translators: why nothing can be deleted from a TAR archive: something else follows it in the same file.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
+msgid ""
+"other data follows the archive in its file, such as a second archive or a "
+"signature, and would be lost"
+msgstr ""
+"după arhivă urmează alte date în fișierul ei, cum ar fi o a doua arhivă sau "
+"o semnătură, care s-ar pierde"
+
 #: crates/lcmd-core/src/tools/rename/pipeline.rs
 msgid "parent folder name is not valid UTF-8"
 msgstr "numele dosarului părinte nu este UTF-8 valid"
@@ -24453,7 +24462,7 @@ msgid "the archive was changed by another program; nothing was added"
 msgstr "arhiva a fost modificată de alt program; nu s-a adăugat nimic"
 
 #. Translators: why deleting from an archive failed: another program wrote the archive while lcmd was rewriting it.
-#: crates/lcmd-core/src/fileops/ops/archive/rewrite.rs
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
 msgid "the archive was changed by another program; nothing was deleted"
 msgstr "arhiva a fost modificată de alt program; nu s-a șters nimic"
 
@@ -25249,6 +25258,11 @@ msgstr "arhiva nouă are prea multe sau prea puține fișiere"
 #: crates/lcmd-formats/src/archive/rewritable.rs
 msgid "the new archive is damaged: {reason}"
 msgstr "arhiva nouă este deteriorată: {reason}"
+
+#. Translators: why deleting from an archive failed: lcmd reads the new archive before it replaces the old one.
+#: crates/lcmd-core/src/fileops/ops/archive/tar_delete.rs
+msgid "the new archive was not written correctly; nothing was deleted"
+msgstr "arhiva nouă nu a fost scrisă corect; nu s-a șters nimic"
 
 #: crates/lcmd-cloud/src/io.rs
 msgid "the object is shorter than its listed size"
@@ -28569,6 +28583,9 @@ msgstr "→ {target} (legătură ruptă)"
 #~ "Nu s-a putut realiza conexiunea la server: {detail}\n"
 #~ "Nu s-a găsit niciun server pentru acest nume de cont de stocare: "
 #~ "verificați că este scris corect."
+
+#~ msgid "Items can be deleted only inside ZIP archives"
+#~ msgstr "Elementele pot fi șterse doar din arhivele ZIP"
 
 #~ msgid "could not create destination folder"
 #~ msgstr "dosarul de destinație nu a putut fi creat"

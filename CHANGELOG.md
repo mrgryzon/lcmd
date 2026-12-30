@@ -35,6 +35,9 @@
 - A large folder on a server is shown while it loads, also with the built-in SFTP
   and FTP clients. A folder that could not be read to the end shows the error
   alone.
+- **F8** deletes files and folders inside TAR archives, also compressed ones. The
+  other files keep their names, times and owners, and hard links to a deleted
+  file keep its content.
 
 ## 1.0.0-beta.2 - 2026-12-29
 

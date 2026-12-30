@@ -52,6 +52,9 @@ mod rewrite;
 mod tar_copies;
 #[cfg(test)]
 mod tar_copies_tests;
+mod tar_delete;
+#[cfg(test)]
+mod tar_delete_tests;
 mod tar_extract;
 #[cfg(test)]
 mod tar_replace_tests;
@@ -365,10 +368,13 @@ impl AddToArchive {
     }
 }
 
+/// Deletes members of a ZIP or TAR archive, or of one that a plugin can change.
 #[derive(Clone, Debug)]
 pub struct DeleteFromZip {
     pub archive: PathBuf,
     pub members: Vec<PathBuf>,
+    /// What `plan` found out about a TAR archive.
+    planned: Option<rewrite::PlannedDeletion>,
 }
 
 impl DeleteFromZip {
@@ -376,6 +382,7 @@ impl DeleteFromZip {
         Self {
             archive: archive.into(),
             members,
+            planned: None,
         }
     }
 }

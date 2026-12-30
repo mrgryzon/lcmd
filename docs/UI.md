@@ -3863,7 +3863,7 @@ state change: navigation, tab and panel switch, refresh. Copying out of an
 archive, mount or share that is read-only stays enabled.
 
 Archive panels keep what worked before: F8 and Shift+Delete delete members of
-a ZIP (not of TAR, 7z or RAR), F5 into a ZIP or TAR archive from a local panel
+a ZIP or TAR (not of 7z or RAR), F5 into a ZIP or TAR archive from a local panel
 adds the files, and so do paste and drag and drop (the same job and checks); F5
 out, unpack, test and view work for every format. In an archive of a plugin F5 into it, paste, F7,
 new file, F2 and F8 work as far as the plugin's manifest allows, else with the reason ("… do not

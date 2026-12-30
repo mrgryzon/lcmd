@@ -180,13 +180,13 @@ fn creation_denial(location: &Location, kind: &str, generic: String) -> Denial {
 /// the file system the archive file lives on), or `None` when unknown.
 type ParentInfo<'a> = &'a dyn Fn(&std::path::Path) -> Option<FsInfo>;
 
-/// Whether the archive at `location` can be rewritten in place: members can be
-/// deleted from ZIP archives (`zip_only`), added to ZIP and TAR archives. The
-/// archive file's own folder must allow `UpdateArchive` (writable mount).
+/// Whether the archive at `location` can be rewritten in place, to delete
+/// members (`deleting`) or add some: ZIP and TAR archives. The archive file's own
+/// folder must allow `UpdateArchive` (writable mount).
 fn updatable(
     location: &Location,
     info: &FsInfo,
-    zip_only: bool,
+    deleting: bool,
     parent_info: ParentInfo<'_>,
 ) -> Result<(), Denial> {
     let Some((container, _)) = lcmd_core::ops::archive::archive_container(location) else {
@@ -229,10 +229,10 @@ fn updatable(
     if let Some(reason) = refusal_message(container) {
         return Err(archive_denial(&reason));
     }
-    let supported = kind == "archive/zip" || (!zip_only && kind.starts_with("archive/tar"));
+    let supported = kind == "archive/zip" || kind.starts_with("archive/tar");
     if !supported {
-        return Err(archive_denial(&if zip_only {
-            gettext("Items can be deleted only inside ZIP archives")
+        return Err(archive_denial(&if deleting {
+            gettext("Items can be deleted only inside ZIP and TAR archives")
         } else {
             gettext("Items can be added only to ZIP and TAR archives")
         }));
@@ -946,8 +946,8 @@ mod tests {
 
     /// What each command does in an archive panel, per format. Master ran
     /// these as jobs or dialogs (allowed) or refused/failed late (denied):
-    /// delete works for ZIP only (`DeleteFromZip`), copy into an archive for ZIP and
-    /// TAR (`AddToArchive`), copy out, unpack, test and view for every format.
+    /// delete (`DeleteFromZip`) and copy into an archive (`AddToArchive`) work for
+    /// ZIP and TAR, copy out, unpack, test and view for every format.
     #[test]
     fn archive_panels_keep_what_master_allowed() {
         let local = LocalVfs.info(&Location::local(std::env::temp_dir()));
@@ -956,7 +956,8 @@ mod tests {
         // (kind, label, file, delete, add)
         let formats = [
             ("archive/zip", "ZIP archive", "a.zip", true, true),
-            ("archive/tar.gz", "TAR archive", "a.tar.gz", false, true),
+            ("archive/tar", "TAR archive", "a.tar", true, true),
+            ("archive/tar.gz", "TAR archive", "a.tar.gz", true, true),
             ("archive/7z", "7z archive", "a.7z", false, false),
             ("archive/rar", "RAR archive", "a.rar", false, false),
             ("archive/iso", "ISO disc image", "a.iso", false, false),
@@ -1209,12 +1210,12 @@ mod tests {
         assert_eq!(reason("mkdir"), "Folders cannot be created inside archives");
         assert_eq!(reason("rename"), "Items cannot be renamed inside archives");
         assert_eq!(reason("move"), "Items cannot be moved out of archives");
-        let tar = archive("archive/tar", "TAR archive");
+        let seven_zip = archive("archive/7z", "7z archive");
         assert_eq!(
-            decide("delete", &tar, &location("a.tar"), None, &parent)
+            decide("delete", &seven_zip, &location("a.7z"), None, &parent)
                 .unwrap_err()
                 .reason,
-            "Items can be deleted only inside ZIP archives"
+            "Items can be deleted only inside ZIP and TAR archives"
         );
         let rar = archive("archive/rar", "RAR archive");
         assert_eq!(

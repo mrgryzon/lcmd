@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use tempfile::tempdir;
 
+use super::tar_replace_tests::compress;
 use super::{AddToArchive, DeleteFromZip, Pack, PackFormat, PackOptions, Unpack};
 use crate::Location;
 use crate::fileops::fault::{Action, Point, arm, hits};
@@ -20,6 +21,7 @@ use crate::jobs::{ConflictPolicy, JobEvent, JobManager, JobState, Operation, Out
 use crate::location::ArchivePath;
 use crate::ops::fault_tests::{Reply, run};
 use crate::ops::{Copy, CopyOptions, Move};
+use crate::vfs::archive::Codec;
 use crate::vfs::archive::fat::{FloppySize, format_floppy};
 
 const EIO: i32 = 5;
@@ -348,9 +350,6 @@ fn partial_files_of_archive_jobs_are_named_as_such() {
 fn a_change_by_another_program_during_a_rewrite_is_not_lost() {
     for (format, ending) in FORMATS {
         for delete in [false, true] {
-            if delete && ending != "zip" {
-                continue;
-            }
             let dir = tempdir().unwrap();
             let (first, second) = pair(dir.path());
             let archive = dir.path().join(format!("a.{ending}"));
@@ -694,12 +693,113 @@ fn a_move_out_of_a_disk_image_that_fails_loses_nothing() {
     }
 }
 
+/// A TAR archive with the file `first` of this content, a hard link to it and
+/// another file.
+fn linked_tar(content: &[u8]) -> Vec<u8> {
+    use super::tests::{tar_entry_bytes, tar_with};
+    use tar::EntryType::{Link, Regular};
+    tar_with(|builder| {
+        tar_entry_bytes(builder, "first", Regular, 0o644, None, content);
+        tar_entry_bytes(builder, "link", Link, 0o644, Some("first"), b"");
+        tar_entry_bytes(builder, "other", Regular, 0o644, None, b"other");
+    })
+}
+
+const TARS: [(Codec, &str); 5] = [
+    (Codec::None, "a.tar"),
+    (Codec::Gzip, "a.tar.gz"),
+    (Codec::Bzip2, "a.tar.bz2"),
+    (Codec::Xz, "a.tar.xz"),
+    (Codec::Zstd, "a.tar.zst"),
+];
+
+/// The new archive is read before it replaces the old one, whatever happened to
+/// it on the way to the disk.
+#[test]
+fn deleting_from_a_tar_never_puts_a_wrong_archive_in_place() {
+    // What is done to the new archive.
+    type Damage = fn(&mut Vec<u8>);
+    let damages: [(&str, Damage); 4] = [
+        ("cut", |bytes| bytes.truncate(bytes.len() / 2)),
+        ("empty", Vec::clear),
+        ("one bit", |bytes| {
+            let middle = bytes.len() / 2;
+            bytes[middle] ^= 1;
+        }),
+        ("more", |bytes| bytes.extend([0; 512])),
+    ];
+    for (codec, name) in TARS {
+        for (what, damage) in damages {
+            // Zeros behind compressed data are padding.
+            if what == "more" && codec != Codec::None {
+                continue;
+            }
+            let dir = tempdir().unwrap();
+            let archive = dir.path().join(name);
+            let before = compress(codec, &linked_tar(&noise(5000)));
+            fs::write(&archive, &before).unwrap();
+            let fault = arm(
+                dir.path(),
+                Point::Read,
+                1,
+                Action::Call(Arc::new(move |path| {
+                    let mut bytes = fs::read(path).unwrap();
+                    damage(&mut bytes);
+                    fs::write(path, bytes).unwrap();
+                })),
+            );
+            let delete = DeleteFromZip::new(&archive, vec!["first".into()]);
+            let outcome = run(delete, Reply::Abort);
+            assert_eq!(hits(&fault), 1, "{name} {what}");
+            let Outcome::Failed(error) = outcome else {
+                panic!("{name} {what}: {outcome:?}");
+            };
+            assert!(error.contains("not written correctly"), "{error}");
+            assert_eq!(fs::read(&archive).unwrap(), before, "{name} {what}");
+            assert_eq!(names(dir.path()), [name], "{what}");
+        }
+    }
+}
+
+#[test]
+fn deleting_from_a_tar_that_fails_or_is_cancelled_keeps_the_archive() {
+    for (codec, name) in TARS {
+        for point in [Point::Read, Point::Close, Point::Rename] {
+            for errno in [Some(ENOSPC), Some(EIO), None] {
+                let dir = tempdir().unwrap();
+                let archive = dir.path().join(name);
+                let before = compress(codec, &linked_tar(b"data"));
+                fs::write(&archive, &before).unwrap();
+                let delete = DeleteFromZip::new(&archive, vec!["first".into()]);
+                let what = format!("{name} {point:?} {errno:?}");
+                if let Some(errno) = errno {
+                    let fault = arm(dir.path(), point, 1, Action::Fail(errno));
+                    let outcome = run(delete, Reply::Abort);
+                    assert_eq!(hits(&fault), 1, "{what}");
+                    assert!(matches!(outcome, Outcome::Failed(_)), "{what}: {outcome:?}");
+                } else if point == Point::Rename {
+                    // Too late to cancel.
+                    continue;
+                } else {
+                    let outcome = cancelled_at(delete, dir.path(), point);
+                    assert_eq!(outcome, Outcome::Cancelled, "{what}");
+                }
+                assert_eq!(fs::read(&archive).unwrap(), before, "{what}");
+                assert_eq!(names(dir.path()), [name], "{what}");
+            }
+        }
+    }
+}
+
 const CHILD: &str = "LCMD_ARCHIVE_FAULT_CHILD";
-const KILLED: [(&str, Point); 8] = [
+const KILLED: [(&str, Point); 11] = [
     ("pack", Point::Close),
     ("pack", Point::Rename),
     ("add", Point::Close),
     ("add", Point::Rename),
+    ("delete", Point::Read),
+    ("delete", Point::Close),
+    ("delete", Point::Rename),
     ("unpack", Point::Write),
     ("unpack", Point::Rename),
     ("image", Point::Read),
@@ -723,6 +823,10 @@ fn killed_job(job: &str, root: &Path) -> Outcome {
                 Reply::Abort,
             )
         }
+        "delete" => run(
+            DeleteFromZip::new(root.join("linked.tar"), vec!["first".into()]),
+            Reply::Abort,
+        ),
         "unpack" => run(
             Unpack::new(archive, root.join("to")).with_conflict_policy(ConflictPolicy::Overwrite),
             Reply::Abort,
@@ -769,6 +873,8 @@ fn a_killed_archive_job_loses_and_damages_nothing() {
             let from = root.join("from");
             let (before, old) = (files(&from), files(&target));
             let packed = fs::read(&archive).unwrap();
+            let linked = root.join("linked.tar");
+            fs::write(&linked, linked_tar(b"data")).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", &name])
                 .env(CHILD, format!("{number}\n{nth}\n{}", root.display()))
@@ -784,6 +890,12 @@ fn a_killed_archive_job_loses_and_damages_nothing() {
             if fs::read(&archive).unwrap() != packed {
                 assert_eq!((job, inside.len()), ("add", 4), "{what}");
             }
+            let left = unpacked(&linked);
+            assert!(left.contains(&("link".into(), b"data".to_vec())), "{what}");
+            assert!(
+                left.contains(&("other".into(), b"other".to_vec())),
+                "{what}"
+            );
             if let Ok(found) = fs::metadata(root.join("new.zip")) {
                 assert!(found.len() > 0);
                 assert_eq!(unpacked(&root.join("new.zip")), before, "{what}");
@@ -842,9 +954,18 @@ fn limited_archive_child() {
             "{ending}: {outcome:?}"
         );
     }
-    let delete = DeleteFromZip::new(root.join("a.zip"), vec!["small".into()]);
-    let outcome = run(delete, Reply::Abort);
-    assert!(matches!(outcome, Outcome::Failed(_)), "{outcome:?}");
+    let archives = FORMATS.map(|(_, ending)| (format!("a.{ending}"), "small"));
+    for (archive, member) in archives.into_iter().chain([
+        // What the link takes over does not even fit where it is put aside.
+        ("linked.tar".to_owned(), "first"),
+    ]) {
+        let delete = DeleteFromZip::new(root.join(&archive), vec![member.into()]);
+        let outcome = run(delete, Reply::Abort);
+        assert!(
+            matches!(outcome, Outcome::Failed(_)),
+            "{archive}: {outcome:?}"
+        );
+    }
     let unpack = Unpack::new(root.join("big.zip"), root.join("to"))
         .with_conflict_policy(ConflictPolicy::Overwrite);
     let outcome = run(unpack, Reply::Abort);
@@ -875,9 +996,12 @@ fn a_write_that_fails_midway_keeps_the_old_archive_and_files() {
             Outcome::Ok
         );
     }
-    let kept = root.join("a.zip");
-    let other = AddToArchive::new(&kept, vec![Location::local(&sources[0])], PathBuf::new());
-    assert_eq!(run(other, Reply::Abort), Outcome::Ok);
+    for (_, ending) in FORMATS {
+        let kept = root.join(format!("a.{ending}"));
+        let other = AddToArchive::new(&kept, vec![Location::local(&sources[0])], PathBuf::new());
+        assert_eq!(run(other, Reply::Abort), Outcome::Ok);
+    }
+    fs::write(root.join("linked.tar"), linked_tar(&noise(100_000))).unwrap();
     fs::create_dir(root.join("to")).unwrap();
     fs::write(root.join("to/first"), b"old first").unwrap();
     let before = files(root);

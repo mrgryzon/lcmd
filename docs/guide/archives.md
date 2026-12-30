@@ -24,7 +24,7 @@ background jobs.
 | Format | Browse, copy out | Unpack | Pack | Change inside | Password | Outside program |
 |---|---|---|---|---|---|---|
 | ZIP (`.zip`) | yes | yes | yes | add, delete | yes | none |
-| TAR, `.tar.gz` `.tgz`, `.tar.bz2`, `.tar.xz`, `.tar.zst` | yes | yes | yes | add | no | none |
+| TAR, `.tar.gz` `.tgz`, `.tar.bz2`, `.tar.xz`, `.tar.zst` | yes | yes | yes | add, delete | no | none |
 | One compressed file (`.gz`, `.bz2`, `.xz`, `.zst`) | yes | no (use F5) | no | no | no | none |
 | 7z (`.7z`) | yes | yes | yes | no | yes | 7-Zip |
 | RAR (`.rar`) | yes | yes | no | no | yes (needs 7-Zip) | 7-Zip or `unrar` |
@@ -126,7 +126,13 @@ What can be written depends on the format:
 - **ZIP and TAR:** add files with **F5** from the other panel, paste or drag
   and drop. If a file of that name is there, lcmd asks before anything is
   written. Nothing is moved in.
-- **ZIP:** **F8** deletes files. Other files keep their stored names.
+- **ZIP and TAR:** **F8** deletes files and folders for good, after a question.
+  Other files keep their stored names, times and owners. The whole archive is
+  written anew and needs that much free space next to it.
+- In a **TAR**, a hard link to a deleted file keeps its content. Nothing is
+  deleted from a TAR with other data after its end, such as a second archive or
+  a signature, as that would be lost. A compressed TAR is compressed again, at
+  the normal level.
 - **Floppy images and FAT or exFAT volumes of disk images** work like folders.
   See [Disk images](disk-images.md).
 - **Everything else** is read-only. So are multipart, self-extracting and
@@ -198,7 +204,8 @@ Unpack writes, and a file that is replaced stays until then. 7z volumes get
 their names all or none. If another program writes an archive while lcmd adds
 to it or deletes from it, the job fails and leaves that program's archive. If
 lcmd is killed or the computer is switched off, a file or folder with a partial
-name can stay behind; you can delete it. A file that 7-Zip or unrar did not
+name can stay behind; you can delete it. After deleting from a TAR, lcmd reads
+the new archive before it replaces the old one. A file that 7-Zip or unrar did not
 write, or not all of, is named in the job's errors, and whatever had that name
 stays. So does a file that another program makes, while lcmd unpacks, under a name
 that was free: the item from the archive is named in the errors and the rest is
@@ -508,8 +515,8 @@ file's path is open to you alone until unpacking is done.
 methods (and encryption as above), with a central directory of at most
 256 MiB. Global PAX headers and sparse files in TAR are not supported. Sparse
 files that GNU tar stored in its own format are left out; Unpack and **Test
-archive** list them, and nothing can be added to a TAR archive that holds one in
-many pieces. Extension metadata of a file is limited to 64 KiB.
+archive** list them, and nothing can be added to or deleted from a TAR archive
+that holds one in many pieces. Extension metadata of a file is limited to 64 KiB.
 
 ## Limits
 

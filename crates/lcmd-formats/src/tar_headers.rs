@@ -35,6 +35,7 @@ struct Pax {
 
 /// An extension header as it was read, so that an archive rewrite can copy
 /// it along with its member (or drop both).
+#[derive(Clone)]
 pub struct RawHeader {
     pub header: Header,
     pub data: Vec<u8>,
@@ -287,6 +288,12 @@ impl Extensions {
         })
     }
 
+    /// The headers read since the last member: at the end of an archive the
+    /// global ones that nothing follows.
+    pub fn into_headers(self) -> Vec<RawHeader> {
+        self.headers
+    }
+
     /// Fails if the archive ended right after extension headers.
     pub fn finish(&self) -> io::Result<()> {
         if self.long_name.is_some() || self.long_link.is_some() || self.pax.is_some() {
@@ -296,21 +303,150 @@ impl Extensions {
     }
 }
 
+/// The key and value of the first PAX record in `data`, and the length of the
+/// whole record.
+fn first_record(data: &[u8]) -> Option<(&[u8], &[u8], usize)> {
+    let space = data.iter().position(|b| *b == b' ')?;
+    let len: usize = std::str::from_utf8(&data[..space]).ok()?.parse().ok()?;
+    if len <= space + 2 || len > data.len() || data[len - 1] != b'\n' {
+        return None;
+    }
+    let record = &data[space + 1..len - 1];
+    let eq = record.iter().position(|b| *b == b'=')?;
+    Some((&record[..eq], &record[eq + 1..], len))
+}
+
+/// `key` and `value` as a PAX record.
+fn pax_record(key: &str, value: &[u8]) -> Vec<u8> {
+    // A space, `=` and a newline, and the digits of the length itself.
+    let rest = key.len() + value.len() + 3;
+    let mut len = rest + 1;
+    while len.to_string().len() + rest != len {
+        len = len.to_string().len() + rest;
+    }
+    [format!("{len} {key}=").as_bytes(), value, b"\n"].concat()
+}
+
+/// The two names a member has, which its own header holds only when they are
+/// short.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NameField {
+    Path,
+    /// What a link leads to.
+    Link,
+}
+
+impl NameField {
+    fn pax_key(self) -> &'static str {
+        match self {
+            Self::Path => "path",
+            Self::Link => "linkpath",
+        }
+    }
+
+    fn gnu_type(self) -> EntryType {
+        match self {
+            Self::Path => EntryType::GNULongName,
+            Self::Link => EntryType::GNULongLink,
+        }
+    }
+}
+
+/// An extension header made here, called `name` as the tools call theirs.
+fn made_header(mut header: Header, name: &[u8], kind: EntryType, data: Vec<u8>) -> RawHeader {
+    header.as_old_mut().name[..name.len()].copy_from_slice(name);
+    header.set_entry_type(kind);
+    header.set_mode(0o644);
+    header.set_uid(0);
+    header.set_gid(0);
+    header.set_mtime(0);
+    header.set_size(data.len() as u64);
+    header.set_cksum();
+    RawHeader {
+        header,
+        data,
+        global: false,
+    }
+}
+
+/// The records of the PAX header data `data` but those of `key`.
+fn records_without(data: &[u8], key: &str) -> io::Result<Vec<u8>> {
+    let mut kept = Vec::with_capacity(data.len());
+    let mut rest = data;
+    while !rest.is_empty() {
+        let (found, _, len) =
+            first_record(rest).ok_or_else(|| bad(crate::n_!("invalid PAX metadata")))?;
+        if found != key.as_bytes() {
+            kept.extend_from_slice(&rest[..len]);
+        }
+        rest = &rest[len..];
+    }
+    Ok(kept)
+}
+
+/// Gives a member another name (or link target): changes its `header` and the
+/// extension `headers` before it, of which everything that does not hold this
+/// name stays as it is. A name too long for the header goes into a PAX record
+/// in a POSIX archive and into a GNU header in others.
+pub fn set_name(
+    header: &mut Header,
+    headers: &mut Vec<RawHeader>,
+    field: NameField,
+    value: &[u8],
+) -> io::Result<()> {
+    let old = header.as_old_mut();
+    let stored = match field {
+        NameField::Path => &mut old.name,
+        NameField::Link => &mut old.linkname,
+    };
+    let short = value.len().min(stored.len());
+    stored.fill(0);
+    stored[..short].copy_from_slice(&value[..short]);
+    let posix = header.as_ustar().is_some();
+    if field == NameField::Path
+        && let Some(ustar) = header.as_ustar_mut()
+    {
+        ustar.prefix.fill(0);
+    }
+    header.set_cksum();
+    let long = short < value.len();
+    let mut record = (long && posix).then(|| pax_record(field.pax_key(), value));
+
+    let is_pax = |raw: &RawHeader| raw.header.entry_type().is_pax_local_extensions();
+    headers.retain(|raw| raw.header.entry_type() != field.gnu_type());
+    for raw in headers.iter_mut().filter(|raw| is_pax(raw)) {
+        let mut data = records_without(&raw.data, field.pax_key())?;
+        data.extend(record.take().unwrap_or_default());
+        if data != raw.data {
+            raw.header.set_size(data.len() as u64);
+            raw.header.set_cksum();
+            raw.data = data;
+        }
+    }
+    headers.retain(|raw| !is_pax(raw) || !raw.data.is_empty());
+    if let Some(record) = record {
+        headers.push(made_header(
+            Header::new_ustar(),
+            b"././@PaxHeader",
+            EntryType::XHeader,
+            record,
+        ));
+    } else if long && !posix {
+        headers.push(made_header(
+            Header::new_gnu(),
+            b"././@LongLink",
+            field.gnu_type(),
+            [value, &[0]].concat(),
+        ));
+    }
+    Ok(())
+}
+
 fn parse_pax(mut data: &[u8]) -> io::Result<Pax> {
     let invalid = || bad(crate::n_!("invalid PAX metadata"));
     let mut pax = Pax::default();
     while !data.is_empty() {
-        let space = data.iter().position(|b| *b == b' ').ok_or_else(invalid)?;
-        let len: usize = std::str::from_utf8(&data[..space])
-            .map_err(|_| invalid())?
-            .parse()
-            .map_err(|_| invalid())?;
-        if len <= space + 2 || len > data.len() || data[len - 1] != b'\n' {
-            return Err(invalid());
-        }
-        let record = &data[space + 1..len - 1];
-        let eq = record.iter().position(|b| *b == b'=').ok_or_else(invalid)?;
-        let (key, value) = (&record[..eq], &record[eq + 1..]);
+        let (key, value, len) = first_record(data).ok_or_else(invalid)?;
         match key {
             b"path" => {
                 if pax.path.replace(value.to_vec()).is_some() {
@@ -450,5 +586,70 @@ mod tests {
         assert!(parse_pax(&[record("path", "a"), record("path", "b")].concat()).is_err());
         assert!(parse_pax(&record("GNU.sparse.size", "10")).is_err());
         assert!(parse_pax(b"x path=a\n").is_err());
+    }
+
+    /// The name, link target and headers of the only member of `archive`.
+    fn read_back(headers: &[RawHeader], header: &Header) -> Resolved {
+        let mut builder = tar::Builder::new(Vec::new());
+        for raw in headers {
+            builder.append(&raw.header, &raw.data[..]).unwrap();
+        }
+        builder.append(header, io::empty()).unwrap();
+        let bytes = builder.into_inner().unwrap();
+        let mut archive = tar::Archive::new(&bytes[..]);
+        let mut extensions = Extensions::default();
+        for entry in archive.entries().unwrap().raw(true) {
+            let mut entry = entry.unwrap();
+            if !extensions.absorb(&mut entry).unwrap() {
+                return extensions.resolve(&entry).unwrap();
+            }
+        }
+        panic!("no member");
+    }
+
+    /// Every name in every kind of header, and back, with other records kept.
+    #[test]
+    fn a_name_set_in_a_header_is_the_one_read() {
+        let short = b"dir/short".to_vec();
+        let edge = vec![b'e'; 100];
+        let long = [&b"d/"[..], &[b'l'; 250]].concat();
+        for new in [Header::new_gnu, Header::new_ustar, Header::new_old] {
+            for field in [NameField::Path, NameField::Link] {
+                let mut header = new();
+                header.set_entry_type(EntryType::Link);
+                header.set_path("before").unwrap();
+                header.set_link_name("target").unwrap();
+                header.set_size(0);
+                let other = record("mtime", "1700000000.5");
+                let data = [other.clone(), record(field.pax_key(), "older")].concat();
+                let made = made_header(Header::new_ustar(), b"x", EntryType::XHeader, data);
+                let mut headers = vec![made];
+                for value in [&short, &edge, &long, &short, &long, &long] {
+                    set_name(&mut header, &mut headers, field, value).unwrap();
+                    let resolved = read_back(&headers, &header);
+                    let (path, link) = match field {
+                        NameField::Path => (&value[..], &b"target"[..]),
+                        NameField::Link => (&b"before"[..], &value[..]),
+                    };
+                    assert_eq!(resolved.path, path, "{field:?}");
+                    assert_eq!(resolved.link.as_deref(), Some(link), "{field:?}");
+                    assert!(resolved.headers[0].data.starts_with(&other));
+                }
+                // A header that held nothing but the name goes with it.
+                let mut headers = Vec::new();
+                set_name(&mut header, &mut headers, field, &long).unwrap();
+                assert_eq!(headers.len(), 1);
+                set_name(&mut header, &mut headers, field, &short).unwrap();
+                assert!(headers.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn pax_records_count_their_own_length() {
+        for len in 0..1200 {
+            let value = "v".repeat(len);
+            assert_eq!(pax_record("path", value.as_bytes()), record("path", &value));
+        }
     }
 }
