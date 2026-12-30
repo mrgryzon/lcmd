@@ -917,9 +917,13 @@ msgstr "Lisa seos"
 msgid "Add bookmark"
 msgstr "Lisa järjehoidja"
 
-#: crates/lcmd-app/src/settings/columns_editor.rs
+#: crates/lcmd-app/src/settings/column_chooser.rs
 msgid "Add column"
 msgstr "Lisa veerg"
+
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Add column…"
+msgstr "Lisa veerg…"
 
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
 msgid "Add command"
@@ -989,6 +993,11 @@ msgstr "Lisanud plugin „{plugin}“."
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Added for every item; may be negative"
 msgstr "Lisatakse igale üksusele; võib olla negatiivne"
+
+#. Translators: said when a column was added to a view; {column} is its title.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Added the column “{column}”."
+msgstr "Lisati veerg „{column}“."
 
 #. Translators: the result of packing into an archive that exists; the number of items follows it, as in "Added to archive · 3 items".
 #: crates/lcmd-app/src/operations/transfer.rs
@@ -3146,6 +3155,7 @@ msgstr "Kommentaar"
 
 #. Translators: column header for the comment of a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Comment"
 msgstr "Kommentaar"
@@ -4207,6 +4217,7 @@ msgctxt "compression preset"
 msgid "Custom"
 msgstr "Kohandatud"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "Custom columns"
 msgstr "Kohandatud veerud"
@@ -5019,6 +5030,7 @@ msgid "E-mail message"
 msgstr "E-kiri"
 
 #. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgid "E-mail messages"
 msgstr "E-kirjad"
@@ -6050,6 +6062,12 @@ msgstr "Faili versioon"
 msgid "Files"
 msgstr "Failid"
 
+#. Translators: heading above the columns about files: owner, comment.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Files"
+msgstr "Failid"
+
 #: crates/lcmd-app/src/dialogs/mark_conditions_ui.rs
 msgid "Files and folders"
 msgstr "Failid ja kaustad"
@@ -6816,8 +6834,15 @@ msgstr "Saksa"
 msgid "Gettext catalog"
 msgstr "Gettexti kataloog"
 
+#. Translators: heading above the columns of the version control system Git.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Git"
+msgstr "Git"
+
 #. Translators: column header for the Git status of a file (a version control system).
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Git"
 msgstr "Git"
@@ -8758,6 +8783,7 @@ msgid "Merge conflict"
 msgstr "Ühendamiskonflikt"
 
 #. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Message date"
@@ -9514,8 +9540,12 @@ msgid "New bookmark"
 msgstr "Uus järjehoidja"
 
 #: crates/lcmd-app/src/settings/columns_editor.rs
-msgid "New column"
-msgstr "Uus veerg"
+msgid "New custom column"
+msgstr "Uus kohandatud veerg"
+
+#: crates/lcmd-app/src/settings/columns_editor.rs
+msgid "New custom column…"
+msgstr "Uus kohandatud veerg…"
 
 #: crates/lcmd-app/src/operations/new_disk_image.rs
 msgid "New disk image"
@@ -9795,6 +9825,10 @@ msgstr "Vasteid ei leitud"
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "No matches yet."
 msgstr "Vasteid veel pole."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "No matching columns"
+msgstr "Sobivaid veerge pole"
 
 #: crates/lcmd-app/src/commands/command_palette.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
@@ -10097,6 +10131,10 @@ msgstr "Tagasi ei võetud: on uuemaid toiminguid. Võta enne need tagasi"
 msgid "Not valid yet (valid from {date})"
 msgstr "Pole veel kehtiv (kehtib alates {date})"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Not visible now: the panel is too narrow."
+msgstr "Praegu pole näha: paneel on liiga kitsas."
+
 #: crates/lcmd-vfs/src/property.rs
 msgid "Not writable"
 msgstr "Pole kirjutatav"
@@ -10140,6 +10178,10 @@ msgstr "Midagi ei liigutatud prügikasti"
 #: crates/lcmd-app/src/operations/transfer.rs crates/lcmd-vfs/src/wording.rs
 msgid "Nothing moved to the trash"
 msgstr "Midagi ei liigutatud prügikasti"
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Nothing to add"
+msgstr "Pole midagi lisada"
 
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "Nothing to compare was found in either of them."
@@ -10816,6 +10858,7 @@ msgstr "Omanik"
 
 #. Translators: column header for the user who owns a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Owner"
 msgstr "Omanik"
@@ -11973,6 +12016,10 @@ msgstr "Eemalda hiljutiste mustrite seast"
 msgid "Remove from toolbar"
 msgstr "Eemalda tööriistaribalt"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Remove from view"
+msgstr "Eemalda vaatest"
+
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Remove one of your skins"
 msgstr "Eemalda üks enda kujundustest"
@@ -12990,6 +13037,10 @@ msgstr "Otsi rakendusi"
 msgid "Search by name or license"
 msgstr "Otsi nime või litsentsi järgi"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Search columns"
+msgstr "Otsi veerge"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/speech.rs
 msgid "Search continued from the end. {text}"
 msgstr "Otsingut jätkati lõpust. {text}"
@@ -13256,6 +13307,7 @@ msgid "Send the password to {host} unencrypted?"
 msgstr "Kas saata parool hostile {host} krüptimata?"
 
 #. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Sender"
@@ -14226,6 +14278,7 @@ msgid "Subject"
 msgstr "Subjekt"
 
 #. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Subject"
@@ -15009,6 +15062,10 @@ msgstr ""
 "kaustas olevas descript.ion failis, mida loevad ka Total Commander, FAR ja "
 "Double Commander, või faili laiendatud atribuudis user.xdg.comment (ainult "
 "kohalikud failid). Teisel viisil juba hoitud kommentaare ei liigutata."
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The comment of the file or folder."
+msgstr "Faili või kausta kommentaar."
 
 #. Translators: {error} says why the comments could not be updated.
 #: crates/lcmd-core/src/fileops/comments/sync.rs
@@ -16683,6 +16740,10 @@ msgid ""
 msgstr ""
 "Kasutajanimes või paroolis on märk, mida FTP ei saa saata (reavahetus)."
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The user who owns the file or folder."
+msgstr "Kasutaja, kellele fail või kaust kuulub."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "The value as a template shows it"
 msgstr "Väärtus nii, nagu mall seda näitab"
@@ -17308,6 +17369,10 @@ msgstr[1] "Sellel tükeldatud kettatõmmisel on rohkem kui {count} osa"
 msgid "This tab is locked. Unlock it to close it."
 msgstr "See kaart on lukus. Sulgemiseks eemalda lukustus."
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "This view shows every column already."
+msgstr "See vaade näitab juba kõiki veerge."
+
 #: crates/lcmd-core/src/vfs/unsupported.rs
 msgid "This virtual folder is no longer available"
 msgstr "See virtuaalne kaust pole enam saadaval"
@@ -17534,6 +17599,7 @@ msgstr "Kas usaldada hosti {host} sertifikaati?"
 msgid "Trusted certificate"
 msgstr "Usaldatud sertifikaat"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Try a different search."
 msgstr "Proovi teistsugust otsingut."
@@ -18568,6 +18634,10 @@ msgstr "Mida ja kuidas võrreldakse"
 msgid "What the list shows"
 msgstr "Mida loend näitab"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "What the message is about. The start of each message is read."
+msgstr "Millest kiri räägib. Iga kirja algus loetakse."
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Valitul pole selles arvutis teed."
@@ -18711,6 +18781,10 @@ msgstr "Millal üksus prügikasti liigutati"
 msgid "When the item was moved to the trash"
 msgstr "Millal üksus prügikasti liigutati"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "When the message was sent. The start of each message is read."
+msgstr "Millal kiri saadeti. Iga kirja algus loetakse."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "When the photo was taken"
 msgstr "Millal foto tehti"
@@ -18735,6 +18809,10 @@ msgstr "Kuhu arhiiv luua; laiend järgib vormingut"
 msgid "Where to look"
 msgstr "Kust otsida"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Whether a file in a Git repository is changed, new or ignored."
+msgstr "Kas fail Giti hoidlas on muudetud, uus või eiratud."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "Whether it begins with the text"
 msgstr "Kas see algab selle tekstiga"
@@ -18750,6 +18828,10 @@ msgstr "Kas tekst esineb"
 #: crates/lcmd-app/src/panel/usage_bar.rs
 msgid "Which size to add up"
 msgstr "Milline suurus kokku liita"
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Who sent the message. The start of each message is read."
+msgstr "Kes kirja saatis. Iga kirja algus loetakse."
 
 #. Translators: heading of the question asked before a copy or an unpack in administrator mode: which user the new files are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -19140,6 +19222,11 @@ msgstr "Sinu kaustad, kettad, järjehoidjad ja serverid on jaotises „Asukohad�
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Your own skins"
 msgstr "Sinu kujundused"
+
+#. Translators: {template} is what the user wrote for a custom column.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Your template: {template}"
+msgstr "Teie mall: {template}"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -25898,8 +25985,10 @@ msgstr ""
 
 #. Translators: search keywords of the View modes group in Preferences, separated by spaces. Add words people may type to find it.
 #: crates/lcmd-app/src/settings/panel_view.rs
-msgid "view mode columns custom width visible order hide narrow"
-msgstr "vaaterežiim veerud kohandatud laius nähtav järjekord peida kitsas"
+msgid "view mode columns custom width visible order hide narrow add remove"
+msgstr ""
+"vaaterežiim veerud kohandatud laius nähtav järjekord peida kitsas lisa "
+"eemalda"
 
 #: crates/lcmd-core/src/tools/viewer.rs
 msgid "viewer index checkpoint missing"
@@ -28147,6 +28236,12 @@ msgstr "→ {target} (katkine)"
 #~ "Serveriga ei saanud ühendust: {detail}\n"
 #~ "Selle salvestuskonto nimega serverit ei leitud: kontrolli, kas nimi on "
 #~ "õigesti kirjutatud."
+
+#~ msgid "New column"
+#~ msgstr "Uus veerg"
+
+#~ msgid "view mode columns custom width visible order hide narrow"
+#~ msgstr "vaaterežiim veerud kohandatud laius nähtav järjekord peida kitsas"
 
 #~ msgid "Items can be deleted only inside ZIP archives"
 #~ msgstr "Üksusi saab kustutada ainult ZIP-arhiivides"

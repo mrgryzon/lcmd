@@ -123,11 +123,7 @@ impl Harness {
         std::fs::create_dir_all(root.join("config")).unwrap();
         let mut store = ConfigStore::open(Some(&root.join("config"))).unwrap();
         let mut modes = store.config().view_modes.clone();
-        for column in &mut modes[0].columns {
-            if column.id == lcmd_core::git::COLUMN_ID {
-                column.visible = true;
-            }
-        }
+        lcmd_core::set_view_column(&mut modes[0], lcmd_core::git::COLUMN_ID, true);
         store.set("view_modes", &modes).unwrap();
         let config = store.config().clone();
         let window = LcmdWindow::new(

@@ -459,6 +459,7 @@ impl LcmdWindow {
                 let tab_id = window.with_state(|state| state.panel(side).active_tab().id);
                 window.refresh_comments(side, tab_id, false);
                 window.refresh_owner_names();
+                crate::settings::columns_fit_changed();
             }
         });
     }
@@ -773,6 +774,8 @@ impl LcmdWindow {
         }
         // And a newly shown Owner column its names.
         self.refresh_owner_names();
+        // Preferences says which columns have no room.
+        crate::settings::columns_fit_changed();
     }
     /// The custom column definitions changed: compile them, rebuild the custom
     /// columns of every tab and sort again where a custom column is the sort key.

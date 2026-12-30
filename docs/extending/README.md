@@ -105,7 +105,7 @@ lcmd uses the [Rhai](https://rhai.rs/book/) language for small expressions.
 They cannot reach your files or the network.
 
 **A custom column.** Open **Preferences > Panels and layout > Custom columns >
-Add column**, give it a title and type this template:
+New custom column…**, give it a title and type this template:
 
 ```text
 {fmt_size(size)}

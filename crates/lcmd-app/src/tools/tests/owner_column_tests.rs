@@ -13,6 +13,8 @@ use std::{
 use gtk::prelude::*;
 use lcmd_core::location::ArchivePath;
 use lcmd_core::{AppState, ConfigStore, Location, Msg, Side, SortKey};
+use libadwaita as adw;
+use libadwaita::prelude::*;
 
 use crate::tools::owner_names;
 use crate::window::{LcmdWindow, WindowOptions};
@@ -182,17 +184,26 @@ fn owner_column_is_hidden_until_chosen_and_then_names_and_sorts() {
         .uid();
     let user = lcmd_core::perms::accounts::user_name(uid).unwrap_or_else(|| uid.to_string());
 
-    // Shown from the column chooser of Preferences.
+    // Added from the column chooser of Preferences.
     let (close, panels) = crate::settings::test_open_panels(&harness.window);
     pump(Duration::from_millis(600));
-    let mut checks = Vec::<gtk::CheckButton>::new();
-    children(&panels, &mut checks);
-    let check = checks
+    let mut buttons = Vec::<gtk::Button>::new();
+    children(&panels, &mut buttons);
+    buttons
         .into_iter()
-        .find(|check| check.label().as_deref() == Some("Owner"))
-        .expect("the Owner check box");
-    assert!(!check.is_active());
-    check.set_active(true);
+        .find(|button| button.widget_name() == "view-add-column")
+        .expect("Add column")
+        .emit_clicked();
+    wait("the dialog", &|| harness.window.visible_dialog().is_some());
+    pump(Duration::from_millis(400));
+    let dialog = harness.window.visible_dialog().unwrap();
+    let mut rows = Vec::<adw::ActionRow>::new();
+    children(dialog.upcast_ref(), &mut rows);
+    rows.into_iter()
+        .find(|row| row.widget_name() == "owner")
+        .expect("Owner is offered")
+        .emit_by_name::<()>("activated", &[]);
+    dialog.close();
     close();
     wait("the column", &|| harness.column().is_some());
     wait("the name of the owner", &|| harness.owner("a.txt") == user);

@@ -7,7 +7,7 @@
 //! compiled templates.
 //!
 //! The columns of e-mail messages ([`MESSAGE_COLUMNS`]) are built in and work
-//! like these: a view mode lists them, hidden unless asked for.
+//! like these; a view mode shows them once they are added to it.
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -16,6 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use crate::Entry;
 use crate::config::{ColumnAlign, ColumnConfig, CustomColumnConfig, ViewModeConfig};
 use crate::n_;
+use crate::optional_columns::is_usual_column;
 use crate::plugin_fields::{self, messages};
 use crate::script::{ScriptEngine, ScriptError, ScriptLimit, SortValue, Template};
 
@@ -179,20 +180,29 @@ pub fn view_shows_column(mode: &ViewModeConfig, column: &str) -> bool {
         .any(|candidate| candidate.id == column && candidate.visible)
 }
 
-/// Shows the column `column` in the view mode, or hides it. A column that is
-/// hidden stays listed, with its width and place; one that was never there is
-/// added at the end.
+/// Shows the column `column` in the view mode, or hides it. A hidden column
+/// stays in the configuration with its width. One that is added (again) goes
+/// to the end; a usual column, which every view lists, stays in its place.
 pub fn set_view_column(mode: &mut ViewModeConfig, column: &str, show: bool) {
-    let mut found = false;
-    for candidate in mode.columns.iter_mut().filter(|c| c.id == column) {
-        candidate.visible = show;
-        found = true;
-    }
-    if show && !found {
-        mode.columns.push(ColumnConfig {
+    let index = mode.columns.iter().position(|c| c.id == column);
+    let added = show && !is_usual_column(column) && !view_shows_column(mode, column);
+    match index {
+        Some(index) if added => {
+            let mut entry = mode.columns.remove(index);
+            entry.visible = true;
+            mode.columns.retain(|c| c.id != column);
+            mode.columns.push(entry);
+        }
+        Some(_) => {
+            for candidate in mode.columns.iter_mut().filter(|c| c.id == column) {
+                candidate.visible = show;
+            }
+        }
+        None if show => mode.columns.push(ColumnConfig {
             id: column.to_owned(),
             ..ColumnConfig::default()
-        });
+        }),
+        None => {}
     }
 }
 

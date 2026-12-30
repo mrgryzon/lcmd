@@ -978,9 +978,13 @@ msgstr "Pridėti susiejimą"
 msgid "Add bookmark"
 msgstr "Pridėti žymelę"
 
-#: crates/lcmd-app/src/settings/columns_editor.rs
+#: crates/lcmd-app/src/settings/column_chooser.rs
 msgid "Add column"
 msgstr "Pridėti stulpelį"
+
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Add column…"
+msgstr "Pridėti stulpelį…"
 
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
 msgid "Add command"
@@ -1050,6 +1054,11 @@ msgstr "Pridėta įskiepio „{plugin}“."
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Added for every item; may be negative"
 msgstr "Pridedama kiekvienam elementui; gali būti neigiamas"
+
+#. Translators: said when a column was added to a view; {column} is its title.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Added the column “{column}”."
+msgstr "Pridėtas stulpelis „{column}“."
 
 #. Translators: the result of packing into an archive that exists; the number of items follows it, as in "Added to archive · 3 items".
 #: crates/lcmd-app/src/operations/transfer.rs
@@ -3218,6 +3227,7 @@ msgstr "Komentaras"
 
 #. Translators: column header for the comment of a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Comment"
 msgstr "Komentaras"
@@ -4285,6 +4295,7 @@ msgctxt "compression preset"
 msgid "Custom"
 msgstr "Pasirinktinis"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "Custom columns"
 msgstr "Pasirinktiniai stulpeliai"
@@ -5099,6 +5110,7 @@ msgid "E-mail message"
 msgstr "El. laiškas"
 
 #. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgid "E-mail messages"
 msgstr "El. laiškai"
@@ -6136,6 +6148,12 @@ msgstr "Failo versija"
 msgid "Files"
 msgstr "Failai"
 
+#. Translators: heading above the columns about files: owner, comment.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Files"
+msgstr "Failai"
+
 #: crates/lcmd-app/src/dialogs/mark_conditions_ui.rs
 msgid "Files and folders"
 msgstr "Failai ir aplankai"
@@ -6916,8 +6934,15 @@ msgstr "Vokiečių"
 msgid "Gettext catalog"
 msgstr "Gettext katalogas"
 
+#. Translators: heading above the columns of the version control system Git.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Git"
+msgstr "Git"
+
 #. Translators: column header for the Git status of a file (a version control system).
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Git"
 msgstr "Git"
@@ -8872,6 +8897,7 @@ msgid "Merge conflict"
 msgstr "Suliejimo konfliktas"
 
 #. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Message date"
@@ -9640,8 +9666,12 @@ msgid "New bookmark"
 msgstr "Nauja žymelė"
 
 #: crates/lcmd-app/src/settings/columns_editor.rs
-msgid "New column"
-msgstr "Naujas stulpelis"
+msgid "New custom column"
+msgstr "Naujas pasirinktinis stulpelis"
+
+#: crates/lcmd-app/src/settings/columns_editor.rs
+msgid "New custom column…"
+msgstr "Naujas pasirinktinis stulpelis…"
 
 #: crates/lcmd-app/src/operations/new_disk_image.rs
 msgid "New disk image"
@@ -9924,6 +9954,10 @@ msgstr "Atitikmenų nerasta"
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "No matches yet."
 msgstr "Atitikmenų dar nėra."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "No matching columns"
+msgstr "Atitinkančių stulpelių nėra"
 
 #: crates/lcmd-app/src/commands/command_palette.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
@@ -10223,6 +10257,10 @@ msgstr "Neatšaukta: yra naujesnių operacijų. Pirmiausia atšaukite jas"
 msgid "Not valid yet (valid from {date})"
 msgstr "Dar negalioja (galioja nuo {date})"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Not visible now: the panel is too narrow."
+msgstr "Šiuo metu nematomas: skydelis per siauras."
+
 #: crates/lcmd-vfs/src/property.rs
 msgid "Not writable"
 msgstr "Neįrašomas"
@@ -10266,6 +10304,10 @@ msgstr "Nieko neperkelta į šiukšlinę"
 #: crates/lcmd-app/src/operations/transfer.rs crates/lcmd-vfs/src/wording.rs
 msgid "Nothing moved to the trash"
 msgstr "Nieko neperkelta į šiukšlinę"
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Nothing to add"
+msgstr "Nėra ko pridėti"
 
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "Nothing to compare was found in either of them."
@@ -10948,6 +10990,7 @@ msgstr "Savininkas"
 
 #. Translators: column header for the user who owns a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Owner"
 msgstr "Savininkas"
@@ -12114,6 +12157,10 @@ msgstr "Pašalinti iš paskiausių šablonų"
 msgid "Remove from toolbar"
 msgstr "Pašalinti iš įrankių juostos"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Remove from view"
+msgstr "Pašalinti iš rodinio"
+
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Remove one of your skins"
 msgstr "Pašalinti vieną iš savo temų"
@@ -13141,6 +13188,10 @@ msgstr "Ieškoti programų"
 msgid "Search by name or license"
 msgstr "Ieškoti pagal pavadinimą ar licenciją"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Search columns"
+msgstr "Ieškoti stulpelių"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/speech.rs
 msgid "Search continued from the end. {text}"
 msgstr "Paieška tęsiama nuo pabaigos. {text}"
@@ -13410,6 +13461,7 @@ msgid "Send the password to {host} unencrypted?"
 msgstr "Siųsti slaptažodį serveriui {host} nešifruotą?"
 
 #. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Sender"
@@ -14380,6 +14432,7 @@ msgid "Subject"
 msgstr "Subjektas"
 
 #. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Subject"
@@ -15170,6 +15223,10 @@ msgstr ""
 "esančiame faile descript.ion, kurį skaito ir Total Commander, FAR bei Double "
 "Commander, arba failo išplėstiniame požymyje user.xdg.comment (tik "
 "vietiniams failams). Jau kitu būdu įrašyti komentarai neperkeliami."
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The comment of the file or folder."
+msgstr "Failo ar aplanko komentaras."
 
 #. Translators: {error} says why the comments could not be updated.
 #: crates/lcmd-core/src/fileops/comments/sync.rs
@@ -16865,6 +16922,10 @@ msgstr ""
 "Naudotojo varde arba slaptažodyje yra simbolis, kurio FTP negali išsiųsti "
 "(eilutės lūžis)."
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The user who owns the file or folder."
+msgstr "Naudotojas, kuriam priklauso failas ar aplankas."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "The value as a template shows it"
 msgstr "Reikšmė, kaip ją rodo ruošinys"
@@ -17445,7 +17506,8 @@ msgstr "Šio kelio atverti negalima: {error}"
 
 #: crates/lcmd-app/src/plugins/form/control.rs
 msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
-msgstr "Šis kelias nėra tinkamas Unikodas, todėl jo negalima išsiųsti įskiepiui."
+msgstr ""
+"Šis kelias nėra tinkamas Unikodas, todėl jo negalima išsiųsti įskiepiui."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -17498,6 +17560,10 @@ msgstr[2] "Šiame suskaidyto disko atvaizde daugiau nei {count} dalių"
 #: crates/lcmd-app/src/window/tab_windows.rs
 msgid "This tab is locked. Unlock it to close it."
 msgstr "Ši kortelė užrakinta. Norėdami užverti, atrakinkite ją."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "This view shows every column already."
+msgstr "Šis rodinys jau rodo visus stulpelius."
 
 #: crates/lcmd-core/src/vfs/unsupported.rs
 msgid "This virtual folder is no longer available"
@@ -17725,6 +17791,7 @@ msgstr "Pasitikėti serverio {host} liudijimu?"
 msgid "Trusted certificate"
 msgstr "Patikimas liudijimas"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Try a different search."
 msgstr "Pabandykite kitą paiešką."
@@ -18772,6 +18839,10 @@ msgstr "Kas ir kaip lyginama"
 msgid "What the list shows"
 msgstr "Ką rodo sąrašas"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "What the message is about. The start of each message is read."
+msgstr "Apie ką laiškas. Skaitoma kiekvieno laiško pradžia."
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Tai, ką pasirinkote, neturi kelio šiame kompiuteryje."
@@ -18914,6 +18985,10 @@ msgstr "Kada elementas perkeltas į šiukšlinę"
 msgid "When the item was moved to the trash"
 msgstr "Kada elementas perkeltas į šiukšlinę"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "When the message was sent. The start of each message is read."
+msgstr "Kada laiškas išsiųstas. Skaitoma kiekvieno laiško pradžia."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "When the photo was taken"
 msgstr "Kada padaryta nuotrauka"
@@ -18938,6 +19013,10 @@ msgstr "Kur sukurti archyvą; plėtinys priklauso nuo formato"
 msgid "Where to look"
 msgstr "Kur ieškoti"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Whether a file in a Git repository is changed, new or ignored."
+msgstr "Ar failas Git saugykloje pakeistas, naujas ar nepaisomas."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "Whether it begins with the text"
 msgstr "Ar prasideda šiuo tekstu"
@@ -18953,6 +19032,10 @@ msgstr "Ar tekstas yra"
 #: crates/lcmd-app/src/panel/usage_bar.rs
 msgid "Which size to add up"
 msgstr "Kurį dydį sumuoti"
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Who sent the message. The start of each message is read."
+msgstr "Kas išsiuntė laišką. Skaitoma kiekvieno laiško pradžia."
 
 #. Translators: heading of the question asked before a copy or an unpack in administrator mode: which user the new files are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -19345,6 +19428,11 @@ msgstr "Jūsų aplankai, diskai, žymelės ir serveriai yra skiltyje „Vietos�
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Your own skins"
 msgstr "Jūsų temos"
+
+#. Translators: {template} is what the user wrote for a custom column.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Your template: {template}"
+msgstr "Jūsų šablonas: {template}"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -26190,9 +26278,10 @@ msgstr "versija;padėkos;licencija;informacija;apie šią programą;laida"
 
 #. Translators: search keywords of the View modes group in Preferences, separated by spaces. Add words people may type to find it.
 #: crates/lcmd-app/src/settings/panel_view.rs
-msgid "view mode columns custom width visible order hide narrow"
+msgid "view mode columns custom width visible order hide narrow add remove"
 msgstr ""
-"rodymo veiksena stulpeliai pasirinktinis plotis matomas tvarka slėpti siauras"
+"rodymo veiksena stulpeliai pasirinktinis plotis matomas tvarka slėpti "
+"siauras pridėti pašalinti"
 
 #: crates/lcmd-core/src/tools/viewer.rs
 msgid "viewer index checkpoint missing"
@@ -28510,6 +28599,14 @@ msgstr "→ {target} (sugadinta)"
 #~ "Nepavyko prisijungti prie serverio: {detail}\n"
 #~ "Šiam saugyklos paskyros pavadinimui serveris nerastas: patikrinkite, ar "
 #~ "jis parašytas teisingai."
+
+#~ msgid "New column"
+#~ msgstr "Naujas stulpelis"
+
+#~ msgid "view mode columns custom width visible order hide narrow"
+#~ msgstr ""
+#~ "rodymo veiksena stulpeliai pasirinktinis plotis matomas tvarka slėpti "
+#~ "siauras"
 
 #~ msgid "Items can be deleted only inside ZIP archives"
 #~ msgstr "Elementus galima ištrinti tik ZIP archyvuose"

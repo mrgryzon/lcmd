@@ -924,9 +924,13 @@ msgstr "Tilføj tilknytning"
 msgid "Add bookmark"
 msgstr "Tilføj bogmærke"
 
-#: crates/lcmd-app/src/settings/columns_editor.rs
+#: crates/lcmd-app/src/settings/column_chooser.rs
 msgid "Add column"
 msgstr "Tilføj kolonne"
+
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Add column…"
+msgstr "Tilføj kolonne…"
 
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
 msgid "Add command"
@@ -996,6 +1000,11 @@ msgstr "Tilføjet af udvidelsesmodulet “{plugin}”."
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Added for every item; may be negative"
 msgstr "Lægges til for hvert element; må være negativ"
+
+#. Translators: said when a column was added to a view; {column} is its title.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Added the column “{column}”."
+msgstr "Kolonnen “{column}” blev tilføjet."
 
 #. Translators: the result of packing into an archive that exists; the number of items follows it, as in "Added to archive · 3 items".
 #: crates/lcmd-app/src/operations/transfer.rs
@@ -3160,6 +3169,7 @@ msgstr "Kommentar"
 
 #. Translators: column header for the comment of a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Comment"
 msgstr "Kommentar"
@@ -4221,6 +4231,7 @@ msgctxt "compression preset"
 msgid "Custom"
 msgstr "Brugerdefineret"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "Custom columns"
 msgstr "Brugerdefinerede kolonner"
@@ -5032,6 +5043,7 @@ msgid "E-mail message"
 msgstr "E-mail"
 
 #. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgid "E-mail messages"
 msgstr "E-mailbeskeder"
@@ -6065,6 +6077,12 @@ msgstr "Filversion"
 msgid "Files"
 msgstr "Filer"
 
+#. Translators: heading above the columns about files: owner, comment.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Files"
+msgstr "Filer"
+
 #: crates/lcmd-app/src/dialogs/mark_conditions_ui.rs
 msgid "Files and folders"
 msgstr "Filer og mapper"
@@ -6836,8 +6854,15 @@ msgstr "Tysk"
 msgid "Gettext catalog"
 msgstr "Gettext-katalog"
 
+#. Translators: heading above the columns of the version control system Git.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Git"
+msgstr "Git"
+
 #. Translators: column header for the Git status of a file (a version control system).
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Git"
 msgstr "Git"
@@ -8780,6 +8805,7 @@ msgid "Merge conflict"
 msgstr "Flettekonflikt"
 
 #. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Message date"
@@ -9539,8 +9565,12 @@ msgid "New bookmark"
 msgstr "Nyt bogmærke"
 
 #: crates/lcmd-app/src/settings/columns_editor.rs
-msgid "New column"
-msgstr "Ny kolonne"
+msgid "New custom column"
+msgstr "Ny brugerdefineret kolonne"
+
+#: crates/lcmd-app/src/settings/columns_editor.rs
+msgid "New custom column…"
+msgstr "Ny brugerdefineret kolonne…"
 
 #: crates/lcmd-app/src/operations/new_disk_image.rs
 msgid "New disk image"
@@ -9824,6 +9854,10 @@ msgstr "Ingen forekomst fundet"
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "No matches yet."
 msgstr "Ingen resultater endnu."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "No matching columns"
+msgstr "Ingen matchende kolonner"
 
 #: crates/lcmd-app/src/commands/command_palette.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
@@ -10123,6 +10157,10 @@ msgstr "Ikke fortrudt: der er nyere handlinger. Fortryd dem først"
 msgid "Not valid yet (valid from {date})"
 msgstr "Endnu ikke gyldig (gyldig fra {date})"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Not visible now: the panel is too narrow."
+msgstr "Ikke synlig nu: panelet er for smalt."
+
 #: crates/lcmd-vfs/src/property.rs
 msgid "Not writable"
 msgstr "Ikke skrivbar"
@@ -10166,6 +10204,10 @@ msgstr "Intet flyttet til Papirkurven"
 #: crates/lcmd-app/src/operations/transfer.rs crates/lcmd-vfs/src/wording.rs
 msgid "Nothing moved to the trash"
 msgstr "Intet flyttet til papirkurven"
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Nothing to add"
+msgstr "Intet at tilføje"
 
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "Nothing to compare was found in either of them."
@@ -10845,6 +10887,7 @@ msgstr "Ejer"
 
 #. Translators: column header for the user who owns a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Owner"
 msgstr "Ejer"
@@ -12004,6 +12047,10 @@ msgstr "Fjern fra seneste mønstre"
 msgid "Remove from toolbar"
 msgstr "Fjern fra værktøjslinjen"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Remove from view"
+msgstr "Fjern fra visningen"
+
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Remove one of your skins"
 msgstr "Fjern et af dine egne skins"
@@ -13025,6 +13072,10 @@ msgstr "Søg efter programmer"
 msgid "Search by name or license"
 msgstr "Søg efter navn eller licens"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Search columns"
+msgstr "Søg i kolonner"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/speech.rs
 msgid "Search continued from the end. {text}"
 msgstr "Søgningen fortsatte fra slutningen. {text}"
@@ -13293,6 +13344,7 @@ msgid "Send the password to {host} unencrypted?"
 msgstr "Vil du sende adgangskoden ukrypteret til {host}?"
 
 #. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Sender"
@@ -14262,6 +14314,7 @@ msgid "Subject"
 msgstr "Emne"
 
 #. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Subject"
@@ -15056,6 +15109,10 @@ msgstr ""
 "descript.ion-fil i dens mappe, som Total Commander, FAR og Double Commander "
 "også læser, eller i filens udvidede attribut user.xdg.comment (kun lokale "
 "filer). Kommentarer, der allerede er gemt på den anden måde, flyttes ikke."
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The comment of the file or folder."
+msgstr "Filens eller mappens kommentar."
 
 #. Translators: {error} says why the comments could not be updated.
 #: crates/lcmd-core/src/fileops/comments/sync.rs
@@ -16756,6 +16813,10 @@ msgstr ""
 "Brugernavnet eller adgangskoden indeholder et tegn, som FTP ikke kan sende "
 "(et linjeskift)."
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The user who owns the file or folder."
+msgstr "Brugeren, der ejer filen eller mappen."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "The value as a template shows it"
 msgstr "Værdien, som en skabelon viser den"
@@ -17332,7 +17393,9 @@ msgstr "Denne sti kan ikke åbnes: {error}"
 
 #: crates/lcmd-app/src/plugins/form/control.rs
 msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
-msgstr "Denne sti er ikke gyldig Unicode, så den kan ikke sendes til udvidelsesmodulet."
+msgstr ""
+"Denne sti er ikke gyldig Unicode, så den kan ikke sendes til "
+"udvidelsesmodulet."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -17385,6 +17448,10 @@ msgstr[1] "Dette opdelte diskaftryk har mere end {count} dele"
 #: crates/lcmd-app/src/window/tab_windows.rs
 msgid "This tab is locked. Unlock it to close it."
 msgstr "Dette faneblad er låst. Lås det op for at lukke det."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "This view shows every column already."
+msgstr "Denne visning viser allerede alle kolonner."
 
 #: crates/lcmd-core/src/vfs/unsupported.rs
 msgid "This virtual folder is no longer available"
@@ -17612,6 +17679,7 @@ msgstr "Stol på certifikatet for {host}?"
 msgid "Trusted certificate"
 msgstr "Betroet certifikat"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Try a different search."
 msgstr "Prøv en anden søgning."
@@ -18643,6 +18711,10 @@ msgstr "Hvad der sammenlignes, og hvordan"
 msgid "What the list shows"
 msgstr "Hvad listen viser"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "What the message is about. The start of each message is read."
+msgstr "Hvad beskeden handler om. Begyndelsen af hver besked læses."
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Det, du valgte, har ingen sti på denne computer."
@@ -18788,6 +18860,10 @@ msgstr "Tidspunktet, hvor elementet blev flyttet til papirkurven"
 msgid "When the item was moved to the trash"
 msgstr "Tidspunktet, hvor elementet blev flyttet til papirkurven"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "When the message was sent. The start of each message is read."
+msgstr "Hvornår beskeden blev sendt. Begyndelsen af hver besked læses."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "When the photo was taken"
 msgstr "Hvornår billedet blev taget"
@@ -18812,6 +18888,10 @@ msgstr "Hvor arkivet skal oprettes; filendelsen følger formatet"
 msgid "Where to look"
 msgstr "Hvor der skal søges"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Whether a file in a Git repository is changed, new or ignored."
+msgstr "Om en fil i et Git-depot er ændret, ny eller ignoreret."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "Whether it begins with the text"
 msgstr "Om den begynder med teksten"
@@ -18827,6 +18907,10 @@ msgstr "Om teksten forekommer"
 #: crates/lcmd-app/src/panel/usage_bar.rs
 msgid "Which size to add up"
 msgstr "Hvilken størrelse der lægges sammen"
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Who sent the message. The start of each message is read."
+msgstr "Hvem der har sendt beskeden. Begyndelsen af hver besked læses."
 
 #. Translators: heading of the question asked before a copy or an unpack in administrator mode: which user the new files are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -19219,6 +19303,11 @@ msgstr "Dine mapper, drev, bogmærker og servere findes under Steder."
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Your own skins"
 msgstr "Dine egne skins"
+
+#. Translators: {template} is what the user wrote for a custom column.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Your template: {template}"
+msgstr "Din skabelon: {template}"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -26029,8 +26118,10 @@ msgstr "version;bidragydere;licence;licens;info;om dette program;udgivelse"
 
 #. Translators: search keywords of the View modes group in Preferences, separated by spaces. Add words people may type to find it.
 #: crates/lcmd-app/src/settings/panel_view.rs
-msgid "view mode columns custom width visible order hide narrow"
-msgstr "visning kolonner brugerdefineret bredde synlig rækkefølge skjul smal"
+msgid "view mode columns custom width visible order hide narrow add remove"
+msgstr ""
+"visning kolonner brugerdefineret bredde synlig rækkefølge skjul smal tilføj "
+"fjern"
 
 #: crates/lcmd-core/src/tools/viewer.rs
 msgid "viewer index checkpoint missing"
@@ -28279,6 +28370,13 @@ msgstr "→ {target} (ødelagt)"
 #~ "Kunne ikke oprette forbindelse til serveren: {detail}\n"
 #~ "Der blev ikke fundet nogen server for dette navn på lagerkontoen: "
 #~ "kontrollér, at det er stavet rigtigt."
+
+#~ msgid "New column"
+#~ msgstr "Ny kolonne"
+
+#~ msgid "view mode columns custom width visible order hide narrow"
+#~ msgstr ""
+#~ "visning kolonner brugerdefineret bredde synlig rækkefølge skjul smal"
 
 #~ msgid "Items can be deleted only inside ZIP archives"
 #~ msgstr "Elementer kan kun slettes i ZIP-arkiver"

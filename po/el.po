@@ -940,9 +940,13 @@ msgstr "Προσθήκη συσχέτισης"
 msgid "Add bookmark"
 msgstr "Προσθήκη σελιδοδείκτη"
 
-#: crates/lcmd-app/src/settings/columns_editor.rs
+#: crates/lcmd-app/src/settings/column_chooser.rs
 msgid "Add column"
 msgstr "Προσθήκη στήλης"
+
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Add column…"
+msgstr "Προσθήκη στήλης…"
 
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
 msgid "Add command"
@@ -1012,6 +1016,11 @@ msgstr "Προστέθηκε από το πρόσθετο «{plugin}»."
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Added for every item; may be negative"
 msgstr "Προστίθεται σε κάθε στοιχείο· μπορεί να είναι αρνητικός"
+
+#. Translators: said when a column was added to a view; {column} is its title.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Added the column “{column}”."
+msgstr "Προστέθηκε η στήλη «{column}»."
 
 #. Translators: the result of packing into an archive that exists; the number of items follows it, as in "Added to archive · 3 items".
 #: crates/lcmd-app/src/operations/transfer.rs
@@ -3207,6 +3216,7 @@ msgstr "Σχόλιο"
 
 #. Translators: column header for the comment of a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Comment"
 msgstr "Σχόλιο"
@@ -4283,6 +4293,7 @@ msgctxt "compression preset"
 msgid "Custom"
 msgstr "Προσαρμοσμένη"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "Custom columns"
 msgstr "Προσαρμοσμένες στήλες"
@@ -5100,6 +5111,7 @@ msgid "E-mail message"
 msgstr "Μήνυμα ηλεκτρονικού ταχυδρομείου"
 
 #. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgid "E-mail messages"
 msgstr "Μηνύματα ηλεκτρονικού ταχυδρομείου"
@@ -6147,6 +6159,12 @@ msgstr "Έκδοση αρχείου"
 msgid "Files"
 msgstr "Αρχεία"
 
+#. Translators: heading above the columns about files: owner, comment.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Files"
+msgstr "Αρχεία"
+
 #: crates/lcmd-app/src/dialogs/mark_conditions_ui.rs
 msgid "Files and folders"
 msgstr "Αρχεία και φάκελοι"
@@ -6929,8 +6947,15 @@ msgstr "Γερμανικά"
 msgid "Gettext catalog"
 msgstr "Κατάλογος Gettext"
 
+#. Translators: heading above the columns of the version control system Git.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Git"
+msgstr "Git"
+
 #. Translators: column header for the Git status of a file (a version control system).
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Git"
 msgstr "Git"
@@ -8907,6 +8932,7 @@ msgid "Merge conflict"
 msgstr "Διένεξη συγχώνευσης"
 
 #. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Message date"
@@ -9685,8 +9711,12 @@ msgid "New bookmark"
 msgstr "Νέος σελιδοδείκτης"
 
 #: crates/lcmd-app/src/settings/columns_editor.rs
-msgid "New column"
-msgstr "Νέα στήλη"
+msgid "New custom column"
+msgstr "Νέα προσαρμοσμένη στήλη"
+
+#: crates/lcmd-app/src/settings/columns_editor.rs
+msgid "New custom column…"
+msgstr "Νέα προσαρμοσμένη στήλη…"
 
 #: crates/lcmd-app/src/operations/new_disk_image.rs
 msgid "New disk image"
@@ -9970,6 +10000,10 @@ msgstr "Δεν βρέθηκε αντιστοιχία"
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "No matches yet."
 msgstr "Καμία αντιστοιχία ακόμη."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "No matching columns"
+msgstr "Καμία στήλη δεν ταιριάζει"
 
 #: crates/lcmd-app/src/commands/command_palette.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
@@ -10274,6 +10308,10 @@ msgstr "Δεν αναιρέθηκε: υπάρχουν νεότερες λειτ�
 msgid "Not valid yet (valid from {date})"
 msgstr "Δεν ισχύει ακόμη (ισχύει από {date})"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Not visible now: the panel is too narrow."
+msgstr "Δεν φαίνεται τώρα: το πλαίσιο είναι πολύ στενό."
+
 #: crates/lcmd-vfs/src/property.rs
 msgid "Not writable"
 msgstr "Μη εγγράψιμο"
@@ -10317,6 +10355,10 @@ msgstr "Δεν μεταφέρθηκε τίποτα στον Κάδο Ανακύ�
 #: crates/lcmd-app/src/operations/transfer.rs crates/lcmd-vfs/src/wording.rs
 msgid "Nothing moved to the trash"
 msgstr "Δεν μεταφέρθηκε τίποτα στον κάδο"
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Nothing to add"
+msgstr "Τίποτα για προσθήκη"
 
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "Nothing to compare was found in either of them."
@@ -11012,6 +11054,7 @@ msgstr "Κάτοχος"
 
 #. Translators: column header for the user who owns a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Owner"
 msgstr "Κάτοχος"
@@ -12180,6 +12223,10 @@ msgstr "Αφαίρεση από τα πρόσφατα μοτίβα"
 msgid "Remove from toolbar"
 msgstr "Αφαίρεση από τη γραμμή εργαλείων"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Remove from view"
+msgstr "Αφαίρεση από την προβολή"
+
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Remove one of your skins"
 msgstr "Αφαίρεση ενός από τα δικά σας θέματα εμφάνισης"
@@ -13212,6 +13259,10 @@ msgstr "Αναζήτηση εφαρμογών"
 msgid "Search by name or license"
 msgstr "Αναζήτηση κατά όνομα ή άδεια χρήσης"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Search columns"
+msgstr "Αναζήτηση στηλών"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/speech.rs
 msgid "Search continued from the end. {text}"
 msgstr "Η αναζήτηση συνεχίστηκε από το τέλος. {text}"
@@ -13482,6 +13533,7 @@ msgid "Send the password to {host} unencrypted?"
 msgstr "Να σταλεί το συνθηματικό στο {host} χωρίς κρυπτογράφηση;"
 
 #. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Sender"
@@ -14463,6 +14515,7 @@ msgid "Subject"
 msgstr "Υποκείμενο"
 
 #. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Subject"
@@ -15270,6 +15323,10 @@ msgstr ""
 "Commander, το FAR και το Double Commander, ή στην εκτεταμένη ιδιότητα "
 "user.xdg.comment του αρχείου (μόνο τοπικά αρχεία). Τα σχόλια που "
 "διατηρούνται ήδη με τον άλλο τρόπο δεν μεταφέρονται."
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The comment of the file or folder."
+msgstr "Το σχόλιο του αρχείου ή του φακέλου."
 
 #. Translators: {error} says why the comments could not be updated.
 #: crates/lcmd-core/src/fileops/comments/sync.rs
@@ -17039,6 +17096,10 @@ msgstr ""
 "Το όνομα χρήστη ή το συνθηματικό περιέχει χαρακτήρα που το FTP δεν μπορεί να "
 "στείλει (αλλαγή γραμμής)."
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The user who owns the file or folder."
+msgstr "Ο χρήστης στον οποίο ανήκει το αρχείο ή ο φάκελος."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "The value as a template shows it"
 msgstr "Η τιμή όπως την εμφανίζει ένα πρότυπο"
@@ -17635,7 +17696,9 @@ msgstr "Δεν είναι δυνατό το άνοιγμα αυτής της δ�
 
 #: crates/lcmd-app/src/plugins/form/control.rs
 msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
-msgstr "Αυτή η διαδρομή δεν είναι έγκυρο Unicode, επομένως δεν μπορεί να σταλεί στο πρόσθετο."
+msgstr ""
+"Αυτή η διαδρομή δεν είναι έγκυρο Unicode, επομένως δεν μπορεί να σταλεί στο "
+"πρόσθετο."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -17693,6 +17756,10 @@ msgstr[1] ""
 #: crates/lcmd-app/src/window/tab_windows.rs
 msgid "This tab is locked. Unlock it to close it."
 msgstr "Αυτή η καρτέλα είναι κλειδωμένη. Ξεκλειδώστε την για να την κλείσετε."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "This view shows every column already."
+msgstr "Αυτή η προβολή εμφανίζει ήδη όλες τις στήλες."
 
 #: crates/lcmd-core/src/vfs/unsupported.rs
 msgid "This virtual folder is no longer available"
@@ -17923,6 +17990,7 @@ msgstr "Να εμπιστευτείτε το πιστοποιητικό του {
 msgid "Trusted certificate"
 msgstr "Έμπιστο πιστοποιητικό"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Try a different search."
 msgstr "Δοκιμάστε άλλη αναζήτηση."
@@ -18970,6 +19038,10 @@ msgstr "Τι συγκρίνεται και πώς"
 msgid "What the list shows"
 msgstr "Τι εμφανίζει η λίστα"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "What the message is about. The start of each message is read."
+msgstr "Το θέμα του μηνύματος. Διαβάζεται η αρχή κάθε μηνύματος."
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Η επιλογή σας δεν έχει διαδρομή σε αυτόν τον υπολογιστή."
@@ -19121,6 +19193,10 @@ msgstr "Πότε μεταφέρθηκε το στοιχείο στον Κάδο 
 msgid "When the item was moved to the trash"
 msgstr "Πότε μεταφέρθηκε το στοιχείο στον κάδο"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "When the message was sent. The start of each message is read."
+msgstr "Πότε στάλθηκε το μήνυμα. Διαβάζεται η αρχή κάθε μηνύματος."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "When the photo was taken"
 msgstr "Πότε τραβήχτηκε η φωτογραφία"
@@ -19146,6 +19222,10 @@ msgstr ""
 msgid "Where to look"
 msgstr "Πού να γίνει αναζήτηση"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Whether a file in a Git repository is changed, new or ignored."
+msgstr "Αν ένα αρχείο σε αποθετήριο Git είναι αλλαγμένο, νέο ή παραβλέπεται."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "Whether it begins with the text"
 msgstr "Αν αρχίζει με το κείμενο"
@@ -19161,6 +19241,10 @@ msgstr "Αν εμφανίζεται το κείμενο"
 #: crates/lcmd-app/src/panel/usage_bar.rs
 msgid "Which size to add up"
 msgstr "Ποιο μέγεθος να αθροίζεται"
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Who sent the message. The start of each message is read."
+msgstr "Ποιος έστειλε το μήνυμα. Διαβάζεται η αρχή κάθε μηνύματος."
 
 #. Translators: heading of the question asked before a copy or an unpack in administrator mode: which user the new files are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -19559,6 +19643,11 @@ msgstr ""
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Your own skins"
 msgstr "Τα δικά σας θέματα εμφάνισης"
+
+#. Translators: {template} is what the user wrote for a custom column.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Your template: {template}"
+msgstr "Το πρότυπό σας: {template}"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -26634,9 +26723,10 @@ msgstr ""
 
 #. Translators: search keywords of the View modes group in Preferences, separated by spaces. Add words people may type to find it.
 #: crates/lcmd-app/src/settings/panel_view.rs
-msgid "view mode columns custom width visible order hide narrow"
+msgid "view mode columns custom width visible order hide narrow add remove"
 msgstr ""
-"λειτουργία προβολής στήλες προσαρμοσμένο πλάτος ορατό σειρά απόκρυψη στενό"
+"λειτουργία προβολής στήλες προσαρμοσμένο πλάτος ορατό σειρά απόκρυψη στενό "
+"προσθήκη αφαίρεση"
 
 #: crates/lcmd-core/src/tools/viewer.rs
 msgid "viewer index checkpoint missing"
@@ -28608,7 +28698,9 @@ msgstr "Το «{field}» δεν είναι έγκυρο."
 #. Translators: {field} is the label of a field for a date.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
-msgstr "Το «{field}» πρέπει να είναι ημερομηνία με μορφή έτος-μήνας-ημέρα, π.χ. 2026-01-31."
+msgstr ""
+"Το «{field}» πρέπει να είναι ημερομηνία με μορφή έτος-μήνας-ημέρα, π.χ. "
+"2026-01-31."
 
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
 #: crates/lcmd-app/src/plugins/form.rs
@@ -28936,6 +29028,13 @@ msgstr "→ {target} (κατεστραμμένος)"
 #~ "Δεν ήταν δυνατή η σύνδεση με τον διακομιστή: {detail}\n"
 #~ "Δεν βρέθηκε διακομιστής για αυτό το όνομα λογαριασμού αποθήκευσης: "
 #~ "ελέγξτε ότι έχει γραφτεί σωστά."
+
+#~ msgid "New column"
+#~ msgstr "Νέα στήλη"
+
+#~ msgid "view mode columns custom width visible order hide narrow"
+#~ msgstr ""
+#~ "λειτουργία προβολής στήλες προσαρμοσμένο πλάτος ορατό σειρά απόκρυψη στενό"
 
 #~ msgid "Items can be deleted only inside ZIP archives"
 #~ msgstr "Στοιχεία μπορούν να διαγραφούν μόνο μέσα σε συμπιεσμένα αρχεία ZIP"

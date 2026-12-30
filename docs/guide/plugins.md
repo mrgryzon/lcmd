@@ -86,8 +86,8 @@ back to where it was before. Saved locations stay.
 A plugin can read properties of files that lcmd does not know, such as the
 number of lines of a text file or the author of a book. Its fields appear:
 
-- in **custom columns**: in Preferences > Panels and layout > Custom columns add
-  a column and pick the field under **Ready-made**; a click on its header sorts
+- in **custom columns**: in Preferences > Panels and layout > Custom columns make
+  a new custom column and pick the field under **Ready-made**; a click on its header sorts
   by it,
 - in **Properties** (Alt+Return), on the Details page, in a group with the
   plugin's name,

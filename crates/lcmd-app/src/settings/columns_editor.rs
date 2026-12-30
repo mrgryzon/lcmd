@@ -105,7 +105,7 @@ fn rebuild(window: &LcmdWindow, editor: &gtk::Box) {
         }
         editor.append(&list);
     }
-    let add = gtk::Button::with_label(&gettext("Add column"));
+    let add = gtk::Button::with_label(&gettext("New custom column…"));
     add.set_widget_name("custom-columns-add");
     add.set_halign(gtk::Align::Start);
     let weak = window.downgrade();
@@ -539,7 +539,7 @@ fn open_form(window: &LcmdWindow, target: &Target) {
     let heading = if existing {
         gettext("Edit column")
     } else {
-        gettext("New column")
+        gettext("New custom column")
     };
     let (dialog, content, footer) =
         crate::dialogs::dialog_defaults::scrolled_form(&heading, WIDE_FORM_WIDTH);

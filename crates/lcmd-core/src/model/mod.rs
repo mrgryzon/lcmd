@@ -12,6 +12,7 @@ pub mod context_menu;
 pub mod custom_columns;
 pub mod grid_nav;
 pub mod name_order;
+pub mod optional_columns;
 pub mod places;
 pub mod saved_folder;
 pub mod session;

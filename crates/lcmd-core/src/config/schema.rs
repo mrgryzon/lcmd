@@ -1187,17 +1187,12 @@ impl Default for ViewModeConfig {
             id: "full".to_owned(),
             name: "Full".to_owned(),
             kind: "columns".to_owned(),
-            columns: ["name", "ext", "size", "modified", "attrs"]
+            columns: crate::optional_columns::USUAL_COLUMNS
                 .into_iter()
                 .map(|id| ColumnConfig {
                     id: id.to_owned(),
                     ..ColumnConfig::default()
                 })
-                .chain(OPTIONAL_COLUMNS.iter().map(|id| ColumnConfig {
-                    id: (*id).to_owned(),
-                    visible: false,
-                    ..ColumnConfig::default()
-                }))
                 .collect(),
             extra: BTreeMap::new(),
         }
@@ -1228,36 +1223,6 @@ pub fn next_custom_view<'a>(modes: &'a [ViewModeConfig], current: &str) -> Optio
         .position(|id| *id == current)
         .map_or(0, |index| (index + 1) % custom.len());
     custom.get(next).copied()
-}
-
-/// Built-in columns a view mode does not show unless asked to.
-pub const OPTIONAL_COLUMNS: &[&str] = &[
-    crate::git::COLUMN_ID,
-    crate::comments::COLUMN_ID,
-    crate::owner::COLUMN_ID,
-    crate::custom_columns::MESSAGE_COLUMNS[0],
-    crate::custom_columns::MESSAGE_COLUMNS[1],
-    crate::custom_columns::MESSAGE_COLUMNS[2],
-];
-
-impl ViewModeConfig {
-    /// Adds the [`OPTIONAL_COLUMNS`] this mode lacks, hidden, so that the column
-    /// chooser lists them (a configuration saved before they existed has none).
-    /// Only modes that show columns are changed.
-    pub fn offer_optional_columns(&mut self) {
-        if self.kind != "columns" {
-            return;
-        }
-        for id in OPTIONAL_COLUMNS {
-            if !self.columns.iter().any(|column| column.id == *id) {
-                self.columns.push(ColumnConfig {
-                    id: (*id).to_owned(),
-                    visible: false,
-                    ..ColumnConfig::default()
-                });
-            }
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1455,47 +1420,6 @@ mod tests {
         assert!(text.contains("similar_terms = false"), "{text}");
         let round_trip: Config = toml::from_str(&text).unwrap();
         assert_eq!(round_trip.command_palette, off.command_palette);
-    }
-
-    #[test]
-    fn the_git_column_is_offered_hidden_to_modes_that_lack_it() {
-        let default = super::ViewModeConfig::default();
-        let git = default.columns.iter().find(|column| column.id == "git");
-        assert_eq!(git.map(|column| column.visible), Some(false));
-
-        let mut old: super::ViewModeConfig = toml::from_str(
-            "id = \"full\"\nname = \"Full\"\nkind = \"columns\"\ncolumns = [{ id = \"name\" }]\n",
-        )
-        .unwrap();
-        old.offer_optional_columns();
-        old.offer_optional_columns();
-        let ids: Vec<_> = old
-            .columns
-            .iter()
-            .map(|column| column.id.as_str())
-            .collect();
-        assert_eq!(
-            ids,
-            [
-                "name",
-                "git",
-                "comment",
-                "owner",
-                "custom:mail:sender",
-                "custom:mail:subject",
-                "custom:mail:date"
-            ],
-            "added once, at the end"
-        );
-        assert!(!old.columns[1].visible);
-
-        let mut brief = super::ViewModeConfig {
-            kind: "brief".to_owned(),
-            columns: Vec::new(),
-            ..super::ViewModeConfig::default()
-        };
-        brief.offer_optional_columns();
-        assert!(brief.columns.is_empty(), "only column modes are changed");
     }
 
     #[test]

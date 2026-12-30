@@ -383,13 +383,7 @@ mod tests {
                 "ext",
                 "size",
                 "modified",
-                "attrs",
-                "git",
-                "comment",
-                "owner",
-                "custom:mail:sender",
-                "custom:mail:subject",
-                "custom:mail:date"
+                "attrs"
             ]
         );
         assert_ne!(

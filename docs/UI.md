@@ -1680,11 +1680,26 @@ Name stays the expanding column). Brief and Thumbnails always show the full name
 F2 inline rename always edits the real full name (the base name selected), and
 the quick filter and sorting (including Sort by extension) are unaffected.
 
+## View columns
+
+Preferences > Panels and layout > "View modes" (`settings/panel_view.rs`) lists
+for a column view the usual columns (`name`, `ext`, `size`, `modified`, `attrs`,
+each with a check box) and, of the others, those the view shows, each with a
+"Remove from view" button. Move buttons and dragging work on the listed rows.
+"Add column…" opens a dialog (`settings/column_chooser.rs`) with the other
+columns in groups (Files, Git, E-mail messages, Custom columns) and a search
+field, which has the focus and matches title, description and group; Enter adds
+the first match, Down goes to the rows, Escape clears the search and then closes.
+An added column goes to the end of the view; its row leaves the dialog. Removing
+keeps the entry with `visible = false`, so its width comes back. The built-in
+columns that can be added are one table, `OPTIONAL_COLUMNS` in
+`lcmd-core/src/model/optional_columns.rs`.
+
 ## File comments
 
 Command "Edit comment…" (`file.comment`, window action `edit-comment`, default
-Alt+Z), the Comment column (id `comment`, hidden by default, offered by the View
-modes list like Git), the cursor item's comment in the panel status line and a
+Alt+Z), the Comment column (id `comment`, added to a view like Git, see "View
+columns"), the cursor item's comment in the panel status line and a
 Comment row in Properties; user documentation in
 [guide/files.md](guide/files.md#file-comments).
 Preferences → File operations: `comments.storage` (`descript_ion` or, on Linux,
@@ -1743,8 +1758,8 @@ Preferences → File operations: `comments.storage` (`descript_ion` or, on Linux
 
 ## Owner column
 
-Built-in column `owner` ("Owner"), hidden by default, offered by the View modes
-list like Git and Comment (`OPTIONAL_COLUMNS`).
+Built-in column `owner` ("Owner"), added to a view like Git and Comment (see
+"View columns").
 
 * **Core** (`lcmd-core/src/tools/owner.rs`, `OwnerSource`): the name a backend
   gives (`archive.user`, `gvfs.owner`, `adls.owner`), else the numeric id:
@@ -1763,7 +1778,7 @@ list like Git and Comment (`OPTIONAL_COLUMNS`).
 Preferences > Panels and layout > "Custom columns"
 (`settings/columns_editor.rs`), below "View modes". One row per definition of
 `[[custom_columns]]` (title, template, or why it is ignored) with Edit,
-Duplicate and Remove, and "Add column". The form: Title, "Ready-made"
+Duplicate and Remove, and "New custom column…". The form: Title, "Ready-made"
 (`CUSTOM_COLUMN_SAMPLES`, fills the template, the alignment and an empty
 title), Template, Alignment, a preview of the file under the cursor of the
 active panel and up to four neighbours, and one switch per column view mode
@@ -1788,8 +1803,8 @@ row shows its value for the file under the cursor, or "no value".
 ## E-mail message columns
 
 "Sender", "Subject" and "Message date" (`custom:mail:sender`, `…subject`,
-`…date`) are listed, unchecked, in the View modes list of Preferences for every
-column view; they are not definitions of the Custom columns editor. A cell is
+`…date`) are added to a column view like Git (see "View columns"); they are not
+definitions of the Custom columns editor. A cell is
 empty until its message is read; the list never waits. Sorting by one of them
 reads every message of the folder: the spinner of the status line turns (its
 tooltip and an announcement say "Reading the files to sort them") and the list
@@ -1799,9 +1814,8 @@ plugin. No toast is shown for a message that cannot be read.
 ## Git status
 
 Preferences > Panels and layout > "Show Git status" (`panels.git_status`, on by
-default) and the **Git** column of a column view mode (id `git`, hidden by
-default; the View modes list in Preferences offers it for every mode, also for
-configurations saved before it existed). Code: core `lcmd-core/src/tools/git.rs` (the
+default) and the **Git** column of a column view mode (id `git`, added to a view
+as described in "View columns"). Code: core `lcmd-core/src/tools/git.rs` (the
 `git status --porcelain=v2 --branch -z --ignored=matching` parser, `GitStatus`,
 `GitView::cell` for one entry, `GitMark`), `lcmd-core/src/tools/git/service.rs` (the
 `git` runner: `GitService`) and the app's `lcmd-app/src/tools/git_view.rs` (texts,

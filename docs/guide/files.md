@@ -252,8 +252,8 @@ own views and columns are in
 - **Ctrl+Shift+F1** opens your first custom view and, while one is shown, the
   next one.
 
-**Owner column.** It shows who owns a file or folder. It is hidden until you
-show it in Preferences > Panels and layout > "View modes". It shows the name
+**Owner column.** It shows who owns a file or folder. Add it to a view with
+**Add column…** in Preferences > Panels and layout > View modes. It shows the name
 that the archive or remote place gives, or else, for local files, the account
 name (with network accounts it can appear a moment later). A user number from an
 archive, disk image or server belongs to another system, so it is shown as a
@@ -1001,8 +1001,8 @@ its tooltip says why.
 
 **Seeing comments.** The status bar shows the comment of the item under the
 cursor, and Properties has a Comment row with an edit button. The **Comment**
-column is off by default (Preferences > Panels and layout > View modes, or
-`{ id = "comment" }` in a view mode). It shows the comment on one line (line
+column is off by default (add it with **Add column…** in Preferences > Panels and
+layout > View modes, or with `{ id = "comment" }` in a view mode). It shows the comment on one line (line
 breaks as ` ⏎ `) with the full text as tooltip, and sorts by the text (entries
 without a comment first). It takes the free width of the panel (at least about
 six characters), and the Name column keeps at least five, so a narrow panel

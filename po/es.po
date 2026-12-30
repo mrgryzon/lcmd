@@ -932,9 +932,13 @@ msgstr "Añadir asociación"
 msgid "Add bookmark"
 msgstr "Añadir marcador"
 
-#: crates/lcmd-app/src/settings/columns_editor.rs
+#: crates/lcmd-app/src/settings/column_chooser.rs
 msgid "Add column"
 msgstr "Añadir columna"
+
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Add column…"
+msgstr "Añadir columna…"
 
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
 msgid "Add command"
@@ -1004,6 +1008,11 @@ msgstr "Añadido por el complemento «{plugin}»."
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Added for every item; may be negative"
 msgstr "Se suma a cada elemento; puede ser negativo"
+
+#. Translators: said when a column was added to a view; {column} is its title.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Added the column “{column}”."
+msgstr "Se ha añadido la columna «{column}»."
 
 #. Translators: the result of packing into an archive that exists; the number of items follows it, as in "Added to archive · 3 items".
 #: crates/lcmd-app/src/operations/transfer.rs
@@ -3181,6 +3190,7 @@ msgstr "Comentario"
 
 #. Translators: column header for the comment of a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Comment"
 msgstr "Comentario"
@@ -4249,6 +4259,7 @@ msgctxt "compression preset"
 msgid "Custom"
 msgstr "Personalizado"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "Custom columns"
 msgstr "Columnas personalizadas"
@@ -5063,6 +5074,7 @@ msgid "E-mail message"
 msgstr "Mensaje de correo electrónico"
 
 #. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgid "E-mail messages"
 msgstr "Mensajes de correo electrónico"
@@ -6107,6 +6119,12 @@ msgstr "Versión del archivo"
 msgid "Files"
 msgstr "Archivos"
 
+#. Translators: heading above the columns about files: owner, comment.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Files"
+msgstr "Archivos"
+
 #: crates/lcmd-app/src/dialogs/mark_conditions_ui.rs
 msgid "Files and folders"
 msgstr "Archivos y carpetas"
@@ -6883,8 +6901,15 @@ msgstr "Alemán"
 msgid "Gettext catalog"
 msgstr "Catálogo de Gettext"
 
+#. Translators: heading above the columns of the version control system Git.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Git"
+msgstr "Git"
+
 #. Translators: column header for the Git status of a file (a version control system).
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Git"
 msgstr "Git"
@@ -8847,6 +8872,7 @@ msgid "Merge conflict"
 msgstr "Conflicto de fusión"
 
 #. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Message date"
@@ -9617,8 +9643,12 @@ msgid "New bookmark"
 msgstr "Nuevo marcador"
 
 #: crates/lcmd-app/src/settings/columns_editor.rs
-msgid "New column"
-msgstr "Columna nueva"
+msgid "New custom column"
+msgstr "Columna personalizada nueva"
+
+#: crates/lcmd-app/src/settings/columns_editor.rs
+msgid "New custom column…"
+msgstr "Columna personalizada nueva…"
 
 #: crates/lcmd-app/src/operations/new_disk_image.rs
 msgid "New disk image"
@@ -9906,6 +9936,10 @@ msgstr "No se encontraron coincidencias"
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "No matches yet."
 msgstr "Todavía no hay coincidencias."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "No matching columns"
+msgstr "Ninguna columna coincide"
 
 #: crates/lcmd-app/src/commands/command_palette.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
@@ -10210,6 +10244,10 @@ msgstr "No se ha deshecho: hay operaciones más recientes. Deshazlas primero"
 msgid "Not valid yet (valid from {date})"
 msgstr "Todavía no es válido (válido desde el {date})"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Not visible now: the panel is too narrow."
+msgstr "No visible ahora: el panel es demasiado estrecho."
+
 #: crates/lcmd-vfs/src/property.rs
 msgid "Not writable"
 msgstr "No escribible"
@@ -10253,6 +10291,10 @@ msgstr "No se ha movido nada a la Papelera de reciclaje"
 #: crates/lcmd-app/src/operations/transfer.rs crates/lcmd-vfs/src/wording.rs
 msgid "Nothing moved to the trash"
 msgstr "No se ha movido nada a la papelera"
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Nothing to add"
+msgstr "No hay nada que añadir"
 
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "Nothing to compare was found in either of them."
@@ -10942,6 +10984,7 @@ msgstr "Propietario"
 
 #. Translators: column header for the user who owns a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Owner"
 msgstr "Propietario"
@@ -12110,6 +12153,10 @@ msgstr "Quitar de los patrones recientes"
 msgid "Remove from toolbar"
 msgstr "Quitar de la barra de herramientas"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Remove from view"
+msgstr "Quitar de la vista"
+
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Remove one of your skins"
 msgstr "Quitar uno de tus temas"
@@ -13138,6 +13185,10 @@ msgstr "Buscar aplicaciones"
 msgid "Search by name or license"
 msgstr "Buscar por nombre o licencia"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Search columns"
+msgstr "Buscar columnas"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/speech.rs
 msgid "Search continued from the end. {text}"
 msgstr "La búsqueda continuó desde el final. {text}"
@@ -13410,6 +13461,7 @@ msgid "Send the password to {host} unencrypted?"
 msgstr "¿Enviar la contraseña a {host} sin cifrar?"
 
 #. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Sender"
@@ -14389,6 +14441,7 @@ msgid "Subject"
 msgstr "Asunto"
 
 #. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Subject"
@@ -15188,6 +15241,10 @@ msgstr ""
 "FAR y Double Commander, o en el atributo extendido user.xdg.comment del "
 "archivo (solo archivos locales). Los comentarios ya guardados del otro modo "
 "no se mueven."
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The comment of the file or folder."
+msgstr "El comentario del archivo o la carpeta."
 
 #. Translators: {error} says why the comments could not be updated.
 #: crates/lcmd-core/src/fileops/comments/sync.rs
@@ -16940,6 +16997,10 @@ msgstr ""
 "El nombre de usuario o la contraseña contienen un carácter que FTP no puede "
 "enviar (un salto de línea)."
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The user who owns the file or folder."
+msgstr "El usuario propietario del archivo o la carpeta."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "The value as a template shows it"
 msgstr "El valor tal como lo muestra una plantilla"
@@ -17524,7 +17585,8 @@ msgstr "No se puede abrir esta ruta: {error}"
 
 #: crates/lcmd-app/src/plugins/form/control.rs
 msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
-msgstr "Esta ruta no es Unicode válido, así que no se puede enviar al complemento."
+msgstr ""
+"Esta ruta no es Unicode válido, así que no se puede enviar al complemento."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -17579,6 +17641,10 @@ msgstr[1] "Esta imagen de disco dividida tiene más de {count} partes"
 #: crates/lcmd-app/src/window/tab_windows.rs
 msgid "This tab is locked. Unlock it to close it."
 msgstr "Esta pestaña está bloqueada. Desbloquéala para cerrarla."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "This view shows every column already."
+msgstr "Esta vista ya muestra todas las columnas."
 
 #: crates/lcmd-core/src/vfs/unsupported.rs
 msgid "This virtual folder is no longer available"
@@ -17807,6 +17873,7 @@ msgstr "¿Confiar en el certificado de {host}?"
 msgid "Trusted certificate"
 msgstr "Certificado de confianza"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Try a different search."
 msgstr "Prueba con otra búsqueda."
@@ -18847,6 +18914,10 @@ msgstr "Qué se compara y cómo"
 msgid "What the list shows"
 msgstr "Lo que muestra la lista"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "What the message is about. The start of each message is read."
+msgstr "De qué trata el mensaje. Se lee el principio de cada mensaje."
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Lo que has elegido no tiene ruta en este equipo."
@@ -18997,6 +19068,10 @@ msgstr "Cuándo se movió el elemento a la Papelera de reciclaje"
 msgid "When the item was moved to the trash"
 msgstr "Cuándo se movió el elemento a la papelera"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "When the message was sent. The start of each message is read."
+msgstr "Cuándo se envió el mensaje. Se lee el principio de cada mensaje."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "When the photo was taken"
 msgstr "Cuándo se tomó la foto"
@@ -19021,6 +19096,11 @@ msgstr "Dónde crear el archivo comprimido; la extensión depende del formato"
 msgid "Where to look"
 msgstr "Dónde buscar"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Whether a file in a Git repository is changed, new or ignored."
+msgstr ""
+"Si un archivo de un repositorio Git está modificado, es nuevo o se ignora."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "Whether it begins with the text"
 msgstr "Si empieza por el texto"
@@ -19036,6 +19116,10 @@ msgstr "Si el texto aparece"
 #: crates/lcmd-app/src/panel/usage_bar.rs
 msgid "Which size to add up"
 msgstr "Qué tamaño sumar"
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Who sent the message. The start of each message is read."
+msgstr "Quién envió el mensaje. Se lee el principio de cada mensaje."
 
 #. Translators: heading of the question asked before a copy or an unpack in administrator mode: which user the new files are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -19427,6 +19511,11 @@ msgstr "Tus carpetas, unidades, marcadores y servidores están en Lugares."
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Your own skins"
 msgstr "Tus temas"
+
+#. Translators: {template} is what the user wrote for a custom column.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Your template: {template}"
+msgstr "Su plantilla: {template}"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -26397,9 +26486,10 @@ msgstr "acerca de;versión;créditos;licencia;información;sobre esta aplicació
 
 #. Translators: search keywords of the View modes group in Preferences, separated by spaces. Add words people may type to find it.
 #: crates/lcmd-app/src/settings/panel_view.rs
-msgid "view mode columns custom width visible order hide narrow"
+msgid "view mode columns custom width visible order hide narrow add remove"
 msgstr ""
-"modo de vista columnas personalizado anchura visible orden ocultar estrecho"
+"modo de vista columnas personalizado anchura visible orden ocultar estrecho "
+"añadir quitar"
 
 #: crates/lcmd-core/src/tools/viewer.rs
 msgid "viewer index checkpoint missing"
@@ -28665,6 +28755,14 @@ msgstr "→ {target} (roto)"
 #~ "No se pudo conectar con el servidor: {detail}\n"
 #~ "No se encontró ningún servidor para este nombre de cuenta de "
 #~ "almacenamiento: compruebe que está bien escrito."
+
+#~ msgid "New column"
+#~ msgstr "Columna nueva"
+
+#~ msgid "view mode columns custom width visible order hide narrow"
+#~ msgstr ""
+#~ "modo de vista columnas personalizado anchura visible orden ocultar "
+#~ "estrecho"
 
 #~ msgid "Items can be deleted only inside ZIP archives"
 #~ msgstr "Solo se pueden eliminar elementos dentro de archivos ZIP"

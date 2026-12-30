@@ -1189,3 +1189,50 @@ fn first_button_after_entry(root: &gtk::Widget) -> Option<gtk::Button> {
     }
     None
 }
+
+/// The column rows of a view with added columns, and the dialog that adds more.
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn a11y_audit_view_columns_and_add_column() {
+    fn button(widget: &gtk::Widget, name: &str) -> Option<gtk::Button> {
+        if widget.widget_name() == name {
+            return widget.clone().downcast().ok();
+        }
+        let mut child = widget.first_child();
+        while let Some(current) = child {
+            if let Some(found) = button(&current, name) {
+                return Some(found);
+            }
+            child = current.next_sibling();
+        }
+        None
+    }
+    let h = Harness::new("a11ycolumns", &[]);
+    let mut modes = h.window.config_snapshot().view_modes;
+    lcmd_core::set_view_column(&mut modes[0], lcmd_core::git::COLUMN_ID, true);
+    // No panel is this wide: the row carries its note.
+    for column in &mut modes[0].columns {
+        if column.id == lcmd_core::git::COLUMN_ID {
+            column.hide_below = 9000;
+        }
+    }
+    h.window
+        .save_config_setting("view_modes", &modes)
+        .expect("saved");
+    let open = |h: &Harness| {
+        gtk::prelude::ActionGroupExt::activate_action(
+            &h.window,
+            "preferences-page",
+            Some(&"panels".to_variant()),
+        );
+        Harness::pump(Duration::from_millis(600));
+    };
+    h.scenario("view columns", &|h| open(h));
+    h.scenario("add column", &|h| {
+        open(h);
+        button(h.window.upcast_ref(), "view-add-column")
+            .expect("add button")
+            .emit_clicked();
+    });
+    h.finish();
+}

@@ -5,6 +5,7 @@ pub(crate) mod gui_tests;
 pub(crate) mod pattern_prefs;
 mod skin_rows;
 
+mod column_chooser;
 mod columns_editor;
 mod editors;
 mod keyboard;
@@ -452,11 +453,13 @@ fn present_page(window: &LcmdWindow, page: Option<&str>) -> Preferences {
     open_preferences(window, page, None)
 }
 
-/// An open Preferences widget that follows the custom columns.
+/// An open Preferences widget that follows changes of columns.
 type ColumnsListener = Box<dyn Fn() -> bool>;
+type ColumnsListeners = std::thread::LocalKey<RefCell<Vec<ColumnsListener>>>;
 
 thread_local! {
     static COLUMNS_LISTENERS: RefCell<Vec<ColumnsListener>> = RefCell::default();
+    static FIT_LISTENERS: RefCell<Vec<ColumnsListener>> = RefCell::default();
 }
 
 /// Calls `listener` after each change of the custom columns, until it answers
@@ -467,9 +470,24 @@ fn on_custom_columns_changed(listener: impl Fn() -> bool + 'static) {
 
 /// The custom columns were saved: every open Preferences shows them again.
 pub(crate) fn custom_columns_changed() {
-    let mut current = COLUMNS_LISTENERS.with(RefCell::take);
+    tell(&COLUMNS_LISTENERS);
+}
+
+/// Like [`on_custom_columns_changed`], for the columns the panels have room
+/// for.
+fn on_columns_fit_changed(listener: impl Fn() -> bool + 'static) {
+    FIT_LISTENERS.with(|listeners| listeners.borrow_mut().push(Box::new(listener)));
+}
+
+/// The panels showed or hid columns: after a change of a view or of a width.
+pub(crate) fn columns_fit_changed() {
+    tell(&FIT_LISTENERS);
+}
+
+fn tell(registry: &'static ColumnsListeners) {
+    let mut current = registry.with(RefCell::take);
     current.retain(|listener| listener());
-    COLUMNS_LISTENERS.with(|listeners| {
+    registry.with(|listeners| {
         let mut listeners = listeners.borrow_mut();
         current.append(&mut listeners);
         *listeners = current;

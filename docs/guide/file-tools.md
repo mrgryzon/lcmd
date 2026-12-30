@@ -281,8 +281,8 @@ In a folder of a Git working tree, the status bar shows the branch
 upstream (`↑2 ↓1`), and `changes` while there are uncommitted changes. Nothing is
 shown outside a repository, on remote or archive locations and on network mounts.
 
-The **Git** column is off by default. Tick it in Preferences > Panels and layout
-> View modes (or add `{ id = "git" }` to a view mode).
+The **Git** column is off by default. Add it with **Add column…** in Preferences >
+Panels and layout > View modes (or add `{ id = "git" }` to a view mode).
 
 | Symbol | Meaning |
 |---|---|

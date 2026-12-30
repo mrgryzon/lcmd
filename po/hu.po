@@ -927,9 +927,13 @@ msgstr "Társítás hozzáadása"
 msgid "Add bookmark"
 msgstr "Könyvjelző hozzáadása"
 
-#: crates/lcmd-app/src/settings/columns_editor.rs
+#: crates/lcmd-app/src/settings/column_chooser.rs
 msgid "Add column"
 msgstr "Oszlop hozzáadása"
+
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Add column…"
+msgstr "Oszlop hozzáadása…"
 
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
 msgid "Add command"
@@ -999,6 +1003,11 @@ msgstr "A(z) „{plugin}” bővítmény adta hozzá."
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Added for every item; may be negative"
 msgstr "Minden elemhez hozzáadva; lehet negatív"
+
+#. Translators: said when a column was added to a view; {column} is its title.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Added the column “{column}”."
+msgstr "A(z) „{column}” oszlop hozzáadva."
 
 #. Translators: the result of packing into an archive that exists; the number of items follows it, as in "Added to archive · 3 items".
 #: crates/lcmd-app/src/operations/transfer.rs
@@ -3172,6 +3181,7 @@ msgstr "Megjegyzés"
 
 #. Translators: column header for the comment of a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Comment"
 msgstr "Megjegyzés"
@@ -4240,6 +4250,7 @@ msgctxt "compression preset"
 msgid "Custom"
 msgstr "Egyéni"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "Custom columns"
 msgstr "Egyéni oszlopok"
@@ -5051,6 +5062,7 @@ msgid "E-mail message"
 msgstr "E-mail-üzenet"
 
 #. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgid "E-mail messages"
 msgstr "E-mail üzenetek"
@@ -6086,6 +6098,12 @@ msgstr "Fájlverzió"
 msgid "Files"
 msgstr "Fájlok"
 
+#. Translators: heading above the columns about files: owner, comment.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Files"
+msgstr "Fájlok"
+
 #: crates/lcmd-app/src/dialogs/mark_conditions_ui.rs
 msgid "Files and folders"
 msgstr "Fájlok és mappák"
@@ -6857,8 +6875,15 @@ msgstr "Német"
 msgid "Gettext catalog"
 msgstr "Gettext-katalógus"
 
+#. Translators: heading above the columns of the version control system Git.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Git"
+msgstr "Git"
+
 #. Translators: column header for the Git status of a file (a version control system).
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Git"
 msgstr "Git"
@@ -8807,6 +8832,7 @@ msgid "Merge conflict"
 msgstr "Egyesítési ütközés"
 
 #. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Message date"
@@ -9571,8 +9597,12 @@ msgid "New bookmark"
 msgstr "Új könyvjelző"
 
 #: crates/lcmd-app/src/settings/columns_editor.rs
-msgid "New column"
-msgstr "Új oszlop"
+msgid "New custom column"
+msgstr "Új egyéni oszlop"
+
+#: crates/lcmd-app/src/settings/columns_editor.rs
+msgid "New custom column…"
+msgstr "Új egyéni oszlop…"
 
 #: crates/lcmd-app/src/operations/new_disk_image.rs
 msgid "New disk image"
@@ -9854,6 +9884,10 @@ msgstr "Nincs találat"
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "No matches yet."
 msgstr "Még nincs találat."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "No matching columns"
+msgstr "Nincs illeszkedő oszlop"
 
 #: crates/lcmd-app/src/commands/command_palette.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
@@ -10159,6 +10193,10 @@ msgstr ""
 msgid "Not valid yet (valid from {date})"
 msgstr "Még nem érvényes (érvényes ettől: {date})"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Not visible now: the panel is too narrow."
+msgstr "Most nem látható: a panel túl keskeny."
+
 #: crates/lcmd-vfs/src/property.rs
 msgid "Not writable"
 msgstr "Nem írható"
@@ -10202,6 +10240,10 @@ msgstr "Semmi sem került a Lomtárba"
 #: crates/lcmd-app/src/operations/transfer.rs crates/lcmd-vfs/src/wording.rs
 msgid "Nothing moved to the trash"
 msgstr "Semmi sem került a Kukába"
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Nothing to add"
+msgstr "Nincs mit hozzáadni"
 
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "Nothing to compare was found in either of them."
@@ -10887,6 +10929,7 @@ msgstr "Tulajdonos"
 
 #. Translators: column header for the user who owns a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Owner"
 msgstr "Tulajdonos"
@@ -12049,6 +12092,10 @@ msgstr "Eltávolítás a legutóbbi minták közül"
 msgid "Remove from toolbar"
 msgstr "Eltávolítás az eszköztárról"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Remove from view"
+msgstr "Eltávolítás a nézetből"
+
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Remove one of your skins"
 msgstr "Egy saját téma eltávolítása"
@@ -13069,6 +13116,10 @@ msgstr "Alkalmazások keresése"
 msgid "Search by name or license"
 msgstr "Keresés név vagy licenc szerint"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Search columns"
+msgstr "Oszlopok keresése"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/speech.rs
 msgid "Search continued from the end. {text}"
 msgstr "A keresés a végéről folytatódott. {text}"
@@ -13339,6 +13390,7 @@ msgid "Send the password to {host} unencrypted?"
 msgstr "Elküldi a jelszót titkosítatlanul ide: {host}?"
 
 #. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Sender"
@@ -14316,6 +14368,7 @@ msgid "Subject"
 msgstr "Tárgy"
 
 #. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Subject"
@@ -15109,6 +15162,10 @@ msgstr ""
 "FAR és a Double Commander is olvas, vagy a fájl user.xdg.comment "
 "kiterjesztett attribútumában (csak helyi fájloknál). A másik módon már "
 "tárolt megjegyzések nem kerülnek át."
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The comment of the file or folder."
+msgstr "A fájl vagy mappa megjegyzése."
 
 #. Translators: {error} says why the comments could not be updated.
 #: crates/lcmd-core/src/fileops/comments/sync.rs
@@ -16827,6 +16884,10 @@ msgstr ""
 "A felhasználónévben vagy a jelszóban olyan karakter van, amelyet az FTP nem "
 "tud elküldeni (sortörés)."
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The user who owns the file or folder."
+msgstr "A felhasználó, akié a fájl vagy mappa."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "The value as a template shows it"
 msgstr "Az érték, ahogy egy sablon megjeleníti"
@@ -17409,7 +17470,8 @@ msgstr "Ez az útvonal nem nyitható meg: {error}"
 
 #: crates/lcmd-app/src/plugins/form/control.rs
 msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
-msgstr "Ez az útvonal nem érvényes Unicode, ezért nem küldhető el a bővítménynek."
+msgstr ""
+"Ez az útvonal nem érvényes Unicode, ezért nem küldhető el a bővítménynek."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -17463,6 +17525,10 @@ msgstr[1] "Ez a darabolt lemezkép több mint {count} részből áll"
 #: crates/lcmd-app/src/window/tab_windows.rs
 msgid "This tab is locked. Unlock it to close it."
 msgstr "Ez a lap zárolva van. A bezárásához oldja fel."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "This view shows every column already."
+msgstr "Ez a nézet már minden oszlopot megjelenít."
 
 #: crates/lcmd-core/src/vfs/unsupported.rs
 msgid "This virtual folder is no longer available"
@@ -17690,6 +17756,7 @@ msgstr "Megbízik a tanúsítványban ({host})?"
 msgid "Trusted certificate"
 msgstr "Megbízható tanúsítvány"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Try a different search."
 msgstr "Próbáljon más keresést."
@@ -18732,6 +18799,10 @@ msgstr "Mit és hogyan hasonlít össze"
 msgid "What the list shows"
 msgstr "A lista tartalma"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "What the message is about. The start of each message is read."
+msgstr "Miről szól az üzenet. Minden üzenet eleje beolvasásra kerül."
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "A kiválasztott elemnek nincs elérési útja ezen a számítógépen."
@@ -18877,6 +18948,10 @@ msgstr "Mikor került az elem a Lomtárba"
 msgid "When the item was moved to the trash"
 msgstr "Az elem Kukába helyezésének időpontja"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "When the message was sent. The start of each message is read."
+msgstr "Mikor küldték az üzenetet. Minden üzenet eleje beolvasásra kerül."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "When the photo was taken"
 msgstr "A fénykép készítésének ideje"
@@ -18901,6 +18976,10 @@ msgstr "Hol jöjjön létre az archívum; a kiterjesztés a formátumot követi"
 msgid "Where to look"
 msgstr "Hol keressen"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Whether a file in a Git repository is changed, new or ignored."
+msgstr "Egy Git-tárolóban lévő fájl módosított, új vagy mellőzött-e."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "Whether it begins with the text"
 msgstr "Hogy a szöveggel kezdődik-e"
@@ -18916,6 +18995,10 @@ msgstr "Hogy a szöveg előfordul-e"
 #: crates/lcmd-app/src/panel/usage_bar.rs
 msgid "Which size to add up"
 msgstr "Melyik méretet összesítse"
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Who sent the message. The start of each message is read."
+msgstr "Ki küldte az üzenetet. Minden üzenet eleje beolvasásra kerül."
 
 #. Translators: heading of the question asked before a copy or an unpack in administrator mode: which user the new files are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -19307,6 +19390,11 @@ msgstr ""
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Your own skins"
 msgstr "Saját témák"
+
+#. Translators: {template} is what the user wrote for a custom column.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Your template: {template}"
+msgstr "Az Ön sablonja: {template}"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -26187,8 +26275,10 @@ msgstr "verzió;köszönet;licence;licenc;infó;az alkalmazásról;kiadás"
 
 #. Translators: search keywords of the View modes group in Preferences, separated by spaces. Add words people may type to find it.
 #: crates/lcmd-app/src/settings/panel_view.rs
-msgid "view mode columns custom width visible order hide narrow"
-msgstr "nézetmód oszlopok egyéni szélesség látható sorrend elrejtés keskeny"
+msgid "view mode columns custom width visible order hide narrow add remove"
+msgstr ""
+"nézetmód oszlopok egyéni szélesség látható sorrend elrejtés keskeny "
+"hozzáadás eltávolítás"
 
 #: crates/lcmd-core/src/tools/viewer.rs
 msgid "viewer index checkpoint missing"
@@ -28455,6 +28545,12 @@ msgstr "→ {target} (törött)"
 #~ "Nem sikerült csatlakozni a kiszolgálóhoz: {detail}\n"
 #~ "Ehhez a tárfióknévhez nem található kiszolgáló: ellenőrizze, hogy "
 #~ "helyesen írta-e."
+
+#~ msgid "New column"
+#~ msgstr "Új oszlop"
+
+#~ msgid "view mode columns custom width visible order hide narrow"
+#~ msgstr "nézetmód oszlopok egyéni szélesség látható sorrend elrejtés keskeny"
 
 #~ msgid "Items can be deleted only inside ZIP archives"
 #~ msgstr "Elemek csak ZIP-archívumokon belül törölhetők"

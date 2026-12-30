@@ -965,9 +965,13 @@ msgstr "Přidat přidružení"
 msgid "Add bookmark"
 msgstr "Přidat záložku"
 
-#: crates/lcmd-app/src/settings/columns_editor.rs
+#: crates/lcmd-app/src/settings/column_chooser.rs
 msgid "Add column"
 msgstr "Přidat sloupec"
+
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Add column…"
+msgstr "Přidat sloupec…"
 
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
 msgid "Add command"
@@ -1037,6 +1041,11 @@ msgstr "Přidáno zásuvným modulem „{plugin}“."
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Added for every item; may be negative"
 msgstr "Přidáno ke každé položce; může být záporné"
+
+#. Translators: said when a column was added to a view; {column} is its title.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Added the column “{column}”."
+msgstr "Přidán sloupec „{column}“."
 
 #. Translators: the result of packing into an archive that exists; the number of items follows it, as in "Added to archive · 3 items".
 #: crates/lcmd-app/src/operations/transfer.rs
@@ -3193,6 +3202,7 @@ msgstr "Komentář"
 
 #. Translators: column header for the comment of a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Comment"
 msgstr "Komentář"
@@ -4256,6 +4266,7 @@ msgctxt "compression preset"
 msgid "Custom"
 msgstr "Vlastní"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "Custom columns"
 msgstr "Vlastní sloupce"
@@ -5068,6 +5079,7 @@ msgid "E-mail message"
 msgstr "E-mailová zpráva"
 
 #. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgid "E-mail messages"
 msgstr "E-mailové zprávy"
@@ -6106,6 +6118,12 @@ msgstr "Verze souboru"
 msgid "Files"
 msgstr "Soubory"
 
+#. Translators: heading above the columns about files: owner, comment.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Files"
+msgstr "Soubory"
+
 #: crates/lcmd-app/src/dialogs/mark_conditions_ui.rs
 msgid "Files and folders"
 msgstr "Soubory a složky"
@@ -6884,8 +6902,15 @@ msgstr "Němčina"
 msgid "Gettext catalog"
 msgstr "Katalog Gettext"
 
+#. Translators: heading above the columns of the version control system Git.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Git"
+msgstr "Git"
+
 #. Translators: column header for the Git status of a file (a version control system).
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Git"
 msgstr "Git"
@@ -8831,6 +8856,7 @@ msgid "Merge conflict"
 msgstr "Konflikt při slučování"
 
 #. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Message date"
@@ -9594,8 +9620,12 @@ msgid "New bookmark"
 msgstr "Nová záložka"
 
 #: crates/lcmd-app/src/settings/columns_editor.rs
-msgid "New column"
-msgstr "Nový sloupec"
+msgid "New custom column"
+msgstr "Nový vlastní sloupec"
+
+#: crates/lcmd-app/src/settings/columns_editor.rs
+msgid "New custom column…"
+msgstr "Nový vlastní sloupec…"
 
 #: crates/lcmd-app/src/operations/new_disk_image.rs
 msgid "New disk image"
@@ -9879,6 +9909,10 @@ msgstr "Nic nenalezeno"
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "No matches yet."
 msgstr "Zatím žádné shody."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "No matching columns"
+msgstr "Žádné odpovídající sloupce"
 
 #: crates/lcmd-app/src/commands/command_palette.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
@@ -10178,6 +10212,10 @@ msgstr "Nevráceno: existují novější operace. Nejprve vraťte ty"
 msgid "Not valid yet (valid from {date})"
 msgstr "Zatím neplatný (platí od {date})"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Not visible now: the panel is too narrow."
+msgstr "Teď není vidět: panel je příliš úzký."
+
 #: crates/lcmd-vfs/src/property.rs
 msgid "Not writable"
 msgstr "Nelze zapisovat"
@@ -10221,6 +10259,10 @@ msgstr "Nic nebylo přesunuto do Koše"
 #: crates/lcmd-app/src/operations/transfer.rs crates/lcmd-vfs/src/wording.rs
 msgid "Nothing moved to the trash"
 msgstr "Nic nebylo přesunuto do koše"
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Nothing to add"
+msgstr "Není co přidat"
 
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "Nothing to compare was found in either of them."
@@ -10903,6 +10945,7 @@ msgstr "Vlastník"
 
 #. Translators: column header for the user who owns a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Owner"
 msgstr "Vlastník"
@@ -12060,6 +12103,10 @@ msgstr "Odebrat z nedávných vzorků"
 msgid "Remove from toolbar"
 msgstr "Odebrat z panelu nástrojů"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Remove from view"
+msgstr "Odebrat ze zobrazení"
+
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Remove one of your skins"
 msgstr "Odebrat některý z vlastních skinů"
@@ -13078,6 +13125,10 @@ msgstr "Hledat aplikace"
 msgid "Search by name or license"
 msgstr "Hledat podle názvu nebo licence"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Search columns"
+msgstr "Hledat sloupce"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/speech.rs
 msgid "Search continued from the end. {text}"
 msgstr "Hledání pokračovalo od konce. {text}"
@@ -13347,6 +13398,7 @@ msgid "Send the password to {host} unencrypted?"
 msgstr "Odeslat heslo na {host} nešifrovaně?"
 
 #. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Sender"
@@ -14315,6 +14367,7 @@ msgid "Subject"
 msgstr "Předmět"
 
 #. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Subject"
@@ -15098,6 +15151,10 @@ msgstr ""
 "descript.ion v jeho složce, který čtou také Total Commander, FAR a Double "
 "Commander, nebo v rozšířeném atributu user.xdg.comment souboru (jen místní "
 "soubory). Komentáře již uchovávané jiným způsobem se nepřesouvají."
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The comment of the file or folder."
+msgstr "Komentář souboru nebo složky."
 
 #. Translators: {error} says why the comments could not be updated.
 #: crates/lcmd-core/src/fileops/comments/sync.rs
@@ -16792,6 +16849,10 @@ msgstr ""
 "Uživatelské jméno nebo heslo obsahuje znak, který FTP neumí odeslat "
 "(zalomení řádku)."
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The user who owns the file or folder."
+msgstr "Uživatel, kterému soubor nebo složka patří."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "The value as a template shows it"
 msgstr "Hodnota tak, jak ji šablona zobrazí"
@@ -17367,7 +17428,8 @@ msgstr "Tuto cestu nelze otevřít: {error}"
 
 #: crates/lcmd-app/src/plugins/form/control.rs
 msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
-msgstr "Tato cesta není platný Unicode, proto ji nelze odeslat zásuvnému modulu."
+msgstr ""
+"Tato cesta není platný Unicode, proto ji nelze odeslat zásuvnému modulu."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -17420,6 +17482,10 @@ msgstr[2] "Tento rozdělený obraz disku má více než {count} částí"
 #: crates/lcmd-app/src/window/tab_windows.rs
 msgid "This tab is locked. Unlock it to close it."
 msgstr "Tato karta je uzamčená. Chcete-li ji zavřít, odemkněte ji."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "This view shows every column already."
+msgstr "Toto zobrazení už ukazuje všechny sloupce."
 
 #: crates/lcmd-core/src/vfs/unsupported.rs
 msgid "This virtual folder is no longer available"
@@ -17647,6 +17713,7 @@ msgstr "Důvěřovat certifikátu serveru {host}?"
 msgid "Trusted certificate"
 msgstr "Důvěryhodný certifikát"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Try a different search."
 msgstr "Zkuste jiné hledání."
@@ -18694,6 +18761,10 @@ msgstr "Co se porovnává a jak"
 msgid "What the list shows"
 msgstr "Co seznam zobrazuje"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "What the message is about. The start of each message is read."
+msgstr "Čeho se zpráva týká. Čte se začátek každé zprávy."
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Vybraná položka nemá v tomto počítači žádnou cestu."
@@ -18835,6 +18906,10 @@ msgstr "Kdy byla položka přesunuta do koše"
 msgid "When the item was moved to the trash"
 msgstr "Kdy byla položka přesunuta do koše"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "When the message was sent. The start of each message is read."
+msgstr "Kdy byla zpráva odeslána. Čte se začátek každé zprávy."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "When the photo was taken"
 msgstr "Kdy byla fotografie pořízena"
@@ -18859,6 +18934,10 @@ msgstr "Kde vytvořit archiv; přípona se řídí formátem"
 msgid "Where to look"
 msgstr "Kde hledat"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Whether a file in a Git repository is changed, new or ignored."
+msgstr "Zda je soubor v repozitáři Git změněný, nový nebo ignorovaný."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "Whether it begins with the text"
 msgstr "Zda začíná textem"
@@ -18874,6 +18953,10 @@ msgstr "Zda se text vyskytuje"
 #: crates/lcmd-app/src/panel/usage_bar.rs
 msgid "Which size to add up"
 msgstr "Kterou velikost sčítat"
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Who sent the message. The start of each message is read."
+msgstr "Kdo zprávu poslal. Čte se začátek každé zprávy."
 
 #. Translators: heading of the question asked before a copy or an unpack in administrator mode: which user the new files are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -19265,6 +19348,11 @@ msgstr "Vaše složky, disky, záložky a servery jsou v nabídce Místa."
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Your own skins"
 msgstr "Vaše skiny"
+
+#. Translators: {template} is what the user wrote for a custom column.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Your template: {template}"
+msgstr "Vaše šablona: {template}"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -26032,8 +26120,10 @@ msgstr "verze;autoři;licence;informace;o aplikaci;o programu;vydání"
 
 #. Translators: search keywords of the View modes group in Preferences, separated by spaces. Add words people may type to find it.
 #: crates/lcmd-app/src/settings/panel_view.rs
-msgid "view mode columns custom width visible order hide narrow"
-msgstr "režim zobrazení sloupce vlastní šířka viditelné pořadí skrýt úzký"
+msgid "view mode columns custom width visible order hide narrow add remove"
+msgstr ""
+"režim zobrazení sloupce vlastní šířka viditelné pořadí skrýt úzký přidat "
+"odebrat"
 
 #: crates/lcmd-core/src/tools/viewer.rs
 msgid "viewer index checkpoint missing"
@@ -28350,6 +28440,12 @@ msgstr "→ {target} (porušený)"
 #~ "Nelze se připojit k serveru: {detail}\n"
 #~ "Pro tento název účtu úložiště nebyl nalezen žádný server: zkontrolujte, "
 #~ "zda je správně napsán."
+
+#~ msgid "New column"
+#~ msgstr "Nový sloupec"
+
+#~ msgid "view mode columns custom width visible order hide narrow"
+#~ msgstr "režim zobrazení sloupce vlastní šířka viditelné pořadí skrýt úzký"
 
 #~ msgid "Items can be deleted only inside ZIP archives"
 #~ msgstr "Položky lze mazat pouze uvnitř archivů ZIP"

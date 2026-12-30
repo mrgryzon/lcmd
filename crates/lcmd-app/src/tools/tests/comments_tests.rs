@@ -89,11 +89,7 @@ impl Harness {
             }
         }
         let mut modes = store.config().view_modes.clone();
-        for column in &mut modes[0].columns {
-            if column.id == lcmd_core::comments::COLUMN_ID {
-                column.visible = true;
-            }
-        }
+        lcmd_core::set_view_column(&mut modes[0], lcmd_core::comments::COLUMN_ID, true);
         store.set("view_modes", &modes).unwrap();
         let config = store.config().clone();
         let window = LcmdWindow::new(

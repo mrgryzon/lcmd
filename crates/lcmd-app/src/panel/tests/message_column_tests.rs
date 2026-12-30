@@ -155,10 +155,8 @@ impl Harness {
 
     fn show_columns(&self, shown: bool) {
         let mut modes = self.window.view_modes();
-        for column in &mut modes[0].columns {
-            if MESSAGE_COLUMNS.contains(&column.id.as_str()) {
-                column.visible = shown;
-            }
+        for column in MESSAGE_COLUMNS {
+            lcmd_core::set_view_column(&mut modes[0], column, shown);
         }
         self.window
             .save_config_setting("view_modes", &modes)

@@ -983,9 +983,13 @@ msgstr "Adaugă o asociere"
 msgid "Add bookmark"
 msgstr "Adaugă semn de carte"
 
-#: crates/lcmd-app/src/settings/columns_editor.rs
+#: crates/lcmd-app/src/settings/column_chooser.rs
 msgid "Add column"
 msgstr "Adaugă coloană"
+
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Add column…"
+msgstr "Adaugă coloană…"
 
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
 msgid "Add command"
@@ -1055,6 +1059,11 @@ msgstr "Adăugată de pluginul „{plugin}”."
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Added for every item; may be negative"
 msgstr "Se adaugă pentru fiecare element; poate fi negativ"
+
+#. Translators: said when a column was added to a view; {column} is its title.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Added the column “{column}”."
+msgstr "S-a adăugat coloana „{column}”."
 
 #. Translators: the result of packing into an archive that exists; the number of items follows it, as in "Added to archive · 3 items".
 #: crates/lcmd-app/src/operations/transfer.rs
@@ -3227,6 +3236,7 @@ msgstr "Comentariu"
 
 #. Translators: column header for the comment of a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Comment"
 msgstr "Comentariu"
@@ -4302,6 +4312,7 @@ msgctxt "compression preset"
 msgid "Custom"
 msgstr "Personalizată"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "Custom columns"
 msgstr "Coloane personalizate"
@@ -5117,6 +5128,7 @@ msgid "E-mail message"
 msgstr "Mesaj e-mail"
 
 #. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgid "E-mail messages"
 msgstr "Mesaje de e-mail"
@@ -6159,6 +6171,12 @@ msgstr "Versiunea fișierului"
 msgid "Files"
 msgstr "Fișiere"
 
+#. Translators: heading above the columns about files: owner, comment.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Files"
+msgstr "Fișiere"
+
 #: crates/lcmd-app/src/dialogs/mark_conditions_ui.rs
 msgid "Files and folders"
 msgstr "Fișiere și dosare"
@@ -6944,8 +6962,15 @@ msgstr "Germană"
 msgid "Gettext catalog"
 msgstr "Catalog Gettext"
 
+#. Translators: heading above the columns of the version control system Git.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Git"
+msgstr "Git"
+
 #. Translators: column header for the Git status of a file (a version control system).
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Git"
 msgstr "Git"
@@ -8912,6 +8937,7 @@ msgid "Merge conflict"
 msgstr "Conflict de îmbinare"
 
 #. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Message date"
@@ -9681,8 +9707,12 @@ msgid "New bookmark"
 msgstr "Semn de carte nou"
 
 #: crates/lcmd-app/src/settings/columns_editor.rs
-msgid "New column"
-msgstr "Coloană nouă"
+msgid "New custom column"
+msgstr "Coloană personalizată nouă"
+
+#: crates/lcmd-app/src/settings/columns_editor.rs
+msgid "New custom column…"
+msgstr "Coloană personalizată nouă…"
 
 #: crates/lcmd-app/src/operations/new_disk_image.rs
 msgid "New disk image"
@@ -9967,6 +9997,10 @@ msgstr "Nu s-a găsit nicio potrivire"
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "No matches yet."
 msgstr "Nicio potrivire încă."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "No matching columns"
+msgstr "Nicio coloană potrivită"
 
 #: crates/lcmd-app/src/commands/command_palette.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
@@ -10269,6 +10303,10 @@ msgstr "Nu s-a anulat: există operații mai noi. Anulați-le mai întâi pe ace
 msgid "Not valid yet (valid from {date})"
 msgstr "Încă nu este valabil (valabil din {date})"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Not visible now: the panel is too narrow."
+msgstr "Invizibilă acum: panoul este prea îngust."
+
 #: crates/lcmd-vfs/src/property.rs
 msgid "Not writable"
 msgstr "Nu se poate scrie"
@@ -10312,6 +10350,10 @@ msgstr "Nu s-a mutat nimic în Coșul de reciclare"
 #: crates/lcmd-app/src/operations/transfer.rs crates/lcmd-vfs/src/wording.rs
 msgid "Nothing moved to the trash"
 msgstr "Nu s-a mutat nimic la gunoi"
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Nothing to add"
+msgstr "Nimic de adăugat"
 
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "Nothing to compare was found in either of them."
@@ -11000,6 +11042,7 @@ msgstr "Proprietar"
 
 #. Translators: column header for the user who owns a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Owner"
 msgstr "Proprietar"
@@ -12166,6 +12209,10 @@ msgstr "Elimină din șabloanele recente"
 msgid "Remove from toolbar"
 msgstr "Elimină din bara de unelte"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Remove from view"
+msgstr "Elimină din vizualizare"
+
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Remove one of your skins"
 msgstr "Elimină unul dintre skinurile proprii"
@@ -13198,6 +13245,10 @@ msgstr "Caută aplicații"
 msgid "Search by name or license"
 msgstr "Caută după nume sau licență"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Search columns"
+msgstr "Caută coloane"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/speech.rs
 msgid "Search continued from the end. {text}"
 msgstr "Căutarea a continuat de la sfârșit. {text}"
@@ -13468,6 +13519,7 @@ msgid "Send the password to {host} unencrypted?"
 msgstr "Trimiteți parola necriptată către {host}?"
 
 #. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Sender"
@@ -14444,6 +14496,7 @@ msgid "Subject"
 msgstr "Subiect"
 
 #. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Subject"
@@ -15240,6 +15293,10 @@ msgstr ""
 "Commander, FAR și Double Commander, sau în atributul extins user.xdg.comment "
 "al fișierului (doar fișiere locale). Comentariile deja păstrate în celălalt "
 "mod nu sunt mutate."
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The comment of the file or folder."
+msgstr "Comentariul fișierului sau al dosarului."
 
 #. Translators: {error} says why the comments could not be updated.
 #: crates/lcmd-core/src/fileops/comments/sync.rs
@@ -16984,6 +17041,10 @@ msgstr ""
 "Numele de utilizator sau parola conține un caracter pe care FTP nu îl poate "
 "trimite (un sfârșit de linie)."
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The user who owns the file or folder."
+msgstr "Utilizatorul care deține fișierul sau dosarul."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "The value as a template shows it"
 msgstr "Valoarea așa cum o afișează un șablon"
@@ -17569,7 +17630,8 @@ msgstr "Această cale nu poate fi deschisă: {error}"
 
 #: crates/lcmd-app/src/plugins/form/control.rs
 msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
-msgstr "Această cale nu este Unicode valid, deci nu poate fi trimisă pluginului."
+msgstr ""
+"Această cale nu este Unicode valid, deci nu poate fi trimisă pluginului."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -17625,6 +17687,10 @@ msgstr[2] "Această imagine de disc divizată are mai mult de {count} de părți
 #: crates/lcmd-app/src/window/tab_windows.rs
 msgid "This tab is locked. Unlock it to close it."
 msgstr "Această filă este blocată. Deblocați-o pentru a o închide."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "This view shows every column already."
+msgstr "Această vizualizare arată deja toate coloanele."
 
 #: crates/lcmd-core/src/vfs/unsupported.rs
 msgid "This virtual folder is no longer available"
@@ -17853,6 +17919,7 @@ msgstr "Aveți încredere în certificatul serverului {host}?"
 msgid "Trusted certificate"
 msgstr "Certificat de încredere"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Try a different search."
 msgstr "Încercați altă căutare."
@@ -18907,6 +18974,10 @@ msgstr "Ce se compară și cum"
 msgid "What the list shows"
 msgstr "Ce arată lista"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "What the message is about. The start of each message is read."
+msgstr "Despre ce este mesajul. Se citește începutul fiecărui mesaj."
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Ceea ce ați ales nu are o cale pe acest calculator."
@@ -19054,6 +19125,10 @@ msgstr "Când a fost mutat elementul în Coșul de reciclare"
 msgid "When the item was moved to the trash"
 msgstr "Când a fost mutat elementul la gunoi"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "When the message was sent. The start of each message is read."
+msgstr "Când a fost trimis mesajul. Se citește începutul fiecărui mesaj."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "When the photo was taken"
 msgstr "Când a fost făcută fotografia"
@@ -19078,6 +19153,10 @@ msgstr "Unde să fie creată arhiva; extensia urmează formatul"
 msgid "Where to look"
 msgstr "Unde să se caute"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Whether a file in a Git repository is changed, new or ignored."
+msgstr "Dacă un fișier dintr-un depozit Git este modificat, nou sau ignorat."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "Whether it begins with the text"
 msgstr "Dacă începe cu textul"
@@ -19093,6 +19172,10 @@ msgstr "Dacă textul apare"
 #: crates/lcmd-app/src/panel/usage_bar.rs
 msgid "Which size to add up"
 msgstr "Ce dimensiune să fie însumată"
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Who sent the message. The start of each message is read."
+msgstr "Cine a trimis mesajul. Se citește începutul fiecărui mesaj."
 
 #. Translators: heading of the question asked before a copy or an unpack in administrator mode: which user the new files are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -19485,6 +19568,11 @@ msgstr "Dosarele, unitățile, semnele de carte și serverele sunt în Locuri."
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Your own skins"
 msgstr "Skinurile proprii"
+
+#. Translators: {template} is what the user wrote for a custom column.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Your template: {template}"
+msgstr "Șablonul dumneavoastră: {template}"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -26403,9 +26491,10 @@ msgstr ""
 
 #. Translators: search keywords of the View modes group in Preferences, separated by spaces. Add words people may type to find it.
 #: crates/lcmd-app/src/settings/panel_view.rs
-msgid "view mode columns custom width visible order hide narrow"
+msgid "view mode columns custom width visible order hide narrow add remove"
 msgstr ""
-"mod de vizualizare coloane personalizat lățime vizibil ordine ascunde îngust"
+"mod de vizualizare coloane personalizat lățime vizibil ordine ascunde îngust "
+"adăugare eliminare"
 
 #: crates/lcmd-core/src/tools/viewer.rs
 msgid "viewer index checkpoint missing"
@@ -28423,7 +28512,8 @@ msgstr "„{field}” nu este valid."
 #. Translators: {field} is the label of a field for a date.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
-msgstr "„{field}” trebuie să fie o dată de forma an-lună-zi, de exemplu 2026-01-31."
+msgstr ""
+"„{field}” trebuie să fie o dată de forma an-lună-zi, de exemplu 2026-01-31."
 
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
 #: crates/lcmd-app/src/plugins/form.rs
@@ -28749,6 +28839,14 @@ msgstr "→ {target} (legătură ruptă)"
 #~ "Nu s-a putut realiza conexiunea la server: {detail}\n"
 #~ "Nu s-a găsit niciun server pentru acest nume de cont de stocare: "
 #~ "verificați că este scris corect."
+
+#~ msgid "New column"
+#~ msgstr "Coloană nouă"
+
+#~ msgid "view mode columns custom width visible order hide narrow"
+#~ msgstr ""
+#~ "mod de vizualizare coloane personalizat lățime vizibil ordine ascunde "
+#~ "îngust"
 
 #~ msgid "Items can be deleted only inside ZIP archives"
 #~ msgstr "Elementele pot fi șterse doar din arhivele ZIP"

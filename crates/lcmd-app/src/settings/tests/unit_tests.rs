@@ -4,7 +4,7 @@ use lcmd_core::{InputContext, Keymap, SettingKind};
 
 use super::keyboard::{captured_modifiers, configured_accelerators, find_button};
 use super::pages::parse_terminal_arguments;
-use super::panel_view::move_column;
+use super::panel_view::{column_label, move_column};
 use super::rows::shell_picker_rows;
 use super::*;
 
@@ -127,22 +127,27 @@ fn column_reordering_updates_config_order() {
         .iter()
         .map(|column| column.id.as_str())
         .collect::<Vec<_>>();
-    assert_eq!(
-        ids,
-        [
-            "name",
-            "size",
-            "modified",
-            "ext",
-            "attrs",
-            "git",
-            "comment",
-            "owner",
-            "custom:mail:sender",
-            "custom:mail:subject",
-            "custom:mail:date"
-        ]
-    );
+    assert_eq!(ids, ["name", "size", "modified", "ext", "attrs",]);
+}
+
+#[test]
+fn every_built_in_column_is_usual_or_can_be_added() {
+    use lcmd_core::optional_columns::{OPTIONAL_COLUMNS, is_usual_column};
+
+    // Columns of the Trash alone, which no view of the configuration has.
+    let trash = ["origin", "deleted"];
+    let built_in = crate::panel::COLUMN_IDS
+        .into_iter()
+        .filter(|id| !trash.contains(id))
+        .chain(lcmd_core::custom_columns::MESSAGE_COLUMNS);
+    for id in built_in {
+        let optional = OPTIONAL_COLUMNS.iter().find(|column| column.id == id);
+        assert_ne!(is_usual_column(id), optional.is_some(), "{id}");
+    }
+    crate::panel::custom_columns::compile(&[]);
+    for column in OPTIONAL_COLUMNS {
+        assert_eq!(column.title(), column_label(column.id), "{}", column.id);
+    }
 }
 
 #[test]

@@ -42,7 +42,8 @@ pub use fileops::{
 pub use lcmd_formats::{code_page, image, tar_headers};
 pub use model::{
     address, auto_panels, clipboard_files, clipboard_text, command, context_menu, custom_columns,
-    grid_nav, name_order, places, session, sort, state, store, windows_clipboard, windows_drag,
+    grid_nav, name_order, optional_columns, places, session, sort, state, store, windows_clipboard,
+    windows_drag,
 };
 pub use platform::{elevate, fonts, icon_themes, launch, plugins, shells};
 pub use tools::{

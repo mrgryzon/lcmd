@@ -2,13 +2,14 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::prelude::*;
+use lcmd_core::optional_columns::{is_listed_column, is_usual_column, move_view_column};
 use lcmd_core::removal::{self, Removed};
-use lcmd_core::{ColumnConfig, Side};
+use lcmd_core::{ColumnConfig, Side, set_view_column};
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
 use super::editors::icon_button;
-use super::{Section, save, window_weak};
+use super::{Section, column_chooser, save, window_weak};
 use crate::i18n::{Fill, gettext};
 use crate::window::LcmdWindow;
 use crate::window::removal::on_undone;
@@ -19,14 +20,10 @@ pub(super) fn add_panel_view_editor(window: &LcmdWindow, section: &Section) {
         &gettext("Columns shown in each panel view mode."),
         // Translators: search keywords of the View modes group in Preferences,
         // separated by spaces. Add words people may type to find it.
-        &gettext("view mode columns custom width visible order hide narrow"),
+        &gettext("view mode columns custom width visible order hide narrow add remove"),
     );
-    let mut offered = window.config_snapshot().view_modes;
-    for mode in &mut offered {
-        // A configuration saved before the Git column existed does not list it.
-        mode.offer_optional_columns();
-    }
-    let names: Vec<_> = offered.iter().map(|mode| mode.name.as_str()).collect();
+    let modes = window.config_snapshot().view_modes;
+    let names: Vec<_> = modes.iter().map(|mode| mode.name.as_str()).collect();
     let mode_model = gtk::StringList::new(&names);
     let chooser = adw::ComboRow::builder()
         .title(gettext("View mode"))
@@ -48,16 +45,23 @@ pub(super) fn add_panel_view_editor(window: &LcmdWindow, section: &Section) {
     list.set_selection_mode(gtk::SelectionMode::None);
     list.add_css_class("boxed-list");
     list.set_margin_top(12);
+    let add_column = gtk::Button::with_label(&gettext("Add column…"));
+    add_column.set_widget_name("view-add-column");
+    add_column.set_halign(gtk::Align::Start);
+    add_column.set_margin_top(12);
     let editor = Rc::new(ViewEditor {
         window: window.downgrade(),
-        modes: Rc::new(RefCell::new(offered)),
+        modes: Rc::new(RefCell::new(modes)),
         model: mode_model,
         chooser: chooser.downgrade(),
         name: name.downgrade(),
         list: list.downgrade(),
+        add_column: add_column.downgrade(),
+        shown: RefCell::default(),
         updating: Cell::new(false),
     });
     editor.show_selected();
+    ViewEditor::follow_room(&editor);
     // The custom columns are listed by their titles and shown by the modes.
     let for_reload = Rc::downgrade(&editor);
     super::on_custom_columns_changed(move || {
@@ -101,6 +105,13 @@ pub(super) fn add_panel_view_editor(window: &LcmdWindow, section: &Section) {
     group.add(&name);
     group.add(&widths);
     group.add(&list);
+    group.add(&add_column);
+    let for_column = Rc::downgrade(&editor);
+    add_column.connect_clicked(move |_| {
+        if let Some(editor) = for_column.upgrade() {
+            ViewEditor::choose_column(&editor);
+        }
+    });
     let add_mode = gtk::Button::with_label(&gettext("Add custom view mode"));
     add_mode.set_margin_top(12);
     add_mode.connect_clicked(move |_| editor.add());
@@ -142,6 +153,9 @@ struct ViewEditor {
     chooser: glib::WeakRef<adw::ComboRow>,
     name: glib::WeakRef<adw::EntryRow>,
     list: glib::WeakRef<gtk::ListBox>,
+    add_column: glib::WeakRef<gtk::Button>,
+    /// The id of the view whose columns are listed.
+    shown: RefCell<String>,
     /// The model of the chooser is being changed: what is shown follows after.
     updating: Cell<bool>,
 }
@@ -169,9 +183,95 @@ impl ViewEditor {
         name.set_text(custom.map_or("", |mode| &mode.name));
         name.set_show_apply_button(true);
         name.remove_css_class("error");
-        if let Some(mode) = mode {
-            append_column_rows(window_weak(&self.window), &list, &self.modes, &mode.id);
+        if let Some(add) = self.add_column.upgrade() {
+            add.set_visible(mode.as_ref().is_some_and(|mode| mode.kind == "columns"));
         }
+        if let Some(mode) = mode {
+            append_column_rows(
+                window_weak(&self.window),
+                &list,
+                &self.modes,
+                &mode.id,
+                &self.add_column,
+            );
+            mode.id.clone_into(&mut self.shown.borrow_mut());
+            self.note_room();
+        }
+    }
+
+    /// Keeps the notes of [`Self::note_room`] right from now on.
+    fn follow_room(editor: &Rc<Self>) {
+        let weak = Rc::downgrade(editor);
+        super::on_columns_fit_changed(move || {
+            weak.upgrade().is_some_and(|editor| editor.note_room())
+        });
+    }
+
+    /// Says under each column that the view shows, but that no panel with this
+    /// view has room for now, that it is not visible. `false` once the group
+    /// is gone.
+    fn note_room(&self) -> bool {
+        let (Some(window), Some(list)) = (self.window.upgrade(), self.list.upgrade()) else {
+            return false;
+        };
+        let mode_id = self.shown.borrow().clone();
+        // The window's modes: the editor's own may be borrowed for a change.
+        let modes = window.view_modes();
+        let Some(mode) = modes.iter().find(|mode| mode.id == mode_id) else {
+            return true;
+        };
+        let panels: Vec<Side> = [Side::Left, Side::Right]
+            .into_iter()
+            .filter(|side| {
+                let panel = window.panel(*side);
+                panel.is_visible() && panel.panel_width() > 0 && panel.configured_mode() == mode_id
+            })
+            .collect();
+        for column in &mode.columns {
+            let Some(row) = find_column_row(&list, &column.id) else {
+                continue;
+            };
+            let no_room = column.visible
+                && !panels.is_empty()
+                && !panels
+                    .iter()
+                    .any(|side| window.view_mode_shows(*side, &mode_id, &column.id));
+            set_note(&row, no_room);
+        }
+        true
+    }
+
+    /// Opens the dialog that adds columns to the shown view.
+    fn choose_column(editor: &Rc<Self>) {
+        let (Some(window), Some(mode)) = (editor.window.upgrade(), editor.selected()) else {
+            return;
+        };
+        let id = mode.id.clone();
+        let weak = Rc::downgrade(editor);
+        let button = editor.add_column.clone();
+        column_chooser::open(
+            &window,
+            &mode,
+            move |column| {
+                if let Some(editor) = weak.upgrade() {
+                    editor.add_to_view(&id, column);
+                }
+            },
+            move || {
+                if let Some(button) = button.upgrade() {
+                    button.grab_focus();
+                }
+            },
+        );
+    }
+
+    fn add_to_view(&self, mode_id: &str, column: &str) {
+        match self.modes.borrow_mut().iter_mut().find(|m| m.id == mode_id) {
+            Some(mode) => set_view_column(mode, column, true),
+            None => return,
+        }
+        self.save();
+        self.show_selected();
     }
 
     /// Changes the chooser's model, then shows the mode `index`.
@@ -192,10 +292,7 @@ impl ViewEditor {
             return false;
         };
         let selected = chooser.selected() as usize;
-        let mut modes = window.config_snapshot().view_modes;
-        for mode in &mut modes {
-            mode.offer_optional_columns();
-        }
+        let modes = window.config_snapshot().view_modes;
         let names: Vec<String> = modes.iter().map(|mode| mode.name.clone()).collect();
         let selected = selected.min(names.len().saturating_sub(1));
         *self.modes.borrow_mut() = modes;
@@ -225,6 +322,7 @@ impl ViewEditor {
             .first()
             .cloned()
             .unwrap_or_else(lcmd_core::ViewModeConfig::default);
+        mode.columns.retain(is_listed_column);
         mode.id = format!("custom-{suffix}");
         // Translators: name of a new custom view mode; {number} is a counter.
         mode.name = gettext("Custom {number}").fill(&[("number", &suffix)]);
@@ -314,18 +412,25 @@ pub(super) fn append_column_rows(
     list: &gtk::ListBox,
     modes: &Rc<RefCell<Vec<lcmd_core::ViewModeConfig>>>,
     mode_id: &str,
+    add_column: &glib::WeakRef<gtk::Button>,
 ) {
     let Some(window) = window else {
         return;
     };
-    let columns = modes
+    let mut columns = modes
         .borrow()
         .iter()
         .find(|mode| mode.id == mode_id)
         .map(|mode| mode.columns.clone())
         .unwrap_or_default();
-    // The check boxes share a width, so that the width fields line up.
+    // A usual column has a check box; any other one is listed while the view
+    // shows it, and can be removed.
+    columns.retain(is_listed_column);
+    // The titles share a width, so that the width fields line up.
     let titles = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
+    // So do the Remove buttons and the room kept for them in the other rows,
+    // so that every row wraps alike.
+    let ends = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
     for column in columns {
         let row = gtk::ListBoxRow::new();
         row.set_widget_name(&column.id);
@@ -335,21 +440,25 @@ pub(super) fn append_column_rows(
         let line = adw::WrapBox::new();
         line.set_child_spacing(12);
         line.set_line_spacing(6);
-        line.set_margin_start(12);
-        line.set_margin_end(12);
-        line.set_margin_top(6);
-        line.set_margin_bottom(6);
+        line.set_hexpand(true);
         let title = column_label(&column.id);
-        let enabled = gtk::CheckButton::with_label(&title);
-        enabled.set_active(column.visible);
-        titles.add_widget(&enabled);
+        let enabled = is_usual_column(&column.id).then(|| {
+            let check = gtk::CheckButton::with_label(&title);
+            check.set_active(column.visible);
+            check
+        });
+        let name: gtk::Widget = match &enabled {
+            Some(check) => check.clone().upcast(),
+            None => plain_title(&title),
+        };
+        titles.add_widget(&name);
         let width = gtk::SpinButton::with_range(0.0, 2048.0, 8.0);
         width.set_value(f64::from(column.width));
-        line.append(&enabled);
+        line.append(&name);
         line.append(&move_buttons(&window, list, modes, mode_id, &column.id));
         crate::a11y::label(&width, &gettext("Column width (0 is automatic)"));
         let width_box = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        width_box.append(&gtk::Label::new(Some(&gettext("Width (0 is automatic)"))));
+        width_box.append(&field_label(&gettext("Width (0 is automatic)")));
         width_box.append(&width);
         line.append(&width_box);
         // The Name column is never hidden.
@@ -357,7 +466,14 @@ pub(super) fn append_column_rows(
         if let Some((hide_box, _)) = &threshold {
             line.append(hide_box);
         }
-        row.set_child(Some(&line));
+        // At the right edge, after the fields.
+        let end: gtk::Widget = if enabled.is_none() {
+            remove_column_button(&window, list, modes, mode_id, &column.id, add_column).upcast()
+        } else {
+            gtk::Box::new(gtk::Orientation::Horizontal, 0).upcast()
+        };
+        ends.add_widget(&end);
+        row.set_child(Some(&row_content(&line, &end)));
         list.append(&row);
         install_column_drag(&window, list, modes, mode_id, &column.id, &row);
         let weak = window.downgrade();
@@ -380,16 +496,144 @@ pub(super) fn append_column_rows(
                 });
             });
         }
-        let weak = window.downgrade();
-        let (modes, mode_id, column_id) = (modes.clone(), mode_id.to_owned(), column.id);
-        enabled.connect_toggled(move |check| {
-            let active = check.is_active();
-            change_column(&weak, &modes, &mode_id, &column_id, |column| {
-                column.visible = active;
+        if let Some(check) = enabled {
+            let weak = window.downgrade();
+            let (modes, mode_id, column_id) = (modes.clone(), mode_id.to_owned(), column.id);
+            check.connect_toggled(move |check| {
+                let active = check.is_active();
+                change_column(&weak, &modes, &mode_id, &column_id, |column| {
+                    column.visible = active;
+                });
             });
-        });
+        }
     }
     update_move_buttons(list);
+}
+
+/// The fields of a column row with what ends it, and the line under them that
+/// [`set_note`] shows.
+fn row_content(fields: &adw::WrapBox, end: &gtk::Widget) -> gtk::Box {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    line.append(fields);
+    line.append(end);
+    let note = gtk::Label::new(Some(&gettext("Not visible now: the panel is too narrow.")));
+    note.set_widget_name("no-room");
+    note.set_xalign(0.0);
+    note.set_wrap(true);
+    note.add_css_class("caption");
+    note.add_css_class("dim-label");
+    note.set_visible(false);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    content.set_margin_start(12);
+    content.set_margin_end(12);
+    content.set_margin_top(6);
+    content.set_margin_bottom(6);
+    content.append(&line);
+    content.append(&note);
+    content
+}
+
+/// Shows or hides the note of a row; a screen reader has it as the row's
+/// description.
+fn set_note(row: &gtk::ListBoxRow, shown: bool) {
+    let Some(note) = find_named(row.upcast_ref(), "no-room").and_downcast::<gtk::Label>() else {
+        return;
+    };
+    note.set_visible(shown);
+    if shown {
+        row.update_property(&[gtk::accessible::Property::Description(&note.label())]);
+    } else {
+        row.reset_property(gtk::AccessibleProperty::Description);
+    }
+}
+
+/// The title of a column without a check box, in line with the titles of
+/// those with one: an unseen check box keeps its place.
+fn plain_title(title: &str) -> gtk::Widget {
+    let space = gtk::CheckButton::builder()
+        .label("")
+        .accessible_role(gtk::AccessibleRole::Presentation)
+        .sensitive(false)
+        .can_target(false)
+        .focusable(false)
+        .opacity(0.0)
+        .build();
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    line.append(&space);
+    line.append(&gtk::Label::new(Some(title)));
+    line.upcast()
+}
+
+/// The button that takes a column out of the view. The focus goes to the next
+/// such button, else to "Add column…".
+fn remove_column_button(
+    window: &LcmdWindow,
+    list: &gtk::ListBox,
+    modes: &Rc<RefCell<Vec<lcmd_core::ViewModeConfig>>>,
+    mode_id: &str,
+    column_id: &str,
+    add_column: &glib::WeakRef<gtk::Button>,
+) -> gtk::Button {
+    let button = icon_button("user-trash-symbolic", &gettext("Remove from view"));
+    button.set_widget_name("remove-column");
+    let weak = window.downgrade();
+    let (modes, list, add_column) = (modes.clone(), list.downgrade(), add_column.clone());
+    let (mode_id, column_id) = (mode_id.to_owned(), column_id.to_owned());
+    button.connect_clicked(move |_| {
+        let Some(list) = list.upgrade() else { return };
+        let Some(row) = find_column_row(&list, &column_id) else {
+            return;
+        };
+        let mut next = row.next_sibling();
+        let next = loop {
+            let Some(widget) = next else { break None };
+            if let Some(button) = find_named(&widget, "remove-column") {
+                break Some(button);
+            }
+            next = widget.next_sibling();
+        };
+        match next {
+            Some(next) => {
+                next.grab_focus();
+            }
+            None => {
+                if let Some(add) = add_column.upgrade() {
+                    add.grab_focus();
+                }
+            }
+        }
+        // Hidden, not dropped: its width is there when it is added again.
+        change_column(&weak, &modes, &mode_id, &column_id, |column| {
+            column.visible = false;
+        });
+        list.remove(&row);
+        update_move_buttons(&list);
+    });
+    button
+}
+
+fn find_named(root: &gtk::Widget, name: &str) -> Option<gtk::Widget> {
+    if root.widget_name() == name {
+        return Some(root.clone());
+    }
+    let mut child = root.first_child();
+    while let Some(widget) = child {
+        if let Some(found) = find_named(&widget, name) {
+            return Some(found);
+        }
+        child = widget.next_sibling();
+    }
+    None
+}
+
+/// The label of a field of a column row: on one line where there is room, and
+/// wrapped in a narrow window.
+fn field_label(text: &str) -> gtk::Label {
+    let label = gtk::Label::new(Some(text));
+    label.set_wrap(true);
+    label.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
+    label.set_xalign(0.0);
+    label
 }
 
 /// The "Hide below" field of a column row.
@@ -403,7 +647,7 @@ fn threshold_field(value: u32) -> (gtk::Box, gtk::SpinButton) {
     spin.set_tooltip_text(Some(&tooltip));
     crate::a11y::label(&spin, &gettext("Hide below (0 is automatic)"));
     let field = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let label = gtk::Label::new(Some(&gettext("Hide below")));
+    let label = field_label(&gettext("Hide below"));
     label.set_tooltip_text(Some(&tooltip));
     field.append(&label);
     field.append(&spin);
@@ -447,8 +691,9 @@ fn move_buttons(
                 .iter()
                 .find(|mode| mode.id == mode_id)
                 .and_then(|mode| {
-                    let index = mode.columns.iter().position(|c| c.id == column_id)?;
-                    let target = mode.columns.get(index.checked_add_signed(delta)?)?;
+                    let mut listed = mode.columns.iter().filter(|c| is_listed_column(c));
+                    let index = listed.clone().position(|c| c.id == column_id)?;
+                    let target = listed.nth(index.checked_add_signed(delta)?)?;
                     Some(target.id.clone())
                 });
             let Some(target) = target else { return };
@@ -570,16 +815,8 @@ pub(super) fn move_column(
     target_id: &str,
 ) -> Option<usize> {
     let mut modes = modes.borrow_mut();
-    let columns = &mut modes.iter_mut().find(|mode| mode.id == mode_id)?.columns;
-    let source_index = columns.iter().position(|column| column.id == source_id)?;
-    let target_index = columns.iter().position(|column| column.id == target_id)?;
-    if source_index == target_index {
-        return Some(source_index);
-    }
-    let column = columns.remove(source_index);
-    let index = target_index.min(columns.len());
-    columns.insert(index, column);
-    Some(index)
+    let mode = modes.iter_mut().find(|mode| mode.id == mode_id)?;
+    move_view_column(mode, source_id, target_id)
 }
 
 pub(super) fn change_column(

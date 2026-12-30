@@ -42,11 +42,16 @@
   View them with F3, copy them out with F5, or search them with "Search inside
   archives". F3 on a message of Outlook shows its header and text. Nothing is
   changed. Enter opens a message in its application, as before.
-- **Browse inside** (Ctrl+Page Down) also works for files inside archives and on
-  SFTP and FTP servers, where the command was off.
-- Columns for the sender, subject and date of e-mail messages, off until you turn
-  them on for a view in Preferences > Panels and layout > View modes. Only the
-  messages in view are read, or all of them when you sort by one of the columns.
+- Columns for the sender, subject and date of e-mail messages. Add them to a view
+  in Preferences > Panels and layout > View modes. Only the messages in view are
+  read, or all of them when you sort by one of the columns.
+- A view lists only the columns it shows, plus Name, Ext, Size, Date and Attr.
+  **Add column…** offers the others, with a short text for each and a search
+  field: Owner, Comment, Git, the columns of e-mail messages and your custom
+  columns. A button in the column's row removes it again, and a column the panels
+  have no room for says so. Columns you had turned on stay as
+  they are. The button for making a column of your own is now called **New custom
+  column…**.
 - The viewer (F3) colours the source of an e-mail message: header names and
   values, quoted lines, the signature and the borders between parts.
 - Split, Combine and Encode offer earlier targets in their folder field, accept

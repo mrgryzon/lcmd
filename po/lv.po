@@ -969,9 +969,13 @@ msgstr "Pievienot asociāciju"
 msgid "Add bookmark"
 msgstr "Pievienot grāmatzīmi"
 
-#: crates/lcmd-app/src/settings/columns_editor.rs
+#: crates/lcmd-app/src/settings/column_chooser.rs
 msgid "Add column"
 msgstr "Pievienot kolonnu"
+
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Add column…"
+msgstr "Pievienot kolonnu…"
 
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
 msgid "Add command"
@@ -1041,6 +1045,11 @@ msgstr "Pievienoja spraudnis “{plugin}”."
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Added for every item; may be negative"
 msgstr "Pieskaita katram vienumam; var būt negatīvs"
+
+#. Translators: said when a column was added to a view; {column} is its title.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Added the column “{column}”."
+msgstr "Pievienota kolonna “{column}”."
 
 #. Translators: the result of packing into an archive that exists; the number of items follows it, as in "Added to archive · 3 items".
 #: crates/lcmd-app/src/operations/transfer.rs
@@ -3200,6 +3209,7 @@ msgstr "Komentārs"
 
 #. Translators: column header for the comment of a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Comment"
 msgstr "Komentārs"
@@ -4264,6 +4274,7 @@ msgctxt "compression preset"
 msgid "Custom"
 msgstr "Pielāgots"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "Custom columns"
 msgstr "Pielāgotas kolonnas"
@@ -5074,6 +5085,7 @@ msgid "E-mail message"
 msgstr "E-pasta ziņojums"
 
 #. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgid "E-mail messages"
 msgstr "E-pasta vēstules"
@@ -6114,6 +6126,12 @@ msgstr "Faila versija"
 msgid "Files"
 msgstr "Faili"
 
+#. Translators: heading above the columns about files: owner, comment.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Files"
+msgstr "Datnes"
+
 #: crates/lcmd-app/src/dialogs/mark_conditions_ui.rs
 msgid "Files and folders"
 msgstr "Faili un mapes"
@@ -6891,8 +6909,15 @@ msgstr "Vācu"
 msgid "Gettext catalog"
 msgstr "Gettext katalogs"
 
+#. Translators: heading above the columns of the version control system Git.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Git"
+msgstr "Git"
+
 #. Translators: column header for the Git status of a file (a version control system).
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Git"
 msgstr "Git"
@@ -8832,6 +8857,7 @@ msgid "Merge conflict"
 msgstr "Apvienošanas konflikts"
 
 #. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Message date"
@@ -9593,8 +9619,12 @@ msgid "New bookmark"
 msgstr "Jauna grāmatzīme"
 
 #: crates/lcmd-app/src/settings/columns_editor.rs
-msgid "New column"
-msgstr "Jauna kolonna"
+msgid "New custom column"
+msgstr "Jauna pielāgota kolonna"
+
+#: crates/lcmd-app/src/settings/columns_editor.rs
+msgid "New custom column…"
+msgstr "Jauna pielāgota kolonna…"
 
 #: crates/lcmd-app/src/operations/new_disk_image.rs
 msgid "New disk image"
@@ -9876,6 +9906,10 @@ msgstr "Atbilstība nav atrasta"
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "No matches yet."
 msgstr "Vēl nav atbilstību."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "No matching columns"
+msgstr "Nav atbilstošu kolonnu"
 
 #: crates/lcmd-app/src/commands/command_palette.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
@@ -10175,6 +10209,10 @@ msgstr "Netika atsaukts: ir jaunākas darbības. Vispirms atsauciet tās"
 msgid "Not valid yet (valid from {date})"
 msgstr "Vēl nav derīgs (derīgs no {date})"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Not visible now: the panel is too narrow."
+msgstr "Pašlaik nav redzama: panelis ir pārāk šaurs."
+
 #: crates/lcmd-vfs/src/property.rs
 msgid "Not writable"
 msgstr "Nav rakstāms"
@@ -10218,6 +10256,10 @@ msgstr "Nekas netika pārvietots uz Atkritni"
 #: crates/lcmd-app/src/operations/transfer.rs crates/lcmd-vfs/src/wording.rs
 msgid "Nothing moved to the trash"
 msgstr "Nekas netika pārvietots uz miskasti"
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Nothing to add"
+msgstr "Nav ko pievienot"
 
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "Nothing to compare was found in either of them."
@@ -10896,6 +10938,7 @@ msgstr "Īpašnieks"
 
 #. Translators: column header for the user who owns a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Owner"
 msgstr "Īpašnieks"
@@ -12059,6 +12102,10 @@ msgstr "Noņemt no nesenajiem šabloniem"
 msgid "Remove from toolbar"
 msgstr "Noņemt no rīkjoslas"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Remove from view"
+msgstr "Noņemt no skata"
+
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Remove one of your skins"
 msgstr "Noņemt kādu no saviem motīviem"
@@ -13079,6 +13126,10 @@ msgstr "Meklēt lietotnes"
 msgid "Search by name or license"
 msgstr "Meklēt pēc nosaukuma vai licences"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Search columns"
+msgstr "Meklēt kolonnas"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/speech.rs
 msgid "Search continued from the end. {text}"
 msgstr "Meklēšana turpināta no beigām. {text}"
@@ -13348,6 +13399,7 @@ msgid "Send the password to {host} unencrypted?"
 msgstr "Vai sūtīt paroli serverim {host} nešifrētu?"
 
 #. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Sender"
@@ -14317,6 +14369,7 @@ msgid "Subject"
 msgstr "Subjekts"
 
 #. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Subject"
@@ -15101,6 +15154,10 @@ msgstr ""
 "descript.ion, ko lasa arī Total Commander, FAR un Double Commander, vai "
 "faila paplašinātajā atribūtā user.xdg.comment (tikai lokāliem failiem). "
 "Citādi jau glabātos komentārus nepārceļ."
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The comment of the file or folder."
+msgstr "Datnes vai mapes komentārs."
 
 #. Translators: {error} says why the comments could not be updated.
 #: crates/lcmd-core/src/fileops/comments/sync.rs
@@ -16782,6 +16839,10 @@ msgstr ""
 "Lietotājvārdā vai parolē ir rakstzīme, ko FTP nevar nosūtīt (rindas "
 "pārtraukums)."
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The user who owns the file or folder."
+msgstr "Lietotājs, kam pieder datne vai mape."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "The value as a template shows it"
 msgstr "Vērtība, kā to rāda veidne"
@@ -17411,6 +17472,10 @@ msgstr[2] "Šim sadalītajam diska attēlam ir vairāk nekā {count} daļu"
 msgid "This tab is locked. Unlock it to close it."
 msgstr "Šī cilne ir fiksēta. Atbrīvojiet to, lai aizvērtu."
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "This view shows every column already."
+msgstr "Šis skats jau rāda visas kolonnas."
+
 #: crates/lcmd-core/src/vfs/unsupported.rs
 msgid "This virtual folder is no longer available"
 msgstr "Šī virtuālā mape vairs nav pieejama"
@@ -17638,6 +17703,7 @@ msgstr "Vai uzticēties servera {host} sertifikātam?"
 msgid "Trusted certificate"
 msgstr "Uzticamais sertifikāts"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Try a different search."
 msgstr "Mēģiniet citu meklējumu."
@@ -18680,6 +18746,10 @@ msgstr "Ko un kā salīdzina"
 msgid "What the list shows"
 msgstr "Ko rāda saraksts"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "What the message is about. The start of each message is read."
+msgstr "Par ko ir vēstule. Tiek nolasīts katras vēstules sākums."
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Jūsu izvēlētajam šajā datorā nav ceļa."
@@ -18822,6 +18892,10 @@ msgstr "Kad vienums pārvietots uz atkritni"
 msgid "When the item was moved to the trash"
 msgstr "Kad vienums pārvietots uz miskasti"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "When the message was sent. The start of each message is read."
+msgstr "Kad vēstule nosūtīta. Tiek nolasīts katras vēstules sākums."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "When the photo was taken"
 msgstr "Kad fotoattēls uzņemts"
@@ -18846,6 +18920,10 @@ msgstr "Kur izveidot arhīvu; paplašinājums atbilst formātam"
 msgid "Where to look"
 msgstr "Kur meklēt"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Whether a file in a Git repository is changed, new or ignored."
+msgstr "Vai datne Git krātuvē ir mainīta, jauna vai ignorēta."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "Whether it begins with the text"
 msgstr "Vai sākas ar tekstu"
@@ -18861,6 +18939,10 @@ msgstr "Vai teksts ir atrodams"
 #: crates/lcmd-app/src/panel/usage_bar.rs
 msgid "Which size to add up"
 msgstr "Kuru izmēru summēt"
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Who sent the message. The start of each message is read."
+msgstr "Kas nosūtīja vēstuli. Tiek nolasīts katras vēstules sākums."
 
 #. Translators: heading of the question asked before a copy or an unpack in administrator mode: which user the new files are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -19253,6 +19335,11 @@ msgstr "Jūsu mapes, diskdziņi, grāmatzīmes un serveri ir sadaļā “Vietas�
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Your own skins"
 msgstr "Jūsu motīvi"
+
+#. Translators: {template} is what the user wrote for a custom column.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Your template: {template}"
+msgstr "Jūsu veidne: {template}"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -26035,8 +26122,10 @@ msgstr "versija;pateicības;licence;informācija;par šo lietotni;laidiens"
 
 #. Translators: search keywords of the View modes group in Preferences, separated by spaces. Add words people may type to find it.
 #: crates/lcmd-app/src/settings/panel_view.rs
-msgid "view mode columns custom width visible order hide narrow"
-msgstr "skata režīms kolonnas pielāgots platums redzams secība slēpt šaurs"
+msgid "view mode columns custom width visible order hide narrow add remove"
+msgstr ""
+"skata režīms kolonnas pielāgots platums redzams secība slēpt šaurs pievienot "
+"noņemt"
 
 #: crates/lcmd-core/src/tools/viewer.rs
 msgid "viewer index checkpoint missing"
@@ -28026,7 +28115,8 @@ msgstr "“{field}” nav derīgs."
 #. Translators: {field} is the label of a field for a date.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
-msgstr "“{field}” jābūt datumam formā gads-mēnesis-diena, piemēram, 2026-01-31."
+msgstr ""
+"“{field}” jābūt datumam formā gads-mēnesis-diena, piemēram, 2026-01-31."
 
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
 #: crates/lcmd-app/src/plugins/form.rs
@@ -28347,6 +28437,12 @@ msgstr "→ {target} (bojāta)"
 #~ "Neizdevās savienoties ar serveri: {detail}\n"
 #~ "Šim krātuves konta nosaukumam serveris netika atrasts: pārbaudiet, vai "
 #~ "tas uzrakstīts pareizi."
+
+#~ msgid "New column"
+#~ msgstr "Jauna kolonna"
+
+#~ msgid "view mode columns custom width visible order hide narrow"
+#~ msgstr "skata režīms kolonnas pielāgots platums redzams secība slēpt šaurs"
 
 #~ msgid "Items can be deleted only inside ZIP archives"
 #~ msgstr "Vienumus var dzēst tikai ZIP arhīvos"

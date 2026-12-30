@@ -160,7 +160,12 @@ your own custom views (for the keys see
 [Getting started](getting-started.md#views)). Preferences > Panels and layout >
 "View modes" lists the views and their columns. There you can:
 
-- hide columns;
+- **Add column…**: choose from the columns the view does not show yet. Type to
+  search, press Enter to add the first match, or pick rows; you can add several
+  before you close the dialog. A new column goes to the end of the list;
+- remove an added column with the trash button in its row. It keeps its width
+  for when you add it again;
+- hide Ext, Size, Date or Attr with their check boxes;
 - reorder them (drag a row, or use its up and down buttons);
 - set their width (0 is automatic). Widths you set by dragging a column header
   are remembered;
@@ -171,11 +176,12 @@ your own custom views (for the keys see
 The **Left** and **Right** menus list your custom views by name.
 **Ctrl+Shift+F1** switches to the first one, and then to the next.
 
-The built-in columns are `name`, `ext`, `size`, `modified` and `attrs`. Hidden
-until you show them: `git` (Git status), `comment`, `owner` (the user who owns
-the file) and **Sender**, **Subject** and **Message date** of
+Every view lists `name`, `ext`, `size`, `modified` and `attrs`. You can add
+`git` (Git status), `comment`, `owner` (the user who owns the file), **Sender**,
+**Subject** and **Message date** of
 [e-mail messages](archives.md#e-mail-messages) (`custom:mail:sender`,
-`custom:mail:subject`, `custom:mail:date`).
+`custom:mail:subject`, `custom:mail:date`) and your
+[custom columns](#custom-columns).
 
 ### Narrow panels
 
@@ -191,6 +197,9 @@ for Owner keeps it in a full-screen window and drops it when the window takes
 half of the screen. 0 means the column disappears only when names need its room;
 among columns that make room, those with the higher number go first.
 
+In the list of a view, a column that no panel showing the view has room for now
+says "Not visible now: the panel is too narrow."
+
 The settings page shows how wide your panels are now. The width of the panel
 counts, so the divider and "show one panel only" matter too. These are logical
 pixels, like column widths: on a scaled display one is more than one screen
@@ -202,8 +211,8 @@ text. A hidden column keeps its width and sorting.
 A custom column shows the result of a **template** for each file. A template is
 text with `{ expression }` parts, such as `{name} ({fmt_size(size)})`.
 
-To add one, open **Preferences > Panels and layout > Custom columns > Add
-column**:
+To make one, open **Preferences > Panels and layout > Custom columns > New
+custom column…**:
 
 1. Type a title and choose the alignment, or pick a ready-made template.
 2. Write the template. Inside `{ }` lcmd colours it and completes names while you
@@ -287,7 +296,8 @@ columns = [
 ```
 
 Columns appear in this order. Columns that are left out, or have
-`visible = false`, are hidden. A width of `0` is automatic. `hide_below` shows
+`visible = false`, are hidden; Preferences does not list a hidden column, apart
+from `name`, `ext`, `size`, `modified` and `attrs`. A width of `0` is automatic. `hide_below` shows
 the column only while its panel is at least that wide (`0`, the default, sets no
 such limit; see [Narrow panels](#narrow-panels)). The Name column is never
 hidden. The ids are `name`, `ext`, `size`, `modified`, `attrs`, `git`,

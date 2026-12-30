@@ -163,7 +163,7 @@ struct CustomViewColumn {
     baseline: Cell<i32>,
 }
 
-const COLUMN_IDS: [&str; 10] = [
+pub(crate) const COLUMN_IDS: [&str; 10] = [
     "name", "ext", "size", "modified", "attrs", "origin", "deleted", "git", "comment", "owner",
 ];
 pub(crate) const ENTRY_COLOR_CLASSES: &[(&str, &str)] = &[

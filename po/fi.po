@@ -925,9 +925,13 @@ msgstr "Lisää tiedostokytkentä"
 msgid "Add bookmark"
 msgstr "Lisää kirjanmerkki"
 
-#: crates/lcmd-app/src/settings/columns_editor.rs
+#: crates/lcmd-app/src/settings/column_chooser.rs
 msgid "Add column"
 msgstr "Lisää sarake"
+
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Add column…"
+msgstr "Lisää sarake…"
 
 #: crates/lcmd-app/src/settings/user_commands_editor.rs
 msgid "Add command"
@@ -997,6 +1001,11 @@ msgstr "Liitännäisen ”{plugin}” lisäämä."
 #: crates/lcmd-app/ui/generated/multi_rename.ui
 msgid "Added for every item; may be negative"
 msgstr "Lisätään jokaiselle kohteelle; voi olla negatiivinen"
+
+#. Translators: said when a column was added to a view; {column} is its title.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Added the column “{column}”."
+msgstr "Sarake ”{column}” lisätty."
 
 #. Translators: the result of packing into an archive that exists; the number of items follows it, as in "Added to archive · 3 items".
 #: crates/lcmd-app/src/operations/transfer.rs
@@ -3162,6 +3171,7 @@ msgstr "Kommentti"
 
 #. Translators: column header for the comment of a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Comment"
 msgstr "Kommentti"
@@ -4224,6 +4234,7 @@ msgctxt "compression preset"
 msgid "Custom"
 msgstr "Mukautettu"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/columns_editor.rs
 msgid "Custom columns"
 msgstr "Mukautetut sarakkeet"
@@ -5034,6 +5045,7 @@ msgid "E-mail message"
 msgstr "Sähköpostiviesti"
 
 #. Translators: what the fields "Sender", "Subject" and "Message date" belong to.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgid "E-mail messages"
 msgstr "Sähköpostiviestit"
@@ -6072,6 +6084,12 @@ msgstr "Tiedostoversio"
 msgid "Files"
 msgstr "Tiedostot"
 
+#. Translators: heading above the columns about files: owner, comment.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Files"
+msgstr "Tiedostot"
+
 #: crates/lcmd-app/src/dialogs/mark_conditions_ui.rs
 msgid "Files and folders"
 msgstr "Tiedostot ja kansiot"
@@ -6848,8 +6866,15 @@ msgstr "saksa"
 msgid "Gettext catalog"
 msgstr "Gettext-luettelo"
 
+#. Translators: heading above the columns of the version control system Git.
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgctxt "column group"
+msgid "Git"
+msgstr "Git"
+
 #. Translators: column header for the Git status of a file (a version control system).
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Git"
 msgstr "Git"
@@ -8798,6 +8823,7 @@ msgid "Merge conflict"
 msgstr "Yhdistämisristiriita"
 
 #. Translators: a column with when an e-mail message was sent.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Message date"
@@ -9564,8 +9590,12 @@ msgid "New bookmark"
 msgstr "Uusi kirjanmerkki"
 
 #: crates/lcmd-app/src/settings/columns_editor.rs
-msgid "New column"
-msgstr "Uusi sarake"
+msgid "New custom column"
+msgstr "Uusi mukautettu sarake"
+
+#: crates/lcmd-app/src/settings/columns_editor.rs
+msgid "New custom column…"
+msgstr "Uusi mukautettu sarake…"
 
 #: crates/lcmd-app/src/operations/new_disk_image.rs
 msgid "New disk image"
@@ -9847,6 +9877,10 @@ msgstr "Osumaa ei löytynyt"
 #: crates/lcmd-app/src/search/search_window.rs
 msgid "No matches yet."
 msgstr "Ei vielä osumia."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "No matching columns"
+msgstr "Ei vastaavia sarakkeita"
 
 #: crates/lcmd-app/src/commands/command_palette.rs
 #: crates/lcmd-app/src/settings/toolbar_editor.rs
@@ -10148,6 +10182,10 @@ msgstr "Ei kumottu: on uudempia toimintoja. Kumoa ne ensin"
 msgid "Not valid yet (valid from {date})"
 msgstr "Ei vielä voimassa (voimassa {date} alkaen)"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Not visible now: the panel is too narrow."
+msgstr "Ei näy nyt: paneeli on liian kapea."
+
 #: crates/lcmd-vfs/src/property.rs
 msgid "Not writable"
 msgstr "Ei kirjoitettavissa"
@@ -10191,6 +10229,10 @@ msgstr "Mitään ei siirretty roskakoriin"
 #: crates/lcmd-app/src/operations/transfer.rs crates/lcmd-vfs/src/wording.rs
 msgid "Nothing moved to the trash"
 msgstr "Mitään ei siirretty roskakoriin"
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Nothing to add"
+msgstr "Ei lisättävää"
 
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "Nothing to compare was found in either of them."
@@ -10870,6 +10912,7 @@ msgstr "Omistaja"
 
 #. Translators: column header for the user who owns a file or folder.
 #: crates/lcmd-app/src/panel/column_view.rs
+#: crates/lcmd-core/src/model/optional_columns.rs
 msgctxt "column header"
 msgid "Owner"
 msgstr "Omistaja"
@@ -12032,6 +12075,10 @@ msgstr "Poista viimeaikaisista malleista"
 msgid "Remove from toolbar"
 msgstr "Poista työkalupalkista"
 
+#: crates/lcmd-app/src/settings/panel_view.rs
+msgid "Remove from view"
+msgstr "Poista näkymästä"
+
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Remove one of your skins"
 msgstr "Poista jokin omista teemoistasi"
@@ -13049,6 +13096,10 @@ msgstr "Etsi sovelluksia"
 msgid "Search by name or license"
 msgstr "Etsi nimellä tai lisenssillä"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Search columns"
+msgstr "Etsi sarakkeita"
+
 #: crates/lcmd-app/src/viewer/viewer_widget/speech.rs
 msgid "Search continued from the end. {text}"
 msgstr "Haku jatkui lopusta. {text}"
@@ -13317,6 +13368,7 @@ msgid "Send the password to {host} unencrypted?"
 msgstr "Lähetetäänkö salasana salaamattomana palvelimelle {host}?"
 
 #. Translators: a column with who sent an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Sender"
@@ -14289,6 +14341,7 @@ msgid "Subject"
 msgstr "Kohde"
 
 #. Translators: a column with the subject of an e-mail message.
+#: crates/lcmd-core/src/model/optional_columns.rs
 #: crates/lcmd-core/src/tools/plugin_fields/messages.rs
 msgctxt "column header"
 msgid "Subject"
@@ -15075,6 +15128,10 @@ msgstr ""
 "Commander lukevat, tai tiedoston laajennetussa määreessä user.xdg.comment "
 "(vain paikalliset tiedostot). Toisella tavalla jo säilytettyjä kommentteja "
 "ei siirretä."
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The comment of the file or folder."
+msgstr "Tiedoston tai kansion kommentti."
 
 #. Translators: {error} says why the comments could not be updated.
 #: crates/lcmd-core/src/fileops/comments/sync.rs
@@ -16792,6 +16849,10 @@ msgstr ""
 "Käyttäjänimessä tai salasanassa on merkki, jota FTP ei voi lähettää "
 "(rivinvaihto)."
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "The user who owns the file or folder."
+msgstr "Käyttäjä, joka omistaa tiedoston tai kansion."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "The value as a template shows it"
 msgstr "Arvo sellaisena kuin mallipohja näyttää sen"
@@ -17373,7 +17434,9 @@ msgstr "Tätä polkua ei voi avata: {error}"
 
 #: crates/lcmd-app/src/plugins/form/control.rs
 msgid "This path is not valid Unicode, so it cannot be sent to the plugin."
-msgstr "Tämä polku ei ole kelvollista Unicodea, joten sitä ei voi lähettää liitännäiselle."
+msgstr ""
+"Tämä polku ei ole kelvollista Unicodea, joten sitä ei voi lähettää "
+"liitännäiselle."
 
 #: crates/lcmd-app/src/settings/rows.rs
 msgid ""
@@ -17429,6 +17492,10 @@ msgstr[1] "Tässä jaetussa levykuvassa on yli {count} osaa"
 #: crates/lcmd-app/src/window/tab_windows.rs
 msgid "This tab is locked. Unlock it to close it."
 msgstr "Tämä välilehti on lukittu. Avaa sen lukitus sulkeaksesi sen."
+
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "This view shows every column already."
+msgstr "Tämä näkymä näyttää jo kaikki sarakkeet."
 
 #: crates/lcmd-core/src/vfs/unsupported.rs
 msgid "This virtual folder is no longer available"
@@ -17656,6 +17723,7 @@ msgstr "Luotetaanko palvelimen {host} varmenteeseen?"
 msgid "Trusted certificate"
 msgstr "Luotettu varmenne"
 
+#: crates/lcmd-app/src/settings/column_chooser.rs
 #: crates/lcmd-app/src/settings/pages.rs
 msgid "Try a different search."
 msgstr "Kokeile toista hakua."
@@ -18693,6 +18761,10 @@ msgstr "Mitä verrataan ja miten"
 msgid "What the list shows"
 msgstr "Mitä luettelo näyttää"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "What the message is about. The start of each message is read."
+msgstr "Mitä viesti koskee. Jokaisen viestin alku luetaan."
+
 #: crates/lcmd-app/src/appearance/skin_add.rs
 msgid "What you chose has no path on this computer."
 msgstr "Valitsemallasi kohteella ei ole polkua tällä tietokoneella."
@@ -18837,6 +18909,10 @@ msgstr "Milloin kohde siirrettiin roskakoriin"
 msgid "When the item was moved to the trash"
 msgstr "Milloin kohde siirrettiin roskakoriin"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "When the message was sent. The start of each message is read."
+msgstr "Milloin viesti lähetettiin. Jokaisen viestin alku luetaan."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "When the photo was taken"
 msgstr "Milloin valokuva otettiin"
@@ -18861,6 +18937,10 @@ msgstr "Mihin arkisto luodaan; tiedostopääte määräytyy muodon mukaan"
 msgid "Where to look"
 msgstr "Mistä etsitään"
 
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Whether a file in a Git repository is changed, new or ignored."
+msgstr "Onko Git-tietovaraston tiedosto muutettu, uusi vai ohitettu."
+
 #: crates/lcmd-core/src/script/registry.rs
 msgid "Whether it begins with the text"
 msgstr "Alkaako se tekstillä"
@@ -18876,6 +18956,10 @@ msgstr "Esiintyykö teksti"
 #: crates/lcmd-app/src/panel/usage_bar.rs
 msgid "Which size to add up"
 msgstr "Mikä koko lasketaan yhteen"
+
+#: crates/lcmd-core/src/model/optional_columns.rs
+msgid "Who sent the message. The start of each message is read."
+msgstr "Kuka viestin lähetti. Jokaisen viestin alku luetaan."
 
 #. Translators: heading of the question asked before a copy or an unpack in administrator mode: which user the new files are to belong to.
 #: crates/lcmd-app/src/operations/questions.rs
@@ -19267,6 +19351,11 @@ msgstr ""
 #: crates/lcmd-app/src/settings/skin_rows.rs
 msgid "Your own skins"
 msgstr "Omat teemat"
+
+#. Translators: {template} is what the user wrote for a custom column.
+#: crates/lcmd-app/src/settings/column_chooser.rs
+msgid "Your template: {template}"
+msgstr "Mallipohjasi: {template}"
 
 #: crates/lcmd-core/src/config/settings.rs
 msgid ""
@@ -26076,8 +26165,10 @@ msgstr ""
 
 #. Translators: search keywords of the View modes group in Preferences, separated by spaces. Add words people may type to find it.
 #: crates/lcmd-app/src/settings/panel_view.rs
-msgid "view mode columns custom width visible order hide narrow"
-msgstr "näkymätila sarakkeet mukautettu leveys näkyvä järjestys piilota kapea"
+msgid "view mode columns custom width visible order hide narrow add remove"
+msgstr ""
+"näkymätila sarakkeet mukautettu leveys näkyvä järjestys piilota kapea lisää "
+"poista"
 
 #: crates/lcmd-core/src/tools/viewer.rs
 msgid "viewer index checkpoint missing"
@@ -28018,7 +28109,9 @@ msgstr "”{field}” ei kelpaa."
 #. Translators: {field} is the label of a field for a date.
 #: crates/lcmd-app/src/plugins/form/builder.rs
 msgid "“{field}” must be a date as year-month-day, such as 2026-01-31."
-msgstr "Kohdan ”{field}” on oltava päivämäärä muodossa vuosi-kuukausi-päivä, esimerkiksi 2026-01-31."
+msgstr ""
+"Kohdan ”{field}” on oltava päivämäärä muodossa vuosi-kuukausi-päivä, "
+"esimerkiksi 2026-01-31."
 
 #. Translators: {field} is the label of a number field, {min} and {max} its limits.
 #: crates/lcmd-app/src/plugins/form.rs
@@ -28337,6 +28430,13 @@ msgstr "→ {target} (rikkinäinen)"
 #~ "Palvelimeen ei voitu yhdistää: {detail}\n"
 #~ "Tälle tallennustilin nimelle ei löytynyt palvelinta: tarkista, että se on "
 #~ "kirjoitettu oikein."
+
+#~ msgid "New column"
+#~ msgstr "Uusi sarake"
+
+#~ msgid "view mode columns custom width visible order hide narrow"
+#~ msgstr ""
+#~ "näkymätila sarakkeet mukautettu leveys näkyvä järjestys piilota kapea"
 
 #~ msgid "Items can be deleted only inside ZIP archives"
 #~ msgstr "Kohteita voi poistaa vain ZIP-arkistojen sisältä"
