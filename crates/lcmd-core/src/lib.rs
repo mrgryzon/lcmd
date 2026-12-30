@@ -29,6 +29,7 @@ pub mod vfs;
 // (`model`, `fileops`, `tools`, `platform`) stay reachable under their old
 // paths (`lcmd_core::ops`, `crate::state`, …), so callers did not change.
 pub use lcmd_vfs::shown_name;
+pub use lcmd_vfs::temp::is_unfinished_here;
 pub use lcmd_vfs::{
     denial, diagnosis, entry, error, file_id, i18n, job_scope, location, plural, property, secret,
     units,

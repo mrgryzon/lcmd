@@ -1,3 +1,4 @@
+use lcmd_vfs::temp::is_unfinished_here;
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
 use std::hash::{Hash, Hasher};
@@ -41,8 +42,9 @@ pub(super) fn add_chunk(
     comments: Option<&crate::comments::FolderComments>,
     owners: &crate::owner::AccountNames,
     entries: &mut Vec<Arc<Entry>>,
-    added: Vec<Arc<Entry>>,
+    mut added: Vec<Arc<Entry>>,
 ) {
+    added.retain(|entry| !is_left_out(location, entry));
     if keeps_order(sort, location) {
         // The listing is sorted all along (a load starts empty and every sort
         // change sorts it), so the chunk is merged in.
@@ -52,6 +54,23 @@ pub(super) fn add_chunk(
         entries.extend(added);
         sort_listing(sort, location, entries, columns, git, comments, owners);
     }
+}
+
+/// Whether the panel listing of `location` leaves `entry` out: what a job of
+/// this process has not finished, which would be gone from under the cursor.
+/// Only the panel does: jobs, searches and sizes read the folders themselves.
+/// The other virtual listings show what their tool found.
+pub(super) fn is_left_out(location: &Location, entry: &Entry) -> bool {
+    if crate::vfs::branch::is_branch_location(location) {
+        // Also what lies in an unfinished folder below the branch's root.
+        return match &entry.location {
+            Location::Local(path) => is_unfinished_here(path.as_os_str()),
+            Location::Remote { uri } => is_unfinished_here(OsStr::new(uri)),
+            Location::Archive { inner, .. } => is_unfinished_here(inner.0.as_os_str()),
+            Location::Virtual { .. } => is_unfinished_here(&entry.name),
+        };
+    }
+    !matches!(location, Location::Virtual { .. }) && is_unfinished_here(&entry.name)
 }
 
 /// Whether a listing sorted this way stays sorted when entries are removed
@@ -107,6 +126,7 @@ pub(super) fn apply_delta(
     removed: &[EntryKey],
     mut upserted: Vec<Entry>,
 ) {
+    upserted.retain(|entry| !is_left_out(&tab.location, entry));
     let listing = Arc::make_mut(&mut tab.listing);
     let entries = &mut listing.entries;
     let mut previous_index = tab

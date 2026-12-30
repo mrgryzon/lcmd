@@ -632,3 +632,54 @@ fn the_cache_lets_go_of_the_entries_of_a_folder_that_was_emptied() {
     assert_eq!(state.listing_cache.total_entries(), 1);
     assert!(gone.iter().all(|entry| entry.upgrade().is_none()));
 }
+
+#[test]
+fn a_panel_leaves_out_the_unfinished_items_of_this_process() {
+    let pid = std::process::id();
+    let other = pid.wrapping_add(1);
+    let start = format!(".lcmd-part-{pid}-1");
+    let middle = format!("a.txt.lcmd-part-{pid}-1");
+    let theirs = format!(".lcmd-part-{other}-1");
+    let mut state = AppState::default();
+    list(&mut state, "/a", &[&start, &middle, &theirs, "a.txt"]);
+    assert_eq!(names(&state), [theirs.as_str(), "a.txt"]);
+
+    // What the folder watcher reports.
+    let (side, tab_id) = ids(&state);
+    let r#gen = state.active_tab().listing.generation;
+    reduce(
+        &mut state,
+        Msg::ListingDelta {
+            side,
+            tab_id,
+            r#gen,
+            removed: Vec::new(),
+            upserted: vec![file("/a", &start), file("/a", &middle), file("/a", "b.txt")],
+        },
+    );
+    assert_eq!(names(&state), [theirs.as_str(), "a.txt", "b.txt"]);
+}
+
+#[test]
+fn a_branch_view_leaves_out_what_lies_in_unfinished_folders_and_results_do_not() {
+    let pid = std::process::id();
+    let inside = file(&format!("/a/.lcmd-part-{pid}-x"), "plain.txt");
+    let branch = Location::Virtual {
+        id: format!("{}1", crate::vfs::branch::BRANCH_ID_PREFIX),
+    };
+    let results = Location::Virtual {
+        id: "search-1".to_owned(),
+    };
+    assert!(super::listing::is_left_out(&branch, &inside));
+    assert!(!super::listing::is_left_out(
+        &branch,
+        &file("/a", "plain.txt")
+    ));
+    // A folder itself shown from inside is not asked about its path.
+    assert!(!super::listing::is_left_out(
+        &Location::local("/a"),
+        &inside
+    ));
+    let own = file("/a", &format!(".lcmd-part-{pid}-1"));
+    assert!(!super::listing::is_left_out(&results, &own));
+}

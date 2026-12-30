@@ -340,6 +340,10 @@ failure or Cancel removes the partial file, or lcmd names it. If lcmd is killed
 or the computer is switched off, a partial file can stay behind. lcmd remembers
 what it was writing and [removes it at the next start](#unfinished-files-of-an-earlier-run).
 
+While lcmd runs, its panels do not list its own partial files and folders.
+Those of an lcmd that was ended are listed like any file (on Linux, hidden
+files must be shown for names that start with a dot).
+
 ### Unfinished files of an earlier run
 
 When lcmd ended in the middle of its work, the next start removes the partial

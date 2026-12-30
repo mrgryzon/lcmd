@@ -7,6 +7,10 @@
 - A cloud connection with an endpoint of its own that you did not save keeps it
   across a restart: its tabs go to that server again, not to Amazon or Azure, and
   ask you to sign in.
+- Panels no longer list the unfinished files and folders of a running copy, move
+  or other job. On Windows they came and went under the cursor, and the next
+  command could fail with "not found". What an ended lcmd left behind stays
+  visible.
 
 ## 1.0.0-beta.3 - 2026-12-30
 

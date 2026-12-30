@@ -14,6 +14,7 @@
 //! [`staging`].
 
 use std::any::Any;
+use std::ffi::OsStr;
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -67,6 +68,29 @@ pub const PART: &str = ".lcmd-part-";
 #[must_use]
 pub fn part_prefix() -> String {
     format!("{PART}{}-", std::process::id())
+}
+
+/// Whether `name` is, or as a path lies in, a file or folder that a job of
+/// this process has not finished: [`part_prefix`] at the start of a name, or
+/// after the target's name. What another process left is not this one's.
+/// Cheap enough to ask for every entry of a listing.
+#[must_use]
+pub fn is_unfinished_here(name: &OsStr) -> bool {
+    static PREFIX: OnceLock<String> = OnceLock::new();
+    let prefix = PREFIX.get_or_init(part_prefix).as_bytes();
+    let bytes = name.as_encoded_bytes();
+    bytes.windows(prefix.len()).enumerate().any(|(at, window)| {
+        window == prefix && {
+            let tail = bytes[at + prefix.len()..]
+                .split(|&byte| std::path::is_separator(char::from(byte)))
+                .next()
+                .unwrap_or_default();
+            !tail.is_empty()
+                && tail
+                    .iter()
+                    .all(|&byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        }
+    })
 }
 
 /// Told of a new folder next to a target; what it returns is dropped once the
@@ -248,6 +272,34 @@ mod tests {
         while path.exists() {
             assert!(begin.elapsed() < REMOVAL, "the folder is still there");
             std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    #[test]
+    fn only_the_unfinished_names_of_this_process_are_recognised() {
+        let pid = std::process::id();
+        for name in [
+            format!(".lcmd-part-{pid}-7"),
+            format!(".lcmd-part-{pid}-aB3dE9"),
+            format!("photo.jpg.lcmd-part-{pid}-7"),
+            format!(".photo.jpg.lcmd-part-{pid}-7-0"),
+            format!("sub/.lcmd-part-{pid}-x1/inside.txt"),
+        ] {
+            assert!(is_unfinished_here(OsStr::new(&name)), "{name}");
+        }
+        let other = pid.wrapping_add(1);
+        for name in [
+            format!(".lcmd-part-{other}-7"),
+            format!(".lcmd-part-{pid}0-7"),
+            format!("photo.jpg.lcmd-part-{other}-7"),
+            format!("lcmd-part-{pid}-7"),
+            format!(".lcmd-part-{pid}-"),
+            format!("about .lcmd-part-{pid}-7.txt"),
+            "notes.lcmd-part-.txt".to_owned(),
+            "plain.txt".to_owned(),
+            String::new(),
+        ] {
+            assert!(!is_unfinished_here(OsStr::new(&name)), "{name}");
         }
     }
 

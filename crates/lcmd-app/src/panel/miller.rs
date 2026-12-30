@@ -274,7 +274,12 @@ fn read_bounded(vfs: &dyn Vfs, location: &Location, token: &CancelToken) -> List
         if truncated {
             return;
         }
-        entries.extend(batch);
+        // Like the list: not what a job here has not finished.
+        entries.extend(
+            batch
+                .into_iter()
+                .filter(|entry| !lcmd_core::is_unfinished_here(&entry.name)),
+        );
         if entries.len() >= READ_LIMIT {
             truncated = true;
             token.cancel();
