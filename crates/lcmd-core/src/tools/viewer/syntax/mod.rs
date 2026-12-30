@@ -11,7 +11,8 @@
 //! # Structure
 //!
 //! * **Families** (`keyvalue`, `json`, `toml`, `yaml`, `diff`, `log`, `script`,
-//!   `clike`, `markup`, `markdown`, `columns`, `prefix`, `bat`, `sieve`) are the lexers. A family
+//!   `clike`, `markup`, `markdown`, `columns`, `prefix`, `bat`, `sieve`, `mail`) are
+//!   the lexers. A family
 //!   that serves several languages takes a table of rules (comment markers,
 //!   quote characters, separators, ...).
 //! * **Languages** ([`Language`], in `language.rs`) are rows of data: a name,
@@ -48,6 +49,7 @@ mod json;
 mod keyvalue;
 pub mod language;
 mod log;
+mod mail;
 mod markdown;
 mod markup;
 mod prefix;
@@ -64,6 +66,7 @@ pub use clike::ClikeRules;
 pub use columns::ColumnsRules;
 pub use keyvalue::KeyValueRules;
 pub use language::{Language, detect, detect_in, detect_json_lines, language_by_id, languages};
+pub use mail::MailState;
 pub use prefix::PrefixRules;
 pub use script::ScriptRules;
 
@@ -250,6 +253,8 @@ pub struct LexState {
     /// HTML: the carry of the script's or style sheet's own language while
     /// `carry` is `Raw`.
     pub embed: Carry,
+    /// E-mail: headers or body, and the open boundaries (see `mail.rs`).
+    pub mail: MailState,
 }
 
 /// Collects the spans of one line, merging neighbours of the same kind and
@@ -396,6 +401,8 @@ pub enum Family {
     Bat,
     /// Sieve mail filters.
     Sieve,
+    /// The source of e-mail messages.
+    Mail,
 }
 
 impl Family {
@@ -415,6 +422,7 @@ impl Family {
             Family::Prefix(rules) => prefix::lex(rules, line, state, sink),
             Family::Bat => bat::lex(line, state, sink),
             Family::Sieve => sieve::lex(line, state, sink),
+            Family::Mail => mail::lex(line, state, sink),
         }
     }
 }

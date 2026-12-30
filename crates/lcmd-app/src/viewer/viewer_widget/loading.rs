@@ -121,6 +121,12 @@ pub(super) fn start_open(inner: &Rc<Inner>, encoding: String, force_text: bool) 
     let gate = inner.open_gate.clone();
     let preview = !inner.full;
     let watched = inner.member.is_none();
+    // The folder of a member, which its temporary copy does not tell.
+    let member_folder = inner
+        .member
+        .as_ref()
+        .and_then(|member| lcmd_core::parent_location(&member.location))
+        .and_then(|folder| lcmd_core::location::location_name(&folder));
     let viewers = Arc::clone(crate::plugins::viewers::viewers());
     if let Err(error) = thread::Builder::new()
         .name("viewer-open".into())
@@ -188,7 +194,12 @@ pub(super) fn start_open(inner: &Rc<Inner>, encoding: String, force_text: bool) 
                                 == Some(PictureFormat::Svg)
                             && !looks_binary(&sample);
                         let language = if mode == ViewerMode::Text || drawing {
-                            super::syntax::detect_language(&name, &sample)
+                            super::syntax::detect_message(
+                                member_folder.as_deref().and_then(std::ffi::OsStr::to_str),
+                                &name,
+                                &sample,
+                            )
+                            .or_else(|| super::syntax::detect_language(&name, &sample))
                         } else {
                             None
                         };

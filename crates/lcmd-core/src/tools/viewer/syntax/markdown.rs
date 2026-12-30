@@ -63,6 +63,7 @@ fn fence_line(bytes: &[u8], state: LexState, out: &mut Sink<'_>) -> LexState {
         sep: state.sep,
         raw: state.raw,
         embed: state.embed,
+        mail: state.mail,
         ..LexState::default()
     };
     let line = std::str::from_utf8(bytes).unwrap_or("");
@@ -82,6 +83,7 @@ fn fence_line(bytes: &[u8], state: LexState, out: &mut Sink<'_>) -> LexState {
         fence_len: state.fence_len,
         lang: state.lang,
         sep: next.sep,
+        mail: next.mail,
     }
 }
 

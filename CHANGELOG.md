@@ -35,6 +35,8 @@
   attachments and attached messages. View them with F3, copy them out with F5, or
   search them with "Search inside archives". F3 on a message of Outlook shows its
   header and text. Nothing is changed.
+- The viewer (F3) colours the source of an e-mail message: header names and
+  values, quoted lines, the signature and the borders between parts.
 - Split, Combine and Encode offer earlier targets in their folder field, accept
   `~` and make a folder that does not exist yet. Decode now asks for the folder
   too, with the other panel's filled in.

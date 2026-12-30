@@ -2557,6 +2557,108 @@ fn viewer_colours_a_toml_file_and_follows_the_syntax_choice() {
     h.window.close();
 }
 
+const MAIL: &str = "Subject: Lunch\nContent-Type: multipart/mixed; boundary=frontier\n\n\
+    --frontier\n\n> Noon?\nYes.\n--frontier--\n";
+
+/// A file name of a Maildir whose host name ends like a Perl script.
+const MAILDIR_NAME: &str = "1700000000.M1P2.mail.example.pl";
+
+fn mail_files(work: &std::path::Path, _: &mut ConfigStore) {
+    std::fs::write(work.join("mail.eml"), MAIL).unwrap();
+    std::fs::write(work.join("notes"), "Subject: things to do\n\n> milk\n").unwrap();
+    std::fs::create_dir(work.join("cur")).unwrap();
+    std::fs::write(work.join("cur").join(MAILDIR_NAME), MAIL).unwrap();
+    crate::tests::test_input::write_zip(
+        &work.join("zmail.zip"),
+        &[(&format!("cur/{MAILDIR_NAME}"), MAIL.as_bytes().to_vec())],
+    );
+}
+
+/// The rows of `MAIL` have their colours, and the syntax list says why.
+fn assert_mail_colours(h: &Harness) {
+    use lcmd_core::viewer::syntax::TokenKind;
+    let root = viewer_root(h);
+    h.wait("coloured message", &|| {
+        has_colour(&root, 1, TokenKind::Key) && has_colour(&root, 6, TokenKind::Keyword)
+    });
+    assert!(has_colour(&root, 1, TokenKind::String));
+    assert!(has_colour(&root, 4, TokenKind::Changed), "border");
+    assert!(has_colour(&root, 8, TokenKind::Changed), "last border");
+    assert_eq!(
+        syntax_list(&root)
+            .selected_item()
+            .and_downcast::<gtk::StringObject>()
+            .unwrap()
+            .string(),
+        "Auto-detect (E-mail message)"
+    );
+}
+
+/// Enters the folder `name` of the active panel, which has a `child`.
+fn enter(h: &Harness, name: &str, child: &str) {
+    h.select(name);
+    h.window.activate_selected();
+    h.wait("folder listing", &|| {
+        h.window
+            .panel(h.window.active())
+            .entries()
+            .iter()
+            .any(|entry| entry.name.to_string_lossy() == child)
+    });
+}
+
+fn close_viewer(h: &Harness) {
+    h.press(&["Escape"]);
+    h.assert_closed("closed with Escape");
+}
+
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn viewer_colours_the_source_of_a_message() {
+    if std::env::var_os("DISPLAY").is_none() {
+        return;
+    }
+    let h = Harness::with_setup("syntaxmail", ViewerOpenIn::WindowOverlay, &mail_files);
+    h.open("mail.eml");
+    assert_mail_colours(&h);
+    screenshot("viewer-message-light");
+    libadwaita::StyleManager::default().set_color_scheme(libadwaita::ColorScheme::ForceDark);
+    Harness::pump(Duration::from_millis(500));
+    assert_mail_colours(&h);
+    screenshot("viewer-message-dark");
+    libadwaita::StyleManager::default().set_color_scheme(libadwaita::ColorScheme::ForceLight);
+    close_viewer(&h);
+
+    // The same start outside a Maildir, in a file whose name says nothing.
+    h.open("notes");
+    let root = viewer_root(&h);
+    h.wait("rows", &|| row_label(&root, 3).is_some());
+    for line in [1, 3] {
+        assert_eq!(foregrounds(&row_label(&root, line).unwrap()).len(), 0);
+    }
+    close_viewer(&h);
+
+    // A file of a Maildir in an archive, whose copy has no folder.
+    enter(&h, "zmail.zip", "cur");
+    enter(&h, "cur", MAILDIR_NAME);
+    h.open(MAILDIR_NAME);
+    assert_mail_colours(&h);
+    h.window.close();
+}
+
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn viewer_colours_a_message_of_a_maildir() {
+    if std::env::var_os("DISPLAY").is_none() {
+        return;
+    }
+    let h = Harness::with_setup("syntaxmaildir", ViewerOpenIn::WindowOverlay, &mail_files);
+    enter(&h, "cur", MAILDIR_NAME);
+    h.open(MAILDIR_NAME);
+    assert_mail_colours(&h);
+    h.window.close();
+}
+
 #[test]
 #[ignore = "requires isolated X11 and a dedicated GTK thread"]
 fn viewer_keeps_a_multi_line_string_after_a_jump_into_a_large_file() {

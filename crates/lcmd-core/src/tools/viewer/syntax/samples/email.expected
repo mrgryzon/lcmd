@@ -1,0 +1,46 @@
+«comment:From someone@example.org Tue Mar  5 10:15:30 2024»
+«key:Return-Path»«punctuation::» «string:<anna@example.org>»
+«key:Subject»«punctuation::» «string:=?utf-8?Q?Gr=C3=BC=C3=9Fe?=»
+ «string:from the folded line»
+«key:MIME-Version»«punctuation::» «string:1.0»
+«key:Content-Type»«punctuation::» «string:multipart/mixed;»
+	«string:BOUNDARY="outer mix"»
+
+A preamble.
+«changed:--outer mix»
+«key:Content-Type»«punctuation::» «string:multipart/alternative; charset=x; boundary=inner»
+
+«changed:--inner»
+«key:Content-Type»«punctuation::» «string:text/plain; charset=utf-8»
+
+Hello,
+«keyword:> quoted once»
+«tag:> > quoted twice»
+«tag:>>> and three times»
+--unknown is text
+«comment:-- »
+«comment:Anna»
+«comment:> in the signature»
+«changed:--inner»
+«key:Content-Type»«punctuation::» «string:text/html»
+
+<p>Hello</p>
+> not a quote
+«changed:--inner--»
+> the epilogue
+«changed:--outer mix»
+«key:Content-Type»«punctuation::» «string:application/pdf; name="a; boundary=no.pdf"»
+«key:Content-Transfer-Encoding»«punctuation::»
+ «string:base64»
+
+JVBERi0xLjQKJcfs
+> x
+«changed:--outer mix»  
+«key:Content-Type»«punctuation::» «string:message/rfc822»
+
+«key:Subject»«punctuation::» «string:attached»
+«key:To»«punctuation::» «string:ben@example.org»
+
+«keyword:> quoted in the attached message»
+«changed:--outer mix--»
+--outer mix--x

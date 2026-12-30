@@ -1,0 +1,46 @@
+From someone@example.org Tue Mar  5 10:15:30 2024
+Return-Path: <anna@example.org>
+Subject: =?utf-8?Q?Gr=C3=BC=C3=9Fe?=
+ from the folded line
+MIME-Version: 1.0
+Content-Type: multipart/mixed;
+	BOUNDARY="outer mix"
+
+A preamble.
+--outer mix
+Content-Type: multipart/alternative; charset=x; boundary=inner
+
+--inner
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+> quoted once
+> > quoted twice
+>>> and three times
+--unknown is text
+-- 
+Anna
+> in the signature
+--inner
+Content-Type: text/html
+
+<p>Hello</p>
+> not a quote
+--inner--
+> the epilogue
+--outer mix
+Content-Type: application/pdf; name="a; boundary=no.pdf"
+Content-Transfer-Encoding:
+ base64
+
+JVBERi0xLjQKJcfs
+> x
+--outer mix  
+Content-Type: message/rfc822
+
+Subject: attached
+To: ben@example.org
+
+> quoted in the attached message
+--outer mix--
+--outer mix--x

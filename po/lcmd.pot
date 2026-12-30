@@ -4724,6 +4724,7 @@ msgstr ""
 msgid "Dynamic-link library (DLL)"
 msgstr ""
 
+#: crates/lcmd-core/src/tools/viewer/syntax/language.rs
 #: crates/lcmd-formats/src/archive/message_format.rs
 msgid "E-mail message"
 msgstr ""

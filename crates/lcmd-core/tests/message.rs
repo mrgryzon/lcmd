@@ -15,8 +15,8 @@ use lcmd_core::jobs::{JobEvent, JobManager, JobState, Operation, Outcome};
 use lcmd_core::location::ArchivePath;
 use lcmd_core::search::{ContentQuery, SearchEncoding, SearchEvent, SearchQuery, Searcher};
 use lcmd_core::vfs::archive::{
-    is_archive_file, is_archive_name, is_outside_maildir, is_unmarked_message, needs_content_probe,
-    probe_archive_file, probe_archive_reader,
+    is_archive_file, is_archive_name, is_message_content, is_outside_maildir, is_unmarked_message,
+    needs_content_probe, probe_archive_file, probe_archive_reader,
 };
 use lcmd_core::vfs::{ArchiveVfs, VfsRegistry};
 use lcmd_core::{
@@ -235,6 +235,15 @@ fn only_messages_are_taken_for_messages() {
     };
     assert!(is(&cur.join(&marked)) && is(&cur.join(UNMARKED)));
     assert!(is_unmarked_message(&cur.join(UNMARKED)));
+
+    // The same rule for a caller that has read the start of the file.
+    for (name, folder) in [(UNMARKED, "cur"), (&marked, "docs"), ("a.eml", "docs")] {
+        assert!(is_message_content(name, Some(folder), MESSAGE), "{name}");
+    }
+    assert!(!is_message_content(UNMARKED, Some("docs"), MESSAGE));
+    assert!(!is_message_content(UNMARKED, None, MESSAGE));
+    assert!(!is_message_content("notes", Some("cur"), MESSAGE));
+    assert!(!is_message_content(UNMARKED, Some("cur"), b"only text"));
 
     // Texts that start like a message, outside of a Maildir.
     let text = b"Subject: things to do\n\nmilk\n";

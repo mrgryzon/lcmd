@@ -6,10 +6,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gtk::prelude::*;
+use lcmd_core::vfs::archive::is_message_content;
 use lcmd_core::viewer::ViewerLine;
 use lcmd_core::viewer::ansi::strip_sgr;
 use lcmd_core::viewer::syntax::{
-    Family, Language, Span, TokenKind, detect, detect_json_lines, languages, without_range,
+    Family, Language, Span, TokenKind, detect, detect_json_lines, language_by_id, languages,
+    without_range,
 };
 use libadwaita as adw;
 
@@ -76,12 +78,29 @@ pub(super) fn choice_labels(detected: Option<&'static Language>, too_large: bool
     labels
 }
 
-/// Finds the language of a file from its name, its first bytes (a `#!` line)
-/// and the platform's content type.
+/// The language of an e-mail message, when the file is one by its name, its
+/// first bytes and its folder, as for opening it like a folder: files of a
+/// Maildir have no extension, and their host names may look like one.
+pub(super) fn detect_message(
+    folder: Option<&str>,
+    path: &std::path::Path,
+    sample: &[u8],
+) -> Option<&'static Language> {
+    let name = path.file_name()?.to_string_lossy();
+    is_message_content(&name, folder, sample).then(|| language_by_id("email"))?
+}
+
+/// Finds the language of a file from its name, its first bytes (a `#!` line,
+/// the headers of a message) and the platform's content type.
 pub(super) fn detect_language(path: &std::path::Path, sample: &[u8]) -> Option<&'static Language> {
     // The whole path: a file under `/var/log` is a log.
     let name = path.to_string_lossy();
     path.file_name()?;
+    let folder = path.parent().and_then(std::path::Path::file_name);
+    let folder = folder.map(|folder| folder.to_string_lossy());
+    if let Some(message) = detect_message(folder.as_deref(), path, sample) {
+        return Some(message);
+    }
     let first = sample
         .split(|&byte| byte == b'\n')
         .next()

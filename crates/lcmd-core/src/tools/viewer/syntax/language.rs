@@ -789,6 +789,19 @@ pub static LANGUAGES: &[Language] = &[
         ],
     },
     // ----- mail ----------------------------------------------------------------
+    // Files of a Maildir have no extension: the viewer tells them by the rule
+    // that opens them like folders. No content type: other texts that start
+    // like a message are not taken for one.
+    Language {
+        id: "email",
+        name: n_!("E-mail message"),
+        family: Family::Mail,
+        file_names: NONE,
+        name_prefixes: NONE,
+        extensions: &["eml"],
+        interpreters: NONE,
+        content_types: NONE,
+    },
     Language {
         id: "sieve",
         name: n_!("Sieve mail filter"),

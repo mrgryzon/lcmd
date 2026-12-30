@@ -112,6 +112,7 @@ const SAMPLES: &[(&str, &str, &str)] = &[
     sample!("sql"),
     sample!("lua"),
     sample!("sieve"),
+    sample!("email"),
 ];
 
 /// The language of each sample (the sample's name is not always its id).
@@ -498,6 +499,66 @@ fn sieve_details() {
     assert_eq!(carry_before("sieve", "/*\nx", 1), Carry::Block);
     assert_eq!(carry_before("sieve", "\"\nx", 1), Carry::String);
     assert_eq!(carry_before("sieve", "text:\nx", 1), Carry::Heredoc);
+}
+
+#[test]
+fn email_details() {
+    // Names end at a colon without space; other lines of the headers are plain.
+    assert_eq!(
+        one("email", "not a header\nX-Empty:\n"),
+        "not a header\n«key:X-Empty»«punctuation::»"
+    );
+    // Borders are those of the headers seen: folded, quoted, any case, also
+    // one that itself ends in `--`.
+    let text =
+        "Content-Type: multipart/mixed;\n boundary = \"=_a--\"\n\n--=_a--\n\n--=_a----\n--=_a--";
+    assert_eq!(
+        one("email", text).lines().skip(3).collect::<Vec<_>>(),
+        ["«changed:--=_a--»", "", "«changed:--=_a----»", "--=_a--"]
+    );
+    // Only a `Content-Type` names a boundary.
+    assert_eq!(
+        one("email", "Subject: boundary=x\n\n--x").lines().last(),
+        Some("--x")
+    );
+    // A part without headers or an empty line before the next border.
+    let text = "Content-Type: multipart/mixed; boundary=b\n\n--b\n--b\nSubject: s";
+    assert!(one("email", text).ends_with("«key:Subject»«punctuation::» «string:s»"));
+    // The state is bounded: the deepest of too many boundaries are not kept,
+    // the outer ones stay.
+    let mut text = String::new();
+    for depth in 0..mail::MAX_BOUNDARIES + 2 {
+        let _ = write!(
+            text,
+            "Content-Type: multipart/mixed; boundary=b{depth}\n\n--b{depth}\n"
+        );
+    }
+    let last = mail::MAX_BOUNDARIES + 1;
+    let kept = mail::MAX_BOUNDARIES - 1;
+    let _ = write!(text, "\n--b{last}\n--b{kept}\n\n--b0--");
+    let shown = one("email", &text);
+    let tail: Vec<&str> = shown.lines().rev().take(4).collect();
+    assert_eq!(tail[3], format!("--b{last}"));
+    assert_eq!(tail[2], format!("«changed:--b{kept}»"));
+    assert_eq!(tail[0], "«changed:--b0--»");
+    // Base64 is left alone, whatever it holds, and so is the header that says so
+    // for the part after it.
+    let text = "Content-Type: multipart/mixed; boundary=b\n\n--b\n\
+                Content-Transfer-Encoding: BASE64\n\n> QUJD\n--b\n\n> quote";
+    let shown = one("email", text);
+    assert!(shown.contains("\n> QUJD\n"), "{shown}");
+    assert!(shown.ends_with("«keyword:> quote»"), "{shown}");
+    assert_resumable("email", include_str!("samples/email.sample"));
+}
+
+#[test]
+fn messages_are_told_by_their_name_not_their_content_type() {
+    assert_eq!(detected("a.EML", "", None), Some("email"));
+    assert_eq!(detected("a.eml.bak", "", None), Some("email"));
+    assert_eq!(
+        detected("notes", "Subject: x", Some("message/rfc822")),
+        None
+    );
 }
 
 #[test]
@@ -1666,6 +1727,18 @@ const FRAGMENTS: &[&str] = &[
     "[core:error]",
     ", Info  ",
     "|install|",
+    "Content-Type: multipart/mixed; boundary=a",
+    "Content-Type: message/rfc822",
+    "Content-Transfer-Encoding: base64",
+    " boundary=\"b c\"",
+    "Subject:",
+    "boundary=",
+    "--a",
+    "--a--",
+    "--b c",
+    "-- ",
+    "> >",
+    "",
 ];
 
 fn line_strategy() -> impl Strategy<Value = String> {
@@ -1819,6 +1892,10 @@ fn pathological_lines_finish() {
         "{\"level\":",
         "    at (",
         "<1>1 - - - - - [x k=\"v\" ",
+        "Content-Type: boundary=\"",
+        "Content-Type:;\\",
+        "> ",
+        "--a",
         "level=",
         "00:00:00 ",
     ] {

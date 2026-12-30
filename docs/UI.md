@@ -1361,7 +1361,10 @@ the language named after the fence); record files (CSV, whose separator `,` `;` 
 `fstab`, `crontab`, `hosts`, `passwd`, `group`) and line formats (gettext `.po`, CUE
 sheets, SRT and WebVTT subtitles) and Sieve mail filters as Dovecot writes them (`.sieve`, `.siv`;
 comments, strings and multi-line `text:` strings with their `${variables}`, numbers, tagged
-arguments, commands and tests; compiled `.svbin` files are binary). The format comes from the file name, the
+arguments, commands and tests; compiled `.svbin` files are binary), and the source of e-mail
+messages (header names and values, folded lines, quoted lines, the signature, the borders of
+multipart messages by their `boundary=`, attached messages; encoded and HTML bodies stay plain;
+`.eml`, and files of a Maildir by the rule that opens them as folders). The format comes from the file name, the
 `#!` line and the content type. Logs are also known by rotated names (`app.log.1`,
 `app.log-20240305`, `access_log`, `messages-20240305`), as files without an extension under
 `/var/log`, and, for a file without an extension (or `.out`) elsewhere, by a first line that only

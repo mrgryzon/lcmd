@@ -810,6 +810,14 @@ pub fn is_message_file(path: &Path) -> bool {
     mail::names::probe_file(path)
 }
 
+/// [`is_archive_file`]'s rule for a message, for a caller that has already read the
+/// start of the file: `head` is its first bytes, `folder` the name of its folder.
+#[must_use]
+pub fn is_message_content(name: &str, folder: Option<&str>, head: &[u8]) -> bool {
+    MessageName::of(name).is_some_and(|named| named.fits(folder))
+        && mail::names::is_message(&head[..head.len().min(HEAD_BYTES)])
+}
+
 /// Whether the local file `path` is a message that its name alone does not show
 /// ([`is_archive_name`] is false), in a Maildir or saved by Outlook: the file is read
 /// only if its name and its folder fit.
