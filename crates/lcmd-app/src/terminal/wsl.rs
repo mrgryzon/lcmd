@@ -144,7 +144,8 @@ unset __lcmd_shim_dir
 
 /// Before [`ZSH_RC`]: the shim's files are removed once zsh has them.
 const ZSH_CLEANUP: &str = r"if [[ -n $LCMD_ZSH_DIR ]]; then
-    command rm -f -- $LCMD_ZSH_DIR/.zshenv $LCMD_ZSH_DIR/.zprofile $LCMD_ZSH_DIR/.zshrc
+    # A `compinit` of `/etc/zsh/zshrc` (Ubuntu) leaves its dump here.
+    command rm -f -- $LCMD_ZSH_DIR/.zshenv $LCMD_ZSH_DIR/.zprofile $LCMD_ZSH_DIR/.zshrc $LCMD_ZSH_DIR/.zcompdump*(N)
     command rmdir -- $LCMD_ZSH_DIR
     unset LCMD_ZSH_DIR
 fi 2>/dev/null
@@ -208,8 +209,16 @@ function __lcmd_title_report --on-variable PWD --on-event fish_prompt
     set -g __lcmd_count (math $__lcmd_count + 1)
     set -g __lcmd_title "lcmd$__lcmd_count:wsl:$__lcmd_token:$folder$ack&lcmd-shell=fish&lcmd-mounts=$table"
 end
+# `read` asks for a title while it waits, as for a prompt: the last report
+# would say that the command has ended.
+function __lcmd_running_start --on-event fish_preexec
+    set -g __lcmd_running
+end
+function __lcmd_running_end --on-event fish_postexec --on-event fish_prompt
+    set -e __lcmd_running
+end
 function fish_title
-    if set -q argv[1]
+    if set -q argv[1]; or set -q __lcmd_running
         echo "lcmd:wsl:$__lcmd_token:#lcmd-busy"
     else
         echo -- $__lcmd_title
@@ -633,6 +642,7 @@ mod shell_tests {
             let _ = std::fs::remove_dir_all(&root);
             let (home, drive, mount) = (root.join("home"), root.join("drive"), root.join("mnt"));
             std::fs::create_dir_all(home.join(".config/fish")).unwrap();
+            std::fs::create_dir_all(root.join("tmp")).unwrap();
             std::fs::create_dir_all(drive.join("a b/it's \"q\"")).unwrap();
             std::os::unix::fs::symlink(&drive, &mount).unwrap();
             std::fs::write(
@@ -642,6 +652,7 @@ mod shell_tests {
             .unwrap();
             let variables = [
                 ("HOME", home.clone()),
+                ("TMPDIR", root.join("tmp")),
                 ("XDG_CONFIG_HOME", home.join(".config")),
                 ("XDG_DATA_HOME", home.join(".local/share")),
                 ("LCMD_TEST_SHELL", PathBuf::from(shell)),
@@ -750,6 +761,27 @@ mod shell_tests {
             }
         }
 
+        /// Takes in the titles until the shell has been quiet for a while.
+        fn settle(&mut self) {
+            let deadline = Instant::now() + PATIENCE;
+            let mut quiet = Instant::now();
+            let before = self.titles.len();
+            while self.titles.len() == before || quiet.elapsed() < Duration::from_secs(1) {
+                while let Ok(event) = self.events.try_recv() {
+                    match event {
+                        Event::PtyWrite(text) => self.emulator.write(text.into_bytes()),
+                        Event::Title(title) => {
+                            self.titles.push(title);
+                            quiet = Instant::now();
+                        }
+                        _ => {}
+                    }
+                }
+                assert!(Instant::now() < deadline, "titles: {:?}", self.titles);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+
         fn send(&self, input: &str) {
             self.emulator.write(input.as_bytes().to_vec());
         }
@@ -785,6 +817,16 @@ mod shell_tests {
         let first = shell.report(|report| report.directory.is_some());
         assert_eq!(first.directory.as_deref(), inside.to_str());
         assert_eq!(first.shell, name);
+        // What carried the integration is gone once it is read.
+        let left: Vec<_> = std::fs::read_dir(distro.root.join("tmp"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| {
+                path.file_name()
+                    .is_some_and(|name| name.to_string_lossy().starts_with("lcmd."))
+            })
+            .collect();
+        assert!(left.is_empty(), "{left:?}");
         assert_eq!(
             first.mounts.to_windows("Test", inside.to_str().unwrap()),
             start.to_str().map(str::to_owned)
@@ -810,6 +852,22 @@ mod shell_tests {
             "{:?}",
             &shell.titles[busy..]
         );
+        // A command that reads a line stays busy while it waits: what is
+        // typed into it then is its input.
+        let waiting = shell.titles.len();
+        shell.send("read x\n");
+        shell.settle();
+        let titles = &shell.titles[waiting..];
+        assert!(!titles.is_empty(), "no busy report");
+        for title in titles {
+            let message = title_report(title).and_then(|uri| wsl::parse_report(&uri, TOKEN));
+            assert!(
+                !matches!(message, Some(Message::Report(_))),
+                "a prompt was reported while a command runs: {titles:?}"
+            );
+        }
+        shell.send("hi\n");
+        shell.report(|report| report.status == Some(0));
         // The login files were read.
         let path = std::fs::read_to_string(start.join("path-out")).unwrap();
         assert!(path.contains(".local/bin"), "{path}");
@@ -885,7 +943,11 @@ mod shell_tests {
             "zsh",
             ShellKind::Zsh,
             &[
-                (".zprofile", "path=($HOME/.local/bin $path)\n"),
+                (
+                    ".zprofile",
+                    "path=($HOME/.local/bin $path)\n\
+                     : >\"$LCMD_ZSH_DIR/.zcompdump\"\n",
+                ),
                 (".zshrc", "precmd() { PROMPT=$'%{\\e]0;rebuilt\\a%}$ ' }\n"),
             ],
         );
