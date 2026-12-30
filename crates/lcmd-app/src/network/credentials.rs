@@ -16,10 +16,11 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use lcmd_core::PluginPasswords;
 use lcmd_core::network::{
     Backend, CredentialError, CredentialMode, CredentialStore, EncryptedSettingsStore, Lookup,
     NetworkLocation, Secret, credential_key_path, forget_keyed, forget_secret, lookup_password,
-    lookup_secret, store_secret,
+    lookup_secret, plugin_passwords, store_secret,
 };
 use lcmd_gio::keyring::KeyringStore;
 use libadwaita as adw;
@@ -28,6 +29,8 @@ use libadwaita::prelude::*;
 use crate::dialogs::question_dialog::QuestionDialog;
 use crate::i18n::{Fill, gettext};
 use crate::window::LcmdWindow;
+
+pub(crate) mod settings;
 
 /// Set by [`disable_keyring`], for the lookups of other threads.
 static NO_KEYRING: AtomicBool = AtomicBool::new(false);
@@ -165,14 +168,39 @@ pub async fn lookup(location: &NetworkLocation) -> Lookup {
 /// one, perhaps for one of several by `key`); `key_path` is [`key_path`] of the
 /// main thread.
 pub fn lookup_blocking(location: &NetworkLocation, key: Option<&str>, key_path: PathBuf) -> Lookup {
-    let keyring = (!lcmd_core::portable::is_active() && !NO_KEYRING.load(Ordering::Relaxed))
-        .then(|| KeyringStore::connect(lcmd_gio::keyring::PROBE_TIMEOUT).ok())
-        .flatten();
+    let keyring = keyring_blocking();
     let settings = EncryptedSettingsStore::new(key_path, std::slice::from_ref(location));
     lookup_password(
         keyring.as_ref().map(|store| store as &dyn CredentialStore),
         &settings,
         location,
+        key,
+    )
+}
+
+/// The keyring, for a thread that may wait.
+fn keyring_blocking() -> Option<KeyringStore> {
+    (!lcmd_core::portable::is_active() && !NO_KEYRING.load(Ordering::Relaxed))
+        .then(|| KeyringStore::connect(lcmd_gio::keyring::PROBE_TIMEOUT).ok())
+        .flatten()
+}
+
+/// The password of the setting `key` of `plugin`, for a thread that may wait.
+pub fn lookup_setting_blocking(
+    saved: &PluginPasswords,
+    plugin: &str,
+    key: &str,
+    key_path: PathBuf,
+) -> Lookup {
+    if !saved.keys(plugin).any(|saved| saved == key) {
+        return Lookup::Missing;
+    }
+    let keyring = keyring_blocking();
+    plugin_passwords::lookup(
+        keyring.as_ref().map(|store| store as &dyn CredentialStore),
+        key_path,
+        saved,
+        plugin,
         key,
     )
 }

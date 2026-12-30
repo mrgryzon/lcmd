@@ -101,6 +101,14 @@ impl PluginError {
         }
     }
 
+    /// The field of a connection form the plugin named as being at fault.
+    pub fn field(&self) -> Option<&str> {
+        match &self.problem {
+            Problem::Reply(reply) => reply.field.as_deref(),
+            _ => None,
+        }
+    }
+
     /// The error of a file operation on `location`. The password codes stay an
     /// I/O error that carries this one: only the caller knows whose password it
     /// is.
@@ -149,7 +157,7 @@ impl PluginError {
     fn explained(&self, location: &impl ToString, kind: io::ErrorKind) -> VfsError {
         VfsError::Io {
             location: location.to_string(),
-            source: Explained::into_io(self.to_string(), kind),
+            source: Explained::at_field(self.to_string(), kind, self.field().map(str::to_owned)),
         }
     }
 }

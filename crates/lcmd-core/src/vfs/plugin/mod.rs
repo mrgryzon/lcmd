@@ -21,6 +21,7 @@
 //! memory, never in a URI, the settings or an error.
 
 mod content;
+mod forms;
 mod listing;
 mod place;
 mod request;
@@ -36,11 +37,15 @@ use lcmd_plugin_host::protocol::filesystem::{
     Ability, CONNECT, COPY, CREATE_FOLDER, FileSystemType, REMOVE, RENAME, RemoveParams, SET,
     SPACE, SetParams, SettingProblem, Space, TargetParams,
 };
+use lcmd_plugin_host::protocol::form::FormReply;
 use lcmd_plugin_host::{PluginError, PluginHost};
 use serde_json::Value;
 
+pub use forms::{AnswerMemory, FormQuestion, field_at_fault, merge_settings};
+pub(crate) use forms::{CommandForms, CommandPlace};
 pub use lcmd_plugin_host::protocol::message::AskChoice;
 pub use place::{PluginPlace, SCHEME, is_plugin_uri};
+pub use request::form_passwords;
 
 use super::archive::plugin::FreeSpace as FreeBytes;
 use super::{
@@ -155,6 +160,12 @@ pub trait Questions: Send + Sync {
     fn password(&self, question: &PasswordQuestion, cancel: &CancelToken) -> Option<GivenPassword>;
     /// The id of a choice; `None` when the user declines.
     fn choose(&self, question: &ChoiceQuestion, cancel: &CancelToken) -> Option<String>;
+    /// The answers of a form, passwords included; `None` when the user cancels, and
+    /// where no forms are shown. They are checked again before the plugin gets them.
+    fn form(&self, question: &FormQuestion, cancel: &CancelToken) -> Option<FormReply> {
+        let _ = (question, cancel);
+        None
+    }
 }
 
 /// What the user answered for a place, for the app to keep: it is remembered only

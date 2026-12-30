@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use lcmd_plugin_host::protocol::ErrorReply;
-use lcmd_plugin_host::protocol::form::{FormReply, FormRequest, MAX_FORMS, MAX_SETTINGS};
+use lcmd_plugin_host::protocol::form::{Field, FormReply, FormRequest, MAX_FORMS, MAX_SETTINGS};
 use lcmd_plugin_host::protocol::message::PasswordParams;
 use lcmd_plugin_host::{
     Callbacks, Event, HostOptions, PluginError, PluginHost, PluginSettings, Problem,
@@ -230,7 +230,7 @@ fn without_the_feature_there_are_no_forms() {
 struct Saved(Value);
 
 impl PluginSettings for Saved {
-    fn values(&self, plugin: &str) -> BTreeMap<String, Value> {
+    fn values(&self, plugin: &str, _: &[Field]) -> BTreeMap<String, Value> {
         assert_eq!(plugin, PYTHON);
         serde_json::from_value(self.0.clone()).unwrap()
     }

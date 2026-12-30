@@ -15,10 +15,14 @@ pub use lcmd_plugin_host::*;
 
 pub use crate::vfs::archive::plugin::{MimeGuess, PluginArchiveOptions, PluginArchives};
 pub use crate::vfs::plugin::{
-    AskChoice, ChoiceQuestion, Connected, GivenPassword, PasswordQuestion, PluginConnection,
-    PluginFileSystem, PluginFileSystemOptions, PluginFileSystems, PluginPlace, Questions,
-    SavedPassword, check_settings, needs_connect,
+    AnswerMemory, AskChoice, ChoiceQuestion, Connected, FormQuestion, GivenPassword,
+    PasswordQuestion, PluginConnection, PluginFileSystem, PluginFileSystemOptions,
+    PluginFileSystems, PluginPlace, Questions, SavedPassword, check_settings, field_at_fault,
+    form_passwords, merge_settings, needs_connect,
 };
+pub use settings::{RememberedParts, SavedPluginSettings, SettingPasswordLookup, remembered_parts};
+
+mod settings;
 
 use super::PlatformServices as _;
 use crate::script::user::process::Tree;

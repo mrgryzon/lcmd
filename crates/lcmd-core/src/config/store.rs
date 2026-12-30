@@ -194,6 +194,9 @@ impl ConfigStore {
         }
         if pending.migrated {
             store.save()?;
+        } else if pending.moved {
+            // Everything was read: files that cannot be written may stay so.
+            let _ = store.save();
         }
         Ok(store)
     }
@@ -229,11 +232,15 @@ impl ConfigStore {
             }
         }
         let mut pending = Pending::default();
+        let moved = tables
+            .iter()
+            .any(|(file, table)| files::has_moved(*file, table));
         if !tables.is_empty() {
             match Self::parse_document(files::merge(&tables)) {
                 Ok((config, migrated)) => {
                     self.config = config;
                     pending.migrated = migrated;
+                    pending.moved = moved;
                 }
                 Err(error) => {
                     // No file is at fault by itself: all of them are kept.
@@ -556,6 +563,8 @@ fn says_show_hidden(document: &toml::Table) -> bool {
 struct Pending {
     unread: Vec<ConfigFile>,
     migrated: bool,
+    /// An older version put sections into another file ([`files::has_moved`]).
+    moved: bool,
 }
 
 /// Why a file cannot be read.

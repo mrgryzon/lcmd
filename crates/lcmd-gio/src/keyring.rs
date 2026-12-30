@@ -295,6 +295,11 @@ impl CredentialStore for KeyringStore {
         Backend::Keyring
     }
 
+    fn contains(&self, id: &str) -> Result<bool, CredentialError> {
+        // The method of the type, which does not read the secret.
+        Self::contains(self, id)
+    }
+
     fn get(&self, id: &str) -> Result<Option<Secret>, CredentialError> {
         with_timeout(self.timeout, async {
             match &*self.backend {
@@ -400,6 +405,11 @@ impl CredentialStore for KeyringStore {
 impl CredentialStore for KeyringStore {
     fn backend(&self) -> Backend {
         Backend::Keyring
+    }
+
+    fn contains(&self, id: &str) -> Result<bool, CredentialError> {
+        // The method of the type, which does not read the secret.
+        Self::contains(self, id)
     }
 
     fn get(&self, _id: &str) -> Result<Option<Secret>, CredentialError> {

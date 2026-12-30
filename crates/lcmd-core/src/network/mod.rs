@@ -11,6 +11,7 @@ pub mod encrypted;
 mod keyed;
 pub mod known_hosts;
 mod location;
+pub mod plugin_passwords;
 pub mod ssh;
 pub mod ssh_alias;
 pub mod ssh_hostkey;

@@ -3500,3 +3500,39 @@ jobs (`jobs::overlaps` treats an empty list as overlapping nothing). The answer 
 cleaned in core (`CommandAnswer`): paths must be absolute, places must be the plugin's own.
 The app shows it in the window that ran it, and does not navigate away from a folder the user
 has gone to meanwhile. Choices to remember are kept until lcmd exits; passwords are not kept.
+
+**Forms, settings and their passwords.** What a form is, and whether values fit, is in
+`lcmd-plugin-protocol/src/form.rs`; the host checks everything again on its way to a plugin.
+The feature `forms` (`HostOptions::forms`) is off as long as the app shows no forms.
+
+- *Settings* (`lcmd-core/src/config/plugin_settings.rs`): `[plugin_settings."<id>"]` in
+  `settings.toml`, and `[plugin_settings_here."<id>"]` in `machine.toml` for fields with
+  `this_computer`. The sections are kept as they are in the file, also for a plugin that is not
+  installed, a field it does not have and a value that does not fit. A value counts in either
+  place, as a plugin may move a field; the next change moves it. A version of lcmd that does
+  not know the sections keeps unknown ones in `settings.toml`, so they are put back into
+  their files when these are read (`files::has_moved`).
+- `SavedPluginSettings` (`platform/plugins/settings.rs`) is a snapshot of them for the host,
+  replaced after a change of the configuration; nothing is locked while a plugin or a keyring
+  works. `replace` returns the plugins that have other settings now, and `remembered_parts`
+  says what of each is out of date: columns, views, listings of places or of archives.
+- *Last answers* of the forms of commands: `[[plugin_answers]]` in `state.toml`, by plugin,
+  command and form, never a password, bounded, the oldest dropped first. A job shows a form
+  through `Questions::form`; `FormQuestion::start` says what the fields hold at first, and
+  `AnswerMemory` takes the accepted answers until the app writes them once the job has ended.
+- *Passwords of settings* (`network/plugin_passwords.rs`) are kept like those of locations and
+  by the same setting. The id in the store is a digest of plugin and key, and encrypted text
+  is bound to it. `PluginPasswords` lists them: `machine.toml` says which are in the
+  keyring, and `[plugins."<id>"]` of `secrets.toml` has the encrypted ones. That name is one that
+  older versions pass over in this file; they leave the passwords out when they save, rather than
+  moving them to `settings.toml`.
+- `Config::saved_for_plugins` lists all of this, also for plugins that are not installed.
+- *Several passwords of a connection*: the first `secret` field is the location's own password.
+  The others are kept like passwords with a key, under a key that no plugin may send
+  (`form_passwords`), so a key of a plugin's choice never names a field.
+- *A command and the folder it was started in*: only when the location of the panel is a place of
+  the same plugin does the command get the settings of the connection and, with `of = "folder"`,
+  its password (`place_of_command`). A known password opens no dialog; one that is typed
+  then is for that command only.
+- `merge_settings` puts an edited connection form into the saved settings without losing what
+  the form does not know; `field_at_fault` gives the field a plugin blamed for an error.

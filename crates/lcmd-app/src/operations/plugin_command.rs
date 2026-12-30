@@ -68,6 +68,12 @@ impl Operations {
         let Some(command) = self.plugin_jobs.borrow_mut().remove(&id) else {
             return false;
         };
+        // The window it was started from, or this one when that is closed.
+        let window = job.origin.upgrade().or_else(|| self.window.upgrade());
+        // Also when the command failed after its form was accepted.
+        if let Some(window) = &window {
+            crate::plugins::settings::keep_answers(window);
+        }
         if !matches!(outcome, Outcome::Ok) {
             return false;
         }
@@ -77,8 +83,7 @@ impl Operations {
             .unwrap_or_else(PoisonError::into_inner)
             .take()
             .unwrap_or_default();
-        // The window it was started from, or this one when that is closed.
-        if let Some(window) = job.origin.upgrade().or_else(|| self.window.upgrade()) {
+        if let Some(window) = window {
             crate::plugins::commands::show_answer(
                 &window,
                 job.side,

@@ -5,7 +5,7 @@ use std::io::{self, Read};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use lcmd_plugin_protocol::form::{FormReply, FormRequest};
+use lcmd_plugin_protocol::form::{Field, FormReply, FormRequest};
 use lcmd_plugin_protocol::frame::{FrameKind, MAX_DATA};
 use lcmd_plugin_protocol::message::{AskParams, PasswordParams, Progress};
 use lcmd_plugin_protocol::{ErrorCode, ErrorReply};
@@ -91,10 +91,10 @@ pub trait Callbacks: Send + Sync {
 /// What a [`crate::PluginHost`] knows of the settings of plugins
 /// ([`crate::HostOptions::settings`]). Called on any thread.
 pub trait PluginSettings: Send + Sync {
-    /// The saved values of the settings of the plugin `plugin`, by the `key` of
-    /// their fields. The host checks them, fills the defaults and sends only
-    /// what the manifest declares, never a `secret`.
-    fn values(&self, plugin: &str) -> BTreeMap<String, Value>;
+    /// The saved values of the settings of the plugin `plugin`, whose manifest
+    /// declares `fields`, by the `key` of the fields. The host checks them, fills
+    /// the defaults and sends only what the manifest declares, never a `secret`.
+    fn values(&self, plugin: &str, fields: &[Field]) -> BTreeMap<String, Value>;
 
     /// The saved password of the `secret` setting `key`, without asking the
     /// user.

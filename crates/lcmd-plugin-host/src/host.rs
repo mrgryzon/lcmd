@@ -334,7 +334,7 @@ impl PluginHost {
             .options
             .settings
             .as_ref()
-            .map(|source| source.values(&manifest.id))
+            .map(|source| source.values(&manifest.id, fields))
             .unwrap_or_default();
         let values = serde_json::to_value(form::values_to_send(fields, &saved)).ok()?;
         if serde_json::to_vec(&values).ok()?.len() > form::MAX_SETTINGS {

@@ -9,7 +9,7 @@
 //! | `settings.toml` | universal behaviour: shortcuts, toolbar, view modes, colour rules, columns, rename presets |
 //! | `desktop.toml` | depends on the OS or desktop: terminal and editor commands, associations, fonts, icon themes, notifications |
 //! | `machine.toml` | this computer: bookmarks, network locations, buffer sizes and limits |
-//! | `secrets.toml` | encrypted passwords of saved network locations |
+//! | `secrets.toml` | encrypted passwords of saved network locations and of plugins |
 //! | `state.toml` (state folder) | what the app remembers: last dialog choices, panel ratio |
 //!
 //! [`SECTIONS`] is the one table that decides the file of every key. To add a
@@ -19,6 +19,8 @@
 use std::collections::BTreeMap;
 
 use toml::{Table, Value};
+
+use super::plugin_settings;
 
 /// The files the configuration is split over.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -75,8 +77,8 @@ impl ConfigFile {
                  # and limits. Back it up, but do not share it with other computers.\n"
             }
             Self::Secrets => {
-                "# lcmd passwords of saved network locations, encrypted with the key in\n\
-                 # credentials.key. Private: never share or publish this file.\n"
+                "# lcmd passwords of saved network locations and of plugins, encrypted with\n\
+                 # the key in credentials.key. Private: never share or publish this file.\n"
             }
             Self::State => {
                 "# lcmd remembered values (last dialog choices, panel sizes).\n\
@@ -258,11 +260,32 @@ pub const SECTIONS: &[Section] = &[
     whole("encode", State),
     whole("view_memory", State),
     whole(PLUGINS, Machine),
+    whole("plugin_settings", Settings),
+    whole("plugin_settings_here", Machine),
+    whole(PLUGIN_PASSWORDS, Machine),
+    whole("plugin_answers", State),
 ];
 
 /// The section of the trusted plugins. It counts only in its own file: a
 /// `settings.toml` taken from another computer must not turn a plugin on.
 pub(crate) const PLUGINS: &str = "plugins";
+
+/// Which passwords of plugins' settings are in the keyring; the encrypted ones are
+/// in `secrets.toml`, under [`PLUGINS`]: older versions take no notice of that key
+/// there, while they move one they do not know to `settings.toml`.
+const PLUGIN_PASSWORDS: &str = "plugin_passwords";
+
+/// Sections that older versions do not know and so move to `settings.toml` when
+/// they save.
+const MOVED_BY_OLDER: [&str; 3] = ["plugin_settings_here", PLUGIN_PASSWORDS, "plugin_answers"];
+
+/// Whether an older version has moved a section out of its file: the files are to be
+/// saved again, as what is in `settings.toml` may be shared between computers.
+pub(crate) fn has_moved(file: ConfigFile, table: &Table) -> bool {
+    MOVED_BY_OLDER
+        .iter()
+        .any(|key| table.contains_key(*key) && file_for(&[key]) != file)
+}
 
 fn section(name: &str) -> Option<&'static Section> {
     SECTIONS.iter().find(|section| section.name == name)
@@ -317,10 +340,23 @@ pub fn split(document: &Table) -> BTreeMap<ConfigFile, Table> {
             }
             continue;
         }
-        let value = if key == "network" {
-            take_secrets(value, &mut secrets)
-        } else {
-            value.clone()
+        let value = match key.as_str() {
+            "network" => take_secrets(value, &mut secrets),
+            PLUGIN_PASSWORDS => {
+                let mut value = value.clone();
+                let sealed = plugin_settings::take_sealed(&mut value);
+                if !sealed.is_empty() {
+                    files
+                        .entry(ConfigFile::Secrets)
+                        .or_default()
+                        .insert(PLUGINS.to_owned(), Value::Table(sealed));
+                }
+                if value.as_table().is_some_and(Table::is_empty) {
+                    continue;
+                }
+                value
+            }
+            _ => value.clone(),
         };
         match value {
             Value::Table(fields) if is_mixed(key) => {
@@ -396,10 +432,17 @@ pub fn merge(files: &[(ConfigFile, Table)]) -> Table {
     let mut result = Table::new();
     let mut version: Option<i64> = None;
     let mut secrets = Table::new();
+    let mut plugin_secrets = Table::new();
     for (file, table) in files {
         for (key, value) in table {
             if key == "version" {
                 version = version.max(value.as_integer());
+                continue;
+            }
+            if key == PLUGINS && *file == ConfigFile::Secrets {
+                if let Some(table) = value.as_table() {
+                    plugin_secrets.extend(table.clone());
+                }
                 continue;
             }
             if key == PLUGINS && *file != ConfigFile::Machine {
@@ -435,6 +478,12 @@ pub fn merge(files: &[(ConfigFile, Table)]) -> Table {
     }
     if !secrets.is_empty() {
         put_secrets(&mut result, &secrets);
+    }
+    if !plugin_secrets.is_empty() {
+        let passwords = result
+            .entry(PLUGIN_PASSWORDS)
+            .or_insert_with(|| Value::Table(Table::new()));
+        plugin_settings::put_sealed(passwords, plugin_secrets);
     }
     result.insert("version".to_owned(), Value::Integer(version.unwrap_or(1)));
     result

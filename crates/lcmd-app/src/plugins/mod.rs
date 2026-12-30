@@ -15,6 +15,7 @@ pub(crate) mod commands;
 pub(crate) mod fields;
 pub(crate) mod form;
 pub(crate) mod places;
+pub(crate) mod settings;
 pub(crate) mod viewers;
 
 #[cfg(test)]
@@ -106,9 +107,9 @@ fn archives(config: &PluginsConfig) -> Rc<PluginArchives> {
     if let Some(archives) = STATE.with_borrow(|state| state.archives.clone()) {
         return archives;
     }
-    let host = Arc::new(PluginHost::new(lcmd_core::plugins::host_options(
-        &language(),
-    )));
+    let mut options = lcmd_core::plugins::host_options(&language());
+    options.settings = Some(settings::saved());
+    let host = Arc::new(PluginHost::new(options));
     let archives = Rc::new(lcmd_core::plugins::archives(
         Arc::clone(&host),
         Some(Arc::new(lcmd_gio::guess_mime_type)),
@@ -185,10 +186,12 @@ fn push_configuration() {
     places::set_names(&locations, &systems.available());
 }
 
-/// Takes the saved places and the copy limit from a changed configuration.
+/// Takes the saved places, the copy limit and what is saved for plugins from a changed
+/// configuration.
 /// With a saved place of a plugin the host is made (to say why it cannot be
 /// opened), without one and with no plugin on nothing happens.
 pub(crate) fn configure(config: &Config) {
+    settings::configure(config);
     let locations: Vec<NetworkLocation> = config
         .network
         .locations

@@ -73,8 +73,17 @@ impl LcmdWindow {
             crate::network::ssh_alias::locations_changed(self);
             crate::network::ftp::set_locations(&self.config_snapshot().network.locations);
         }
-        if key == "network.locations" || key == "archives.max_entry_bytes" {
-            // The places of plugins: their connections and names.
+        if matches!(
+            key,
+            "network.locations"
+                | "archives.max_entry_bytes"
+                | "plugin_settings"
+                | "plugin_settings_here"
+                | "plugin_passwords"
+                | "plugin_answers"
+        ) {
+            // The places of plugins (their connections and names) and what is saved
+            // for plugins.
             crate::plugins::configure(&self.config_snapshot());
         }
         if key == "plugins.trusted" {

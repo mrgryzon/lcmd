@@ -9,9 +9,10 @@ use std::time::Duration;
 use lcmd_plugin_host::protocol::filesystem::{
     Ability, Connection, FileSystemType, PathParams, Place, Requests, SettingProblem, WRITE,
 };
+use lcmd_plugin_host::protocol::form::{Field, FieldKind};
 use lcmd_plugin_host::protocol::message::{AskParams, PasswordParams};
 use lcmd_plugin_host::protocol::{ErrorCode, ErrorReply};
-use lcmd_plugin_host::{Abandoned, Call, Callbacks, Event, PluginError, Problem};
+use lcmd_plugin_host::{Abandoned, Call, Callbacks, Event, PluginError, Problem, clean_text};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -24,6 +25,27 @@ use crate::vfs::CancelToken;
 
 /// How often a wait looks at its [`CancelToken`].
 const CANCEL_POLL: Duration = Duration::from_millis(20);
+
+/// What the key of a password starts with that belongs to a field of the form. No
+/// plugin may send such a key, so that a key of its choice is never taken for a field.
+const FIELD_KEY: &str = "\0field\0";
+
+/// The `secret` fields of a connection form, each with the key under which lcmd keeps
+/// its password; the first is the connection's own password, without a key. The keys
+/// are those of [`Connected::passwords`] and of
+/// [`NetworkLocation::credential_id`](crate::network::NetworkLocation::credential_id).
+#[must_use]
+pub fn form_passwords(spec: &FileSystemType) -> Vec<(&Field, Option<String>)> {
+    spec.fields
+        .iter()
+        .filter(|field| field.kind == FieldKind::Secret)
+        .enumerate()
+        .map(|(index, field)| {
+            let key = (index > 0).then(|| format!("{FIELD_KEY}{}", field.key));
+            (field, key)
+        })
+        .collect()
+}
 
 pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -182,6 +204,59 @@ impl Target {
         sign_in_key(&self.place)
     }
 
+    pub(super) fn settings(&self) -> Option<&BTreeMap<String, Value>> {
+        self.connection
+            .as_ref()
+            .map(|connection| &connection.settings)
+    }
+
+    fn sign_in<T>(&self, act: impl FnOnce(&mut SignIn) -> T) -> T {
+        let mut all = lock(&self.shared.sign_ins);
+        act(all.entry(self.sign_in_key()).or_default())
+    }
+
+    /// The password the user typed since lcmd runs, or a saved one that was not
+    /// refused.
+    pub(super) fn known_password(&self, key: &str) -> Option<Password> {
+        let (known, refused) = self.sign_in(|sign_in| {
+            (
+                sign_in.passwords.get(key).cloned(),
+                sign_in.refused.contains(key),
+            )
+        });
+        if known.is_some() || refused {
+            return known;
+        }
+        // Without the lock: the keyring may take its time.
+        let saved = self.shared.options.saved_password.as_ref()?(
+            &self.place,
+            Some(key).filter(|key| !key.is_empty()),
+        )?;
+        self.sign_in(|sign_in| {
+            sign_in
+                .passwords
+                .entry(key.to_owned())
+                .or_insert(saved)
+                .clone()
+                .into()
+        })
+    }
+
+    pub(super) fn password_question(
+        &self,
+        key: &str,
+        prompt: Option<&str>,
+        wrong: bool,
+    ) -> PasswordQuestion {
+        PasswordQuestion {
+            plugin: self.plugin_name.clone(),
+            place: self.place_name.clone(),
+            key: Some(key.to_owned()).filter(|key| !key.is_empty()),
+            prompt: prompt.map(str::to_owned),
+            wrong,
+        }
+    }
+
     /// Whether requests wait for each other.
     pub(super) fn takes_turns(&self) -> bool {
         self.spec.requests != Requests::Many
@@ -228,8 +303,17 @@ impl Target {
     /// server is gone has a kind that stands for a lost connection, as with other
     /// remote places: jobs then ask whether to try again, instead of skipping one
     /// file after the other.
-    fn failure(&self, error: PluginError, cancel: &CancelToken) -> VfsError {
+    fn failure(&self, mut error: PluginError, cancel: &CancelToken) -> VfsError {
         let location = self.place.to_uri();
+        if let Problem::Reply(reply) = &mut error.problem
+            && reply.field.as_ref().is_some_and(|name| {
+                let fields = &self.spec.fields;
+                fields.iter().all(|field| field.key != *name)
+            })
+        {
+            // Not of the form of this place.
+            reply.field = None;
+        }
         let lost = |kind, error: PluginError| VfsError::Io {
             location: location.clone(),
             source: io::Error::new(kind, error),
@@ -256,9 +340,11 @@ impl Target {
                     }
                     _ => gettext("There is a question to answer first. Connect again to see it."),
                 };
+                let mut reply = ErrorReply::new(code, text);
+                reply.field = error.field().map(str::to_owned);
                 lost(
                     io::ErrorKind::NotConnected,
-                    self.error(Problem::Reply(ErrorReply::new(code, text))),
+                    self.error(Problem::Reply(reply)),
                 )
             }
             Some(_) => error.into_vfs(&location),
@@ -573,73 +659,39 @@ struct Asker {
 
 impl Asker {
     fn sign_in<T>(&self, act: impl FnOnce(&mut SignIn) -> T) -> T {
-        let mut all = lock(&self.target.shared.sign_ins);
-        act(all.entry(self.target.sign_in_key()).or_default())
+        self.target.sign_in(act)
     }
 
-    fn known_password(&self, key: &str) -> Option<Password> {
-        let (known, refused) = self.sign_in(|sign_in| {
-            (
-                sign_in.passwords.get(key).cloned(),
-                sign_in.refused.contains(key),
-            )
-        });
-        if known.is_some() || refused {
-            return known;
-        }
-        // Without the lock: the keyring may take its time.
-        let saved = self.target.shared.options.saved_password.as_ref()?(
-            &self.target.place,
-            Some(key).filter(|key| !key.is_empty()),
-        )?;
-        self.sign_in(|sign_in| {
-            sign_in
-                .passwords
-                .entry(key.to_owned())
-                .or_insert(saved)
-                .clone()
-                .into()
-        })
-    }
-}
-
-impl Callbacks for Asker {
-    fn password(
+    /// The password kept under `key`: a known one, or else that the user types.
+    fn give(
         &self,
-        params: &PasswordParams,
+        key: &str,
+        prompt: Option<&str>,
+        wrong: bool,
         cancel: &CancelToken,
     ) -> Result<Password, ErrorReply> {
-        let key = params.key.as_deref().unwrap_or_default();
-        if params.wrong {
+        if wrong {
             self.sign_in(|sign_in| {
                 sign_in.passwords.remove(key);
                 sign_in.keep.remove(key);
                 sign_in.refused.insert(key.to_owned());
             });
-        } else if let Some(password) = self.known_password(key) {
+        } else if let Some(password) = self.target.known_password(key) {
             return Ok(password);
         }
         let Some(interactive) = &self.interactive else {
-            let code = if params.wrong {
+            let code = if wrong {
                 ErrorCode::WrongPassword
             } else {
                 ErrorCode::PasswordRequired
             };
             return Err(ErrorReply::new(code, "the user has to be asked"));
         };
-        let wrong = params.wrong || self.sign_in(|sign_in| sign_in.refused.contains(key));
+        let wrong = wrong || self.sign_in(|sign_in| sign_in.refused.contains(key));
+        let question = self.target.password_question(key, prompt, wrong);
         let given = interactive
             .questions
-            .password(
-                &PasswordQuestion {
-                    plugin: self.target.plugin_name.clone(),
-                    place: self.target.place_name.clone(),
-                    key: Some(key.to_owned()).filter(|key| !key.is_empty()),
-                    prompt: params.prompt.clone(),
-                    wrong,
-                },
-                cancel,
-            )
+            .password(&question, cancel)
             .ok_or_else(|| interactive.decline())?;
         self.sign_in(|sign_in| {
             sign_in.refused.remove(key);
@@ -653,6 +705,53 @@ impl Callbacks for Asker {
             }
         });
         Ok(given.password)
+    }
+}
+
+impl Callbacks for Asker {
+    fn password(
+        &self,
+        params: &PasswordParams,
+        cancel: &CancelToken,
+    ) -> Result<Password, ErrorReply> {
+        let key = params.key.as_deref().unwrap_or_default();
+        if key.starts_with(FIELD_KEY) {
+            // It would name the password of a field, which has a parameter.
+            return Err(ErrorReply::new(
+                ErrorCode::InvalidParams,
+                "not a valid \"key\"",
+            ));
+        }
+        self.give(key, params.prompt.as_deref(), params.wrong, cancel)
+    }
+
+    fn named_password(
+        &self,
+        params: &PasswordParams,
+        cancel: &CancelToken,
+    ) -> Result<Password, ErrorReply> {
+        let Some(field) = &params.field else {
+            return Err(ErrorReply::new(
+                ErrorCode::Unsupported,
+                "\"of\" is only for commands",
+            ));
+        };
+        // The host knows the fields of all file systems of the plugin, not which
+        // one the request is for.
+        let (field, key) = form_passwords(&self.target.spec)
+            .into_iter()
+            .find(|(secret, _)| secret.key == *field)
+            .ok_or_else(|| {
+                ErrorReply::new(ErrorCode::InvalidParams, "no such secret field here")
+            })?;
+        let label = clean_text(field.label_in(self.target.shared.host.language()));
+        let prompt = params.prompt.as_deref().unwrap_or(&label);
+        self.give(
+            key.as_deref().unwrap_or_default(),
+            Some(prompt),
+            params.wrong,
+            cancel,
+        )
     }
 
     fn ask(&self, params: &AskParams, cancel: &CancelToken) -> Result<String, ErrorReply> {

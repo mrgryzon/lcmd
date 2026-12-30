@@ -15,14 +15,18 @@ use std::time::{Duration, UNIX_EPOCH};
 use lcmd_plugin_host::protocol::command::{
     self, CommandSpec, Folder, FolderRef, Item, MAX_ITEMS, PlaceRef, RunParams, RunReply, Target,
 };
+use lcmd_plugin_host::protocol::form::{FormReply, FormRequest};
 use lcmd_plugin_host::protocol::message::{AskParams, PasswordParams, Progress};
-use lcmd_plugin_host::protocol::{ErrorReply, Manifest};
+use lcmd_plugin_host::protocol::{ErrorCode, ErrorReply, Manifest};
 use lcmd_plugin_host::{Callbacks, Event, PluginError, PluginHost, Problem, clean_text};
 
 use crate::i18n::gettext;
 use crate::jobs::{JobCtx, JobKind, JobPhase, JobProgress, Operation, Outcome, Plan};
 use crate::secret::Password;
-use crate::vfs::plugin::{ChoiceQuestion, PasswordQuestion, PluginPlace, Questions};
+use crate::vfs::plugin::{
+    AnswerMemory, ChoiceQuestion, CommandForms, CommandPlace, PasswordQuestion, PluginFileSystems,
+    PluginPlace, Questions,
+};
 use crate::vfs::{CancelToken, ReadSeek, VfsRegistry};
 use crate::{Entry, Location};
 
@@ -350,9 +354,36 @@ struct Asked {
     open: Mutex<HashMap<u32, Box<dyn ReadSeek + Send>>>,
     questions: Arc<dyn Questions>,
     remembered: RememberedChoices,
+    /// The place of the plugin the command was started in.
+    place: Option<CommandPlace>,
+    forms: CommandForms,
 }
 
 impl Callbacks for Asked {
+    fn named_password(
+        &self,
+        params: &PasswordParams,
+        cancel: &CancelToken,
+    ) -> Result<Password, ErrorReply> {
+        let refused = |reason| Err(ErrorReply::new(ErrorCode::Unsupported, reason));
+        if params.of.is_none() {
+            return refused("\"field\" is only for requests about places");
+        }
+        match &self.place {
+            Some(place) => place.password(
+                params.prompt.as_deref(),
+                params.wrong,
+                &*self.questions,
+                cancel,
+            ),
+            None => refused("the command was not started in a place of this plugin"),
+        }
+    }
+
+    fn form(&self, form: &FormRequest, cancel: &CancelToken) -> Result<FormReply, ErrorReply> {
+        self.forms.show(form, &*self.questions, cancel)
+    }
+
     fn password(
         &self,
         params: &PasswordParams,
@@ -461,6 +492,8 @@ pub struct PluginCommandRun {
     context: CommandContext,
     questions: Arc<dyn Questions>,
     remembered: RememberedChoices,
+    places: Option<PluginFileSystems>,
+    answers: Arc<AnswerMemory>,
     answer: Arc<Mutex<Option<CommandAnswer>>>,
 }
 
@@ -479,8 +512,25 @@ impl PluginCommandRun {
             context,
             questions,
             remembered,
+            places: None,
+            answers: Arc::default(),
             answer: Arc::default(),
         }
+    }
+
+    /// With the places of the plugins: a command started in one of its own plugin gets
+    /// the settings of the connection, and may ask for its password.
+    #[must_use]
+    pub fn with_places(mut self, places: PluginFileSystems) -> Self {
+        self.places = Some(places);
+        self
+    }
+
+    /// With the last answers of forms, which are changed when the user accepts one.
+    #[must_use]
+    pub fn with_answers(mut self, answers: Arc<AnswerMemory>) -> Self {
+        self.answers = answers;
+        self
     }
 
     /// Where the answer of the plugin is put.
@@ -503,7 +553,14 @@ impl PluginCommandRun {
             .manifest
             .as_ref()
             .map_err(|problem| error(problem.clone()))?;
-        let (params, sources) = params(&self.command, &self.context, self.host.language());
+        let (mut params, sources) = params(&self.command, &self.context, self.host.language());
+        let place = self
+            .places
+            .as_ref()
+            .and_then(|places| places.place_of_command(&manifest.id, &self.context.folder));
+        if let (Some(place), Some(folder)) = (&place, &mut params.folder.place) {
+            folder.settings = place.settings().cloned();
+        }
         let params = serde_json::to_value(params).map_err(|_| error(Problem::TooLong))?;
         let asked = Asked {
             plugin: self.command.plugin.clone(),
@@ -514,6 +571,14 @@ impl PluginCommandRun {
             open: Mutex::default(),
             questions: Arc::clone(&self.questions),
             remembered: Arc::clone(&self.remembered),
+            place,
+            forms: CommandForms {
+                plugin: self.command.plugin.clone(),
+                plugin_name: self.command.plugin_name.clone(),
+                command: self.command.spec.id.clone(),
+                title: self.command.title.clone(),
+                memory: Arc::clone(&self.answers),
+            },
         };
         ctx.set_progress(job_progress(&Progress::default()));
         let mut call = self.host.open(

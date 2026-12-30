@@ -131,6 +131,11 @@ pub trait CredentialStore {
     fn set(&mut self, id: &str, label: &str, secret: &Secret) -> Result<(), CredentialError>;
     /// Removes the password for `id`; succeeds when there is none.
     fn delete(&mut self, id: &str) -> Result<(), CredentialError>;
+    /// Whether a password is saved for `id`. A store that can tell without reading
+    /// the password does so.
+    fn contains(&self, id: &str) -> Result<bool, CredentialError> {
+        self.get(id).map(|found| found.is_some())
+    }
 }
 
 /// Passwords in memory: a test double and the reference behaviour.

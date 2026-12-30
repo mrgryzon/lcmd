@@ -11383,6 +11383,7 @@ msgid "Removed"
 msgstr ""
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Removing the password failed."
 msgstr ""
 
@@ -12206,6 +12207,7 @@ msgid "Saving the Right side failed: {error}"
 msgstr ""
 
 #: crates/lcmd-app/src/network/credentials.rs
+#: crates/lcmd-app/src/network/credentials/settings.rs
 msgid "Saving the password failed."
 msgstr ""
 
@@ -15052,6 +15054,7 @@ msgstr ""
 
 #. Translators: {plugin} is the name of a plugin, {place} that of a server or place.
 #: crates/lcmd-app/src/plugins/places.rs
+#: crates/lcmd-core/src/vfs/plugin/forms.rs
 msgid "The plugin “{plugin}” asks for the password of “{place}”."
 msgstr ""
 

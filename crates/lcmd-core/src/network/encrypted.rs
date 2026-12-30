@@ -224,7 +224,8 @@ pub fn open(key: &CredentialKey, id: &str, sealed: &str) -> Result<Secret, Crede
     Ok(Secret::new(text))
 }
 
-/// Passwords sealed into the settings file's location entries.
+/// Passwords sealed into the settings file's location entries, or (for the settings
+/// of plugins) into its `[plugins]` table.
 ///
 /// It works on a copy of the sealed values (`id → v1:…`, also of the passwords with a
 /// key, see [`NetworkLocation::credential_id`]); after changes,
@@ -257,6 +258,24 @@ impl EncryptedSettingsStore {
                 .collect(),
             changed: BTreeSet::new(),
         }
+    }
+
+    /// A store of these encrypted passwords by id, which are in no location;
+    /// [`Self::sealed`] tells what became of them.
+    pub(super) fn with_sealed(
+        key_path: PathBuf,
+        sealed: impl IntoIterator<Item = (String, String)>,
+    ) -> Self {
+        Self {
+            key_path,
+            sealed: sealed.into_iter().collect(),
+            changed: BTreeSet::new(),
+        }
+    }
+
+    /// The encrypted password `id`.
+    pub(super) fn sealed(&self, id: &str) -> Option<&str> {
+        self.sealed.get(id).map(String::as_str)
     }
 
     /// Whether anything was saved or deleted since this store was made.
@@ -305,6 +324,10 @@ impl CredentialStore for EncryptedSettingsStore {
         self.sealed.insert(id.to_owned(), sealed);
         self.changed.insert(id.to_owned());
         Ok(())
+    }
+
+    fn contains(&self, id: &str) -> Result<bool, CredentialError> {
+        Ok(self.sealed.contains_key(id))
     }
 
     fn delete(&mut self, id: &str) -> Result<(), CredentialError> {

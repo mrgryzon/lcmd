@@ -112,6 +112,8 @@ impl Harness {
         std::fs::write(directory.join("work/a.txt"), "alpha").unwrap();
         std::fs::write(directory.join("work/b.log"), "beta").unwrap();
         install();
+        // Before the window is made, as the app does.
+        crate::network::credentials::set_config_dir(Some(directory.join("config")));
         let mut store = ConfigStore::open(Some(&directory.join("config"))).unwrap();
         let mut plugins = PluginsConfig::default();
         plugins.turn_on(&find_plugins(&standard_folders())[0]);
@@ -630,4 +632,91 @@ fn the_context_menu_of_a_folder_with_a_command_fits_a_small_screen() {
         "{heights:?}"
     );
     harness.close_menu();
+}
+
+fn wait<T: 'static>(future: impl std::future::Future<Output = T> + 'static) -> T {
+    let result = Rc::new(RefCell::new(None));
+    let target = Rc::clone(&result);
+    glib::spawn_future_local(async move {
+        let value = future.await;
+        *target.borrow_mut() = Some(value);
+    });
+    pump_until("the store", || result.borrow().is_some());
+    result.take().unwrap()
+}
+
+#[test]
+#[ignore = "GUI test; run in its own process on an isolated display"]
+fn what_is_saved_for_a_plugin_reaches_the_host_and_can_be_removed() {
+    use crate::network::credentials::{self, settings as store};
+    use lcmd_core::network::{Backend, Secret};
+    use lcmd_core::plugins::PluginSettings as _;
+    const PASSWORD: &str = "s3cret of a setting";
+
+    let harness = Harness::new("PluginSettings", &[]);
+    let config = harness.directory.join("config");
+    credentials::disable_keyring();
+    let window = harness.window.clone();
+    let texts = || {
+        std::fs::read_dir(&config)
+            .unwrap()
+            .map(|file| std::fs::read(file.unwrap().path()).unwrap())
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+            .collect::<String>()
+    };
+    // As the host asks, on another thread.
+    let host_gets = |plugin: &'static str| {
+        let saved = super::super::settings::saved();
+        std::thread::spawn(move || {
+            saved.password(plugin, "token", &lcmd_core::CancelToken::default())
+        })
+        .join()
+        .unwrap()
+    };
+    assert!(host_gets(ID).is_err());
+
+    let target = window.clone();
+    let backend = wait(async move {
+        store::save(&target, ID, "token", "Test: Token", Secret::new(PASSWORD)).await
+    });
+    assert_eq!(backend, Ok(Backend::EncryptedSettings));
+    assert_eq!(host_gets(ID).unwrap().as_bytes(), PASSWORD.as_bytes());
+    assert!(host_gets("test.other").is_err());
+    assert!(!texts().contains(PASSWORD) && texts().contains("v1:"));
+    let target = window.clone();
+    assert!(wait(
+        async move { store::is_saved(&target, ID, "token").await }
+    ));
+    let target = window.clone();
+    assert!(!wait(
+        async move { store::is_saved(&target, ID, "other").await }
+    ));
+
+    // The answers of a form are written once a command has ended.
+    let answers = super::super::settings::answers();
+    let given = [("to".to_owned(), "Ann Example".into())].into();
+    answers.keep(ID, "message", "form", &given);
+    harness.run("message");
+    harness.wait_for_text("Done with 1");
+    pump_until("the answers", || texts().contains("Ann Example"));
+    assert!(answers.take_changed().is_none());
+
+    let target = window.clone();
+    assert_eq!(
+        wait(async move { store::forget_all(&target, ID).await }),
+        Ok(())
+    );
+    assert!(host_gets(ID).is_err());
+    assert!(window.config_snapshot().saved_for_plugins().is_empty());
+    assert!(!texts().contains("Ann Example") && !texts().contains("v1:"));
+
+    // Nothing is saved when the user wants no passwords saved.
+    window
+        .save_config_setting("network.credential_storage", &"never")
+        .unwrap();
+    let error = wait(async move {
+        store::save(&window, ID, "token", "Test: Token", Secret::new(PASSWORD)).await
+    });
+    assert!(error.unwrap_err().contains("turned off"));
+    assert!(host_gets(ID).is_err());
 }

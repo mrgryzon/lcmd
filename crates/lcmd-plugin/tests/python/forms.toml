@@ -1,0 +1,71 @@
+name = "Forms"
+version = "1.0"
+protocol = 1
+[program]
+interpreter = "python3"
+file = "forms_plugin.py"
+[[provides]]
+kind = "command"
+id = "go"
+title = "Go"
+for = "none"
+[[provides]]
+kind = "filesystem"
+scheme = "mail"
+label = "Mail"
+[[provides.fields]]
+key = "server"
+type = "text"
+label = "Server"
+required = true
+[[provides.fields]]
+key = "port"
+type = "number"
+label = "Port"
+default = 993
+[[provides.fields]]
+key = "proxy"
+type = "bool"
+label = "Use a proxy"
+[[provides.fields]]
+key = "proxy_host"
+type = "text"
+label = "Proxy"
+required = true
+show_if = { field = "proxy", is = [true] }
+[[provides.fields]]
+key = "password"
+type = "secret"
+label = "Password"
+[[provides.fields]]
+key = "proxy_password"
+type = "secret"
+label = "Password of the proxy"
+show_if = { field = "proxy", is = [true] }
+[[provides]]
+kind = "filesystem"
+scheme = "news"
+label = "News"
+[[provides.fields]]
+key = "group"
+type = "text"
+label = "Group"
+[[provides.fields]]
+key = "token"
+type = "secret"
+label = "Token"
+[settings]
+[[settings.fields]]
+key = "limit"
+type = "number"
+label = "Limit"
+default = 5
+[[settings.fields]]
+key = "folder"
+type = "text"
+label = "Folder"
+browse = "folder"
+[[settings.fields]]
+key = "api_key"
+type = "secret"
+label = "Key"

@@ -58,6 +58,18 @@ pub struct Config {
     pub view_memory: super::ViewMemoryConfig,
     /// The plugins the user has allowed (`machine.toml` only).
     pub plugins: super::PluginsConfig,
+    /// The settings of plugins, by plugin id.
+    #[serde(skip_serializing_if = "super::PluginSettingsConfig::is_empty")]
+    pub plugin_settings: super::PluginSettingsConfig,
+    /// Those that belong to this computer only (`machine.toml`).
+    #[serde(skip_serializing_if = "super::PluginSettingsConfig::is_empty")]
+    pub plugin_settings_here: super::PluginSettingsConfig,
+    /// The passwords among them (`secrets.toml`, or a note that the keyring has one).
+    #[serde(skip_serializing_if = "super::PluginPasswords::is_empty")]
+    pub plugin_passwords: super::PluginPasswords,
+    /// Last answers of the forms of plugins' commands (`state.toml`).
+    #[serde(skip_serializing_if = "super::PluginAnswers::is_empty")]
+    pub plugin_answers: super::PluginAnswers,
     #[serde(flatten)]
     pub extra: BTreeMap<String, toml::Value>,
 }
@@ -121,6 +133,10 @@ impl Default for Config {
             encode: crate::coding::EncodeConfig::default(),
             view_memory: super::ViewMemoryConfig::default(),
             plugins: super::PluginsConfig::default(),
+            plugin_settings: super::PluginSettingsConfig::default(),
+            plugin_settings_here: super::PluginSettingsConfig::default(),
+            plugin_passwords: super::PluginPasswords::default(),
+            plugin_answers: super::PluginAnswers::default(),
             extra: BTreeMap::new(),
         }
     }

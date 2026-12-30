@@ -337,13 +337,27 @@ impl PasswordError {
 /// found, permission denied, not supported), inside an I/O error of that kind.
 /// [`VfsError::from_io`] keeps such an error as it is.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
-#[error("{0}")]
-pub struct Explained(pub String);
+#[error("{sentence}")]
+pub struct Explained {
+    pub sentence: String,
+    /// The setting of the connection that is at fault, when the backend says so.
+    pub field: Option<String>,
+}
 
 impl Explained {
     /// The I/O error of `kind` that says `sentence`.
     pub fn into_io(sentence: impl Into<String>, kind: io::ErrorKind) -> io::Error {
-        io::Error::new(kind, Self(sentence.into()))
+        Self::at_field(sentence, kind, None)
+    }
+
+    /// [`Self::into_io`] with [`Self::field`].
+    pub fn at_field(
+        sentence: impl Into<String>,
+        kind: io::ErrorKind,
+        field: Option<String>,
+    ) -> io::Error {
+        let sentence = sentence.into();
+        io::Error::new(kind, Self { sentence, field })
     }
 }
 

@@ -170,7 +170,9 @@ fn run(window: &LcmdWindow, id: &str) {
         context,
         questions,
         REMEMBERED.with(Arc::clone),
-    );
+    )
+    .with_places(super::systems(&config))
+    .with_answers(super::settings::answers());
     window
         .operations()
         .run_plugin_command(run, &plugin, &title, side);

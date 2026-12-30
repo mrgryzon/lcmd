@@ -2,6 +2,7 @@
 mod failure_tests;
 mod files;
 mod migrate;
+pub(crate) mod plugin_settings;
 mod plugins;
 pub mod portable;
 pub mod removal;
@@ -13,6 +14,9 @@ mod view_memory;
 
 pub use files::{ConfigFile, SECTIONS, Section, file_for};
 pub use migrate::{CURRENT_CONFIG_VERSION, MigrationError, migrate};
+pub use plugin_settings::{
+    PluginAnswers, PluginPasswords, PluginSettingError, PluginSettingsConfig, SavedForPlugin,
+};
 pub use plugins::{PluginsConfig, TrustedPlugin};
 pub use schema::{
     ACCENT_COLORS, AdminCopyOwner, AppearanceConfig, ArchivesConfig, AssociationConfig,
