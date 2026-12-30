@@ -8686,6 +8686,15 @@ msgstr "MIME tips"
 msgid "MIME type reported by the file system"
 msgstr "Failu sistēmas ziņotais MIME tips"
 
+#. Translators: a file that holds many e-mail messages.
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid "Mailbox"
+msgstr "Pastkaste"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "Mailboxes are read-only"
+msgstr "Pastkastes ir tikai lasāmas"
+
 #: crates/lcmd-app/ui/generated/window.ui
 msgid "Main menu"
 msgstr "Galvenā izvēlne"
@@ -26403,6 +26412,23 @@ msgid_plural "{count} items found"
 msgstr[0] "atrasts {count} vienums"
 msgstr[1] "atrasti {count} vienumi"
 msgstr[2] "atrasts {count} vienumu"
+
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid ""
+"{count} message of this mailbox is not shown: the mailbox has too many "
+"messages."
+msgid_plural ""
+"{count} messages of this mailbox are not shown: the mailbox has too many "
+"messages."
+msgstr[0] ""
+"{count} šīs pastkastes ziņojums netiek rādīts: pastkastē ir pārāk daudz "
+"ziņojumu."
+msgstr[1] ""
+"{count} šīs pastkastes ziņojumi netiek rādīti: pastkastē ir pārāk daudz "
+"ziņojumu."
+msgstr[2] ""
+"{count} šīs pastkastes ziņojumu netiek rādīti: pastkastē ir pārāk daudz "
+"ziņojumu."
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "{count} more extended attribute is left out (Unpack skips it)"

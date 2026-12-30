@@ -8761,6 +8761,15 @@ msgstr "Τύπος MIME"
 msgid "MIME type reported by the file system"
 msgstr "Τύπος MIME που αναφέρεται από το σύστημα αρχείων"
 
+#. Translators: a file that holds many e-mail messages.
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid "Mailbox"
+msgstr "Γραμματοκιβώτιο"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "Mailboxes are read-only"
+msgstr "Τα γραμματοκιβώτια είναι μόνο για ανάγνωση"
+
 #: crates/lcmd-app/ui/generated/window.ui
 msgid "Main menu"
 msgstr "Κύριο μενού"
@@ -27003,6 +27012,20 @@ msgid "{count} item found"
 msgid_plural "{count} items found"
 msgstr[0] "Βρέθηκε {count} στοιχείο"
 msgstr[1] "Βρέθηκαν {count} στοιχεία"
+
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid ""
+"{count} message of this mailbox is not shown: the mailbox has too many "
+"messages."
+msgid_plural ""
+"{count} messages of this mailbox are not shown: the mailbox has too many "
+"messages."
+msgstr[0] ""
+"{count} μήνυμα αυτού του γραμματοκιβωτίου δεν εμφανίζεται: το "
+"γραμματοκιβώτιο έχει πάρα πολλά μηνύματα."
+msgstr[1] ""
+"{count} μηνύματα αυτού του γραμματοκιβωτίου δεν εμφανίζονται: το "
+"γραμματοκιβώτιο έχει πάρα πολλά μηνύματα."
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "{count} more extended attribute is left out (Unpack skips it)"

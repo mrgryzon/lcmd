@@ -8766,6 +8766,15 @@ msgstr "Tip MIME"
 msgid "MIME type reported by the file system"
 msgstr "Tipul MIME raportat de sistemul de fișiere"
 
+#. Translators: a file that holds many e-mail messages.
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid "Mailbox"
+msgstr "Cutie poștală"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "Mailboxes are read-only"
+msgstr "Cutiile poștale sunt doar pentru citire"
+
 #: crates/lcmd-app/ui/generated/window.ui
 msgid "Main menu"
 msgstr "Meniul principal"
@@ -26781,6 +26790,23 @@ msgid_plural "{count} items found"
 msgstr[0] "{count} element găsit"
 msgstr[1] "{count} elemente găsite"
 msgstr[2] "{count} de elemente găsite"
+
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid ""
+"{count} message of this mailbox is not shown: the mailbox has too many "
+"messages."
+msgid_plural ""
+"{count} messages of this mailbox are not shown: the mailbox has too many "
+"messages."
+msgstr[0] ""
+"{count} mesaj din această cutie poștală nu este afișat: cutia are prea multe "
+"mesaje."
+msgstr[1] ""
+"{count} mesaje din această cutie poștală nu sunt afișate: cutia are prea "
+"multe mesaje."
+msgstr[2] ""
+"{count} de mesaje din această cutie poștală nu sunt afișate: cutia are prea "
+"multe mesaje."
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "{count} more extended attribute is left out (Unpack skips it)"

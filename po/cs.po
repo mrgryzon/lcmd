@@ -8685,6 +8685,15 @@ msgstr "Typ MIME"
 msgid "MIME type reported by the file system"
 msgstr "Typ MIME hlášený souborovým systémem"
 
+#. Translators: a file that holds many e-mail messages.
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid "Mailbox"
+msgstr "Poštovní schránka"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "Mailboxes are read-only"
+msgstr "Poštovní schránky jsou jen pro čtení"
+
 #: crates/lcmd-app/ui/generated/window.ui
 msgid "Main menu"
 msgstr "Hlavní nabídka"
@@ -26401,6 +26410,21 @@ msgid_plural "{count} items found"
 msgstr[0] "Nalezena {count} položka"
 msgstr[1] "Nalezeny {count} položky"
 msgstr[2] "Nalezeno {count} položek"
+
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid ""
+"{count} message of this mailbox is not shown: the mailbox has too many "
+"messages."
+msgid_plural ""
+"{count} messages of this mailbox are not shown: the mailbox has too many "
+"messages."
+msgstr[0] ""
+"{count} zpráva této schránky není zobrazena: schránka má příliš mnoho zpráv."
+msgstr[1] ""
+"{count} zprávy této schránky nejsou zobrazeny: schránka má příliš mnoho "
+"zpráv."
+msgstr[2] ""
+"{count} zpráv této schránky není zobrazeno: schránka má příliš mnoho zpráv."
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "{count} more extended attribute is left out (Unpack skips it)"

@@ -12,7 +12,10 @@ use super::{
     SearchDiagnostic, SearchDiagnosticKind, SearchError, SearchEvent, SearchHit, SearchKind,
     SearchQuery, SearchStats, WALK_OPEN_FRAMES, WALK_QUEUE_CAPACITY,
 };
-use crate::vfs::archive::{ArchiveVfs, is_archive_name, is_outlook_name, is_unmarked_message};
+use crate::vfs::archive::{
+    ArchiveVfs, is_archive_name, is_mailbox_file, is_outlook_name, is_unmarked_message,
+    may_be_mailbox, needs_content_probe,
+};
 use crate::{CancelToken, Entry, EntryKind, Location, Vfs, VfsError, VfsRegistry};
 
 pub(super) enum ArchiveBackend<'a> {
@@ -35,6 +38,14 @@ impl ArchiveBackend<'_> {
         match self {
             Self::Default(archive) => archive.is_message(location, cancel),
             Self::Registry(registry) => registry.archives().is_message(location, cancel),
+        }
+    }
+
+    /// Whether the file at `location` is a mailbox by its content.
+    fn is_mailbox(&self, location: &Location, cancel: &CancelToken) -> Result<bool, VfsError> {
+        match self {
+            Self::Default(archive) => archive.is_mailbox(location, cancel),
+            Self::Registry(registry) => registry.archives().is_mailbox(location, cancel),
         }
     }
 
@@ -442,7 +453,9 @@ pub(super) fn walk_path(
 
     if metadata.is_file()
         && query.search_in_archives
-        && (archives.is_archive_name(&display_name) || is_unmarked_message(path))
+        && (archives.is_archive_name(&display_name)
+            || is_unmarked_message(path)
+            || is_mailbox_file(path))
         && (!is_symlink || query.follow_symlinks)
         && query.max_depth.is_none_or(|max_depth| depth < max_depth)
     {
@@ -547,14 +560,29 @@ pub(super) fn archive_root(container: Location) -> Location {
 }
 
 /// Whether `entry` is looked into: an archive by its name, or a file whose name messages
-/// saved by Outlook share with others ([`is_other_file`] then looks at its content).
+/// saved by Outlook or mailboxes share with others ([`is_other_file`] then looks at its
+/// content).
 fn may_be_archive(archives: &ArchiveBackend<'_>, entry: &Entry) -> bool {
     let name = entry.name.to_string_lossy();
-    archives.is_archive_name(&name) || is_outlook_name(&name)
+    archives.is_archive_name(&name)
+        || is_outlook_name(&name)
+        || is_mailbox_name(&name, &entry.location)
+}
+
+/// Whether the file `location` called `name` may be a mailbox. In archives and on servers,
+/// where a look at each file without an ending takes long, only `.mbox` and `.mbx` count.
+fn is_mailbox_name(name: &str, location: &Location) -> bool {
+    let folder = match location {
+        Location::Local(path) => path.parent().and_then(Path::file_name),
+        _ => None,
+    };
+    let folder = folder.map(|folder| folder.to_string_lossy());
+    may_be_mailbox(name, folder.as_deref())
+        && (matches!(location, Location::Local(_)) || needs_content_probe(name))
 }
 
 /// Whether `directory` is the root of a file that is only named like a message saved by
-/// Outlook: nothing to look into, and no error.
+/// Outlook or a mailbox: nothing to look into, and no error.
 fn is_other_file(
     archives: &ArchiveBackend<'_>,
     directory: &Location,
@@ -563,12 +591,18 @@ fn is_other_file(
     let Location::Archive { container, inner } = directory else {
         return Ok(false);
     };
-    let named = inner.0.as_os_str().is_empty()
-        && crate::location_name(container).is_some_and(|name| {
-            let name = name.to_string_lossy();
-            is_outlook_name(&name) && !archives.is_archive_name(&name)
-        });
-    Ok(named && !archives.is_message(container, cancel)?)
+    let Some(name) = crate::location_name(container).filter(|_| inner.0.as_os_str().is_empty())
+    else {
+        return Ok(false);
+    };
+    let name = name.to_string_lossy();
+    if archives.is_archive_name(&name) {
+        return Ok(false);
+    }
+    if is_outlook_name(&name) {
+        return Ok(!archives.is_message(container, cancel)?);
+    }
+    Ok(is_mailbox_name(&name, container) && !archives.is_mailbox(container, cancel)?)
 }
 
 #[allow(clippy::too_many_arguments)]

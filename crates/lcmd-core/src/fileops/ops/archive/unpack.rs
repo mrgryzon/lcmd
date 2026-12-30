@@ -28,10 +28,12 @@ use super::{
 };
 use crate::vfs::archive::member_names::MemberNames;
 
-/// Whether the jobs read `archive` through the browser: an e-mail message, and what a
-/// plugin reads.
+/// Whether the jobs read `archive` through the browser: an e-mail message, a mailbox, and
+/// what a plugin reads.
 fn read_by_browser(archive: &Path, ctx: &JobCtx) -> Result<bool, VfsError> {
-    if crate::vfs::archive::is_message_file(archive) {
+    if crate::vfs::archive::is_message_file(archive)
+        || crate::vfs::archive::is_mailbox_file(archive)
+    {
         return Ok(true);
     }
     let archives = ctx.registry.archives();

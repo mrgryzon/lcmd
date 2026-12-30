@@ -33,6 +33,7 @@ background jobs.
 | [Virtual disk images](disk-images.md#virtual-disk-images) | yes | yes | no | FAT and exFAT volumes | encrypted volumes and images | none |
 | [SquashFS, Snap, AppImage](#squashfs-images-snap-packages-and-appimages) | yes | yes | no | no | no | none |
 | [E-mail messages](#e-mail-messages) (`.eml`, `.msg`, `.oft`, files of a Maildir) | yes | yes | no | no | no | none |
+| [Mailboxes in one file](#mailboxes-in-one-file) (mbox: `/var/mail/ann`, `.mbox`, `.mbx`, folders of Thunderbird) | yes | yes | no | no | no | none |
 | Types of a [plugin](plugins.md) | yes | yes | if the plugin can | what the plugin can | | the plugin, turned on |
 
 lcmd has no RAR or 7z decoder of its own. It uses the programs installed on
@@ -47,7 +48,8 @@ installed" or "RAR support needs unrar or 7-Zip installed".
 - **Enter** on an archive opens it. **Ctrl+Page Down** always does, and so
   does the **Right** arrow in the Full view.
 - [E-mail messages](#e-mail-messages) open with **Ctrl+Page Down** and
-  **Right** only: **Enter** gives them to their application.
+  **Right** only: **Enter** gives them to their application. A
+  [mailbox](#mailboxes-in-one-file) that holds many messages opens with **Enter**, too.
 - **Ctrl+Page Up**, the `..` row and the **Left** arrow lead out again, to the
   folder that holds the archive, with the cursor on it.
 - Inside, the path reads `archive.zip!folder`.
@@ -450,7 +452,54 @@ to the view you want them in with **Add column…** in Preferences > Panels and 
 Of a damaged message you get what can be read. When the end of an attachment in a
 `.msg` file is missing, copying it and **Test archive** report an error. At most 1000 parts are shown, and
 20 levels of parts inside each other; `omitted.txt` then says how many are missing.
-Mailboxes in one file (`mbox`, Outlook's `.pst`) and `winmail.dat` do not open.
+Outlook's mailboxes (`.pst`, `.ost`) and `winmail.dat` do not open.
+
+## Mailboxes in one file
+
+Many mail programs keep all messages of a mailbox in one file (mbox): a mail server in
+`/var/mail/ann`, Thunderbird in files such as `Inbox` and `Sent`, and web mail services
+in the `.mbox` file they export. **Enter** opens such a file like a folder with one
+`.eml` file for each message:
+
+```
+2023-11-14 22.13.20 Ann Smith - Holiday pictures.eml
+2023-11-15 08.00.00 bob@example.org - Re_ Holiday pictures.eml
+```
+
+**Ctrl+Page Down** or **Right** on a message opens it, too, with its text and
+[attachments](#e-mail-messages). **F3** shows its source, **F5** copies it out, and
+**Enter** opens a copy of it in your mail program. lcmd never changes or locks the
+mailbox.
+
+- **The name** starts with the time the message was sent, so sorting by name is sorting
+  by time. It is in UTC, not in your time zone, to be the same everywhere. Without a
+  date in the message it is the time it was stored. Messages with the same name are
+  numbered: `… (2).eml`.
+- **The content** is what the file holds, byte for byte, without the line `From …` that
+  separates the messages. Programs that store a message put a `>` before each line of
+  its text that starts with "From ". Nothing in the file says whether such a `>` was
+  there from the start, so lcmd leaves it: you may see `>From` in a text.
+- **Deleted messages.** Thunderbird only marks a message as deleted and keeps it in the
+  file until the folder is compacted. lcmd shows such messages, with ` (deleted)` at
+  the end of the name.
+- The message in which Dovecot and Pine keep their own data ("DON'T DELETE THIS
+  MESSAGE") is left out.
+- The columns Sender, Subject and Message date stay empty here; the names say the same.
+
+**Which files are mailboxes.** The content decides, and lcmd looks at it only when you
+open the file, for these names: `.mbox` and `.mbx`, names without an ending (`Sent`), and
+any name in a folder called `mail`, `Mail` or `Local Folders` or in a `.sbd` folder of
+Thunderbird, unless it is one of an archive or disk image (`old.zip`, `Sent.001`). A text
+that starts with the word "From" stays a text. **Ctrl+Page Down** opens a mailbox of any other name. A compressed mailbox (`2023.mbox.gz`) opens as a
+[compressed file](#what-is-supported) with the mailbox in it. **Search inside archives**
+looks into mailboxes on this computer; inside archives and on servers only into those
+called `.mbox` or `.mbx`.
+
+**Large mailboxes** are read once from start to end before the list appears, which takes a
+while for several GB, and longer from a server; you can cancel it. At most 450,000 messages are
+shown; `omitted.txt` then says how many are missing. When new mail arrives while a
+mailbox is open, a message that is being read ends with an error rather than with a
+piece of another one; refresh the panel to see the new mail.
 
 ## Names and links in archives
 

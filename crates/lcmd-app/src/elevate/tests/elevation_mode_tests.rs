@@ -676,6 +676,33 @@ fn elevation_mode_path_bar_opens_what_only_the_administrator_may_read() {
     );
 }
 
+/// Which files are mailboxes is decided by content, which only the helper may read.
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn elevation_mode_opens_a_mailbox_only_the_administrator_may_read() {
+    let h = Harness::new("elevmode-mailbox");
+    use_privileged_helper();
+    let locked = admin_only_folder(&h);
+    std::fs::write(
+        h.root.join("for-helper").join("ann"),
+        "From bob@example.org Tue Nov 14 22:13:20 2023\nFrom: bob@example.org\n\
+         Subject: Hello\n\nText.\n",
+    )
+    .unwrap();
+    h.enter();
+    enter_path(&h, &locked.display().to_string());
+    h.wait("the folder", &|| h.listed(Side::Left, "ann"));
+    h.select(Side::Left, "ann");
+    h.window.focus_active_panel();
+    h.press(&["Return"]);
+    h.wait("the mailbox", &|| {
+        h.listed(
+            Side::Left,
+            "2023-11-14 22.13.20 bob@example.org - Hello.eml",
+        )
+    });
+}
+
 #[test]
 #[ignore = "requires a graphical display; run in its own process"]
 fn elevation_mode_is_not_started_by_a_path_the_user_may_not_read() {

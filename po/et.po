@@ -8613,6 +8613,15 @@ msgstr "MIME-tüüp"
 msgid "MIME type reported by the file system"
 msgstr "Failisüsteemi teatatud MIME-tüüp"
 
+#. Translators: a file that holds many e-mail messages.
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid "Mailbox"
+msgstr "Postkast"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "Mailboxes are read-only"
+msgstr "Postkastid on kirjutuskaitstud"
+
 #: crates/lcmd-app/ui/generated/window.ui
 msgid "Main menu"
 msgstr "Peamenüü"
@@ -26253,6 +26262,20 @@ msgid "{count} item found"
 msgid_plural "{count} items found"
 msgstr[0] "Leitud {count} üksus"
 msgstr[1] "Leitud {count} üksust"
+
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid ""
+"{count} message of this mailbox is not shown: the mailbox has too many "
+"messages."
+msgid_plural ""
+"{count} messages of this mailbox are not shown: the mailbox has too many "
+"messages."
+msgstr[0] ""
+"{count} kirja sellest postkastist ei näidata: postkastis on liiga palju "
+"kirju."
+msgstr[1] ""
+"{count} kirja sellest postkastist ei näidata: postkastis on liiga palju "
+"kirju."
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "{count} more extended attribute is left out (Unpack skips it)"

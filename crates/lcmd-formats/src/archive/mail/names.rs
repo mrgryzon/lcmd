@@ -4,11 +4,13 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, Cursor, Read, Seek};
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::compound;
 use super::header::field_name;
 use super::stored::Storage;
 use crate::archive::{HEAD_BYTES, VIEW_DECODER_MEMORY, is_named_like_other_formats};
+use crate::time::civil_from_days;
 use crate::vfs::CancelToken;
 
 /// The members every message has the same names for.
@@ -298,6 +300,50 @@ pub(in crate::archive) fn message_called(subject: &str, suffix: &str) -> String 
         subject
     };
     format!("{name}{suffix}")
+}
+
+/// The most bytes of a sender in the name of a message of a mailbox.
+const MAX_SENDER: usize = 60;
+
+/// The name of a message of a mailbox: when it was sent, by whom and its subject.
+/// `time` is in UTC, whatever the time zone here is, so that names in their order are in
+/// order of time and always the same. `deleted`: marked so by the mail program.
+pub(in crate::archive) fn in_mailbox(
+    time: Option<SystemTime>,
+    sender: Option<&str>,
+    subject: Option<&str>,
+    deleted: bool,
+) -> String {
+    let seconds = time
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .and_then(|since| i64::try_from(since.as_secs()).ok());
+    let mut name = match seconds {
+        Some(seconds) => {
+            let (year, month, day) = civil_from_days(seconds.div_euclid(86_400));
+            let second = seconds.rem_euclid(86_400);
+            format!(
+                "{year:04}-{month:02}-{day:02} {:02}.{:02}.{:02}",
+                second / 3600,
+                second / 60 % 60,
+                second % 60
+            )
+        }
+        None => "0000-00-00 00.00.00".to_owned(),
+    };
+    let or = |text: Option<&str>, none: &str| {
+        let text = clean(text.unwrap_or_default());
+        if text.is_empty() {
+            none.to_owned()
+        } else {
+            text
+        }
+    };
+    name.push(' ');
+    name.push_str(cut(&or(sender, "(no sender)"), MAX_SENDER));
+    name.push_str(" - ");
+    name.push_str(&or(subject, "(no subject)"));
+    let ending = if deleted { " (deleted).eml" } else { SUFFIX };
+    format!("{}{ending}", cut(&name, MAX_NAME - ending.len()))
 }
 
 /// The name of an attachment that has none, by its type.

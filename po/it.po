@@ -8709,6 +8709,15 @@ msgstr "Tipo MIME"
 msgid "MIME type reported by the file system"
 msgstr "Tipo MIME comunicato dal file system"
 
+#. Translators: a file that holds many e-mail messages.
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid "Mailbox"
+msgstr "Casella di posta"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "Mailboxes are read-only"
+msgstr "Le caselle di posta sono in sola lettura"
+
 #: crates/lcmd-app/ui/generated/window.ui
 msgid "Main menu"
 msgstr "Menu principale"
@@ -26726,6 +26735,20 @@ msgid "{count} item found"
 msgid_plural "{count} items found"
 msgstr[0] "{count} elemento trovato"
 msgstr[1] "{count} elementi trovati"
+
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid ""
+"{count} message of this mailbox is not shown: the mailbox has too many "
+"messages."
+msgid_plural ""
+"{count} messages of this mailbox are not shown: the mailbox has too many "
+"messages."
+msgstr[0] ""
+"{count} messaggio di questa casella di posta non è mostrato: la casella ha "
+"troppi messaggi."
+msgstr[1] ""
+"{count} messaggi di questa casella di posta non sono mostrati: la casella ha "
+"troppi messaggi."
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "{count} more extended attribute is left out (Unpack skips it)"

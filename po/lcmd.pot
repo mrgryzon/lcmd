@@ -8132,6 +8132,15 @@ msgstr ""
 msgid "MIME type reported by the file system"
 msgstr ""
 
+#. Translators: a file that holds many e-mail messages.
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid "Mailbox"
+msgstr ""
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "Mailboxes are read-only"
+msgstr ""
+
 #: crates/lcmd-app/ui/generated/window.ui
 msgid "Main menu"
 msgstr ""
@@ -24321,6 +24330,12 @@ msgstr[1] ""
 #: crates/lcmd-app/src/panel/pages.rs
 msgid "{count} item found"
 msgid_plural "{count} items found"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid "{count} message of this mailbox is not shown: the mailbox has too many messages."
+msgid_plural "{count} messages of this mailbox are not shown: the mailbox has too many messages."
 msgstr[0] ""
 msgstr[1] ""
 

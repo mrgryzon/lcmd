@@ -52,6 +52,10 @@
   have no room for says so. Columns you had turned on stay as
   they are. The button for making a column of your own is now called **New custom
   column…**.
+- Mailboxes in one file (mbox) open like a folder with one `.eml` file for each message:
+  those of a mail server (`/var/mail/ann`), of Thunderbird, and exported `.mbox` files.
+  The names say when a message was sent, by whom and its subject. Each message opens
+  again with its text and attachments. The mailbox is never changed.
 - The viewer (F3) colours the source of an e-mail message: header names and
   values, quoted lines, the signature and the borders between parts.
 - Split, Combine and Encode offer earlier targets in their folder field, accept

@@ -1508,6 +1508,13 @@ an archive type of a plugin claims is browsed, as its other names. Ctrl+Page Dow
 for a `.msg` or a Maildir name in an archive or on a server it looks at the content
 first (`needs_remote_probe`) and does nothing when the file is no message.
 
+**Mailboxes in one file.** Enter, Ctrl+Page Down and Right open them like folders. A
+local file is looked at when the key is pressed (`archive::is_archive_file`); a file on a
+server, in an archive or, in administrator mode, on this computer off the main thread
+(`LcmdWindow::needs_probe`, `probe_remote_archive`). When it is no mailbox, or cannot be
+read and is not called `.mbox` or `.mbx`, Enter goes on as for any file. GUI tests:
+`mailbox_tests`.
+
 ### Formatted view (JSON, JSONC, XML)
 
 A "Formatted" button next to Text re-indents a minified or badly indented

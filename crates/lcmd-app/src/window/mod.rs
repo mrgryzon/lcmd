@@ -878,7 +878,8 @@ fn archive_by_name(archives: &lcmd_core::vfs::ArchiveVfs, entry: &lcmd_core::Ent
 /// say), or a file in an archive that may be an e-mail message by a name that does not
 /// tell (`.msg`, such as one attached to another, or a file of a Maildir):
 /// [`LcmdWindow::probe_remote_archive`] reads it. Enter asks this only for files that
-/// are no messages ([`is_message_for_application`]).
+/// are no messages ([`is_message_for_application`]). Also a file that may be a mailbox by
+/// its name, on a server, in an archive or opened as administrator.
 pub(crate) fn needs_remote_probe(entry: &lcmd_core::Entry) -> bool {
     let name = entry.name.to_string_lossy();
     matches!(
@@ -886,19 +887,37 @@ pub(crate) fn needs_remote_probe(entry: &lcmd_core::Entry) -> bool {
         lcmd_core::EntryKind::File | lcmd_core::EntryKind::Symlink { to_dir: false, .. }
     ) && match &entry.location {
         Location::Remote { uri } => {
-            lcmd_gio::admin::local_path(uri).is_none()
-                && lcmd_core::vfs::archive::needs_content_probe(&name)
+            (lcmd_gio::admin::local_path(uri).is_none()
+                && lcmd_core::vfs::archive::needs_content_probe(&name))
+                || may_be_mailbox(entry)
         }
         Location::Archive { .. } => {
-            let folder = lcmd_core::parent_location(&entry.location)
-                .and_then(|folder| lcmd_core::location_name(&folder));
-            let folder = folder.as_ref().map(|folder| folder.to_string_lossy());
-            lcmd_core::vfs::archive::is_message_name(&name)
+            let folder = folder_name(entry);
+            (lcmd_core::vfs::archive::is_message_name(&name)
                 && lcmd_core::vfs::archive::needs_content_probe(&name)
-                && !lcmd_core::vfs::archive::is_outside_maildir(&name, folder.as_deref())
+                && !lcmd_core::vfs::archive::is_outside_maildir(&name, folder.as_deref()))
+                || may_be_mailbox(entry)
         }
         _ => false,
     }
+}
+
+/// The name of the folder `entry` is in.
+fn folder_name(entry: &lcmd_core::Entry) -> Option<String> {
+    let folder = lcmd_core::parent_location(&entry.location)?;
+    Some(
+        lcmd_core::location_name(&folder)?
+            .to_string_lossy()
+            .into_owned(),
+    )
+}
+
+/// Whether `entry` may be a mailbox in one file by its name and folder. Nothing is read.
+fn may_be_mailbox(entry: &lcmd_core::Entry) -> bool {
+    lcmd_core::vfs::archive::may_be_mailbox(
+        &entry.name.to_string_lossy(),
+        folder_name(entry).as_deref(),
+    )
 }
 
 /// Whether Ctrl+PgDn may open `entry` as an archive although its name says

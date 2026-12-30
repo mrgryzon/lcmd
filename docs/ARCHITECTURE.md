@@ -757,7 +757,8 @@ superfloppy images, read by the bounded reader in `archive/fat/`, detected by
 the boot sector in `Probe::head`) and `SquashFsFormat` (`archive/squashfs`,
 SquashFS 4.0 images and AppImages, below) and `MessageFormat`
 (`archive/message`, e-mail messages, below; asked first, as a compressed message
-would count as a single compressed file); plain TAR comes last, for content
+would count as a single compressed file) and `MailboxFormat` (`archive/mbox`, mailboxes
+in one file, below); plain TAR comes last, for content
 without a known signature whose first block is a TAR header with a valid
 checksum, or that starts with at least two zero blocks and holds nothing but
 zeros in `Probe::head` (an empty archive). The first format whose
@@ -813,10 +814,28 @@ A Maildir name is never one that another format or a plugin reads (`1700000000.b
 compressed file with such a name counts only when a header starts in it
 (`holds_message`, which decompresses at most the first 1 MiB of the file).
 
+**Mailboxes in one file.** `archive/mailbox_format.rs` lists the messages of an mbox
+file as `.eml` members; `mail/mailbox.rs` finds them. `Messages` reads the file once from
+start to end in a window of 1 MiB. A line separates two messages only when it is `From `
+with a date and a header field follows (Thunderbird's bare `From ` needs its
+`X-Mozilla-Status`). A `Content-Length` counts only when a separator or the end of the
+file is exactly where it points; until that is known, at most `MAX_PENDING` separators
+wait. A `>From ` is never undone, as nothing in the file says whether the `>` was added. A
+member keeps only its offset and size, so opening one seeks and reads nothing else, and
+the index needs less than 1 KiB for a message. Limits: `MAX_MESSAGES` and those of every
+archive. The names (`names::in_mailbox`) hold the time in UTC, so they do not depend on
+the time zone here.
+
+No name says for certain that a file is a mailbox, so the format has no suffixes.
+`MailboxName` tells which names are worth a look: `.mbox` and `.mbx` (also
+`needs_content_probe`), and names without an ending or in a folder of mailboxes. The look
+(`archive::is_archive_file`, `ArchiveVfs::is_mailbox`) comes when a file is opened and in
+the search, never when a folder is listed.
+
 **Columns of messages.** Sender, subject and date (`custom:mail:sender`, `…subject`,
 `…date`) are custom columns built into `CustomColumns` (ids with a `:`, which a
-column of the user cannot have), listed hidden in every view with columns; a hidden
-one is not even made. Their values are fields (`mail.*`, `tools/plugin_fields/messages.rs`)
+column of the user cannot have), offered in every view with columns and added with a
+button; one that is not shown is not even made. Their values are fields (`mail.*`, `tools/plugin_fields/messages.rs`)
 of the same store and reader as those of plugins: asked for the rows in view, and
 for all files when the folder is sorted by one (`window/field_sort.rs`), and given
 up with the row or the folder. The reader opens the file through the window's

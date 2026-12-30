@@ -59,8 +59,7 @@ fn right_on_file(window: &LcmdWindow, entry: &Arc<Entry>, is_dir: Option<bool>) 
         // Right browses archives and disk images like folders, whatever
         // "Open archives and disk images with Enter" says.
         window.enter_archive();
-    } else if window.config_snapshot().archives.enabled && crate::window::needs_remote_probe(entry)
-    {
+    } else if window.config_snapshot().archives.enabled && window.needs_probe(entry) {
         // A remote `.img` and the like: read it to see whether it is one.
         window.probe_remote_archive(entry.clone(), false);
     }

@@ -120,7 +120,9 @@ that contain the text are listed.
 
 Switch on **Search inside archives** in the Filters. When the
 search meets a ZIP, TAR, compressed TAR, 7z or RAR file it also searches the
-files inside it, with the same name, size, date and text conditions. Hits are
+files inside it, with the same name, size, date and text conditions. It also looks into
+[e-mail messages](archives.md#e-mail-messages) and
+[mailboxes](archives.md#mailboxes-in-one-file). Hits are
 shown as `archive.zip!folder/file.txt` and can be viewed (F3) and copied out
 like any other result.
 

@@ -1,12 +1,14 @@
 use std::sync::Arc;
 
 use gtk::prelude::*;
+use lcmd_core::vfs::archive::needs_content_probe;
 use lcmd_core::{Entry, Location, Msg, Side, SortKey};
 
 use super::LcmdWindow;
 use super::archive_by_name;
 use super::forced_archive;
 use super::is_message_for_application;
+use super::may_be_mailbox;
 use super::needs_remote_probe;
 use super::opens_as_archive;
 use crate::i18n::{Fill, gettext};
@@ -474,6 +476,10 @@ impl LcmdWindow {
             None if browse && archive_by_name(&self.registry().archives(), entry) => {
                 self.open_archive(entry.location.clone());
             }
+            // In administrator mode the helper may see what this process cannot.
+            None if browse && self.registry().is_elevated() && self.needs_probe(entry) => {
+                self.probe_remote_archive(entry.clone(), true);
+            }
             None => crate::launch::run_program::activate(self, entry),
             Some(false) if entry.is_link() && lcmd_core::trash::is_trash(&entry.location) => {
                 // The trash does not follow a link: there is nothing to open
@@ -495,7 +501,7 @@ impl LcmdWindow {
             Some(false) if browse && opens_as_archive(&self.registry().archives(), entry) => {
                 self.open_archive(entry.location.clone());
             }
-            Some(false) if browse && needs_remote_probe(entry) => {
+            Some(false) if browse && self.needs_probe(entry) => {
                 self.probe_remote_archive(entry.clone(), true);
             }
             Some(false) => self.activate_file(entry),
@@ -512,12 +518,23 @@ impl LcmdWindow {
         }
     }
 
+    /// Whether [`Self::probe_remote_archive`] has to look at `entry`, for which
+    /// [`opens_as_archive`] is false ([`needs_remote_probe`]). In administrator mode also
+    /// at a local file that may be a mailbox: this process may not read it.
+    pub(crate) fn needs_probe(&self, entry: &Entry) -> bool {
+        needs_remote_probe(entry)
+            || self.registry().is_elevated()
+                && matches!(entry.location, Location::Local(_))
+                && may_be_mailbox(entry)
+    }
+
     /// Decides by content whether the remote file `entry` (a name that needs
     /// it: `.img`, …) is a disc or disk image, reading its first bytes through
     /// GIO off the main thread, or whether a file on a server or in an archive is
-    /// a message (for Right), and then browses it like a folder. Otherwise
+    /// a message (for Right) or a mailbox, and then browses it like a folder. Otherwise
     /// `open_otherwise` has Enter go on as for any file (default application);
-    /// a file that cannot be read is browsed, so that the panel says why.
+    /// a file that cannot be read is browsed, so that the panel says why, unless it is
+    /// only without an ending, as mailboxes are.
     pub(crate) fn probe_remote_archive(
         &self,
         entry: std::sync::Arc<lcmd_core::Entry>,
@@ -525,11 +542,15 @@ impl LcmdWindow {
     ) {
         let weak = self.downgrade();
         let archives = self.registry().archives();
+        let mailbox = may_be_mailbox(&entry);
         glib::spawn_future_local(async move {
             let location = entry.location.clone();
             let name = entry.name.to_string_lossy().into_owned();
+            let unreadable = !mailbox || needs_content_probe(&name);
             let probed = gio::spawn_blocking(move || {
-                if matches!(location, Location::Archive { .. }) {
+                if mailbox {
+                    archives.is_mailbox(&location, &lcmd_core::CancelToken::default())
+                } else if matches!(location, Location::Archive { .. }) {
                     archives.is_message(&location, &lcmd_core::CancelToken::default())
                 } else {
                     lcmd_gio::vfs::probe_archive(&location, &name)
@@ -541,7 +562,7 @@ impl LcmdWindow {
             };
             // A failed read (or a panicked worker) is browsed, like an
             // unreadable local image.
-            if probed.map_or(true, |result| result.unwrap_or(true)) {
+            if probed.map_or(unreadable, |result| result.unwrap_or(unreadable)) {
                 window.open_archive(entry.location.clone());
             } else if open_otherwise {
                 window.activate_file(&entry);

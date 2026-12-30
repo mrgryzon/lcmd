@@ -8726,6 +8726,15 @@ msgstr "MIME tipas"
 msgid "MIME type reported by the file system"
 msgstr "Failų sistemos nurodytas MIME tipas"
 
+#. Translators: a file that holds many e-mail messages.
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid "Mailbox"
+msgstr "Pašto dėžutė"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "Mailboxes are read-only"
+msgstr "Pašto dėžutės tik skaitomos"
+
 #: crates/lcmd-app/ui/generated/window.ui
 msgid "Main menu"
 msgstr "Pagrindinis meniu"
@@ -26556,6 +26565,20 @@ msgid_plural "{count} items found"
 msgstr[0] "Rastas {count} elementas"
 msgstr[1] "Rasti {count} elementai"
 msgstr[2] "Rasta {count} elementų"
+
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid ""
+"{count} message of this mailbox is not shown: the mailbox has too many "
+"messages."
+msgid_plural ""
+"{count} messages of this mailbox are not shown: the mailbox has too many "
+"messages."
+msgstr[0] ""
+"Nerodomas {count} šios pašto dėžutės laiškas: dėžutėje per daug laiškų."
+msgstr[1] ""
+"Nerodomi {count} šios pašto dėžutės laiškai: dėžutėje per daug laiškų."
+msgstr[2] ""
+"Nerodoma {count} šios pašto dėžutės laiškų: dėžutėje per daug laiškų."
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "{count} more extended attribute is left out (Unpack skips it)"

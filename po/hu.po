@@ -8662,6 +8662,15 @@ msgstr "MIME-típus"
 msgid "MIME type reported by the file system"
 msgstr "A fájlrendszer által jelzett MIME-típus"
 
+#. Translators: a file that holds many e-mail messages.
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid "Mailbox"
+msgstr "Postafiók"
+
+#: crates/lcmd-app/src/operations/policy_ui.rs
+msgid "Mailboxes are read-only"
+msgstr "A postafiókok írásvédettek"
+
 #: crates/lcmd-app/ui/generated/window.ui
 msgid "Main menu"
 msgstr "Főmenü"
@@ -26542,6 +26551,18 @@ msgid "{count} item found"
 msgid_plural "{count} items found"
 msgstr[0] "{count} elem található"
 msgstr[1] "{count} elem található"
+
+#: crates/lcmd-formats/src/archive/mailbox_format.rs
+msgid ""
+"{count} message of this mailbox is not shown: the mailbox has too many "
+"messages."
+msgid_plural ""
+"{count} messages of this mailbox are not shown: the mailbox has too many "
+"messages."
+msgstr[0] ""
+"A postafiók {count} üzenete nem látható: a postafiókban túl sok üzenet van."
+msgstr[1] ""
+"A postafiók {count} üzenete nem látható: a postafiókban túl sok üzenet van."
 
 #: crates/lcmd-app/src/properties/general.rs
 msgid "{count} more extended attribute is left out (Unpack skips it)"

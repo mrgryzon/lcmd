@@ -48,16 +48,16 @@ Content-Transfer-Encoding: base64\r\n\
 iVBORw0KGgo=\r\n\
 --b--\r\n";
 
-struct Harness {
-    window: LcmdWindow,
-    message: PathBuf,
+pub(super) struct Harness {
+    pub(super) window: LcmdWindow,
+    pub(super) message: PathBuf,
     right: PathBuf,
     _app: libadwaita::Application,
 }
 
 impl Harness {
     /// `files`: what is in the folder of the left panel, the message first.
-    fn new(id: &str, files: &[(&str, &[u8])]) -> Self {
+    pub(super) fn new(id: &str, files: &[(&str, &[u8])]) -> Self {
         libadwaita::init().unwrap();
         gio::resources_register_include!("lcmd.gresource").unwrap();
         let app = libadwaita::Application::builder()
@@ -122,7 +122,7 @@ impl Harness {
         }
     }
 
-    fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
+    pub(super) fn wait(&self, what: &str, condition: &dyn Fn() -> bool) {
         let context = glib::MainContext::default();
         let deadline = Instant::now() + Duration::from_secs(10);
         while !condition() {
@@ -140,7 +140,7 @@ impl Harness {
     }
 
     /// Real XTEST keys.
-    fn press(&self, keys: &[&str]) {
+    pub(super) fn press(&self, keys: &[&str]) {
         let status = crate::tests::test_input::command("send_keys")
             .args(keys)
             .status()
@@ -149,21 +149,21 @@ impl Harness {
         Self::pump(Duration::from_millis(300));
     }
 
-    fn at(&self, inner: &str) -> Location {
+    pub(super) fn at(&self, inner: &str) -> Location {
         Location::Archive {
             container: Box::new(Location::local(&self.message)),
             inner: ArchivePath(inner.into()),
         }
     }
 
-    fn loaded(&self, location: &Location) -> bool {
+    pub(super) fn loaded(&self, location: &Location) -> bool {
         let state = self.window.state_snapshot();
         let tab = state.panel(Side::Left).active_tab();
         tab.location == *location && matches!(tab.load, LoadState::Loaded { .. })
     }
 
     /// The names in the left panel, sorted.
-    fn names(&self) -> Vec<String> {
+    pub(super) fn names(&self) -> Vec<String> {
         let mut names: Vec<String> = self
             .window
             .panel(Side::Left)
@@ -176,7 +176,7 @@ impl Harness {
     }
 
     /// The entry called `name` in the left panel.
-    fn entry(&self, name: &str) -> std::sync::Arc<lcmd_core::Entry> {
+    pub(super) fn entry(&self, name: &str) -> std::sync::Arc<lcmd_core::Entry> {
         let entries = self.window.panel(Side::Left).entries();
         entries
             .iter()
@@ -186,17 +186,17 @@ impl Harness {
     }
 
     /// Enter on the row `name` of the left panel.
-    fn enter(&self, name: &str) {
+    pub(super) fn enter(&self, name: &str) {
         self.key(name, "Return");
     }
 
     /// Ctrl+PgDn ("Browse inside") on the row `name` of the left panel.
-    fn browse(&self, name: &str) {
+    pub(super) fn browse(&self, name: &str) {
         self.key(name, "Control_L+Page_Down");
     }
 
     /// `key` with the cursor of the left panel on the row `name`.
-    fn key(&self, name: &str, key: &str) {
+    pub(super) fn key(&self, name: &str, key: &str) {
         self.select(name);
         self.window.panel(Side::Left).view().grab_focus();
         self.window.panel(Side::Left).focus_cursor_row();
@@ -204,12 +204,12 @@ impl Harness {
         self.press(&[key]);
     }
 
-    fn location(&self) -> Location {
+    pub(super) fn location(&self) -> Location {
         self.window.location(Side::Left)
     }
 
     /// Shows `location` in the left panel and waits for the row `name`.
-    fn go(&self, location: &Location, name: &str) {
+    pub(super) fn go(&self, location: &Location, name: &str) {
         self.window.dispatch(Msg::Navigate(location.clone()));
         self.wait(name, &|| {
             self.loaded(location) && self.names().iter().any(|found| found == name)
@@ -218,7 +218,7 @@ impl Harness {
 
     /// Enter on `name` gives a file of that name to the default application and
     /// the panel stays where it is.
-    fn enter_launches(&self, name: &str) {
+    pub(super) fn enter_launches(&self, name: &str) {
         let location = self.location();
         launch_seam::take_launched();
         self.enter(name);
@@ -233,7 +233,7 @@ impl Harness {
 
     /// Enter on the member `name` of an archive: the question, and then the
     /// temporary copy goes to the default application.
-    fn enter_opens_a_copy(&self, name: &str) {
+    pub(super) fn enter_opens_a_copy(&self, name: &str) {
         let location = self.location();
         archive_seam::take_opened();
         self.enter(name);
@@ -302,7 +302,7 @@ impl Harness {
         Self::pump(Duration::from_millis(100));
     }
 
-    fn enabled(&self, action: &str) -> bool {
+    pub(super) fn enabled(&self, action: &str) -> bool {
         self.window
             .lookup_action(action)
             .unwrap_or_else(|| panic!("no action {action}"))
@@ -313,7 +313,7 @@ impl Harness {
 impl Harness {
     /// F5 on the row `name` of the left panel, confirmed: waits for the copy in
     /// the right panel to hold `expected`.
-    fn copy_out(&self, name: &str, expected: &[u8]) {
+    pub(super) fn copy_out(&self, name: &str, expected: &[u8]) {
         self.select(name);
         self.window.panel(Side::Left).view().grab_focus();
         Self::pump(Duration::from_millis(200));
@@ -329,7 +329,7 @@ impl Harness {
 }
 
 /// The text shown by the inline viewer.
-fn viewer_text(harness: &Harness) -> String {
+pub(super) fn viewer_text(harness: &Harness) -> String {
     if !crate::viewer::viewer_integration::inline_viewer_active(&harness.window) {
         return String::new();
     }
@@ -492,7 +492,7 @@ fn kinds(id: &str) -> (Harness, Location) {
 }
 
 /// The folder of the messages as a location of a server: `file://`.
-fn served(harness: &Harness) -> Location {
+pub(super) fn served(harness: &Harness) -> Location {
     let folder = harness.message.parent().unwrap();
     Location::Remote {
         uri: gio::File::for_path(folder).uri().into(),

@@ -16,6 +16,14 @@ pub(super) fn field_name(line: &[u8]) -> Option<&[u8]> {
 /// The fields of the header `raw`, unfolded: names as written, values as text with
 /// encoded words still in them. Lines that belong to no field are left out.
 pub(super) fn fields(raw: &[u8]) -> impl Iterator<Item = (String, String)> + '_ {
+    fields_if(raw, |_| true)
+}
+
+/// Those of [`fields`] whose name `wanted` accepts; nothing is decoded of the others.
+pub(super) fn fields_if<'a>(
+    raw: &'a [u8],
+    wanted: impl Fn(&[u8]) -> bool + 'a,
+) -> impl Iterator<Item = (String, String)> + 'a {
     let mut lines = raw.split(|&byte| byte == b'\n').peekable();
     std::iter::from_fn(move || {
         loop {
@@ -23,7 +31,7 @@ pub(super) fn fields(raw: &[u8]) -> impl Iterator<Item = (String, String)> + '_ 
             if line.starts_with(b" ") || line.starts_with(b"\t") {
                 continue;
             }
-            let Some(name) = field_name(line) else {
+            let Some(name) = field_name(line).filter(|name| wanted(name)) else {
                 continue;
             };
             let name = String::from_utf8_lossy(name).into_owned();
@@ -77,7 +85,7 @@ pub(in crate::archive) fn as_text(raw: &[u8], cut: bool) -> String {
 
 /// Minutes east of UTC for a zone: `+0130`, or one of the names of RFC 822.
 /// An unknown zone counts as UTC, as RFC 5322 says.
-fn zone_minutes(zone: &str) -> i64 {
+pub(super) fn zone_minutes(zone: &str) -> i64 {
     let hours = match zone.to_ascii_uppercase().as_str() {
         "EDT" => -4,
         "EST" | "CDT" => -5,
@@ -102,13 +110,22 @@ fn zone_minutes(zone: &str) -> i64 {
     hours * 60
 }
 
+/// The number of the month whose English name starts `word` in the first three letters.
+pub(super) fn month(word: &str) -> Option<u8> {
+    const MONTHS: [&str; 12] = [
+        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+    ];
+    let start = word.get(..3)?;
+    (1..)
+        .zip(MONTHS)
+        .find(|(_, name)| start.eq_ignore_ascii_case(name))
+        .map(|(number, _)| number)
+}
+
 /// The time in a `Date` field: `Tue, 14 Nov 2023 22:13:20 +0100 (CET)`, also
 /// without the day of the week, the seconds or the zone, and with a year of two
 /// digits.
 pub(in crate::archive) fn date(value: &str) -> Option<SystemTime> {
-    const MONTHS: [&str; 12] = [
-        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
-    ];
     // Real dates are short.
     let value: String = value.chars().take(200).collect();
     let mut words = value
@@ -121,8 +138,7 @@ pub(in crate::archive) fn date(value: &str) -> Option<SystemTime> {
             .flatten()
     };
     let day = number(words.next()?, 2)?;
-    let month = words.next()?.to_ascii_lowercase();
-    let month = MONTHS.iter().position(|name| month.starts_with(name))? + 1;
+    let month = month(words.next()?)?;
     let year = words.next()?;
     let year = match (number(year, 4)?, year.len()) {
         (year @ 0..50, 2) => year + 2000,
@@ -137,7 +153,7 @@ pub(in crate::archive) fn date(value: &str) -> Option<SystemTime> {
     if !(1..=31).contains(&day) || hour > 23 || minute > 59 || second > 60 {
         return None;
     }
-    let days = days_from_civil(year, u8::try_from(month).ok()?, u8::try_from(day).ok()?);
+    let days = days_from_civil(year, month, u8::try_from(day).ok()?);
     let seconds = days * 86_400 + hour * 3600 + (minute - zone) * 60 + second;
     UNIX_EPOCH.checked_add(Duration::from_secs(u64::try_from(seconds).ok()?))
 }

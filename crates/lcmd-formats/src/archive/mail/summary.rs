@@ -236,7 +236,7 @@ fn unquoted(name: &str) -> String {
 
 /// One line of at most [`MAX_FIELD`] characters, without control characters and
 /// characters that turn the direction of text; `None` when nothing is left.
-fn clean(text: &str) -> Option<String> {
+pub(super) fn clean(text: &str) -> Option<String> {
     let mut out = String::new();
     let shown = text.trim().chars().filter(|&ch| {
         !matches!(

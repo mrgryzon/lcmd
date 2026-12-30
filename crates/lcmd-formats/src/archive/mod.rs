@@ -66,6 +66,7 @@ pub mod iso;
 mod iso_format;
 mod lzo;
 mod mail;
+mod mailbox_format;
 pub mod member_names;
 mod message_format;
 pub mod names;
@@ -96,6 +97,7 @@ pub use index::{
 };
 pub use iso_format::IsoFormat;
 pub use mail::summary::{MessageFields, may_be_message, message_fields};
+pub use mailbox_format::MailboxFormat;
 pub use message_format::{MessageFormat, may_be_outlook_message, outlook_text};
 pub use rar_format::RarFormat;
 pub use seven_zip_format::{SevenZipFormat, SpannedZipFormat};
@@ -109,6 +111,7 @@ pub use writable::{ArchiveWriter, FileWrite, WriteFailure, WriterContext};
 pub use zip_format::ZipFormat;
 pub use zip_format::{zip_member_is_dir, zip_member_name};
 
+use mail::mailbox::{self, MailboxName};
 use mail::names::MessageName;
 use rewritable::ArchiveRewriter;
 
@@ -375,6 +378,8 @@ pub struct Probe<'a> {
     /// The file is an e-mail message by its name and content, and no plugin reads files
     /// with its name.
     pub message: bool,
+    /// The file is a mailbox by its content, whatever its name, and no message.
+    pub mailbox: bool,
 }
 
 impl Probe<'_> {
@@ -657,7 +662,7 @@ pub trait ArchiveFormat: Send + Sync {
 }
 
 /// The built-in formats in detection order: e-mail messages (told by their names,
-/// and before the compressed files, as servers compress them), RAR, 7z, spanned ZIP (7-Zip), ZIP, compressed TAR (gzip,
+/// and before the compressed files, as servers compress them), mailboxes, RAR, 7z, spanned ZIP (7-Zip), ZIP, compressed TAR (gzip,
 /// bzip2, xz, zstd), single compressed files, `SquashFS` images (also `AppImage`
 /// programs), CD images (CUE sheets, raw
 /// sectors), disc images (UDF, ISO 9660), disk
@@ -668,6 +673,7 @@ pub fn builtin_formats() -> &'static [Arc<dyn ArchiveFormat>] {
     static FORMATS: LazyLock<Vec<Arc<dyn ArchiveFormat>>> = LazyLock::new(|| {
         let mut formats: Vec<Arc<dyn ArchiveFormat>> = vec![
             Arc::new(MessageFormat),
+            Arc::new(MailboxFormat),
             Arc::new(RarFormat::default()),
             Arc::new(SevenZipFormat::default()),
             Arc::new(SpannedZipFormat::default()),
@@ -767,6 +773,8 @@ pub fn loading_kind(name: &str, inner_is_root: bool) -> LoadingKind {
 /// A message (`.eml`, `.msg`, the files of a Maildir) must also be one by its content, and a file
 /// that is only named like those of a Maildir (`1700000000.M1P2.host`) must be in a
 /// folder `cur` or `new`.
+/// A mailbox is told by its content, and read for that only if its name or folder is one
+/// that mailboxes have ([`may_be_mailbox`]).
 /// Programs (`.exe`) are never archives here, even self-extracting ones:
 /// those are opened on request only ([`sfx`]).
 pub fn is_archive_file(name: &str, path: Option<&Path>) -> bool {
@@ -790,6 +798,22 @@ pub fn is_archive_file(name: &str, path: Option<&Path>) -> bool {
         || ((vdisk::has_disk_suffix(&lowercase) || vdisk::split::is_part_name(&lowercase))
             && vdisk::probe_file(path).is_some())
         || (name_has_suffix(&lowercase, ".bin") && cue::probe_raw_file(path))
+        || mailbox::probe_file(path)
+}
+
+/// Whether a file called `name` in the folder called `folder` may be a mailbox in one
+/// file, by these names alone: `.mbox`, `.mbx`, no ending, or any name in a folder of
+/// mailboxes (`/var/mail`). [`is_mailbox_file`] and [`ArchiveVfs::is_mailbox`] look.
+#[must_use]
+pub fn may_be_mailbox(name: &str, folder: Option<&str>) -> bool {
+    MailboxName::of(name, folder).is_some()
+}
+
+/// Whether the local file `path` is a mailbox by its name, its folder and its first
+/// bytes. Files that cannot be one by their names are not read.
+#[must_use]
+pub fn is_mailbox_file(path: &Path) -> bool {
+    mailbox::probe_file(path)
 }
 
 fn folder_name(path: &Path) -> Option<&str> {
@@ -875,9 +899,10 @@ fn is_named_like_other_formats(name: &str) -> bool {
         })
 }
 
-/// The names of images and volumes that [`probed_by_content`] knows.
+/// The names of images, volumes and mailboxes that [`probed_by_content`] knows.
 fn is_image_or_volume_name(lowercase_name: &str) -> bool {
     volumes::is_volume_name(lowercase_name)
+        || mailbox::is_marked(lowercase_name)
         || has_squashfs_suffix(lowercase_name)
         || name_has_suffix(lowercase_name, ".img")
         || fat::has_floppy_suffix(lowercase_name)
@@ -890,7 +915,8 @@ fn is_image_or_volume_name(lowercase_name: &str) -> bool {
 /// not be read: `Err` when `name` has an image suffix ([`is_archive_file`]
 /// reads those files) and the local file cannot be opened, typically for lack
 /// of permission. The caller can then open it as an archive anyway, so the
-/// user sees why it cannot be browsed instead of nothing happening.
+/// user sees why it cannot be browsed instead of nothing happening. A mailbox without
+/// an ending does not count here: most files with such a name are none.
 ///
 /// # Errors
 ///
@@ -904,7 +930,7 @@ pub fn probe_archive_file(name: &str, path: Option<&Path>) -> Result<bool, io::E
         return Ok(false);
     };
     if MessageName::of(name).is_none() && !probed_by_content(&name.to_ascii_lowercase()) {
-        return Ok(false);
+        return Ok(mailbox::probe_file(path));
     }
     fs::File::open(path)?;
     Ok(is_archive_file(name, Some(path)))
@@ -934,6 +960,9 @@ pub fn probe_archive_reader<R: Read + Seek>(name: &str, reader: &mut R, len: u64
     }
     if is_archive_name(name) {
         return true;
+    }
+    if may_be_mailbox(name, None) {
+        return mailbox::holds_messages(reader).unwrap_or(false);
     }
     let lowercase = name.to_ascii_lowercase();
     if !probed_by_content(&lowercase) {
@@ -1952,6 +1981,18 @@ impl ArchiveVfs {
         })
     }
 
+    /// Whether the file `container` is a mailbox in one file by its content, whatever its
+    /// name ([`may_be_mailbox`] tells which names to ask for).
+    ///
+    /// # Errors
+    ///
+    /// The file cannot be read, or the cancellation was requested.
+    pub fn is_mailbox(&self, container: &Location, cancel: &CancelToken) -> Result<bool, VfsError> {
+        let mut reader = self.container_read(container, cancel)?;
+        mailbox::holds_messages(reader.as_mut())
+            .map_err(|error| cancellation_error(container, cancel, error))
+    }
+
     /// The first format whose detection accepts the file `container`.
     fn detected(
         &self,
@@ -2085,6 +2126,9 @@ impl ArchiveVfs {
             }
             None => false,
         };
+        let mailbox = !message
+            && (mailbox::is_marked(&name) || !self.is_plugin_name(&name))
+            && mailbox::is_mailbox(&head[..filled]);
         let probe = Probe {
             name: &name,
             magic: &head[..filled.min(PROBE_BYTES)],
@@ -2098,6 +2142,7 @@ impl ArchiveVfs {
             sfx,
             volumes,
             message,
+            mailbox,
         };
         // A built-in format never declines: the ones after it are not asked.
         let mut formats = Vec::new();

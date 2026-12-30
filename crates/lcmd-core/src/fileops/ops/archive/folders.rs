@@ -14,8 +14,19 @@ use crate::{CancelToken, EntryKind, Location, VfsError, VfsRegistry};
 
 /// Endings of files that are opened as archives by their content only, so no
 /// format lists them: programs (self-extracting archives, `AppImage`), Snap
-/// packages and other `SquashFS` images, raw CD images, messages saved by Outlook.
-const CONTENT_SUFFIXES: &[&str] = &[".exe", ".appimage", ".snap", ".sfs", ".bin", ".msg", ".oft"];
+/// packages and other `SquashFS` images, raw CD images, messages saved by Outlook,
+/// mailboxes.
+const CONTENT_SUFFIXES: &[&str] = &[
+    ".exe",
+    ".appimage",
+    ".snap",
+    ".sfs",
+    ".bin",
+    ".msg",
+    ".oft",
+    ".mbox",
+    ".mbx",
+];
 
 /// The name used when nothing of the archive's name can be.
 const LAST_RESORT: &str = "archive";

@@ -11,6 +11,8 @@
 //! - [`mime`]: finds the parts of a message in one pass over it;
 //! - [`stored`]: how a mail server stores a message (compressed, encrypted);
 //! - [`summary`]: only sender, subject and date, from the start of the file;
+//! - [`mailbox`]: finds the messages of a mailbox in one file (mbox), which
+//!   [`super::MailboxFormat`] lists;
 //! - [`outlook`]: finds the same parts in a file of Outlook, with [`compound`] (the
 //!   file system in it), [`rtf`] (its texts in RTF) and [`rebuild`] (an attached
 //!   message as a file of its own).
@@ -24,6 +26,7 @@
 pub(super) mod body;
 pub(super) mod compound;
 pub(super) mod header;
+pub(super) mod mailbox;
 pub(super) mod mime;
 pub(super) mod names;
 pub(super) mod outlook;
@@ -33,6 +36,8 @@ pub(super) mod stored;
 pub(super) mod summary;
 pub(super) mod text;
 
+#[cfg(test)]
+mod mailbox_tests;
 #[cfg(test)]
 mod outlook_tests;
 #[cfg(test)]

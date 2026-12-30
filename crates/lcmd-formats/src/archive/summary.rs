@@ -176,10 +176,11 @@ pub fn summarize<R: Read + Seek>(
         tail: &tail[..tail_filled],
         deep: &deep[..deep_filled],
         // Summaries are of disc and disk images: no programs, no volumes,
-        // no messages.
+        // no messages or mailboxes.
         sfx: None,
         volumes: None,
         message: false,
+        mailbox: false,
     };
     let Some(format) = builtin_formats()
         .iter()
