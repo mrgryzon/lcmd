@@ -70,6 +70,7 @@ impl Harness {
         std::fs::write(left.join("a.txt"), "first").unwrap();
         std::fs::write(left.join("b.txt"), "second").unwrap();
         std::fs::write(left.join("check.sha256"), "0".repeat(64) + "  a.txt\n").unwrap();
+        std::fs::write(left.join("part.001"), "1").unwrap();
         crate::tests::test_input::write_zip(
             &left.join("c.zip"),
             &[("one.txt", "1"), ("two.txt", "2")],
@@ -499,7 +500,10 @@ fn a11y_audit_file_operation_dialogs() {
     h.scenario("unpack", &|h| h.action("unpack"));
     h.cursor_on(Side::Left, "a.txt");
     h.scenario("split", &|h| h.action("split"));
+    h.mark(Side::Left, &["part.001"]);
+    h.scenario("combine", &|h| h.action("combine"));
     h.scenario("encode", &|h| h.action("encode"));
+    h.scenario("decode", &|h| h.action("decode"));
     h.scenario("checksum create", &|h| h.action("checksum-create"));
     h.mark(Side::Left, &["check.sha256"]);
     h.scenario("checksum verify", &|h| h.action("checksum-verify"));

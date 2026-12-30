@@ -4422,6 +4422,10 @@ msgid "Decipher only"
 msgstr "Kun dekryptering"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Decode"
+msgstr "Dekod"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Decode files"
 msgstr "Dekod filer"
 
@@ -6291,6 +6295,10 @@ msgstr "Mappen finnes allerede"
 #: crates/lcmd-app/src/places/navigation/completion.rs
 msgid "Folder completion worker disconnected"
 msgstr "Arbeidsprosessen for mappefullføring ble frakoblet"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Folder for the decoded files"
+msgstr "Mappe for de dekodede filene"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Folder for the encoded files"
@@ -25437,7 +25445,7 @@ msgstr "denne mappen er kryptert med {mode}, som ikke støttes"
 msgid "this folder no longer exists"
 msgstr "denne mappen finnes ikke lenger"
 
-#: crates/lcmd-formats/src/image/mod.rs
+#: crates/lcmd-formats/src/image/bmp.rs crates/lcmd-formats/src/image/mod.rs
 msgid "this image format is not supported"
 msgstr "dette bildeformatet støttes ikke"
 
@@ -27845,6 +27853,7 @@ msgid "“{name}” contains read-only folders. Delete them anyway?"
 msgstr ""
 "«{name}» inneholder skrivebeskyttede mapper. Vil du slette dem likevel?"
 
+#: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid "“{name}” exists and is not a folder"
 msgstr "«{name}» finnes og er ikke en mappe"

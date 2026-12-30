@@ -28,7 +28,7 @@ use gtk::prelude::*;
 use lcmd_core::{Location, Msg, Side};
 
 use self::completion::install_completion;
-use self::path_bar::resolve_path;
+pub(crate) use self::path_bar::resolve_path;
 pub(crate) use self::populate::populate_places;
 use self::populate::{current_mounts, path_text, watch_mounts_while_open};
 pub(crate) use self::popup::info_row;

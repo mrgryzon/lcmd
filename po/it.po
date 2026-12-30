@@ -4461,6 +4461,10 @@ msgid "Decipher only"
 msgstr "Solo decifratura"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Decode"
+msgstr "Decodifica"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Decode files"
 msgstr "Decodifica file"
 
@@ -6347,6 +6351,10 @@ msgstr "La cartella esiste già"
 #: crates/lcmd-app/src/places/navigation/completion.rs
 msgid "Folder completion worker disconnected"
 msgstr "Il processo di completamento delle cartelle si è disconnesso"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Folder for the decoded files"
+msgstr "Cartella per i file decodificati"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Folder for the encoded files"
@@ -25785,7 +25793,7 @@ msgstr "questa cartella è cifrata con {mode}, che non è supportato"
 msgid "this folder no longer exists"
 msgstr "questa cartella non esiste più"
 
-#: crates/lcmd-formats/src/image/mod.rs
+#: crates/lcmd-formats/src/image/bmp.rs crates/lcmd-formats/src/image/mod.rs
 msgid "this image format is not supported"
 msgstr "questo formato di immagine non è supportato"
 
@@ -28219,6 +28227,7 @@ msgstr "«{name}» contiene cartelle di sola lettura"
 msgid "“{name}” contains read-only folders. Delete them anyway?"
 msgstr "«{name}» contiene cartelle di sola lettura. Eliminarle comunque?"
 
+#: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid "“{name}” exists and is not a folder"
 msgstr "«{name}» esiste e non è una cartella"

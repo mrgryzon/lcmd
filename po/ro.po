@@ -4504,6 +4504,10 @@ msgid "Decipher only"
 msgstr "Doar decifrare"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Decode"
+msgstr "Decodează"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Decode files"
 msgstr "Decodează fișiere"
 
@@ -6391,6 +6395,10 @@ msgstr "Dosarul există deja"
 #: crates/lcmd-app/src/places/navigation/completion.rs
 msgid "Folder completion worker disconnected"
 msgstr "Procesul de completare a dosarelor s-a deconectat"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Folder for the decoded files"
+msgstr "Dosarul pentru fișierele decodate"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Folder for the encoded files"
@@ -25824,7 +25832,7 @@ msgstr "acest dosar este criptat cu {mode}, care nu este acceptat"
 msgid "this folder no longer exists"
 msgstr "acest dosar nu mai există"
 
-#: crates/lcmd-formats/src/image/mod.rs
+#: crates/lcmd-formats/src/image/bmp.rs crates/lcmd-formats/src/image/mod.rs
 msgid "this image format is not supported"
 msgstr "acest format de imagine nu este acceptat"
 
@@ -28329,6 +28337,7 @@ msgstr "„{name}” conține dosare doar pentru citire"
 msgid "“{name}” contains read-only folders. Delete them anyway?"
 msgstr "„{name}” conține dosare doar pentru citire. Le ștergeți oricum?"
 
+#: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid "“{name}” exists and is not a folder"
 msgstr "„{name}” există și nu este un dosar"

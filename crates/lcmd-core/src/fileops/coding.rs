@@ -30,7 +30,8 @@ use crate::jobs::FailureText;
 use crate::jobs::{JobCtx, JobError, JobKind, JobProgress, Operation, Outcome, Plan};
 use crate::policy::FsOperation;
 use crate::split::{
-    Conflicts, Resolution, Staged, exists, fill, part_name, path_of, split_part_name,
+    Conflicts, Resolution, Staged, exists, fill, make_missing_folder, part_name, path_of,
+    split_part_name,
 };
 use crate::vfs::WriteOpts;
 use crate::{Location, VfsError};
@@ -496,15 +497,24 @@ pub struct DecodeFiles {
     pub inputs: Vec<Location>,
     /// The folder the decoded files go to.
     pub target_dir: Location,
+    make_folder: bool,
     total: u64,
 }
 
 impl DecodeFiles {
+    /// Creates the target folder, with its missing parents, when the job runs.
+    #[must_use]
+    pub fn making_folder(mut self, make: bool) -> Self {
+        self.make_folder = make;
+        self
+    }
+
     #[must_use]
     pub fn new(inputs: Vec<Location>, target_dir: Location) -> Self {
         Self {
             inputs,
             target_dir,
+            make_folder: false,
             total: 0,
         }
     }
@@ -558,6 +568,11 @@ impl Operation for DecodeFiles {
         let Some(first) = self.inputs.first() else {
             return Outcome::Ok;
         };
+        if self.make_folder
+            && let Err(error) = make_missing_folder(ctx, &self.target_dir)
+        {
+            return Outcome::Failed(FailureText::of(&error));
+        }
         let inputs = Inputs {
             ctx,
             locations: &self.inputs,
@@ -832,17 +847,26 @@ pub struct EncodeFiles {
     /// The folder the encoded files go to.
     pub target_dir: Location,
     pub options: EncodeOptions,
+    make_folder: bool,
     sizes: Vec<u64>,
     total: u64,
 }
 
 impl EncodeFiles {
+    /// Creates the target folder, with its missing parents, when the job runs.
+    #[must_use]
+    pub fn making_folder(mut self, make: bool) -> Self {
+        self.make_folder = make;
+        self
+    }
+
     #[must_use]
     pub fn new(sources: Vec<Location>, target_dir: Location, options: EncodeOptions) -> Self {
         Self {
             sources,
             target_dir,
             options,
+            make_folder: false,
             sizes: Vec::new(),
             total: 0,
         }
@@ -1094,6 +1118,11 @@ impl Operation for EncodeFiles {
         let ctx: &JobCtx = ctx;
         if self.sources.is_empty() {
             return Outcome::Ok;
+        }
+        if self.make_folder
+            && let Err(error) = make_missing_folder(ctx, &self.target_dir)
+        {
+            return Outcome::Failed(FailureText::of(&error));
         }
         let mut conflicts = Conflicts::new();
         let mut buffer = vec![0_u8; BUFFER];

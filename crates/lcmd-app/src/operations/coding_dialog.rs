@@ -8,8 +8,8 @@ use lcmd_core::coding::{DecodeFiles, EncodeConfig, EncodeFiles, Format, SplitUni
 
 use super::destination::Confirmation;
 use super::split_dialog::{
-    buttons, child_in, default_folder, dim_label, error_label, location_text, typed_folder,
-    when_folder_exists,
+    buttons, child_in, default_folder, dim_label, error_label, folder_field, remember_folder,
+    typed_folder, when_folder_usable,
 };
 #[allow(clippy::wildcard_imports)]
 use super::*;
@@ -56,6 +56,27 @@ impl EncodeForm {
                 .unwrap_or_default(),
         }
     }
+}
+
+/// "name · size" or "3 files · size": what the dialog works on.
+fn summary_label(entries: &[Arc<Entry>], total: u64) -> gtk::Label {
+    let total = crate::appearance::size_format::format(total);
+    let summary = if let [entry] = entries {
+        gettext("{name} · {size}")
+            .fill(&[("name", &entry.name.to_string_lossy()), ("size", &total)])
+    } else {
+        // Translators: {size} is a total size such as "1.5 GB".
+        ngettext(
+            "1 file · {size}",
+            "{n} files · {size}",
+            entries.len() as u64,
+        )
+        .fill(&[("size", &total)])
+    };
+    let summary = gtk::Label::new(Some(&summary));
+    summary.set_xalign(0.0);
+    summary.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+    summary
 }
 
 impl Operations {
@@ -106,30 +127,15 @@ impl Operations {
         let title = gettext("Encode files");
         let (dialog, content) = dialog(&window, &title);
         content.set_widget_name("encode-dialog");
-        let total_text = crate::appearance::size_format::format(total);
-        let summary = if let [name] = names.as_slice() {
-            gettext("{name} · {size}").fill(&[("name", name), ("size", &total_text)])
-        } else {
-            // Translators: {size} is a total size such as "1.5 GB".
-            ngettext("1 file · {size}", "{n} files · {size}", names.len() as u64)
-                .fill(&[("size", &total_text)])
-        };
-        let summary = gtk::Label::new(Some(&summary));
-        summary.set_xalign(0.0);
-        summary.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
-        content.append(&summary);
+        content.append(&summary_label(&entries, total));
 
-        let folder = gtk::Entry::new();
-        folder.set_widget_name("encode-folder");
-        folder.set_tooltip_text(Some(&gettext("Folder for the encoded files")));
-        crate::a11y::label(&folder, &gettext("Folder for the encoded files"));
-        folder.set_activates_default(true);
-        folder.set_text(&location_text(&default).unwrap_or_default());
-        content.append(&crate::dialogs::dialog_defaults::caption(
+        let folder = folder_field(
+            self,
+            &content,
+            "encode-folder",
             &gettext("Folder for the encoded files"),
-            &folder,
-        ));
-        content.append(&folder);
+            &default,
+        );
 
         let labels: Vec<&str> = Format::ALL.iter().map(|format| format.label()).collect();
         let format = gtk::DropDown::from_strings(&labels);
@@ -283,7 +289,7 @@ impl Operations {
         let close = dialog.downgrade();
         let weak_window = window.downgrade();
         let confirmation = Confirmation::new(&dialog, &folder, &[&submit]);
-        let proceed = Rc::new(move |target: Location| {
+        let proceed = Rc::new(move |target: Location, make: bool| {
             let config = form.config();
             if let Some(window) = weak_window.upgrade()
                 && config != window.config_snapshot().encode
@@ -291,6 +297,7 @@ impl Operations {
                 // A failure to write the state file must not stop the job.
                 let _ = window.save_config_setting("encode", &config);
             }
+            remember_folder(&this, &target);
             let options = config.options();
             let first = EncodeFiles::output_names(&names, &options)
                 .first()
@@ -300,7 +307,7 @@ impl Operations {
                 select: first.clone(),
             }));
             this.submit(
-                EncodeFiles::new(sources.clone(), target, options),
+                EncodeFiles::new(sources.clone(), target, options).making_folder(make),
                 JobName::same(gettext("Encode files")),
                 side,
                 keys.clone(),
@@ -321,17 +328,19 @@ impl Operations {
                 }
             };
             let proceed = Rc::clone(&proceed);
-            when_folder_exists(&confirmation, target, &error, move |target| proceed(target));
+            when_folder_usable(&confirmation, target, &error, move |target, make| {
+                proceed(target, make);
+            });
         });
         crate::dialogs::dialog_defaults::set_dialog_default(&dialog, &submit);
         self.form.set(Some(&dialog));
         dialog.present(Some(&window));
     }
 
-    /// Decodes the marked files (or the file under cursor) as a job into the
-    /// other panel's folder (this panel's when the other one cannot be
-    /// written). Marked files are read in name order, so the parts of a set
-    /// are joined.
+    /// Asks for a folder, the other panel's by default (this panel's when the
+    /// other one cannot be written), and decodes the marked files (or the file
+    /// under the cursor) into it as a job. Marked files are read in name order,
+    /// so the parts of a set are joined.
     pub fn decode_files(self: &Rc<Self>) {
         let Some(window) = self.window.upgrade() else {
             return;
@@ -353,7 +362,7 @@ impl Operations {
             );
             return;
         }
-        let Some(target) = default_folder(&window, side) else {
+        let Some(default) = default_folder(&window, side) else {
             window.notify(
                 crate::window::notice::Notice::new(gettext(
                     "Neither panel shows a folder the decoded files can be written to",
@@ -363,21 +372,69 @@ impl Operations {
             );
             return;
         };
+        let here = window.location(side);
         let mut inputs: Vec<Location> =
             entries.iter().map(|entry| entry.location.clone()).collect();
         decode_order(&mut inputs);
         let keys: Vec<EntryKey> = entries.iter().map(|entry| entry.key()).collect();
-        self.show_after(Some(ShowTarget {
-            directory: target.clone(),
-            select: None,
-        }));
-        self.submit(
-            DecodeFiles::new(inputs, target),
-            JobName::same(gettext("Decode files")),
-            side,
-            keys,
-            None,
-            false,
+
+        let title = gettext("Decode files");
+        let (dialog, content) = dialog(&window, &title);
+        content.set_widget_name("decode-dialog");
+        let total = entries.iter().filter_map(|entry| entry.size).sum();
+        content.append(&summary_label(&entries, total));
+        let folder = folder_field(
+            self,
+            &content,
+            "decode-folder",
+            &gettext("Folder for the decoded files"),
+            &default,
         );
+        let error = error_label("decode-error");
+        content.append(&error);
+        {
+            let error = error.clone();
+            folder.connect_changed(move |_| error.set_visible(false));
+        }
+
+        let submit = buttons(&content, &dialog, &gettext("Decode"), "decode-submit");
+        let this = self.clone();
+        let close = dialog.downgrade();
+        let confirmation = Confirmation::new(&dialog, &folder, &[&submit]);
+        let proceed = Rc::new(move |target: Location, make: bool| {
+            remember_folder(&this, &target);
+            this.show_after(Some(ShowTarget {
+                directory: target.clone(),
+                select: None,
+            }));
+            this.submit(
+                DecodeFiles::new(inputs.clone(), target).making_folder(make),
+                JobName::same(gettext("Decode files")),
+                side,
+                keys.clone(),
+                None,
+                false,
+            );
+            if let Some(dialog) = close.upgrade() {
+                dialog.close();
+            }
+        });
+        submit.connect_clicked(move |_| {
+            let target = match typed_folder(&here, &folder) {
+                Ok(target) => target,
+                Err(message) => {
+                    error.set_label(&message);
+                    error.set_visible(true);
+                    return;
+                }
+            };
+            let proceed = Rc::clone(&proceed);
+            when_folder_usable(&confirmation, target, &error, move |target, make| {
+                proceed(target, make);
+            });
+        });
+        crate::dialogs::dialog_defaults::set_dialog_default(&dialog, &submit);
+        self.form.set(Some(&dialog));
+        dialog.present(Some(&window));
     }
 }

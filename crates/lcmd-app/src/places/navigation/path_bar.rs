@@ -586,7 +586,7 @@ impl Navigation {
     }
 }
 
-pub(super) fn resolve_path(text: &str, current: &Location) -> PathBuf {
+pub(crate) fn resolve_path(text: &str, current: &Location) -> PathBuf {
     // `C:\x`, `c:/x`, `\\?\C:\x` and `//server/share` are all plain Windows paths.
     let typed = lcmd_core::platform::winpath::typed_path(text);
     let text = typed.as_ref();

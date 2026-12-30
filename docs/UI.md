@@ -466,6 +466,16 @@ closed, later toasts go in front of it, and it waits for the first listing and
 any dialog. Without such files nothing is shown. GUI tests:
 `operations/tests/unfinished_tests.rs`.
 
+## The target folder of Split, Combine, Encode and Decode
+
+Their folder field is the history entry of Unpack, with the history of Copy and
+Move (name masks left out), which read a typed folder the same way: relative to
+the active panel, `~` or a server address. The history keeps the whole path. A
+folder that is not there is made by the job (`making_folder`); a local file in
+the way is said in the dialog. Code: `folder_field` and `when_folder_usable` in
+`operations/split_dialog.rs`; GUI tests:
+`operations/tests/target_folder_tests.rs`.
+
 ## Copy and Move without the box
 
 The Copy and Move forms have the check "Always copy to the other panel and don't
@@ -535,7 +545,7 @@ No `adw::AlertDialog` is left.
 | Type | Examples | Widget | Width | Height |
 |---|---|---|---|---|
 | A. Question | delete and empty trash, overwrite conflict, operation error, read-only folders, not enough free space and files too large for the destination (Cancel is the default; `--ignored --filter free_space_tests`), save changes, discard changes, replace and delete in Synchronize, "Secret required", "Remove saved location" (only a location with a saved password), help | `QuestionDialog` (`adw::Dialog`) | 560 (`QUESTION_WIDTH`) | Natural; message wraps |
-| B. Form | Copy/Move (F5/F6), Unpack, Pack (their path fields are history entries, see below), Create link, New file, New folder, Rename, Split/Combine, Checksums, Find duplicates, Disk usage, archive password, select/unselect/filter pattern, Connect to server, Open with, font chooser, saved-location editor | `adw::Dialog` with a `.dialog-content` box | 480 (`FORM_WIDTH`); 520 (`WIDE_FORM_WIDTH`) with a list, a preview or long paths; 640 (`LARGE_WIDTH`) with several pages or a file list | Natural; a list inside scrolls (max about 60 % of the window) |
+| B. Form | Copy/Move (F5/F6), Unpack, Pack, Split/Combine, Encode/Decode (their path fields are history entries, see below), Create link, New file, New folder, Rename, Checksums, Find duplicates, Disk usage, archive password, select/unselect/filter pattern, Connect to server, Open with, font chooser, saved-location editor | `adw::Dialog` with a `.dialog-content` box | 480 (`FORM_WIDTH`); 520 (`WIDE_FORM_WIDTH`) with a list, a preview or long paths; 640 (`LARGE_WIDTH`) with several pages or a file list | Natural; a list inside scrolls (max about 60 % of the window) |
 | C. Progress | copy/move/delete/pack progress window | `gtk::Window` (modal-free, may go to the background) | 480 | Natural; fixed by ellipsized labels |
 | D. Tool | Search, Synchronize, Multi-rename, Viewer, Compare files, Preferences; Properties, Keyboard shortcuts | a page over the panels or a window of its own (see "Inline tool pages"); Properties is a large `adw::Dialog` | Saved or sized for content (760 to 1280); never smaller than 480 | Resizable, remembered |
 | E. Notice | "Nothing to do", copy finished, short errors | `AdwToast` (not a dialog) | n/a | n/a |

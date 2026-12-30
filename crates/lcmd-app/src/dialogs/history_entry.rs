@@ -1,6 +1,6 @@
 //! An entry with its history: the text field and, joined to it, a down-arrow
-//! button that opens a list of earlier entries (the Copy, Move, Unpack and
-//! Pack dialogs).
+//! button that opens a list of earlier entries (the Copy, Move, Unpack, Pack,
+//! Split, Combine, Encode and Decode dialogs).
 //!
 //! It is the editable combo box of the GNOME HIG built from current widgets:
 //! `GtkComboBoxText` with an entry and `GtkEntryCompletion` are deprecated.

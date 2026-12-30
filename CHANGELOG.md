@@ -29,6 +29,9 @@
   with the right letters, the headers, the attachments and attached messages. View
   them with F3, copy them out with F5, or search them with "Search inside archives".
   Nothing is changed.
+- Split, Combine and Encode offer earlier targets in their folder field, accept
+  `~` and make a folder that does not exist yet. Decode now asks for the folder
+  too, with the other panel's filled in.
 - BMP and ICO pictures are shown on Windows too: in the viewer, Quick View and as
   thumbnails. On every system, icon files show their largest picture with its
   transparency, and cursor files (CUR) are shown as pictures.

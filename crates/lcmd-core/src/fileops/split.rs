@@ -806,8 +806,35 @@ pub struct SplitFile {
     pub part_size: u64,
     /// Also write `<name>.sha256` of the original.
     pub checksum_file: bool,
+    make_folder: bool,
     size: u64,
     report: SharedSplitReport,
+}
+
+/// Creates `folder`, with its missing parents, when it does not exist: the
+/// folder typed as the target of a split, a join, an encoding or a decoding.
+pub(crate) fn make_missing_folder(ctx: &JobCtx, folder: &Location) -> Result<(), VfsError> {
+    let vfs = ctx.registry.resolve(folder);
+    let mut missing = Vec::new();
+    let mut next = Some(folder.clone());
+    // Whatever else a look at a folder answers, writing into it will tell.
+    while let Some(folder) = next
+        && vfs
+            .stat_with_cancel(&folder, &ctx.cancel)
+            .is_err_and(|error| error.is_not_found())
+    {
+        next = crate::parent_location(&folder);
+        missing.push(folder);
+    }
+    // The topmost first: a server makes one folder at a time.
+    for folder in missing.iter().rev() {
+        match vfs.create_dir(folder) {
+            Ok(()) => {}
+            Err(error) if error.is_already_exists() => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
 }
 
 impl SplitFile {
@@ -823,9 +850,17 @@ impl SplitFile {
             target_dir,
             part_size,
             checksum_file,
+            make_folder: false,
             size: 0,
             report: SharedSplitReport::default(),
         }
+    }
+
+    /// Creates the target folder, with its missing parents, when the job runs.
+    #[must_use]
+    pub fn making_folder(mut self, make: bool) -> Self {
+        self.make_folder = make;
+        self
     }
 
     /// The report the job fills.
@@ -1037,6 +1072,11 @@ impl Operation for SplitFile {
 
     #[allow(clippy::too_many_lines)]
     fn run(&mut self, ctx: &mut JobCtx) -> Outcome {
+        if self.make_folder
+            && let Err(error) = make_missing_folder(ctx, &self.target_dir)
+        {
+            return Outcome::Failed(FailureText::of(&error));
+        }
         let name = self.name();
         let count = part_count(self.size, self.part_size).unwrap_or(1);
         let mut parts = Vec::new();
@@ -1289,6 +1329,7 @@ pub struct JoinFiles {
     pub sha256_file: Option<Location>,
     /// The name of the original file, to find its line in the `.sha256` file.
     pub original_name: String,
+    make_folder: bool,
     report: SharedJoinReport,
     expected: CrcInfo,
     expected_sha256: Option<Check>,
@@ -1314,6 +1355,7 @@ impl JoinFiles {
                 crc_file,
                 sha256_file,
                 original_name,
+                make_folder: false,
                 report: report.clone(),
                 expected: CrcInfo::default(),
                 expected_sha256: None,
@@ -1322,6 +1364,13 @@ impl JoinFiles {
             },
             report,
         )
+    }
+
+    /// Creates the target folder, with its missing parents, when the job runs.
+    #[must_use]
+    pub fn making_folder(mut self, make: bool) -> Self {
+        self.make_folder = make;
+        self
     }
 
     fn store(&self, report: JoinReport) {
@@ -1421,6 +1470,12 @@ impl Operation for JoinFiles {
 
     #[allow(clippy::too_many_lines)]
     fn run(&mut self, ctx: &mut JobCtx) -> Outcome {
+        if self.make_folder
+            && let Some(folder) = crate::parent_location(&self.target)
+            && let Err(error) = make_missing_folder(ctx, &folder)
+        {
+            return Outcome::Failed(FailureText::of(&error));
+        }
         let total: u64 = self.sizes.iter().sum();
         let mut target = self.target.clone();
         let target_vfs = ctx.registry.resolve(&target);

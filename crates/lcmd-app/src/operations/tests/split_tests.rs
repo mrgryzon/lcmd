@@ -255,9 +255,8 @@ fn split_dialog_writes_parts_crc_and_sha256_files() {
         h.get::<gtk::Label>("split-note").label(),
         "The file is written as 1 part (name.001)"
     );
-    // A folder that does not exist is refused inline.
-    h.get::<gtk::Entry>("split-folder")
-        .set_text("/does/not/exist");
+    // A folder below a file is refused inline.
+    h.get::<gtk::Entry>("split-folder").set_text("a.txt/below");
     h.get::<gtk::Button>("split-submit").emit_clicked();
     assert!(h.get::<gtk::Label>("split-error").is_visible());
     assert!(h.find("split-dialog").is_some(), "dialog stays");

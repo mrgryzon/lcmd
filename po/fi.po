@@ -4425,6 +4425,10 @@ msgid "Decipher only"
 msgstr "Vain salauksen purku"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Decode"
+msgstr "Pura koodaus"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Decode files"
 msgstr "Pura tiedostojen koodaus"
 
@@ -6303,6 +6307,10 @@ msgstr "Kansio on jo olemassa"
 #: crates/lcmd-app/src/places/navigation/completion.rs
 msgid "Folder completion worker disconnected"
 msgstr "Kansioiden täydennyksen työsäie katkaisi yhteyden"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Folder for the decoded files"
+msgstr "Purettujen tiedostojen kansio"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Folder for the encoded files"
@@ -25505,7 +25513,7 @@ msgstr "tämä kansio on salattu tilassa {mode}, jota ei tueta"
 msgid "this folder no longer exists"
 msgstr "tätä kansiota ei enää ole"
 
-#: crates/lcmd-formats/src/image/mod.rs
+#: crates/lcmd-formats/src/image/bmp.rs crates/lcmd-formats/src/image/mod.rs
 msgid "this image format is not supported"
 msgstr "tätä kuvamuotoa ei tueta"
 
@@ -27930,6 +27938,7 @@ msgstr "”{name}” sisältää vain luku -kansioita"
 msgid "“{name}” contains read-only folders. Delete them anyway?"
 msgstr "”{name}” sisältää vain luku -kansioita. Poistetaanko ne silti?"
 
+#: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid "“{name}” exists and is not a folder"
 msgstr "”{name}” on olemassa eikä ole kansio"

@@ -161,7 +161,7 @@ and link loops end.
 **To split** the file under the cursor, for example for a FAT32 stick, choose
 Files > **Split file…**. The dialog asks for:
 
-- the folder (the other panel's by default),
+- the folder (the other panel's by default; see [below](#the-target-folder)),
 - the part size: 1.44 MB floppy disk, 100 MB, 650 MB or 700 MB CD, 4095 MB for
   FAT32, 4.7 GB DVD, or your own size in KiB, MiB, GiB, KB, MB or GB,
 - "Create a checksum file" (on by default).
@@ -197,6 +197,14 @@ plain file names, without folders.
 Both work with parts in archives and on network places that can be read and
 written.
 
+### The target folder
+
+Split, Combine, Encode and Decode ask where to write in the same kind of field.
+Type a folder relative to the one of the active panel, a full path, `~` for your
+home folder or the address of a server (such as `sftp://host/folder`). A folder
+that does not exist yet is made, with its parents. The arrow next to the field
+(or Alt+Down) lists earlier targets; this is the history of Copy and Move.
+
 ## Encoding and decoding files
 
 **To encode** the marked files (or the one under the cursor) as text, choose
@@ -215,8 +223,9 @@ into parts of a number of lines, KiB or MiB (`name.b64.001`, `name.b64.002`;
 yEnc parts are real yEnc parts with their own CRC-32). The choices are
 remembered.
 
-**To decode**, choose Files > **Decode file…**. The files go into the other
-panel's folder. The format is recognised by itself. Marked parts are read in name
+**To decode**, choose Files > **Decode file…**, choose the folder (the other
+panel's by default, so Enter is enough; see [above](#the-target-folder)). The
+format is recognised by itself. Marked parts are read in name
 order and joined, an input may hold several files, and a `.eml` message gives
 every attachment and inline part that has a file name.
 

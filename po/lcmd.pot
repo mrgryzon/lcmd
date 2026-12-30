@@ -4159,6 +4159,10 @@ msgid "Decipher only"
 msgstr ""
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Decode"
+msgstr ""
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Decode files"
 msgstr ""
 
@@ -5950,6 +5954,10 @@ msgstr ""
 
 #: crates/lcmd-app/src/places/navigation/completion.rs
 msgid "Folder completion worker disconnected"
+msgstr ""
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Folder for the decoded files"
 msgstr ""
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
@@ -25655,6 +25663,7 @@ msgstr ""
 msgid "“{name}” contains read-only folders. Delete them anyway?"
 msgstr ""
 
+#: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid "“{name}” exists and is not a folder"
 msgstr ""

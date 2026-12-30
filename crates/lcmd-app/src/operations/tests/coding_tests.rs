@@ -293,6 +293,7 @@ fn encode_as_base64_in_three_parts_and_decode_them_in_the_other_panel() {
     });
     h.mark_right("*.b64.*");
     h.window.operations().decode_files();
+    h.get::<gtk::Button>("decode-submit").emit_clicked();
     let decoded = h.data().join("photo.bin");
     h.wait("decoded", &|| {
         decoded.is_file() && h.window.operations().test_jobs_idle()
@@ -307,6 +308,13 @@ fn decoding_a_message_writes_its_attachments() {
     h.wait("message listed", &|| h.contains(Side::Right, "message.eml"));
     h.mark_right("*.eml");
     h.window.operations().decode_files();
+    h.wait("decode dialog", &|| h.find("decode-dialog").is_some());
+    Harness::pump(Duration::from_millis(300));
+    screenshot("decode-dialog");
+    libadwaita::StyleManager::default().set_color_scheme(libadwaita::ColorScheme::ForceDark);
+    screenshot("decode-dialog-dark");
+    libadwaita::StyleManager::default().set_color_scheme(libadwaita::ColorScheme::Default);
+    h.get::<gtk::Button>("decode-submit").emit_clicked();
     let data = h.data();
     let special = "żółw report.bin";
     h.wait("attachments written", &|| {

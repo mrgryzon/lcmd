@@ -4475,6 +4475,10 @@ msgid "Decipher only"
 msgstr "Nur entschlüsseln"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Decode"
+msgstr "Dekodieren"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Decode files"
 msgstr "Dateien dekodieren"
 
@@ -6373,6 +6377,10 @@ msgstr "Ordner ist bereits vorhanden"
 #: crates/lcmd-app/src/places/navigation/completion.rs
 msgid "Folder completion worker disconnected"
 msgstr "Verbindung zum Prozess der Ordnervervollständigung getrennt"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Folder for the decoded files"
+msgstr "Ordner für die dekodierten Dateien"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Folder for the encoded files"
@@ -25981,7 +25989,7 @@ msgstr "dieser Ordner ist mit {mode} verschlüsselt, was nicht unterstützt wird
 msgid "this folder no longer exists"
 msgstr "dieser Ordner ist nicht mehr vorhanden"
 
-#: crates/lcmd-formats/src/image/mod.rs
+#: crates/lcmd-formats/src/image/bmp.rs crates/lcmd-formats/src/image/mod.rs
 msgid "this image format is not supported"
 msgstr "dieses Bildformat wird nicht unterstützt"
 
@@ -28444,6 +28452,7 @@ msgstr "„{name}“ enthält schreibgeschützte Ordner"
 msgid "“{name}” contains read-only folders. Delete them anyway?"
 msgstr "„{name}“ enthält schreibgeschützte Ordner. Trotzdem löschen?"
 
+#: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid "“{name}” exists and is not a folder"
 msgstr "„{name}“ ist vorhanden und kein Ordner"

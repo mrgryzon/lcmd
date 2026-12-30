@@ -16,6 +16,7 @@ use super::checksum_dialog::writable;
 use super::destination::Confirmation;
 #[allow(clippy::wildcard_imports)]
 use super::*;
+use crate::dialogs::history_entry::{HistoryEntry, remember};
 
 /// The label of a preset part size.
 fn preset_label(id: &str) -> String {
@@ -63,36 +64,122 @@ pub(super) fn default_folder(window: &LcmdWindow, side: Side) -> Option<Location
     })
 }
 
-/// The folder typed in `entry`. A local one is not looked at here: go on with
-/// [`when_folder_exists`].
+/// The folder field of the split, combine, encode and decode dialogs: the one
+/// of Unpack, with its history, holding `default`. The history is the one of
+/// Copy and Move, which read a typed folder the same way; their name masks
+/// (`/backup/*.bak`) are no folders.
+pub(super) fn folder_field(
+    this: &Operations,
+    content: &gtk::Box,
+    name: &str,
+    caption: &str,
+    default: &Location,
+) -> gtk::Entry {
+    let folders: Vec<String> = this
+        .history
+        .borrow()
+        .iter()
+        .filter(|text| {
+            let last = text.rsplit(std::path::is_separator).next();
+            !last.is_some_and(|last| last.contains(['*', '?']))
+        })
+        .cloned()
+        .collect();
+    let field = HistoryEntry::new(&folders);
+    let entry = field.entry().clone();
+    entry.set_widget_name(name);
+    entry.set_tooltip_text(Some(caption));
+    crate::a11y::label(&entry, caption);
+    entry.set_activates_default(true);
+    entry.set_text(&shown_folder(default).unwrap_or_default());
+    content.append(&crate::dialogs::dialog_defaults::caption(caption, &entry));
+    content.append(field.widget());
+    entry
+}
+
+/// A folder as the field shows it and as it can be typed back.
+fn shown_folder(folder: &Location) -> Option<String> {
+    let text = location_text(folder)?;
+    Some(crate::plugins::places::shown(&text).unwrap_or(text))
+}
+
+/// Puts the folder a job writes into first in the history. The whole path is
+/// kept, so that it means the same from every folder.
+pub(super) fn remember_folder(this: &Operations, folder: &Location) {
+    if let Some(text) = shown_folder(folder) {
+        remember(&this.history, &text);
+    }
+}
+
+/// The folder typed in `entry`: relative to `base`, the active panel's folder,
+/// `~` for the home folder, or the address of a server. A local one is not
+/// looked at here: go on with [`when_folder_usable`].
 pub(super) fn typed_folder(base: &Location, entry: &gtk::Entry) -> Result<Location, String> {
     let text = entry.text();
     let text = text.trim();
     if text.is_empty() {
         return Err(gettext("Enter a folder."));
     }
+    if text == "~" || text.starts_with("~/") || (cfg!(windows) && text.starts_with("~\\")) {
+        return Ok(Location::local(crate::places::navigation::resolve_path(
+            text, base,
+        )));
+    }
     resolve_transfer_target(base, text).ok_or_else(|| gettext("Enter a folder."))
 }
 
-/// Goes on with `then` if `folder` is there (looked up off the main thread when
-/// it is local), else says so in `error`.
-pub(super) fn when_folder_exists(
+/// What is under a local path typed as a folder.
+enum Looked {
+    Folder,
+    /// Nothing yet: the job makes it.
+    Missing,
+    /// This file, or a link that leads nowhere, is in the way.
+    NotFolder(std::path::PathBuf),
+    /// Not even its drive is there.
+    Nowhere,
+}
+
+fn look_for_folder(path: &std::path::Path) -> Looked {
+    if path.is_dir() {
+        return Looked::Folder;
+    }
+    match path
+        .ancestors()
+        .find(|part| part.symlink_metadata().is_ok())
+    {
+        Some(part) if part.is_dir() => Looked::Missing,
+        Some(part) => Looked::NotFolder(part.to_path_buf()),
+        None => Looked::Nowhere,
+    }
+}
+
+/// Goes on with `then` if `folder` can be written into (looked up off the main
+/// thread when it is local), else says why in `error`. The flag says that the
+/// job has to make the folder; a server is asked by the job.
+pub(super) fn when_folder_usable(
     confirmation: &Confirmation,
     folder: Location,
     error: &gtk::Label,
-    then: impl FnOnce(Location) + 'static,
+    then: impl FnOnce(Location, bool) + 'static,
 ) {
     let looked = folder.clone();
     let error = error.clone();
     confirmation.run(
-        move || !matches!(&looked, Location::Local(path) if !path.is_dir()),
-        move |exists| {
-            if exists {
-                then(folder);
-            } else {
-                error.set_label(&gettext("This folder does not exist."));
-                error.set_visible(true);
-            }
+        move || match &looked {
+            Location::Local(path) => look_for_folder(path),
+            Location::Remote { .. } => Looked::Missing,
+            _ => Looked::Folder,
+        },
+        move |found| {
+            let message = match found {
+                Looked::Folder => return then(folder, false),
+                Looked::Missing => return then(folder, true),
+                Looked::NotFolder(path) => gettext("“{name}” exists and is not a folder")
+                    .fill(&[("name", &path.display())]),
+                Looked::Nowhere => gettext("This folder does not exist."),
+            };
+            error.set_label(&message);
+            error.set_visible(true);
         },
     );
 }
@@ -206,16 +293,13 @@ impl Operations {
         summary.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
         content.append(&summary);
 
-        let folder = gtk::Entry::new();
-        folder.set_widget_name("split-folder");
-        folder.set_tooltip_text(Some(&gettext("Folder for the parts")));
-        folder.set_activates_default(true);
-        folder.set_text(&location_text(&default).unwrap_or_default());
-        content.append(&crate::dialogs::dialog_defaults::caption(
+        let folder = folder_field(
+            self,
+            &content,
+            "split-folder",
             &gettext("Folder for the parts"),
-            &folder,
-        ));
-        content.append(&folder);
+            &default,
+        );
 
         let mut labels: Vec<String> = PRESETS.iter().map(|(id, _)| preset_label(id)).collect();
         labels.push(gettext("Custom size"));
@@ -329,7 +413,7 @@ impl Operations {
         let confirmation = Confirmation::new(&dialog, &folder, &[&submit]);
         let proceed = Rc::new({
             let error = error.clone();
-            move |target: Location| {
+            move |target: Location, make: bool| {
                 let fail = |message: &str| {
                     error.set_label(message);
                     error.set_visible(true);
@@ -347,8 +431,10 @@ impl Operations {
                     directory: target.clone(),
                     select: Some(first),
                 }));
+                remember_folder(&this, &target);
                 let operation =
-                    SplitFile::new(source.clone(), target.clone(), bytes, checksum.is_active());
+                    SplitFile::new(source.clone(), target.clone(), bytes, checksum.is_active())
+                        .making_folder(make);
                 let report = operation.report();
                 let id = this.submit_with(
                     operation,
@@ -377,7 +463,9 @@ impl Operations {
                 }
             };
             let proceed = Rc::clone(&proceed);
-            when_folder_exists(&confirmation, target, &error, move |target| proceed(target));
+            when_folder_usable(&confirmation, target, &error, move |target, make| {
+                proceed(target, make);
+            });
         });
         crate::dialogs::dialog_defaults::set_dialog_default(&dialog, &submit);
         self.form.set(Some(&dialog));
@@ -513,16 +601,13 @@ impl Operations {
         summary.set_xalign(0.0);
         summary.set_wrap(true);
         content.append(&summary);
-        let folder = gtk::Entry::new();
-        folder.set_widget_name("combine-folder");
-        folder.set_tooltip_text(Some(&gettext("Folder for the joined file")));
-        folder.set_activates_default(true);
-        folder.set_text(&location_text(&default).unwrap_or_default());
-        content.append(&crate::dialogs::dialog_defaults::caption(
+        let folder = folder_field(
+            self,
+            &content,
+            "combine-folder",
             &gettext("Folder for the joined file"),
-            &folder,
-        ));
-        content.append(&folder);
+            &default,
+        );
         let name = gtk::Entry::new();
         name.set_widget_name("combine-name");
         name.set_tooltip_text(Some(&gettext("File name")));
@@ -569,7 +654,7 @@ impl Operations {
         let confirmation = Confirmation::new(&dialog, &folder, &[&submit]);
         let proceed = Rc::new({
             let error = error.clone();
-            move |target_folder: Location| {
+            move |target_folder: Location, make: bool| {
                 let fail = |message: &str| {
                     error.set_label(message);
                     error.set_visible(true);
@@ -599,6 +684,8 @@ impl Operations {
                     found.set.sha256_file.as_ref().and_then(locate),
                     found.set.base.clone(),
                 );
+                let operation = operation.making_folder(make);
+                remember_folder(&this, &target_folder);
                 this.show_after(Some(ShowTarget {
                     directory: target_folder,
                     select: Some(target.clone()),
@@ -628,7 +715,9 @@ impl Operations {
                 }
             };
             let proceed = Rc::clone(&proceed);
-            when_folder_exists(&confirmation, target, &error, move |target| proceed(target));
+            when_folder_usable(&confirmation, target, &error, move |target, make| {
+                proceed(target, make);
+            });
         });
         crate::dialogs::dialog_defaults::set_dialog_default(&dialog, &submit);
         self.form.set(Some(&dialog));

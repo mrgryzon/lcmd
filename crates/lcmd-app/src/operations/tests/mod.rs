@@ -54,6 +54,8 @@ pub(crate) mod server_dead_tests;
 pub(crate) mod shared_jobs_tests;
 #[cfg(test)]
 pub(crate) mod split_tests;
+#[cfg(all(test, unix))]
+pub(crate) mod target_folder_tests;
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) mod trash_tests;
 #[cfg(all(test, target_os = "linux"))]

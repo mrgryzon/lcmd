@@ -4466,6 +4466,10 @@ msgid "Decipher only"
 msgstr "Tikai atšifrēšana"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Decode"
+msgstr "Atkodēt"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Decode files"
 msgstr "Atkodēt failus"
 
@@ -6340,6 +6344,10 @@ msgstr "Mape jau pastāv"
 #: crates/lcmd-app/src/places/navigation/completion.rs
 msgid "Folder completion worker disconnected"
 msgstr "Mapju pabeigšanas darba process atvienojies"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Folder for the decoded files"
+msgstr "Mape atkodētajiem failiem"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Folder for the encoded files"
@@ -25473,7 +25481,7 @@ msgstr "šī mape šifrēta ar {mode}, kas netiek atbalstīts"
 msgid "this folder no longer exists"
 msgstr "šī mape vairs nepastāv"
 
-#: crates/lcmd-formats/src/image/mod.rs
+#: crates/lcmd-formats/src/image/bmp.rs crates/lcmd-formats/src/image/mod.rs
 msgid "this image format is not supported"
 msgstr "šis attēla formāts netiek atbalstīts"
 
@@ -27934,6 +27942,7 @@ msgstr "“{name}” satur tikai lasāmas mapes"
 msgid "“{name}” contains read-only folders. Delete them anyway?"
 msgstr "“{name}” satur tikai lasāmas mapes. Vai tik un tā tās dzēst?"
 
+#: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid "“{name}” exists and is not a folder"
 msgstr "“{name}” pastāv un nav mape"

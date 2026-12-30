@@ -4476,6 +4476,10 @@ msgid "Decipher only"
 msgstr "Iba dešifrovanie"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Decode"
+msgstr "Dekódovať"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Decode files"
 msgstr "Dekódovať súbory"
 
@@ -6357,6 +6361,10 @@ msgstr "Priečinok už existuje"
 #: crates/lcmd-app/src/places/navigation/completion.rs
 msgid "Folder completion worker disconnected"
 msgstr "Pracovné vlákno dopĺňania priečinkov sa odpojilo"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Folder for the decoded files"
+msgstr "Priečinok pre dekódované súbory"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Folder for the encoded files"
@@ -25544,7 +25552,7 @@ msgstr "tento priečinok je šifrovaný pomocou {mode}, čo nie je podporované"
 msgid "this folder no longer exists"
 msgstr "tento priečinok už neexistuje"
 
-#: crates/lcmd-formats/src/image/mod.rs
+#: crates/lcmd-formats/src/image/bmp.rs crates/lcmd-formats/src/image/mod.rs
 msgid "this image format is not supported"
 msgstr "tento formát obrázka nie je podporovaný"
 
@@ -28018,6 +28026,7 @@ msgstr "„{name}“ obsahuje priečinky iba na čítanie"
 msgid "“{name}” contains read-only folders. Delete them anyway?"
 msgstr "„{name}“ obsahuje priečinky iba na čítanie. Odstrániť ich aj tak?"
 
+#: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid "“{name}” exists and is not a folder"
 msgstr "„{name}“ existuje a nie je priečinok"

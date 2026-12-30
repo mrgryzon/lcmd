@@ -4408,6 +4408,10 @@ msgid "Decipher only"
 msgstr "Ainult dešifreerimine"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Decode"
+msgstr "Dekodeeri"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Decode files"
 msgstr "Dekodeeri failid"
 
@@ -6275,6 +6279,10 @@ msgstr "Kaust on juba olemas"
 #: crates/lcmd-app/src/places/navigation/completion.rs
 msgid "Folder completion worker disconnected"
 msgstr "Kaustanimede lõpetamise taustalõime ühendus katkes"
+
+#: crates/lcmd-app/src/operations/coding_dialog.rs
+msgid "Folder for the decoded files"
+msgstr "Dekodeeritud failide kaust"
 
 #: crates/lcmd-app/src/operations/coding_dialog.rs
 msgid "Folder for the encoded files"
@@ -25331,7 +25339,7 @@ msgstr "see kaust on krüptitud režiimiga {mode}, mida ei toetata"
 msgid "this folder no longer exists"
 msgstr "seda kausta pole enam olemas"
 
-#: crates/lcmd-formats/src/image/mod.rs
+#: crates/lcmd-formats/src/image/bmp.rs crates/lcmd-formats/src/image/mod.rs
 msgid "this image format is not supported"
 msgstr "seda pildivormingut ei toetata"
 
@@ -27738,6 +27746,7 @@ msgstr "„{name}“ sisaldab kirjutuskaitstud kaustu"
 msgid "“{name}” contains read-only folders. Delete them anyway?"
 msgstr "„{name}“ sisaldab kirjutuskaitstud kaustu. Kas kustutada need ikkagi?"
 
+#: crates/lcmd-app/src/operations/split_dialog.rs
 #: crates/lcmd-core/src/tools/rename/paths.rs
 msgid "“{name}” exists and is not a folder"
 msgstr "„{name}“ on olemas ja pole kaust"
