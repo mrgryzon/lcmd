@@ -128,6 +128,7 @@ The same test lists the icons that stay Adwaita's on purpose.
 | `window-minimize-symbolic.svg` | `ic_fluent_subtract_16_regular` |  |
 | `window-new-symbolic.svg` | `ic_fluent_window_new_16_regular` |  |
 | `window-restore-symbolic.svg` | `ic_fluent_square_multiple_16_regular` |  |
+| `x-office-calendar-symbolic.svg` | `ic_fluent_calendar_16_regular` |  |
 | `zoom-fit-best-symbolic.svg` | `ic_fluent_zoom_fit_16_regular` |  |
 | `zoom-in-symbolic.svg` | `ic_fluent_zoom_in_16_regular` |  |
 | `zoom-out-symbolic.svg` | `ic_fluent_zoom_out_16_regular` |  |

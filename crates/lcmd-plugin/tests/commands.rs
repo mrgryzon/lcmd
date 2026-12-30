@@ -39,10 +39,10 @@ impl Questions for Answers {
 }
 
 struct Run {
-    /// Removed with the plugins at the end.
-    _plugins: Fixture,
     host: Arc<PluginHost>,
     files: Folder,
+    /// Removed with the plugins at the end, after the host ended them.
+    _plugins: Fixture,
 }
 
 const ID: &str = "test.commands";

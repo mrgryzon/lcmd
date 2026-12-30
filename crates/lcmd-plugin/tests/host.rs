@@ -393,6 +393,45 @@ fn a_plugin_that_ignores_cancelling_is_ended() {
     assert!(!runs(first));
 }
 
+/// Callbacks that keep the host alive, as those of lcmd do.
+struct Holder(#[allow(dead_code)] Arc<PluginHost>);
+
+impl Callbacks for Holder {}
+
+/// The host ends its plugins when the last reference to it goes, also when that
+/// is in the callbacks of a request that the host itself drops.
+#[test]
+fn a_host_that_goes_with_a_request_ends_its_plugin() {
+    for answered in [false, true] {
+        let fixture = Fixture::new();
+        fixture.rust(&[]);
+        let host = Arc::new(fixture.host());
+        let plugin = pid(&host, RUST);
+        let method = if answered { "echo" } else { "test.wait" };
+        let call = host
+            .open(
+                RUST,
+                method,
+                json!({}),
+                Arc::new(Holder(Arc::clone(&host))),
+                &CancelToken::default(),
+            )
+            .unwrap();
+        if answered {
+            eventually("the answer", || call.is_answered());
+        }
+        let kept = Arc::downgrade(&host);
+        drop(host);
+        // Given up before its answer, the request is dropped by the thread that
+        // reads it; with its answer there, by this call, on a thread of its own
+        // so that a hang fails the test.
+        let dropping = std::thread::spawn(move || drop(call));
+        eventually("the call is dropped", || dropping.is_finished());
+        eventually("the host is gone", || kept.strong_count() == 0);
+        eventually("the plugin ends", || !runs(plugin));
+    }
+}
+
 fn raw(kind: FrameKind, id: u32, payload: &[u8]) -> Vec<u8> {
     let mut bytes = Vec::new();
     frame::write_frame(&mut bytes, kind, id, payload).unwrap();

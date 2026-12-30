@@ -24,6 +24,29 @@ pub struct Folder {
     _guard: Box<dyn Send + Sync>,
 }
 
+/// Windows cannot remove a folder a program still runs in or a file that is open, and
+/// the last holder of a host may be a thread that is just ending. So the removal is
+/// tried again; what still stays fails the test.
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let begin = Instant::now();
+        while let Err(error) = std::fs::remove_dir_all(&self.path) {
+            if !self.path.exists() {
+                return;
+            }
+            if begin.elapsed() >= PATIENCE {
+                assert!(
+                    std::thread::panicking(),
+                    "{} cannot be removed: {error}",
+                    self.path.display()
+                );
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+}
+
 pub fn folder() -> Folder {
     let dir = lcmd_vfs::temp::dir("lcmd-plugin-test").unwrap();
     Folder {
@@ -190,12 +213,32 @@ impl Fixture {
 
 impl Drop for Fixture {
     fn drop(&mut self) {
+        // The host has to be gone first, as it ends the plugins: a `Fixture` is
+        // declared before the host, or stands behind it in a struct.
+        if !std::thread::panicking() {
+            eventually("the plugins end", || !runs_in(self.path()));
+        }
         let mut program = PROGRAM.lock().unwrap_or_else(PoisonError::into_inner);
         program.0 -= 1;
         if program.0 == 0 {
             program.1 = None;
         }
     }
+}
+
+/// Whether a process has its working folder inside `folder`. Always `false` where
+/// there is no `/proc`; there the removal of the folder tells.
+fn runs_in(folder: &Path) -> bool {
+    let Ok(folder) = folder.canonicalize() else {
+        return false;
+    };
+    std::fs::read_dir("/proc")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|process| {
+            std::fs::read_link(process.path().join("cwd")).is_ok_and(|cwd| cwd.starts_with(&folder))
+        })
 }
 
 pub fn manifest(id: &str, program: &str, args: &[&str]) -> String {

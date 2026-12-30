@@ -61,7 +61,8 @@ struct QuietErrors(u32);
 impl QuietErrors {
     fn new() -> Self {
         let mut previous = 0;
-        // Only changes this thread's error mode; `previous` is a valid output slot.
+        // SAFETY: changes only the error mode of this thread; `previous` is a valid
+        // output slot for the call.
         unsafe { SetThreadErrorMode(FAIL_CRITICAL_ERRORS, std::ptr::from_mut(&mut previous)) };
         Self(previous)
     }
@@ -69,7 +70,8 @@ impl QuietErrors {
 
 impl Drop for QuietErrors {
     fn drop(&mut self) {
-        // Restores the mode saved in `new`.
+        // SAFETY: restores the mode `new` saved on this thread; a null output
+        // pointer is allowed and means the previous mode is not wanted.
         unsafe { SetThreadErrorMode(self.0, std::ptr::null_mut()) };
     }
 }
@@ -80,7 +82,9 @@ fn volume_information(root: &[u16]) -> Option<(String, String)> {
     const LENGTH: u32 = 261;
     let mut label = [0_u16; LENGTH as usize];
     let mut filesystem = [0_u16; LENGTH as usize];
-    // `root` is NUL-terminated and both buffers are writable with the lengths given.
+    // SAFETY: `root` is NUL-terminated (every caller makes it with `wide`), both
+    // buffers are writable for the `LENGTH` UTF-16 units passed with them, and
+    // the pointers that are not wanted may be null.
     let ok = unsafe {
         GetVolumeInformationW(
             root.as_ptr(),
@@ -103,7 +107,8 @@ fn remote_share(drive: &str) -> Option<String> {
     let local = wide(drive);
     let mut buffer = [0_u16; LENGTH as usize];
     let mut length = LENGTH;
-    // `local` is NUL-terminated; `buffer` holds `length` UTF-16 units.
+    // SAFETY: `local` is NUL-terminated, `buffer` is writable for the `length`
+    // UTF-16 units passed with it, and `length` is a valid in and out slot.
     let status = unsafe {
         WNetGetConnectionW(
             local.as_ptr(),
@@ -117,7 +122,7 @@ fn remote_share(drive: &str) -> Option<String> {
 }
 
 pub(super) fn volumes() -> Result<Vec<Volume>, VfsError> {
-    // GetLogicalDrives has no pointer arguments and returns a drive bitmask.
+    // SAFETY: `GetLogicalDrives` takes no arguments and returns a bit mask.
     let mask = unsafe { GetLogicalDrives() };
     if mask == 0 {
         return Err(VfsError::from_io(
@@ -132,7 +137,8 @@ pub(super) fn volumes() -> Result<Vec<Volume>, VfsError> {
             let letter = char::from(b'A' + index);
             let root = format!("{letter}:\\");
             let root_wide = wide(&root);
-            // The root is NUL-terminated.
+            // SAFETY: `root_wide` is NUL-terminated (made by `wide`) and lives
+            // for the whole call.
             let kind = match unsafe { GetDriveTypeW(root_wide.as_ptr()) } {
                 DRIVE_FIXED | DRIVE_RAMDISK => VolumeKind::Fixed,
                 DRIVE_REMOVABLE => VolumeKind::Removable,
@@ -204,7 +210,8 @@ pub(super) fn free_space(path: &Path) -> io::Result<FreeSpace> {
     wide.push(0);
     let mut available = 0;
     let mut total = 0;
-    // The path is NUL-terminated and the output pointers refer to writable u64s.
+    // SAFETY: `wide` ends with its only NUL, the two output pointers refer to
+    // writable `u64`s, and the third one may be null.
     let ok = unsafe {
         GetDiskFreeSpaceExW(
             wide.as_ptr(),
@@ -240,6 +247,7 @@ pub(super) fn set_attributes(path: &Path, attributes: u32) -> io::Result<()> {
     } else {
         attributes
     };
+    // SAFETY: `wide` ends with its only NUL and lives for the whole call.
     if unsafe { SetFileAttributesW(wide.as_ptr(), attributes) } == 0 {
         Err(io::Error::last_os_error())
     } else {
@@ -251,8 +259,8 @@ pub(super) fn set_attributes(path: &Path, attributes: u32) -> io::Result<()> {
 /// administrator"). Any failure counts as not elevated.
 pub(super) fn process_is_elevated() -> bool {
     let mut token: HANDLE = std::ptr::null_mut();
-    // `GetCurrentProcess` returns a pseudo handle that needs no closing;
-    // `token` is a valid output slot.
+    // SAFETY: `GetCurrentProcess` returns a pseudo handle that is valid here and
+    // needs no closing; `token` is a valid output slot.
     if unsafe {
         OpenProcessToken(
             GetCurrentProcess(),
@@ -266,7 +274,7 @@ pub(super) fn process_is_elevated() -> bool {
     let mut elevation = TOKEN_ELEVATION { TokenIsElevated: 0 };
     let mut returned = 0;
     let size = u32::try_from(std::mem::size_of::<TOKEN_ELEVATION>()).unwrap_or(0);
-    // `token` is the open token handle from above; the buffer is a
+    // SAFETY: `token` is the open token handle from above, the buffer is a
     // `TOKEN_ELEVATION` of `size` bytes and `returned` a valid output slot.
     let ok = unsafe {
         GetTokenInformation(
@@ -277,7 +285,8 @@ pub(super) fn process_is_elevated() -> bool {
             std::ptr::from_mut(&mut returned),
         )
     };
-    // `token` was opened above and is closed exactly once, on every path.
+    // SAFETY: `token` was opened above, is not used after this and is closed
+    // only here.
     unsafe { CloseHandle(token) };
     ok != 0 && elevation.TokenIsElevated != 0
 }

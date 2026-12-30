@@ -1,6 +1,10 @@
 //! One running process of a plugin: its threads and the state they share.
 //!
 //! Lock order: `state`, then `outgoing` or `secrets`; `errors` alone.
+//!
+//! A [`Request`] taken out of `state` is dropped only after `state` is unlocked:
+//! its callbacks may hold the last reference to the host, which then stops its
+//! plugins and locks `state` again.
 
 use std::cell::Cell;
 use std::collections::{BTreeSet, HashMap, VecDeque};
@@ -534,15 +538,14 @@ impl Connection {
                     .any(|request| request.abandoned.is_some())
     }
 
-    /// Nobody waits for the answer to `id` any more.
-    pub(crate) fn abandon(&self, state: &mut State, id: u32, timed_out: bool) {
-        let Some(request) = state.requests.get_mut(&id) else {
-            return;
-        };
+    /// Nobody waits for the answer to `id` any more. Returns the request if it
+    /// is over with that, to be dropped once `state` is unlocked.
+    #[must_use]
+    pub(crate) fn abandon(&self, state: &mut State, id: u32, timed_out: bool) -> Option<Request> {
+        let request = state.requests.get_mut(&id)?;
         request.cancel.cancel();
         if request.finished || matches!(state.phase, Phase::Stopping | Phase::Failed { .. }) {
-            state.requests.remove(&id);
-            return;
+            return state.requests.remove(&id);
         }
         if request.abandoned.is_none() {
             request.abandoned = Some((Instant::now(), timed_out));
@@ -550,6 +553,7 @@ impl Connection {
             self.queue_message(id, &Message::Cancel {}, false);
             self.watcher.notify_one();
         }
+        None
     }
 
     // --- receiving
@@ -653,10 +657,19 @@ impl Connection {
                 return Err(format!("a wrong message for request {}", frame.id));
             }
         };
-        self.receive_item(&mut state, frame.id, item)
+        let over = self.receive_item(&mut state, frame.id, item);
+        drop(state);
+        over.map(drop)
     }
 
-    fn receive_item(&self, state: &mut State, id: u32, item: Item) -> Result<(), String> {
+    /// Returns a given-up request that this answer ends, to be dropped once
+    /// `state` is unlocked.
+    fn receive_item(
+        &self,
+        state: &mut State,
+        id: u32,
+        item: Item,
+    ) -> Result<Option<Request>, String> {
         let request = answered(state, id)?;
         request.heard = Instant::now();
         let cost = match &item {
@@ -682,6 +695,7 @@ impl Connection {
             _ => {}
         }
         let done = matches!(item, Item::Done(_));
+        let mut over = None;
         if request.abandoned.is_none() {
             match (request.items.back_mut(), item) {
                 // Many tiny chunks must not cost more memory than their bytes.
@@ -698,7 +712,7 @@ impl Connection {
             // Requests of the plugin for this one are pointless now.
             request.cancel.cancel();
             if request.abandoned.is_some() {
-                state.requests.remove(&id);
+                over = state.requests.remove(&id);
             }
             state.served |= id != HELLO_ID;
             if state.open_requests() == 0 {
@@ -707,7 +721,7 @@ impl Connection {
             self.watcher.notify_one();
         }
         self.news.notify_all();
-        Ok(())
+        Ok(over)
     }
 
     // --- requests of the plugin
@@ -1076,43 +1090,55 @@ impl Connection {
     pub(crate) fn stop(&self) {
         let mut state = self.state();
         state.stop = true;
-        if matches!(state.phase, Phase::Starting | Phase::Ready) {
-            self.enter(&mut state, Phase::Stopping);
-        }
+        let given_up = if matches!(state.phase, Phase::Starting | Phase::Ready) {
+            self.enter(&mut state, Phase::Stopping)
+        } else {
+            Vec::new()
+        };
         self.watcher.notify_one();
+        drop(state);
+        drop(given_up);
     }
 
-    /// A last phase: requests without an answer get none.
-    fn enter(&self, state: &mut State, phase: Phase) {
+    /// A last phase: requests without an answer get none. Returns the given-up
+    /// ones, to be dropped once `state` is unlocked.
+    #[must_use]
+    fn enter(&self, state: &mut State, phase: Phase) -> Vec<Request> {
         for request in state.requests.values() {
             request.cancel.cancel();
         }
-        state
+        let given_up = state
             .requests
-            .retain(|_, request| request.abandoned.is_none());
+            .extract_if(|_, request| request.abandoned.is_some())
+            .map(|(_, request)| request)
+            .collect();
         state.phase = phase;
         self.news.notify_all();
+        given_up
     }
 
     /// Supervises the process until it has ended. `record` is called before
     /// anybody can see that it failed.
     pub(crate) fn watch(&self, mut process: Process, record: impl FnOnce(&Ended, Duration)) {
-        let verdict = self.supervise(&mut process);
+        let mut given_up = Vec::new();
+        let verdict = self.supervise(&mut process, &mut given_up);
         let ended = self.finish(&mut process, verdict);
         record(&ended, process.started.elapsed());
         let mut state = self.state();
-        match ended {
+        let rest = match ended {
             Ended::Failed {
                 problem, output, ..
             } if state.phase != Phase::Stopping => {
-                self.enter(&mut state, Phase::Failed { problem, output });
+                self.enter(&mut state, Phase::Failed { problem, output })
             }
             _ => self.enter(&mut state, Phase::Stopping),
-        }
+        };
+        drop(state);
+        drop((given_up, rest));
     }
 
     /// Watches until the process has to end, or has.
-    fn supervise(&self, process: &mut Process) -> Verdict {
+    fn supervise(&self, process: &mut Process, given_up: &mut Vec<Request>) -> Verdict {
         let mut state = self.state();
         loop {
             if let Some(fault) = state.fault.take() {
@@ -1148,7 +1174,7 @@ impl Connection {
                 let left = (state.idle_since + self.times.idle).saturating_duration_since(now);
                 if left.is_zero() && !state.output_closed {
                     // From here on requests go to a new process.
-                    self.enter(&mut state, Phase::Stopping);
+                    given_up.extend(self.enter(&mut state, Phase::Stopping));
                     return Verdict::Stop;
                 }
                 left

@@ -19,8 +19,6 @@ const LEFT_OUT: &[&str] = &[
     // The "I" and "O" of GTK's switches, which Windows' switches do not have.
     "switch-off-symbolic",
     "switch-on-symbolic",
-    // The calendar button of a plugin's date field: no file for it here yet.
-    "x-office-calendar-symbolic",
 ];
 
 /// A `skins` folder of one test, removed after it.

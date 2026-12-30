@@ -88,7 +88,6 @@ impl Questions for User {
 
 /// What the app has: the configuration, a keyring, and the host with both.
 struct World {
-    fixture: Fixture,
     host: Arc<PluginHost>,
     systems: PluginFileSystems,
     settings: Arc<SavedPluginSettings>,
@@ -97,6 +96,8 @@ struct World {
     locations: Arc<Mutex<Vec<NetworkLocation>>>,
     config: Mutex<Config>,
     key: std::path::PathBuf,
+    /// Last: the host above ends the plugins before their folder is removed.
+    fixture: Fixture,
 }
 
 impl World {

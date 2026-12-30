@@ -13,7 +13,7 @@ use lcmd_vfs::CancelToken;
 use lcmd_vfs::secret::Password;
 use serde_json::Value;
 
-use crate::connection::{CANCEL_POLL, Connection, Item, Phase, State, wait};
+use crate::connection::{CANCEL_POLL, Connection, Item, Phase, Request, State, wait};
 use crate::error::{PluginError, Problem};
 
 /// What a plugin may ask lcmd while it works on a request. Called on threads of
@@ -142,6 +142,9 @@ pub struct Call {
     /// The answer, or a failure, was returned.
     over: bool,
     failed: Option<PluginError>,
+    /// The request, once it is over. Dropped with the call, when the
+    /// connection is not locked any more.
+    retired: Option<Request>,
 }
 
 impl Call {
@@ -158,6 +161,7 @@ impl Call {
             cancel,
             over: false,
             failed: None,
+            retired: None,
         }
     }
 
@@ -353,7 +357,8 @@ impl Call {
 
     fn end(&mut self, state: &mut State, timed_out: bool) {
         self.over = true;
-        self.connection.abandon(state, self.id, timed_out);
+        let over = self.connection.abandon(state, self.id, timed_out);
+        self.retired = self.retired.take().or(over);
     }
 }
 

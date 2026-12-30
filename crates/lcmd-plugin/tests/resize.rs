@@ -96,9 +96,9 @@ impl Default for Setup {
 }
 
 struct World {
-    _plugins: Fixture,
     host: Arc<PluginHost>,
     pictures: Folder,
+    _plugins: Fixture,
 }
 
 impl World {
