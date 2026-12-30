@@ -12,7 +12,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use gio::prelude::*;
 use lcmd_core::trash::{ROOT_URI, RecordStamp, SystemTrash, TrashBackend, TrashItem};
-use lcmd_core::vfs::TrashArrivals;
+use lcmd_core::vfs::{CancelToken, TrashArrivals};
 use lcmd_core::{BasicPlatform, Entry, Location, PlatformServices, Vfs, VfsError, job_scope};
 
 use crate::GioVfs;
@@ -337,6 +337,14 @@ impl AutoTrash {
 impl TrashBackend for AutoTrash {
     fn list(&self) -> Result<Vec<TrashItem>, VfsError> {
         self.backend().list()
+    }
+
+    fn list_batches(
+        &self,
+        cancel: &CancelToken,
+        sink: &mut dyn FnMut(Vec<TrashItem>),
+    ) -> Result<(), VfsError> {
+        self.backend().list_batches(cancel, sink)
     }
 
     fn find(&self, id: &str) -> Result<Option<TrashItem>, VfsError> {

@@ -118,10 +118,34 @@ pub struct TrashItem {
     pub link: Option<OsString>,
 }
 
+/// How many items a batch of the listing has, where the backend has them all at
+/// once.
+const LIST_BATCH: usize = 500;
+
 /// Where the items of the trash come from and how they are taken out.
 pub trait TrashBackend: Send + Sync {
     /// Every top-level item in the trash.
     fn list(&self) -> Result<Vec<TrashItem>, VfsError>;
+
+    /// The items of [`Self::list`] in batches, as they are read; fails with
+    /// [`VfsError::Cancelled`] once `cancel` is cancelled.
+    fn list_batches(
+        &self,
+        cancel: &CancelToken,
+        sink: &mut dyn FnMut(Vec<TrashItem>),
+    ) -> Result<(), VfsError> {
+        let mut items = self.list()?.into_iter();
+        loop {
+            if cancel.is_cancelled() {
+                return Err(VfsError::Cancelled);
+            }
+            let batch: Vec<_> = items.by_ref().take(LIST_BATCH).collect();
+            if batch.is_empty() {
+                return Ok(());
+            }
+            sink(batch);
+        }
+    }
 
     /// The item with this id.
     fn find(&self, id: &str) -> Result<Option<TrashItem>, VfsError> {
@@ -714,20 +738,9 @@ impl Vfs for TrashVfs {
             return Err(VfsError::Cancelled);
         }
         let Some(id) = path.id else {
-            let mut batch = Vec::new();
-            for item in self.backend.list()? {
-                if cancel.is_cancelled() {
-                    return Err(VfsError::Cancelled);
-                }
-                batch.push(self.item_entry(&item));
-                if batch.len() >= 500 {
-                    sink(std::mem::take(&mut batch));
-                }
-            }
-            if !batch.is_empty() {
-                sink(batch);
-            }
-            return Ok(());
+            return self.backend.list_batches(cancel, &mut |items| {
+                sink(items.iter().map(|item| self.item_entry(item)).collect());
+            });
         };
         let content = self.content_of(location, &id, &path.rest)?;
         self.backend_of(&id)
@@ -811,6 +824,11 @@ pub struct SystemTrash;
 
 #[cfg(any(target_os = "linux", windows))]
 mod system {
+    #[cfg(windows)]
+    use std::collections::HashSet;
+
+    #[cfg(windows)]
+    use super::CancelToken;
     use super::{Duration, Location, OsString, Path, TrashItem, UNIX_EPOCH, VfsError};
 
     fn error(what: &str, error: trash::Error) -> VfsError {
@@ -835,12 +853,122 @@ mod system {
         }
     }
 
+    #[cfg(target_os = "linux")]
     pub(super) fn list() -> Result<Vec<TrashItem>, VfsError> {
         let items = trash::os_limited::list().map_err(|e| error("trash:///", e))?;
         let items = items.into_iter().filter_map(listed);
-        #[cfg(target_os = "linux")]
-        let items = items.filter(|item| super::record::usable_record(&item.id));
-        Ok(items.collect())
+        Ok(items
+            .filter(|item| super::record::usable_record(&item.id))
+            .collect())
+    }
+
+    /// The Recycle Bin from the records of each drive: the listing of the shell
+    /// asks about one item after another, which takes most of a minute for
+    /// some thousands of items. The shell is asked only when a record or the
+    /// bin of a drive cannot be read, or items may be elsewhere than on the
+    /// drives, for what is missing then.
+    #[cfg(windows)]
+    pub(super) fn list_batches(
+        cancel: &CancelToken,
+        sink: &mut dyn FnMut(Vec<TrashItem>),
+    ) -> Result<(), VfsError> {
+        use super::recycle_bin;
+
+        let mut seen = HashSet::new();
+        let mut unclear = true;
+        if let Some(sid) = recycle_bin::user_sid() {
+            unclear = false;
+            for drive in recycle_bin::drives(&sid) {
+                for folder in &drive.folders {
+                    if cancel.is_cancelled() {
+                        return Err(VfsError::Cancelled);
+                    }
+                    let mut unnamed = false;
+                    let scanned = recycle_bin::scan(folder, cancel, &mut |found| {
+                        let items: Vec<_> = found.iter().filter_map(recorded).collect();
+                        // A record that names no file: the shell may know more.
+                        unnamed |= items.len() < found.len();
+                        seen.extend(items.iter().map(|item| item.id.to_lowercase()));
+                        sink(items);
+                    });
+                    unclear |= unnamed;
+                    match scanned {
+                        Ok(recycle_bin::Scanned::Complete) => {}
+                        Ok(recycle_bin::Scanned::Cancelled) => return Err(VfsError::Cancelled),
+                        Ok(recycle_bin::Scanned::Unclear) => unclear = true,
+                        // A drive that is not there now (no medium, locked, a
+                        // server that is away) has nothing to show. The shell
+                        // does not show a network drive's bin that cannot be read.
+                        Err(_) => unclear |= !drive.remote && drive.root.metadata().is_ok(),
+                    }
+                }
+            }
+            let names = seen
+                .iter()
+                .filter_map(|id| id.rsplit('\\').next())
+                .map(str::to_owned)
+                .collect();
+            unclear |= recycle_bin::items_elsewhere(&sid, &names);
+        }
+        if unclear {
+            let items = trash::os_limited::list().map_err(|e| error("trash:///", e))?;
+            let mut batch = Vec::new();
+            for item in items {
+                if cancel.is_cancelled() {
+                    return Err(VfsError::Cancelled);
+                }
+                if !item
+                    .id
+                    .to_str()
+                    .is_some_and(|id| seen.contains(&id.to_lowercase()))
+                {
+                    batch.extend(listed(item));
+                }
+                if batch.len() >= super::LIST_BATCH {
+                    sink(std::mem::take(&mut batch));
+                }
+            }
+            if !batch.is_empty() {
+                sink(batch);
+            }
+        }
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    pub(super) fn list() -> Result<Vec<TrashItem>, VfsError> {
+        let mut items = Vec::new();
+        list_batches(&CancelToken::default(), &mut |batch| items.extend(batch))?;
+        Ok(items)
+    }
+
+    /// The item of a record, with what the folder of the bin says about its data.
+    #[cfg(windows)]
+    fn recorded(found: &super::recycle_bin::Found) -> Option<TrashItem> {
+        use std::os::windows::fs::MetadataExt as _;
+
+        const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x10;
+        let name = found.original.file_name()?;
+        // A link or a junction, where it leads can be read.
+        let link = found
+            .metadata
+            .is_symlink()
+            .then(|| std::fs::read_link(&found.data).ok())
+            .flatten()
+            .map(std::path::PathBuf::into_os_string);
+        let is_dir =
+            link.is_none() && found.metadata.file_attributes() & FILE_ATTRIBUTE_DIRECTORY != 0;
+        Some(TrashItem {
+            id: found.data.to_str()?.to_owned(),
+            name: name.to_owned(),
+            original_path: found.original.parent()?.join(name),
+            deleted: u64::try_from(found.deleted)
+                .ok()
+                .map(|seconds| UNIX_EPOCH + Duration::from_secs(seconds)),
+            size: (!is_dir && link.is_none()).then_some(found.metadata.len()),
+            is_dir,
+            link,
+        })
     }
 
     /// `item` of the crate as lcmd lists it.
@@ -874,21 +1002,21 @@ mod system {
         if !recycle_bin::user_sid().is_some_and(|sid| recycle_bin::in_bin(id, &sid)) {
             return Err(Unclear);
         }
-        match std::fs::symlink_metadata(id) {
-            Ok(_) => {}
+        let metadata = match std::fs::symlink_metadata(id) {
+            Ok(metadata) => metadata,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(_) => return Err(Unclear),
-        }
-        let (original, time_deleted) = recycle_bin::read_item(Path::new(id)).ok_or(Unclear)?;
-        let (Some(parent), Some(name)) = (original.parent(), original.file_name()) else {
-            return Err(Unclear);
         };
-        Ok(listed(trash::TrashItem {
-            id: OsString::from(id),
-            name: name.to_owned(),
-            original_parent: parent.to_path_buf(),
-            time_deleted,
-        }))
+        let data = std::path::PathBuf::from(id);
+        let (original, deleted) = recycle_bin::read_item(&data).ok_or(Unclear)?;
+        recorded(&recycle_bin::Found {
+            data,
+            original,
+            deleted,
+            metadata,
+        })
+        .map(Some)
+        .ok_or(Unclear)
     }
 
     /// What a listed item is.
@@ -1057,6 +1185,15 @@ mod system {
 impl TrashBackend for SystemTrash {
     fn list(&self) -> Result<Vec<TrashItem>, VfsError> {
         system::list()
+    }
+
+    #[cfg(windows)]
+    fn list_batches(
+        &self,
+        cancel: &CancelToken,
+        sink: &mut dyn FnMut(Vec<TrashItem>),
+    ) -> Result<(), VfsError> {
+        system::list_batches(cancel, sink)
     }
 
     #[cfg(target_os = "linux")]

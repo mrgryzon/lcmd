@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use super::{RecordStamp, TrashBackend, TrashItem};
-use crate::vfs::TrashArrivals;
+use crate::vfs::{CancelToken, TrashArrivals};
 use crate::{Entry, Location, Vfs, VfsError};
 
 type Listed = HashMap<String, (TrashItem, Option<RecordStamp>)>;
@@ -35,6 +35,14 @@ impl Snapshot {
 impl TrashBackend for Snapshot {
     fn list(&self) -> Result<Vec<TrashItem>, VfsError> {
         self.inner.list()
+    }
+
+    fn list_batches(
+        &self,
+        cancel: &CancelToken,
+        sink: &mut dyn FnMut(Vec<TrashItem>),
+    ) -> Result<(), VfsError> {
+        self.inner.list_batches(cancel, sink)
     }
 
     fn find(&self, id: &str) -> Result<Option<TrashItem>, VfsError> {

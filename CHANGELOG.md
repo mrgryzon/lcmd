@@ -70,6 +70,9 @@
   could not read. Several marked files are asked about once and opened together.
 - File comments, checksums, Split and Encode work on addresses without a host,
   such as `admin:///`. They failed with "unsupported operation".
+- The Recycle Bin on Windows with thousands of items shows the first ones at once
+  and the rest while it is read, instead of after most of a minute. A recycled
+  ZIP file is listed as a file, not as a folder.
 
 ## 1.0.0-beta.2 - 2026-12-29
 

@@ -327,7 +327,7 @@ pub fn compressed_rtf(rtf: &[u8]) -> Vec<u8> {
             data.extend(piece);
         }
     }
-    if rtf.len() % 8 == 0 {
+    if rtf.len().is_multiple_of(8) {
         data.push(1);
     }
     // The end is a piece that starts where the next byte goes.

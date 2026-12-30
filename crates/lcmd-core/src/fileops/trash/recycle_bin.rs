@@ -1,5 +1,5 @@
-//! The records of the Windows Recycle Bin: finding what a move to it made in
-//! time that does not grow with the bin.
+//! The records of the Windows Recycle Bin: listing a full bin quickly, and
+//! finding what a move to it made in time that does not grow with the bin.
 //!
 //! Each drive has `$Recycle.Bin\<SID of the user>`. A recycled item is
 //! `$R<name>` there, with its record `$I<name>`: the original path, the size and
@@ -8,22 +8,325 @@
 //! was in the bin before is never looked at.
 //!
 //! Records are data other programs can write: a record is read up to a limit,
-//! only from a plain file, and counts only for exactly the path that was
-//! deleted. Whatever cannot be told for sure is [`Arrived::Unclear`], and the
-//! caller lists the bin instead.
+//! only from a plain file, and, after a delete, counts only for exactly the path
+//! that was deleted. Whatever cannot be told for sure is [`Arrived::Unclear`]
+//! or [`Scanned::Unclear`], and the caller asks the shell instead.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ffi::OsString;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
 use super::{SystemTrash, TrashBackend, item_location};
+use crate::vfs::CancelToken;
 #[cfg(windows)]
 use crate::vfs::TrashArrivals;
 
 /// The longest record: a header and a path of 32 767 UTF-16 units with its end.
 const RECORD_LIMIT: u64 = 28 + 2 * 32_768;
+
+/// The first batch of a listing is small, to be on the screen at once.
+const FIRST_BATCH: usize = 200;
+/// How many records are read before the next batch is handed over.
+const BATCH: usize = 1000;
+/// Opening a small file waits (for a virus scanner too) more than it computes.
+const READERS: usize = 8;
+
+/// An item of a bin: what its record says and what the folder of the bin says
+/// about its data.
+#[derive(Debug)]
+pub(super) struct Found {
+    /// The data (`$R…`).
+    pub data: PathBuf,
+    pub original: PathBuf,
+    /// Seconds since 1970, negative where the record does not tell.
+    pub deleted: i64,
+    /// Of the data itself, not of what a link leads to.
+    pub metadata: std::fs::Metadata,
+}
+
+/// How the reading of a bin folder ended.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Scanned {
+    Complete,
+    /// A record could not be read or understood; the others were handed over.
+    Unclear,
+    Cancelled,
+}
+
+/// Reads the items of the bin folder `folder`, handing them over in batches; a
+/// folder that is not there has none. The folder is listed once, which also
+/// gives size and kind of the data, and then only the records are opened.
+pub(super) fn scan(
+    folder: &Path,
+    cancel: &CancelToken,
+    sink: &mut dyn FnMut(Vec<Found>),
+) -> io::Result<Scanned> {
+    let entries = match std::fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Scanned::Complete),
+        Err(error) => return Err(error),
+    };
+    // By what follows `$R` and `$I`.
+    let mut data = HashMap::new();
+    let mut records = Vec::new();
+    let mut scanned = Scanned::Complete;
+    for entry in entries {
+        if cancel.is_cancelled() {
+            return Ok(Scanned::Cancelled);
+        }
+        let entry = entry?;
+        let Ok(name) = entry.file_name().into_string() else {
+            continue;
+        };
+        if let Some(suffix) = name.strip_prefix("$R") {
+            data.insert(suffix.to_owned(), entry);
+        } else if let Some(suffix) = name.strip_prefix("$I") {
+            if entry.file_type()?.is_file() {
+                records.push((suffix.to_owned(), entry.path()));
+            } else {
+                scanned = Scanned::Unclear;
+            }
+        }
+    }
+    // A record without data is left over from something: not an item.
+    let items: Vec<_> = records
+        .into_iter()
+        .filter_map(|(suffix, record)| Some((record, data.remove(&suffix)?)))
+        .collect();
+    let readers = std::thread::available_parallelism()
+        .map_or(1, std::num::NonZero::get)
+        .min(READERS);
+    let mut rest = items.as_slice();
+    let mut size = FIRST_BATCH;
+    while !rest.is_empty() {
+        if cancel.is_cancelled() {
+            return Ok(Scanned::Cancelled);
+        }
+        let (batch, after) = rest.split_at(size.min(rest.len()));
+        rest = after;
+        size = BATCH;
+        let read: Vec<Option<Found>> = std::thread::scope(|scope| {
+            let parts: Vec<_> = batch
+                .chunks(batch.len().div_ceil(readers))
+                .map(|part| {
+                    scope.spawn(move || {
+                        part.iter()
+                            .map(|(record, data)| found(record, data))
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            parts
+                .into_iter()
+                .flat_map(|part| {
+                    part.join()
+                        .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+                })
+                .collect()
+        });
+        let mut items = Vec::with_capacity(read.len());
+        for (read, (record, _)) in read.into_iter().zip(batch) {
+            match read {
+                Some(found) => items.push(found),
+                // Taken out of the bin meanwhile.
+                None if std::fs::symlink_metadata(record)
+                    .is_err_and(|error| error.kind() == io::ErrorKind::NotFound) => {}
+                None => scanned = Scanned::Unclear,
+            }
+        }
+        if !items.is_empty() {
+            sink(items);
+        }
+    }
+    Ok(scanned)
+}
+
+fn found(record: &Path, data: &std::fs::DirEntry) -> Option<Found> {
+    let record = read_limited(record)?;
+    Some(Found {
+        data: data.path(),
+        original: PathBuf::from(original_path(&record)?),
+        deleted: deletion_time(&record),
+        metadata: data.metadata().ok()?,
+    })
+}
+
+/// The paths that reach the volumes named by `names`, each once: values of
+/// `HKLM\SYSTEM\MountedDevices` (`\??\Volume{…}`) and keys of Explorer
+/// (`{…}`). Other names are passed over.
+fn volume_paths(names: impl Iterator<Item = String>) -> BTreeSet<PathBuf> {
+    names
+        .filter_map(|name| {
+            let name = name.to_ascii_lowercase();
+            let id = name.strip_prefix(r"\??\volume").unwrap_or(&name);
+            (id.starts_with('{') && id.ends_with('}') && !id.contains('\\'))
+                .then(|| PathBuf::from(format!(r"\\?\Volume{id}\")))
+        })
+        .collect()
+}
+
+/// Whether the bin folder `folder` holds an item that is not among `listed`,
+/// the names of the data (`$R…`, in lower case) of the items read. A folder of
+/// which the first item is listed has been read, so no more of it is looked at.
+fn has_unlisted_items(folder: &Path, listed: &HashSet<String>) -> bool {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return false;
+    };
+    for name in entries.filter_map(|entry| entry.ok()?.file_name().into_string().ok()) {
+        let Some(suffix) = name.strip_prefix("$R") else {
+            continue;
+        };
+        if listed.contains(&name.to_lowercase()) {
+            return false;
+        }
+        // Data without a record is no item.
+        if folder.join(format!("$I{suffix}")).is_file() {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether the folder `path`, as the registry names it (with a variable at its
+/// start, maybe), is on a server and has no drive letter.
+fn on_server(path: &str, variable: impl Fn(&str) -> Option<String>) -> bool {
+    let expanded = match path.strip_prefix('%').and_then(|rest| rest.split_once('%')) {
+        Some((name, rest)) => variable(name).map(|value| value + rest),
+        None => Some(path.to_owned()),
+    };
+    expanded.is_some_and(|path| {
+        path.strip_prefix(r"\\")
+            .is_some_and(|rest| !rest.starts_with(['?', '.']) || rest.starts_with(r"?\UNC\"))
+    })
+}
+
+/// Whether the shell may list items that the bins of the drives do not hold:
+/// those of a user folder redirected to a server, or of a volume that is only
+/// mounted into a folder. `listed` are the names of the data of the items read
+/// from the drives. Only the registry and local volumes are asked.
+#[cfg(windows)]
+pub(super) fn items_elsewhere(sid: &str, listed: &HashSet<String>) -> bool {
+    folder_on_server() || volume_has_unlisted_items(sid, listed)
+}
+
+#[cfg(windows)]
+fn folder_on_server() -> bool {
+    ["User Shell Folders", "Shell Folders"].iter().any(|key| {
+        let key = format!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\{key}");
+        windows_registry::CURRENT_USER.open(key).is_ok_and(|key| {
+            key.values().is_ok_and(|mut values| {
+                values.any(|(_, value)| {
+                    String::try_from(value)
+                        .is_ok_and(|path| on_server(&path, |name| std::env::var(name).ok()))
+                })
+            })
+        })
+    })
+}
+
+/// Looks at every volume the system or Explorer knows, with a letter or not.
+/// The paths the shell gives the items of a volume mounted into a folder cannot
+/// be told here (that needs that folder), so it is only looked whether there
+/// are any.
+#[cfg(windows)]
+fn volume_has_unlisted_items(sid: &str, listed: &HashSet<String>) -> bool {
+    volume_paths(volume_names().into_iter())
+        .iter()
+        .any(|volume| {
+            // FAT and exFAT have no folder for each user.
+            let bin = volume.join("$Recycle.Bin");
+            has_unlisted_items(&bin.join(sid), listed) || has_unlisted_items(&bin, listed)
+        })
+}
+
+/// The names of volumes in the registry. The system remembers disks, not every
+/// kind of them (virtual disks are missing); Explorer keeps a key for each
+/// volume it used a bin of or saw mounted.
+#[cfg(windows)]
+fn volume_names() -> Vec<String> {
+    use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
+
+    let mut names = Vec::new();
+    if let Ok(values) = LOCAL_MACHINE
+        .open(r"SYSTEM\MountedDevices")
+        .and_then(|key| Ok(key.values()?.map(|(name, _)| name).collect::<Vec<_>>()))
+    {
+        names.extend(values);
+    }
+    for key in [r"BitBucket\Volume", "MountPoints2"] {
+        let key = format!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\{key}");
+        if let Ok(keys) = CURRENT_USER
+            .open(key)
+            .and_then(|key| Ok(key.keys()?.collect::<Vec<_>>()))
+        {
+            names.extend(keys);
+        }
+    }
+    names
+}
+
+/// Where the bin of the user is on one drive.
+#[cfg(windows)]
+pub(super) struct Drive {
+    pub root: PathBuf,
+    pub folders: Vec<PathBuf>,
+    pub remote: bool,
+}
+
+/// The bins of the drives, the network drives last: a server that does not
+/// answer then holds up only its own items.
+#[cfg(windows)]
+pub(super) fn drives(sid: &str) -> Vec<Drive> {
+    use winsafe::co;
+
+    let mut drives: Vec<Drive> = ('A'..='Z')
+        .filter_map(|letter| {
+            let root = format!("{letter}:\\");
+            let kind = winsafe::GetDriveType(Some(&root));
+            // Nothing is recycled to a disc.
+            if kind == co::DRIVE::NO_ROOT_DIR || kind == co::DRIVE::CDROM {
+                return None;
+            }
+            let root = PathBuf::from(root);
+            let remote = kind == co::DRIVE::REMOTE;
+            let bin = bin_folder(&root);
+            let mut folders = vec![bin.join(sid)];
+            // FAT and exFAT know no owners: the items are directly in the bin.
+            // (A server is not asked, which could take long.)
+            if !remote && is_fat(&root) {
+                folders.push(bin);
+            }
+            Some(Drive {
+                root,
+                folders,
+                remote,
+            })
+        })
+        .collect();
+    drives.sort_by_key(|drive| drive.remote);
+    drives
+}
+
+#[cfg(windows)]
+fn is_fat(root: &Path) -> bool {
+    let mut name = String::new();
+    root.to_str().is_some_and(|root| {
+        winsafe::GetVolumeInformation(Some(root), None, None, None, None, Some(&mut name)).is_ok()
+    }) && (name.starts_with("FAT") || name == "exFAT")
+}
+
+/// `$Recycle.Bin` of the drive `root`, in the case the folder has there, which
+/// ids are made of.
+#[cfg(windows)]
+fn bin_folder(root: &Path) -> PathBuf {
+    let bin = root.join("$Recycle.Bin");
+    bin.canonicalize()
+        .ok()
+        .and_then(|bin| Some(root.join(bin.file_name()?)))
+        .unwrap_or(bin)
+}
 
 /// The names of the records in the bin folder `folder`; none where the folder
 /// is not there yet.
@@ -84,15 +387,18 @@ fn deletion_time(record: &[u8]) -> i64 {
 }
 
 /// Whether `id` is the path of the data of an item in a bin of the user `sid`:
-/// `X:\$Recycle.Bin\<sid>\$R…`. An id can come from a location somebody typed.
+/// `X:\$Recycle.Bin\<sid>\$R…`, or `X:\$Recycle.Bin\$R…` on FAT and exFAT.
+/// An id can come from a location somebody typed.
 pub(super) fn in_bin(id: &str, sid: &str) -> bool {
     let parts: Vec<&str> = id.split('\\').collect();
-    let &[drive, bin, user, name] = parts.as_slice() else {
-        return false;
+    let (drive, bin, user, name) = match *parts.as_slice() {
+        [drive, bin, name] => (drive, bin, None, name),
+        [drive, bin, user, name] => (drive, bin, Some(user), name),
+        _ => return false,
     };
     matches!(drive.as_bytes(), [letter, b':'] if letter.is_ascii_alphabetic())
         && bin.eq_ignore_ascii_case("$Recycle.Bin")
-        && user.eq_ignore_ascii_case(sid)
+        && user.is_none_or(|user| user.eq_ignore_ascii_case(sid))
         && name.starts_with("$R")
         && !name.contains('/')
 }
@@ -116,6 +422,11 @@ fn record_bytes(file: &Path) -> Option<Vec<u8>> {
     if !std::fs::symlink_metadata(file).ok()?.is_file() {
         return None;
     }
+    read_limited(file)
+}
+
+/// The start of `file`, up to the length of the longest record.
+fn read_limited(file: &Path) -> Option<Vec<u8>> {
     let mut record = Vec::new();
     std::fs::File::open(file)
         .ok()?
@@ -293,17 +604,7 @@ pub(super) fn watch(sources: &[PathBuf]) -> Option<TrashArrivals> {
             };
             let root = PathBuf::from(format!("{}:\\", char::from(letter).to_ascii_uppercase()));
             let folder: PathBuf = root.join(components.skip(1).collect::<PathBuf>());
-            let bin = root.join("$Recycle.Bin");
-            // The case the folder has on this drive, which ids are made of.
-            let bin = bin
-                .canonicalize()
-                .ok()
-                .and_then(|bin| {
-                    let name = bin.file_name()?.to_owned();
-                    Some(root.join(name))
-                })
-                .unwrap_or(bin);
-            Some((folder, bin.join(&sid)))
+            Some((folder, bin_folder(&root).join(&sid)))
         });
         let (folder, bin) = place.as_ref()?;
         watch.expect(bin, folder.join(name))?;

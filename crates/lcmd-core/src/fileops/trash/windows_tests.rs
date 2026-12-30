@@ -178,3 +178,66 @@ fn what_arrived_has_the_ids_of_the_listing() {
     }
     assert!(!ids.contains(&super::item_location(&older.id, &[])));
 }
+
+/// The listing is read from the records: it has to say what the shell says
+/// about the same items.
+#[test]
+fn the_listing_from_the_records_says_what_the_shell_says() {
+    let dir = tempfile::tempdir().unwrap();
+    let mark = format!("lcmd-records-{}", std::process::id());
+    let file = dir.path().join(format!("{mark}-zażółć 日本.txt"));
+    let empty = dir.path().join(format!("{mark}-empty"));
+    let zip = dir.path().join(format!("{mark}.zip"));
+    let folder = dir.path().join(format!("{mark}-folder"));
+    fs::write(&file, "data").unwrap();
+    fs::write(&empty, "").unwrap();
+    fs::write(&zip, "not read").unwrap();
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("inside"), "x").unwrap();
+    trash::delete_all([&file, &empty, &zip, &folder]).unwrap();
+
+    let mine = |name: &std::ffi::OsStr| name.to_string_lossy().starts_with(&mark);
+    let mut listed: Vec<TrashItem> = SystemTrash
+        .list()
+        .unwrap()
+        .into_iter()
+        .filter(|item| mine(&item.name))
+        .collect();
+    let mut shell: Vec<trash::TrashItem> = trash::os_limited::list()
+        .unwrap()
+        .into_iter()
+        .filter(|item| mine(&item.name))
+        .collect();
+    let found: Vec<_> = listed
+        .iter()
+        .map(|item| SystemTrash.find(&item.id).unwrap())
+        .collect();
+    for item in &listed {
+        SystemTrash.purge(item).unwrap();
+    }
+
+    listed.sort_by(|a, b| a.id.cmp(&b.id));
+    shell.sort_by(|a, b| a.id.cmp(&b.id));
+    assert_eq!(listed.len(), 4, "{listed:?}");
+    assert_eq!(shell.len(), 4, "{shell:?}");
+    for (item, shell) in listed.iter().zip(&shell) {
+        assert_eq!(item.id.as_str(), shell.id.to_str().unwrap());
+        assert_eq!(item.name, shell.name);
+        assert_eq!(item.original_path, shell.original_path());
+        assert_eq!(
+            item.deleted
+                .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|time| time.as_secs()),
+            u64::try_from(shell.time_deleted).ok()
+        );
+        let name = item.name.to_string_lossy();
+        let expected = match () {
+            () if name.ends_with("-folder") => (true, None),
+            () if name.ends_with("-empty") => (false, Some(0)),
+            () if name.ends_with(".zip") => (false, Some(8)),
+            () => (false, Some(4)),
+        };
+        assert_eq!((item.is_dir, item.size), expected, "{name}");
+    }
+    assert_eq!(found.into_iter().flatten().count(), 4);
+}

@@ -2892,6 +2892,18 @@ are their `files` and `info` (`fileops/trash/record.rs`): the crate follows such
 a link. A name that is no valid UTF-8 gets a text name in `files/` (the record
 keeps the real one), as an item is named by the path of its record.
 
+On Windows the list comes from the records (`$Recycle.Bin\<SID>\$I…`, without
+the SID folder on FAT and exFAT) of each drive
+(`fileops/trash/recycle_bin.rs`), not from the shell, which asks about one item
+after another (most of a minute for 20 000). The bin folder is listed once,
+which gives size and kind of each `$R…`, the records are read by a few threads,
+and the items are handed over in batches. Records are untrusted: read up to a
+limit and checked. The shell is asked, after that and only for the items still
+missing, when one, or the bin of a drive, cannot be read, when a user folder is
+redirected to a server without a drive letter, or when some volume has items
+that the drives did not give (one mounted into a folder only; the volumes are
+those the registry knows).
+
 Some items cannot go to the trash (`platform/cannot_recycle.rs` tells these
 failures from others): on Linux a disk without a usable trash folder, a mount
 with `x-gvfs-notrash`, a rename across file systems (a btrfs subvolume) or a

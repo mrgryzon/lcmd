@@ -748,3 +748,56 @@ fn a_restore_that_cannot_write_its_copy_leaves_the_trash_and_what_is_there() {
         }
     }
 }
+
+/// A backend that reads its items one batch after another.
+struct Batched;
+
+impl TrashBackend for Batched {
+    fn list(&self) -> Result<Vec<TrashItem>, VfsError> {
+        panic!("the listing waits for all items")
+    }
+
+    fn list_batches(
+        &self,
+        cancel: &CancelToken,
+        sink: &mut dyn FnMut(Vec<TrashItem>),
+    ) -> Result<(), VfsError> {
+        for id in ["a", "b"] {
+            if cancel.is_cancelled() {
+                return Err(VfsError::Cancelled);
+            }
+            sink(vec![item(id, &abs("/gone/name"))]);
+        }
+        Ok(())
+    }
+
+    fn content(&self, _item: &TrashItem) -> Option<Location> {
+        None
+    }
+
+    fn restore(&self, _item: &TrashItem, _destination: &Path) -> Result<(), VfsError> {
+        Err(VfsError::Unsupported)
+    }
+
+    fn purge(&self, _item: &TrashItem) -> Result<(), VfsError> {
+        Err(VfsError::Unsupported)
+    }
+}
+
+#[test]
+fn the_listing_hands_over_each_batch_of_the_backend_and_can_be_stopped() {
+    let vfs = TrashVfs::new(Arc::new(Batched));
+    let mut batches = 0;
+    vfs.read_dir(&root(), &CancelToken::default(), &mut |_| batches += 1)
+        .unwrap();
+    assert_eq!(batches, 2);
+
+    let cancel = CancelToken::default();
+    let mut batches = 0;
+    let stopped = vfs.read_dir(&root(), &cancel, &mut |_| {
+        batches += 1;
+        cancel.cancel();
+    });
+    assert!(matches!(stopped, Err(VfsError::Cancelled)), "{stopped:?}");
+    assert_eq!(batches, 1);
+}
