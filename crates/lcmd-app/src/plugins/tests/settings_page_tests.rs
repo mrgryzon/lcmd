@@ -6,6 +6,7 @@ use lcmd_core::network::Secret;
 use super::*;
 use crate::a11y::a11y_audit;
 use crate::dialogs::question_dialog::QuestionDialog;
+use crate::tests::tab_stops::tab_stops;
 
 const SECRET: &str = "zażółć-s3cret of a setting";
 
@@ -527,4 +528,33 @@ fn the_page_and_the_saved_settings_fit_a_narrow_window_in_german() {
     wait_dialog(window, "plugin-saved-settings");
     screenshot(window, "plugin-saved-settings-narrow-german");
     assert!(window.width() <= 360, "nothing widened the window");
+}
+
+#[test]
+#[ignore = "GUI test; run in its own process on an isolated display"]
+fn tab_reaches_the_settings_with_the_password_switched_off() {
+    let harness = harness("settings-tab");
+    let window = &harness.window;
+    window
+        .save_config_setting(
+            "network.credential_storage",
+            &lcmd_core::network::CredentialStorage::Never,
+        )
+        .unwrap();
+    let (_close, page) = open_page(window);
+    pump_until("said", || says(&page, "Passwords are not saved"));
+    let limit: gtk::Entry = field(&page, "limit");
+    let folder: gtk::Entry = field(&page, "folder");
+    for direction in [
+        gtk::DirectionType::TabForward,
+        gtk::DirectionType::TabBackward,
+    ] {
+        let stops = tab_stops(&limit, direction);
+        for entry in [&limit, &folder] {
+            assert!(
+                stops.iter().any(|stop| stop.is_ancestor(entry)),
+                "{direction:?}: Tab went past a setting: {stops:?}"
+            );
+        }
+    }
 }

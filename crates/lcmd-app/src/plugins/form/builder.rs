@@ -15,6 +15,7 @@ use libadwaita as adw;
 use libadwaita::prelude::*;
 
 use super::control::Control;
+use crate::dialogs::dialog_defaults::note_group;
 use crate::i18n::{Fill as _, gettext};
 
 /// How the rows of a form look.
@@ -54,14 +55,22 @@ struct Row {
     expander: Option<adw::ExpanderRow>,
     /// A row of libadwaita, which has no place for an error inside.
     native: bool,
-    /// Below a native password row: its texts and error.
-    note: Option<adw::PreferencesRow>,
+    /// Of a native password row: its texts and error, in the note below its
+    /// group.
+    note: Option<gtk::Box>,
+    /// Those texts include a help of the plugin, so there is more than errors.
+    helped: bool,
 }
 
 struct Section {
     widget: adw::PreferencesGroup,
     /// The places of its rows in [`Inner::rows`].
     rows: Vec<usize>,
+    /// The folded group that holds the rows, of an advanced group.
+    expander: Option<adw::ExpanderRow>,
+    /// What is said of its passwords, in a list of its own below: between the
+    /// rows Tab would leave the list there.
+    note: Option<adw::PreferencesRow>,
 }
 
 type Changed = Rc<dyn Fn(&str)>;
@@ -155,7 +164,11 @@ impl Row {
             body.append(&control.widget());
         }
 
-        let help = notes(field, content, &body);
+        let mut texts = help_text(field, content);
+        if field.kind == FieldKind::Secret {
+            texts.push(sent_to(content));
+        }
+        let help = captions(&texts, &body);
         body.append(&error);
         describe(&target, &help, &error);
 
@@ -173,31 +186,25 @@ impl Row {
             expander: None,
             native: false,
             note: None,
+            helped: false,
         }
     }
 
-    /// A row of libadwaita; a password has its texts in a row below it.
+    /// A row of libadwaita; a password has its texts in the note of its group.
     fn native(field: &Field, control: Control, content: &FormContent, error: gtk::Label) -> Self {
         let row = control
             .widget()
             .downcast::<adw::PreferencesRow>()
             .expect("the rows of Control::row");
         row.set_widget_name(&format!("plugin-field-{}", field.key));
-        let target = control.described();
         let mut help = Vec::new();
         let note = control.is_password().then(|| {
             let body = gtk::Box::new(gtk::Orientation::Vertical, 6);
-            body.add_css_class("plugin-field");
-            help = notes(field, content, &body);
+            help = captions(&help_text(field, content), &body);
             body.append(&error);
-            describe(&target, &help, &error);
-            let note = adw::PreferencesRow::new();
-            note.set_activatable(false);
-            note.set_focusable(false);
-            note.set_widget_name("plugin-password-note");
-            note.set_child(Some(&body));
-            note
+            body
         });
+        let helped = !help.is_empty();
         Self {
             widget: row,
             control,
@@ -207,6 +214,15 @@ impl Row {
             expander: None,
             native: true,
             note,
+            helped,
+        }
+    }
+
+    /// Takes no room in the note while there is nothing to say of the field.
+    fn show_note(&self) {
+        if let Some(note) = &self.note {
+            let said = self.helped || self.error.get_visible();
+            note.set_visible(said && self.widget.get_visible());
         }
     }
 
@@ -215,6 +231,7 @@ impl Row {
         let styled = self.control.target();
         self.error.set_label(text.unwrap_or_default());
         self.error.set_visible(text.is_some());
+        self.show_note();
         if text.is_some() {
             styled.add_css_class("error");
             target.update_state(&[gtk::accessible::State::Invalid(
@@ -242,19 +259,23 @@ impl Row {
     }
 }
 
-/// The help of `field` and, for a password, where it goes, added to `body`.
-fn notes(field: &Field, content: &FormContent, body: &gtk::Box) -> Vec<gtk::Label> {
-    let mut texts = Vec::new();
-    if let Some(text) = field.help_in(content.language) {
-        texts.push(clean_text(text));
-    }
-    if field.kind == FieldKind::Secret {
-        texts.push(
-            // Translators: under a password field; {plugin} is the name of a plugin.
-            gettext("Sent to the plugin “{plugin}”.")
-                .fill(&[("plugin", &clean_text(content.plugin))]),
-        );
-    }
+/// The help of `field` in the language of the form.
+fn help_text(field: &Field, content: &FormContent) -> Vec<String> {
+    field
+        .help_in(content.language)
+        .map(clean_text)
+        .into_iter()
+        .collect()
+}
+
+/// Where a password goes.
+fn sent_to(content: &FormContent) -> String {
+    // Translators: under a password field; {plugin} is the name of a plugin.
+    gettext("Sent to the plugin “{plugin}”.").fill(&[("plugin", &clean_text(content.plugin))])
+}
+
+/// `texts` as small dim lines added to `body`.
+fn captions(texts: &[String], body: &gtk::Box) -> Vec<gtk::Label> {
     texts
         .iter()
         .map(|text| {
@@ -265,6 +286,52 @@ fn notes(field: &Field, content: &FormContent, body: &gtk::Box) -> Vec<gtk::Labe
             label
         })
         .collect()
+}
+
+/// Below each group with native password rows, what is said of them.
+fn password_notes(
+    content: &FormContent,
+    labels: &[String],
+    rows: &mut [Row],
+    sections: &mut [Section],
+    widget: &gtk::Box,
+) {
+    for section in sections {
+        let passwords: Vec<usize> = section
+            .rows
+            .iter()
+            .copied()
+            .filter(|&index| rows[index].note.is_some())
+            .collect();
+        if passwords.is_empty() {
+            continue;
+        }
+        let body = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        body.add_css_class("plugin-field");
+        for &index in &passwords {
+            let row = &rows[index];
+            let Some(texts) = &row.note else { continue };
+            // With several, each says whose its texts are.
+            if passwords.len() > 1 {
+                let name = wrapped(&labels[index]);
+                name.add_css_class("caption-heading");
+                texts.prepend(&name);
+            }
+            body.append(texts);
+        }
+        let sent = captions(&[sent_to(content)], &body);
+        for &index in &passwords {
+            let row = &mut rows[index];
+            row.help.extend(sent.iter().cloned());
+            describe(&row.control.described(), &row.help, &row.error);
+        }
+        let note = adw::PreferencesRow::new();
+        note.set_activatable(false);
+        note.set_widget_name("plugin-password-note");
+        note.set_child(Some(&body));
+        widget.insert_child_after(&note_group(&note), Some(&section.widget));
+        section.note = Some(note);
+    }
 }
 
 /// The boxed lists: the fields of a group together, where its first one is,
@@ -304,6 +371,8 @@ fn sections(content: &FormContent, rows: &mut [Row], widget: &gtk::Box) -> Vec<S
                     sections.push(Section {
                         widget: section,
                         rows: Vec::new(),
+                        expander: expander.clone(),
+                        note: None,
                     });
                     (sections.len() - 1, expander)
                 })
@@ -315,6 +384,8 @@ fn sections(content: &FormContent, rows: &mut [Row], widget: &gtk::Box) -> Vec<S
                 sections.push(Section {
                     widget: section,
                     rows: Vec::new(),
+                    expander: None,
+                    note: None,
                 });
                 sections.len() - 1
             });
@@ -324,7 +395,7 @@ fn sections(content: &FormContent, rows: &mut [Row], widget: &gtk::Box) -> Vec<S
         let before = mode
             .take_if(|_| row.control.is_password())
             .map(|mode| mode.clone().upcast::<adw::PreferencesRow>());
-        let parts = before.iter().chain([&row.widget]).chain(row.note.as_ref());
+        let parts = before.iter().chain([&row.widget]);
         for part in parts {
             match &expander {
                 Some(expander) => expander.add_row(part),
@@ -364,7 +435,8 @@ impl FieldForm {
                 .zip(&labels)
                 .map(|(field, label)| Row::new(field, label, content, weak))
                 .collect();
-            let sections = sections(content, &mut rows, &widget);
+            let mut sections = sections(content, &mut rows, &widget);
+            password_notes(content, &labels, &mut rows, &mut sections, &widget);
             Inner {
                 widget,
                 fields: content.fields.to_vec(),
@@ -378,6 +450,15 @@ impl FieldForm {
             }
         }));
         form.fill(content.values);
+        // The note of a folded group shows with its rows.
+        for expander in form.0.sections.iter().filter_map(|s| s.expander.as_ref()) {
+            let weak = Rc::downgrade(&form.0);
+            expander.connect_expanded_notify(move |_| {
+                if let Some(inner) = weak.upgrade() {
+                    FieldForm(inner).show_fields();
+                }
+            });
+        }
         for (index, row) in form.0.rows.iter().enumerate() {
             let weak = Rc::downgrade(&form.0);
             row.control.connect_changed(Rc::new(move || {
@@ -553,9 +634,7 @@ impl FieldForm {
                 visible &= passwords;
             }
             row.widget.set_visible(visible);
-            if let Some(note) = &row.note {
-                note.set_visible(visible);
-            }
+            row.show_note();
         }
         if let Some(mode) = &inner.mode {
             mode.set_visible(any_password);
@@ -566,6 +645,17 @@ impl FieldForm {
                 .iter()
                 .any(|&index| shown.contains(inner.fields[index].key.as_str()));
             section.widget.set_visible(any);
+            if let Some(note) = &section.note {
+                let password = section.rows.iter().any(|&index| {
+                    let row = &inner.rows[index];
+                    row.note.is_some() && row.widget.get_visible()
+                });
+                let folded = section
+                    .expander
+                    .as_ref()
+                    .is_some_and(|expander| !expander.is_expanded());
+                note.set_visible(any && password && !folded);
+            }
         }
     }
 

@@ -5,6 +5,7 @@
 
 use super::super::forms_tests::{ID as FORMS, turn_on};
 use super::*;
+use crate::tests::tab_stops::tab_stops;
 
 const PROXY_PASSWORD: &str = "zażółć-s3cret-of-the-proxy";
 
@@ -76,7 +77,8 @@ fn has_row(form: &EditForm, title: &str) -> bool {
         .any(|row| row.title() == title && row.is_visible())
 }
 
-/// How many password fields say that the plugin gets what is typed.
+/// How many notes say that the plugin gets what is typed: one for each group
+/// with a password field.
 fn notes(form: &EditForm) -> usize {
     widgets::<adw::PreferencesRow>(&form.dialog)
         .iter()
@@ -123,7 +125,7 @@ fn a_connection_keeps_several_passwords_and_hidden_fields() {
     pump(Duration::from_millis(200));
     row_titled::<adw::PasswordEntryRow>(&form, "Password").set_text(PASSWORD);
     row_titled::<adw::PasswordEntryRow>(&form, "Password of the proxy").set_text(PROXY_PASSWORD);
-    assert_eq!(notes(&form), 2);
+    assert_eq!(notes(&form), 1);
     screenshot(&window, "places-rich-form");
     submit(&form);
     pump_until("saved", || harness.saved().len() == 1);
@@ -286,4 +288,104 @@ fn an_open_folder_is_listed_again_when_the_settings_change() {
         .save_config_setting("plugin_settings", &table)
         .unwrap();
     pump_until("listed again", || listed() > before);
+}
+
+/// Adds to the file system "Mail" a field after the passwords and a folded group
+/// with a password and a field after it.
+fn add_later_fields(window: &LcmdWindow) {
+    add_forms(window);
+    let path = forms_folder().join("plugin.toml");
+    let manifest = std::fs::read_to_string(&path).unwrap();
+    let later = r#"[[provides.fields]]
+key = "folder"
+type = "text"
+label = "Folder"
+[[provides.fields]]
+key = "passphrase"
+type = "secret"
+label = "Passphrase"
+help = "Of the key."
+group = "more"
+[[provides.fields]]
+key = "after"
+type = "text"
+label = "After"
+group = "more"
+[[provides.groups]]
+id = "more"
+label = "Advanced"
+advanced = true
+[[provides]]
+kind = "filesystem"
+scheme = "news""#;
+    let marker = "[[provides]]\nkind = \"filesystem\"\nscheme = \"news\"";
+    assert!(manifest.contains(marker), "{manifest}");
+    std::fs::write(&path, manifest.replace(marker, later)).unwrap();
+    let found = lcmd_core::plugins::find_plugins(&standard_folders())
+        .into_iter()
+        .find(|plugin| plugin.id == FORMS)
+        .unwrap();
+    let mut plugins = window.config_snapshot().plugins;
+    plugins.turn_on(&found);
+    window
+        .save_config_setting("plugins.trusted", &plugins.trusted)
+        .unwrap();
+    crate::plugins::apply(&plugins);
+    crate::plugins::rescan(&plugins);
+    pump(Duration::from_millis(300));
+}
+
+#[test]
+#[ignore = "GUI test; run in its own process on an isolated display"]
+fn tab_reaches_every_field_after_a_password() {
+    let harness = Harness::new("places-tab", true);
+    let window = harness.window();
+    add_later_fields(&window);
+    let form = add_form(&window, "Mail (Forms)");
+    set(&form, "Server", "mail.example.org");
+    row_titled::<adw::SwitchRow>(&form, "Use a proxy").set_active(true);
+    pump(Duration::from_millis(200));
+    form.plugin_form().unwrap().mode.set_selected(1);
+    pump(Duration::from_millis(200));
+    screenshot(&window, "places-tab-form");
+    let expander = row_titled::<adw::ExpanderRow>(&form, "Advanced");
+    for open in [false, true] {
+        expander.set_expanded(open);
+        pump(Duration::from_millis(800));
+        let mut wanted: Vec<gtk::Widget> = Vec::new();
+        for title in ["Server", "Proxy", "Folder"] {
+            wanted.push(row_titled::<adw::EntryRow>(&form, title).upcast());
+        }
+        for title in ["Password", "Password of the proxy"] {
+            wanted.push(row_titled::<adw::PasswordEntryRow>(&form, title).upcast());
+        }
+        wanted.push(expander.clone().upcast());
+        if open {
+            wanted.push(row_titled::<adw::PasswordEntryRow>(&form, "Passphrase").upcast());
+            wanted.push(row_titled::<adw::EntryRow>(&form, "After").upcast());
+        }
+        for direction in [
+            gtk::DirectionType::TabForward,
+            gtk::DirectionType::TabBackward,
+        ] {
+            let stops = tab_stops(&form.name, direction);
+            for field in &wanted {
+                assert!(
+                    stops
+                        .iter()
+                        .any(|stop| stop == field || stop.is_ancestor(field)),
+                    "{direction:?}, open {open}: Tab went past {:?}",
+                    field
+                        .downcast_ref::<adw::PreferencesRow>()
+                        .map(adw::prelude::PreferencesRowExt::title)
+                );
+            }
+        }
+    }
+    // Down to the note, below the passwords.
+    for scroller in widgets::<gtk::ScrolledWindow>(&form.dialog) {
+        let adjustment = scroller.vadjustment();
+        adjustment.set_value(adjustment.upper());
+    }
+    screenshot(&window, "places-tab-form-open");
 }

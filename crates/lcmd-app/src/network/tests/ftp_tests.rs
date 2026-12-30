@@ -7,6 +7,7 @@
 #![allow(clippy::unused_self)]
 
 use crate::tests::patience::PATIENCE;
+use crate::tests::tab_stops::tab_stops;
 use std::{
     cell::RefCell,
     path::PathBuf,
@@ -901,6 +902,86 @@ fn ftp_builtin_form_round_trip_with_implicit_tls() {
 fn ftp_builtin_a11y_audit_form() {
     assert!(crate::a11y::a11y_audit::backend_available());
     form_round_trip();
+}
+
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn ftp_builtin_form_tab_passes_rows_that_only_inform() {
+    let harness = Harness::new("ftptab");
+    harness
+        .window
+        .save_config_setting("network.credential_storage", &CredentialStorage::Never)
+        .unwrap();
+    let manager = harness.manager();
+    EditForm::open(&manager, None);
+    let form = harness.form(&manager);
+    let model = form.protocol.model().unwrap();
+    let position = |protocol: Protocol| {
+        (0..model.n_items())
+            .find(|index| {
+                model
+                    .item(*index)
+                    .and_downcast::<gtk::StringObject>()
+                    .is_some_and(|item| item.string() == protocol.label())
+            })
+            .expect("protocol offered")
+    };
+    form.protocol.set_selected(position(Protocol::Ftp));
+    // "Remember password": the storage being off is said in a row of its own.
+    form.mode.set_selected(1);
+    harness.wait("the form", &|| {
+        form.unencrypted.is_mapped() && form.storage_off.is_mapped()
+    });
+    harness.screenshots("ftp-form-notes");
+
+    for direction in [
+        gtk::DirectionType::TabForward,
+        gtk::DirectionType::TabBackward,
+    ] {
+        let stops = tab_stops(&form.name, direction);
+        for row in [
+            form.username.upcast_ref::<adw::PreferencesRow>(),
+            form.mode.upcast_ref(),
+            form.password.upcast_ref(),
+        ] {
+            assert!(
+                !row.is_visible()
+                    || stops
+                        .iter()
+                        .any(|stop| stop.is_ancestor(row) || stop == row),
+                "{direction:?}: Tab went past {}",
+                row.title()
+            );
+        }
+        for row in [&form.unencrypted, &form.storage_off] {
+            assert!(
+                !stops.contains(row.upcast_ref::<gtk::Widget>()),
+                "{direction:?}: Tab stops at {}",
+                row.title()
+            );
+        }
+    }
+
+    // The line for ~/.ssh/config is copied from its text: Tab stops there, once.
+    form.protocol.set_selected(position(Protocol::Sftp));
+    form.include_line.set_visible(true);
+    harness.wait("the line", &|| form.include_line.is_mapped());
+    let stops = tab_stops(&form.name, gtk::DirectionType::TabForward);
+    let at_line: Vec<_> = stops
+        .iter()
+        .filter(|stop| {
+            stop.is_ancestor(&form.include_line)
+                || *stop == form.include_line.upcast_ref::<gtk::Widget>()
+        })
+        .collect();
+    assert!(
+        matches!(at_line[..], [stop] if stop.is::<gtk::Label>()),
+        "{at_line:?}"
+    );
+    assert!(
+        stops.iter().any(|stop| stop.is_ancestor(&form.username)),
+        "Tab went past the rows after the line"
+    );
 }
 
 #[allow(clippy::too_many_lines)]

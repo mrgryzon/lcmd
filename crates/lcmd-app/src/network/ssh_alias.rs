@@ -308,6 +308,8 @@ pub(crate) fn include_rows() -> (adw::SwitchRow, adw::ActionRow) {
     line.set_title(core_alias::INCLUDE_LINE);
     line.set_title_lines(0);
     line.set_title_selectable(true);
+    // Tab stops at the line itself, which can be copied, not at its row too.
+    line.set_focusable(false);
     line.add_css_class("monospace");
     line.set_visible(false);
     (add, line)

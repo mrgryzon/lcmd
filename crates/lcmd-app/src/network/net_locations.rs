@@ -23,6 +23,7 @@ use lcmd_core::removal;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
+use crate::dialogs::dialog_defaults::note_group;
 use crate::i18n::{Fill, gettext, ngettext};
 use crate::network::credentials::Forget;
 use crate::window::LcmdWindow;
@@ -734,6 +735,23 @@ fn location_row(location: &NetworkLocation, plugins: &lcmd_core::PluginsConfig) 
     row
 }
 
+/// Has a screen reader say the text of `note` with `row`: a row that only
+/// informs is no Tab stop, so the keyboard does not come to it.
+fn describe_with(row: &impl IsA<gtk::Widget>, note: Option<&adw::ActionRow>) {
+    let row = row.upcast_ref::<gtk::Widget>();
+    match note {
+        Some(note) => {
+            let title = note.title();
+            let text = match note.subtitle() {
+                Some(subtitle) => format!("{title}\n{subtitle}"),
+                None => title.to_string(),
+            };
+            row.update_property(&[gtk::accessible::Property::Description(&text)]);
+        }
+        None => row.reset_property(gtk::AccessibleProperty::Description),
+    }
+}
+
 /// The add/edit form of one location.
 pub(crate) struct EditForm {
     manager: std::rc::Weak<Manager>,
@@ -762,7 +780,7 @@ pub(crate) struct EditForm {
     /// Whether the line is needed; `None` until a key file asked for it.
     include_needed: Cell<Option<bool>>,
     include_checked: Cell<bool>,
-    storage_off: adw::ActionRow,
+    pub(crate) storage_off: adw::ActionRow,
     /// Plain FTP: that nothing is encrypted.
     pub(crate) unencrypted: adw::ActionRow,
     /// The built-in FTP client: the settings few need, and in them the
@@ -937,6 +955,7 @@ impl EditForm {
         crate::dialogs::dialog_defaults::show_whole_list(&protocol);
         // What a saved place of a plugin is cannot be changed.
         protocol.set_sensitive(place.is_none());
+        let mut missing = None;
         if place.is_some()
             && plugins.is_empty()
             && let Some(location) = &existing
@@ -949,7 +968,8 @@ impl EditForm {
             );
             note.set_title_lines(0);
             note.set_subtitle(&gettext("Only its name can be changed."));
-            server.add(&note);
+            describe_with(&name, Some(&note));
+            missing = Some(note_group(&note));
         }
         let cloud =
             crate::network::cloud_form::CloudFields::new(&crate::network::cloud_form::SAVED_MODES);
@@ -1022,7 +1042,6 @@ impl EditForm {
         certificate.set_subtitle_lines(0);
         let forget_certificate = forget_button(&gettext("Forget the trusted certificate"));
         certificate.add_suffix(&forget_certificate);
-        login.add(&unencrypted);
         login.add(&username);
         login.add(&key_file);
         let (include_add, include_line) = crate::network::ssh_alias::include_rows();
@@ -1035,7 +1054,6 @@ impl EditForm {
         login.add(&cloud.mode);
         login.add(&cloud.secret);
         login.add(&saved);
-        login.add(&storage_off);
         login.add(&certificate);
 
         let answers = adw::ActionRow::builder()
@@ -1067,8 +1085,13 @@ impl EditForm {
         let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
         column.add_css_class("dialog-content");
         column.append(&server);
+        if let Some(missing) = &missing {
+            column.append(missing);
+        }
         column.append(&cloud_group);
+        column.append(&note_group(&unencrypted));
         column.append(&login);
+        column.append(&note_group(&storage_off));
         for form in &plugins {
             column.append(form.widget());
         }
@@ -1413,8 +1436,9 @@ impl EditForm {
         self.advanced
             .set_visible(matches!(kind, Kind::Server(protocol) if ftp
                 && crate::network::ftp::handles(&format!("{}://", protocol.scheme()))));
-        self.unencrypted
-            .set_visible(kind == Kind::Server(Protocol::Ftp));
+        let unencrypted = kind == Kind::Server(Protocol::Ftp);
+        self.unencrypted.set_visible(unencrypted);
+        describe_with(&self.protocol, unencrypted.then_some(&self.unencrypted));
         self.certificate.set_visible(
             matches!(kind, Kind::Server(Protocol::Ftps | Protocol::Ftpis))
                 && self
@@ -1617,7 +1641,10 @@ impl EditForm {
         self.password.set_visible(!cloud && stored && storage_on);
         self.cloud.secret.set_visible(cloud && stored && storage_on);
         self.saved.set_visible(stored && self.has_saved_password());
-        self.storage_off.set_visible(stored && !storage_on);
+        // Not in the login group, which a plugin's form hides.
+        let off = stored && !storage_on && !plugin;
+        self.storage_off.set_visible(off);
+        describe_with(&self.mode, off.then_some(&self.storage_off));
         self.username
             .set_sensitive(self.selected_mode() != CredentialMode::Anonymous);
     }

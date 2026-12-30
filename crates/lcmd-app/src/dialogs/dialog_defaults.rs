@@ -399,6 +399,22 @@ pub(crate) fn set_dialog_default(dialog: &adw::Dialog, button: &impl IsA<gtk::Wi
     dialog.set_default_widget(Some(button));
 }
 
+/// A list of its own for a row that only informs, shown when the row is, so
+/// that Tab passes it: a list leaves out a row that cannot be focused only when
+/// the row is all it has. Elsewhere Tab would skip the rows after it too.
+pub(crate) fn note_group(row: &impl IsA<adw::PreferencesRow>) -> adw::PreferencesGroup {
+    use adw::prelude::PreferencesGroupExt as _;
+
+    let row = row.upcast_ref::<adw::PreferencesRow>();
+    row.set_focusable(false);
+    let group = adw::PreferencesGroup::new();
+    group.add(row);
+    row.bind_property("visible", &group, "visible")
+        .sync_create()
+        .build();
+    group
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

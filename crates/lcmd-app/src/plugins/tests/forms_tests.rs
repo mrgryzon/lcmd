@@ -19,6 +19,7 @@ use libadwaita as adw;
 use serde_json::{Value, json};
 
 use crate::tests::patience::PATIENCE;
+use crate::tests::tab_stops::tab_stops;
 use crate::window::{LcmdWindow, WindowOptions};
 
 pub(crate) const ID: &str = "test.forms";
@@ -411,6 +412,39 @@ fn pick_a_date_and_a_suggestion(harness: &Harness, dialog: &adw::Dialog) {
     assert_eq!(word.text(), "invoice");
     assert!(!suggestions());
     assert!(form_of(&harness.window).is_some(), "Enter only picked");
+}
+
+#[test]
+#[ignore = "GUI test; run in its own process on an isolated display"]
+fn tab_reaches_every_field_of_a_command_form() {
+    let harness = Harness::new("form-tab");
+    script(&[every_kind()]);
+    let dialog = harness.open();
+    for expander in widgets::<adw::ExpanderRow>(&dialog) {
+        expander.set_expanded(true);
+    }
+    pump(Duration::from_millis(800));
+    let fields: Vec<gtk::Widget> = widgets::<gtk::Widget>(&dialog)
+        .into_iter()
+        .filter(|widget| widget.widget_name().starts_with("plugin-field-"))
+        .filter(|widget| widget.widget_name() != "plugin-field-error" && widget.is_mapped())
+        .collect();
+    assert!(fields.len() > 5, "{fields:?}");
+    for direction in [
+        gtk::DirectionType::TabForward,
+        gtk::DirectionType::TabBackward,
+    ] {
+        let stops = tab_stops(&entry(&dialog, "name"), direction);
+        for field in &fields {
+            assert!(
+                stops
+                    .iter()
+                    .any(|stop| stop == field || stop.is_ancestor(field)),
+                "{direction:?}: Tab went past {}",
+                field.widget_name()
+            );
+        }
+    }
 }
 
 #[test]

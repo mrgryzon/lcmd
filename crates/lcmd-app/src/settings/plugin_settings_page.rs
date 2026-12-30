@@ -438,6 +438,15 @@ impl Page {
         };
         password.state.set_text(&text);
         password.remove.set_visible(saved);
+        // A list passes no row that cannot be focused and has nothing that can:
+        // Tab would leave it there.
+        if let Some(row) = self
+            .form
+            .target(key)
+            .and_then(|target| target.ancestor(adw::PreferencesRow::static_type()))
+        {
+            row.set_focusable(never && !saved);
+        }
     }
 
     /// Saves what the password field `key` holds, if it holds anything.
