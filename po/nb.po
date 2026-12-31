@@ -869,6 +869,7 @@ msgstr "Tilgang nektet: legitimasjonen tillater ikke denne operasjonen."
 msgid "Access key"
 msgstr "Tilgangsnøkkel"
 
+#: crates/lcmd-app/src/network/cloud.rs
 #: crates/lcmd-app/src/network/cloud_form.rs
 msgid "Access key ID"
 msgstr "ID for tilgangsnøkkel"
@@ -3873,8 +3874,14 @@ msgid "Could not connect to the server."
 msgstr "Kunne ikke koble til tjeneren."
 
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
-msgstr "Kunne ikke koble til tjeneren. Det ble ikke funnet noen tjener for dette navnet på lagringskontoen: kontroller at det er skrevet riktig, og at det finnes en nettverkstilkobling."
+msgid ""
+"Could not connect to the server. No server was found for this storage "
+"account name: check that it is spelled correctly, and that there is a "
+"network connection."
+msgstr ""
+"Kunne ikke koble til tjeneren. Det ble ikke funnet noen tjener for dette "
+"navnet på lagringskontoen: kontroller at det er skrevet riktig, og at det "
+"finnes en nettverkstilkobling."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -3988,7 +3995,6 @@ msgstr "Kunne ikke åpne brukerveiledningen"
 #. Translators: {app} is the name of an application, {error} the error message.
 #: crates/lcmd-app/src/launch/open_rule.rs
 #: crates/lcmd-app/src/launch/open_with.rs
-#: crates/lcmd-app/src/panel/interactions/launch.rs
 msgid "Could not open with {app}: {error}"
 msgstr "Kunne ikke åpne med {app}: {error}"
 
@@ -4979,6 +4985,16 @@ msgstr "Domene"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Don't show output"
 msgstr "Ikke vis utdata"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with GitHub Sponsors"
+msgstr "Doner via GitHub Sponsors"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with Ko-fi"
+msgstr "Doner via Ko-fi"
 
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "Done"
@@ -16784,7 +16800,7 @@ msgstr "Tjeneren oppgir ikke rettighetene til dette elementet"
 msgid "The server does not support changing permissions"
 msgstr "Tjeneren støtter ikke endring av rettigheter"
 
-#: crates/lcmd-app/src/panel/render.rs
+#: crates/lcmd-app/src/panel/render.rs crates/lcmd-cloud/src/vfs.rs
 msgid "The server of this folder is not connected."
 msgstr "Tjeneren for denne mappen er ikke tilkoblet."
 
@@ -23918,6 +23934,11 @@ msgid "sudo;root;elevate;admin;superuser;privileges;uac;run as administrator"
 msgstr ""
 "sudo;root;hev rettigheter;admin;superbruker;rettigheter;uac;kjør som "
 "administrator"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "support;sponsor;donation;contribute;money;tip;coffee"
+msgstr "støtt;støtte;donasjon;bidrag;sponsor;penger;kaffe"
 
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "swap"

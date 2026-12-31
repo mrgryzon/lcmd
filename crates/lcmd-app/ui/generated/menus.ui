@@ -664,6 +664,14 @@ corresponding .blp file and regenerate this file with blueprint-compiler.
         <attribute name="hidden-when">action-missing</attribute>
       </item>
       <item>
+        <attribute name="label" translatable="yes">Donate with GitHub Sponsors</attribute>
+        <attribute name="action">win.donate-github</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">Donate with Ko-fi</attribute>
+        <attribute name="action">win.donate-ko-fi</attribute>
+      </item>
+      <item>
         <attribute name="label" translatable="yes">About lcmd</attribute>
         <attribute name="action">win.about</attribute>
       </item>

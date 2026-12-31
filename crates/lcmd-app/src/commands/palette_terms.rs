@@ -1028,6 +1028,22 @@ pub const KEYWORDS: &[(&str, &str)] = &[
             "update;upgrade;new version;latest release;download"
         ),
     ),
+    // Translators: search terms of the command "Donate with GitHub Sponsors" in the command palette, separated by semicolons. Translate them and add the words people of your language use for it (including its names in other programs); keep it a list.
+    (
+        "help.donate-github",
+        nc_!(
+            "command search terms",
+            "support;sponsor;donation;contribute;money;tip;coffee"
+        ),
+    ),
+    // Translators: search terms of the command "Donate with Ko-fi" in the command palette, separated by semicolons. Translate them and add the words people of your language use for it (including its names in other programs); keep it a list.
+    (
+        "help.donate-ko-fi",
+        nc_!(
+            "command search terms",
+            "support;sponsor;donation;contribute;money;tip;coffee"
+        ),
+    ),
     // Translators: search terms of the command "About lcmd" in the command palette, separated by semicolons. Translate them and add the words people of your language use for it (including its names in other programs); keep it a list.
     (
         "help.about",

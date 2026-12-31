@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### New
+
+- **Help > Donate with GitHub Sponsors** and **Donate with Ko-fi** open the pages
+  where you can support lcmd. **About lcmd** has the same links under **Details**.
+
 ### Fixes
 
 - Split, Combine, Encode, Decode and checksum files no longer let other people

@@ -297,6 +297,8 @@ const ACTIONS: &[(&str, &str)] = &[
     ("tour", ""),
     ("open-diagnostics-folder", ""),
     ("check-updates", ""),
+    ("donate-github", ""),
+    ("donate-ko-fi", ""),
     ("preferences", "<Control>comma"),
     ("add-skin", ""),
     ("remove-skin", ""),
@@ -437,6 +439,15 @@ pub fn install(window: &LcmdWindow, configured: &std::collections::BTreeMap<Stri
                     "tour" => crate::window::quick_tour::start(&window),
                     "open-diagnostics-folder" => crate::diagnostics::open_folder(&window),
                     "check-updates" => crate::window::updates::check_now(&window),
+                    "donate-github" => {
+                        crate::window::about::open_address(
+                            &window,
+                            crate::window::about::GITHUB_SPONSORS,
+                        );
+                    }
+                    "donate-ko-fi" => {
+                        crate::window::about::open_address(&window, crate::window::about::KO_FI);
+                    }
                     "add-skin" => crate::appearance::skin_add::add_skin(&window),
                     "remove-skin" => crate::appearance::skin_add::remove_skin(&window),
                     "command-palette" => crate::commands::command_palette::open(&window),

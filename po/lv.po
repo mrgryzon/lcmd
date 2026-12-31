@@ -916,6 +916,7 @@ msgstr "Piekļuve liegta: akreditācijas dati neatļauj šo darbību."
 msgid "Access key"
 msgstr "Piekļuves atslēga"
 
+#: crates/lcmd-app/src/network/cloud.rs
 #: crates/lcmd-app/src/network/cloud_form.rs
 msgid "Access key ID"
 msgstr "Piekļuves atslēgas ID"
@@ -3920,8 +3921,14 @@ msgid "Could not connect to the server."
 msgstr "Neizdevās savienoties ar serveri."
 
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
-msgstr "Neizdevās savienoties ar serveri. Šim krātuves konta nosaukumam serveris netika atrasts: pārbaudiet, vai tas uzrakstīts pareizi un vai ir tīkla savienojums."
+msgid ""
+"Could not connect to the server. No server was found for this storage "
+"account name: check that it is spelled correctly, and that there is a "
+"network connection."
+msgstr ""
+"Neizdevās savienoties ar serveri. Šim krātuves konta nosaukumam serveris "
+"netika atrasts: pārbaudiet, vai tas uzrakstīts pareizi un vai ir tīkla "
+"savienojums."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -4034,7 +4041,6 @@ msgstr "Neizdevās atvērt lietotāja rokasgrāmatu"
 #. Translators: {app} is the name of an application, {error} the error message.
 #: crates/lcmd-app/src/launch/open_rule.rs
 #: crates/lcmd-app/src/launch/open_with.rs
-#: crates/lcmd-app/src/panel/interactions/launch.rs
 msgid "Could not open with {app}: {error}"
 msgstr "Neizdevās atvērt ar {app}: {error}"
 
@@ -5020,6 +5026,16 @@ msgstr "Domēns"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Don't show output"
 msgstr "Nerādīt izvadi"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with GitHub Sponsors"
+msgstr "Ziedot ar GitHub Sponsors"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with Ko-fi"
+msgstr "Ziedot ar Ko-fi"
 
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "Done"
@@ -16823,7 +16839,7 @@ msgstr "Serveris neziņo šī vienuma atļaujas"
 msgid "The server does not support changing permissions"
 msgstr "Serveris neatbalsta atļauju mainīšanu"
 
-#: crates/lcmd-app/src/panel/render.rs
+#: crates/lcmd-app/src/panel/render.rs crates/lcmd-cloud/src/vfs.rs
 msgid "The server of this folder is not connected."
 msgstr "Ar šīs mapes serveri nav savienojuma."
 
@@ -23982,6 +23998,11 @@ msgid "sudo;root;elevate;admin;superuser;privileges;uac;run as administrator"
 msgstr ""
 "sudo;root;paaugstināt;admin;superlietotājs;privilēģijas;uac;palaist kā "
 "administratoru"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "support;sponsor;donation;contribute;money;tip;coffee"
+msgstr "atbalstīt;atbalsts;ziedojums;sponsors;ieguldījums;nauda;kafija"
 
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "swap"

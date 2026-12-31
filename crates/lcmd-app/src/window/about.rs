@@ -14,6 +14,9 @@ use crate::i18n::{Fill, gettext};
 
 pub const APP_ID: &str = "io.github.mrgryzon.lcmd";
 pub const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
+/// Where to donate: in the Help menu and in this dialog.
+pub(crate) const GITHUB_SPONSORS: &str = "https://github.com/sponsors/mrgryzon";
+pub(crate) const KO_FI: &str = "https://ko-fi.com/mrgryzon";
 /// The address of the dialog's own row and link that show the third-party licences.
 pub(crate) const LICENSES_LINK: &str = "lcmd-licenses:";
 
@@ -37,6 +40,8 @@ pub fn dialog() -> adw::AboutDialog {
         &gettext("Releases and source archives"),
         &format!("{REPOSITORY}/releases"),
     );
+    dialog.add_link(&gettext("Donate with GitHub Sponsors"), GITHUB_SPONSORS);
+    dialog.add_link(&gettext("Donate with Ko-fi"), KO_FI);
     // Two ways in. The row (on the "Details" page) is the one for the keyboard:
     // Tab does not reach a link in the legal page's selectable text. The link
     // is where the licences are looked for.

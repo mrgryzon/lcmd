@@ -252,6 +252,8 @@ fn about_dialog_lists_licence_source_and_third_party_notices() {
 fn check_details_row(window: &adw::Window, count: usize) {
     activate_row(window, "Details");
     let entry = row(window, "Third-party licenses");
+    row(window, "Donate with GitHub Sponsors");
+    row(window, "Donate with Ko-fi");
     save(window, "about-details.png");
     assert!(
         widgets(entry.upcast_ref()).iter().any(|widget| {

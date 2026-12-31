@@ -870,6 +870,7 @@ msgstr "Åtkomst nekad: inloggningsuppgifterna tillåter inte denna åtgärd."
 msgid "Access key"
 msgstr "Åtkomstnyckel"
 
+#: crates/lcmd-app/src/network/cloud.rs
 #: crates/lcmd-app/src/network/cloud_form.rs
 msgid "Access key ID"
 msgstr "Åtkomstnyckel-ID"
@@ -3871,8 +3872,14 @@ msgid "Could not connect to the server."
 msgstr "Kunde inte ansluta till servern."
 
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
-msgstr "Kunde inte ansluta till servern. Ingen server hittades för detta lagringskontonamn: kontrollera att det är rätt stavat och att det finns en nätverksanslutning."
+msgid ""
+"Could not connect to the server. No server was found for this storage "
+"account name: check that it is spelled correctly, and that there is a "
+"network connection."
+msgstr ""
+"Kunde inte ansluta till servern. Ingen server hittades för detta "
+"lagringskontonamn: kontrollera att det är rätt stavat och att det finns en "
+"nätverksanslutning."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -3986,7 +3993,6 @@ msgstr "Kunde inte öppna användarhandboken"
 #. Translators: {app} is the name of an application, {error} the error message.
 #: crates/lcmd-app/src/launch/open_rule.rs
 #: crates/lcmd-app/src/launch/open_with.rs
-#: crates/lcmd-app/src/panel/interactions/launch.rs
 msgid "Could not open with {app}: {error}"
 msgstr "Kunde inte öppna med {app}: {error}"
 
@@ -4976,6 +4982,16 @@ msgstr "Domän"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Don't show output"
 msgstr "Visa inte utdata"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with GitHub Sponsors"
+msgstr "Donera via GitHub Sponsors"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with Ko-fi"
+msgstr "Donera via Ko-fi"
 
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "Done"
@@ -16756,7 +16772,7 @@ msgstr "Servern rapporterar inte rättigheterna för det här objektet"
 msgid "The server does not support changing permissions"
 msgstr "Servern har inte stöd för att ändra rättigheter"
 
-#: crates/lcmd-app/src/panel/render.rs
+#: crates/lcmd-app/src/panel/render.rs crates/lcmd-cloud/src/vfs.rs
 msgid "The server of this folder is not connected."
 msgstr "Servern för denna mapp är inte ansluten."
 
@@ -23882,6 +23898,11 @@ msgid "sudo;root;elevate;admin;superuser;privileges;uac;run as administrator"
 msgstr ""
 "sudo;root;höj behörighet;admin;superanvändare;privilegier;uac;kör som "
 "administratör"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "support;sponsor;donation;contribute;money;tip;coffee"
+msgstr "stöd;stödja;donation;bidrag;sponsor;pengar;dricks;kaffe"
 
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "swap"

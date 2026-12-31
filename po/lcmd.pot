@@ -4693,6 +4693,16 @@ msgstr ""
 msgid "Don't show output"
 msgstr ""
 
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with GitHub Sponsors"
+msgstr ""
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with Ko-fi"
+msgstr ""
+
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "Done"
 msgstr ""
@@ -22068,6 +22078,11 @@ msgstr ""
 #: crates/lcmd-app/src/commands/palette_terms.rs
 msgctxt "command search terms"
 msgid "sudo;root;elevate;admin;superuser;privileges;uac;run as administrator"
+msgstr ""
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "support;sponsor;donation;contribute;money;tip;coffee"
 msgstr ""
 
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs

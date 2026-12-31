@@ -888,6 +888,7 @@ msgstr "Zugriff verweigert: Die Anmeldedaten erlauben diesen Vorgang nicht."
 msgid "Access key"
 msgstr "Zugriffsschlüssel"
 
+#: crates/lcmd-app/src/network/cloud.rs
 #: crates/lcmd-app/src/network/cloud_form.rs
 msgid "Access key ID"
 msgstr "Zugriffsschlüssel-ID"
@@ -3926,8 +3927,14 @@ msgid "Could not connect to the server."
 msgstr "Keine Verbindung zum Server möglich."
 
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
-msgstr "Keine Verbindung zum Server möglich. Für diesen Speicherkontonamen wurde kein Server gefunden: Prüfen Sie, ob er richtig geschrieben ist und ob eine Netzwerkverbindung besteht."
+msgid ""
+"Could not connect to the server. No server was found for this storage "
+"account name: check that it is spelled correctly, and that there is a "
+"network connection."
+msgstr ""
+"Keine Verbindung zum Server möglich. Für diesen Speicherkontonamen wurde "
+"kein Server gefunden: Prüfen Sie, ob er richtig geschrieben ist und ob eine "
+"Netzwerkverbindung besteht."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -4044,7 +4051,6 @@ msgstr "Das Benutzerhandbuch konnte nicht geöffnet werden"
 #. Translators: {app} is the name of an application, {error} the error message.
 #: crates/lcmd-app/src/launch/open_rule.rs
 #: crates/lcmd-app/src/launch/open_with.rs
-#: crates/lcmd-app/src/panel/interactions/launch.rs
 msgid "Could not open with {app}: {error}"
 msgstr "Öffnen mit {app} nicht möglich: {error}"
 
@@ -5038,6 +5044,16 @@ msgstr "Domäne"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Don't show output"
 msgstr "Ausgabe nicht anzeigen"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with GitHub Sponsors"
+msgstr "Über GitHub Sponsors spenden"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with Ko-fi"
+msgstr "Über Ko-fi spenden"
 
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "Done"
@@ -17068,7 +17084,7 @@ msgstr "Der Server meldet die Berechtigungen dieses Objekts nicht"
 msgid "The server does not support changing permissions"
 msgstr "Der Server unterstützt das Ändern von Berechtigungen nicht"
 
-#: crates/lcmd-app/src/panel/render.rs
+#: crates/lcmd-app/src/panel/render.rs crates/lcmd-cloud/src/vfs.rs
 msgid "The server of this folder is not connected."
 msgstr "Der Server dieses Ordners ist nicht verbunden."
 
@@ -24391,6 +24407,11 @@ msgctxt "command search terms"
 msgid "sudo;root;elevate;admin;superuser;privileges;uac;run as administrator"
 msgstr ""
 "sudo;root;erhöhen;admin;superuser;rechte;uac;als systemverwalter ausführen"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "support;sponsor;donation;contribute;money;tip;coffee"
+msgstr "unterstützen;Spende;Sponsor;Beitrag;Geld;Trinkgeld;Kaffee"
 
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "swap"

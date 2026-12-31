@@ -1302,6 +1302,22 @@ commands![
         None
     ),
     (
+        "help.donate-github",
+        "donate-github",
+        n_!("Donate with GitHub Sponsors"),
+        n_!("Application"),
+        "insert-link-symbolic",
+        None
+    ),
+    (
+        "help.donate-ko-fi",
+        "donate-ko-fi",
+        n_!("Donate with Ko-fi"),
+        n_!("Application"),
+        "insert-link-symbolic",
+        None
+    ),
+    (
         "help.about",
         "about",
         n_!("About lcmd"),

@@ -887,6 +887,7 @@ msgstr ""
 msgid "Access key"
 msgstr "Κλειδί πρόσβασης"
 
+#: crates/lcmd-app/src/network/cloud.rs
 #: crates/lcmd-app/src/network/cloud_form.rs
 msgid "Access key ID"
 msgstr "Αναγνωριστικό κλειδιού πρόσβασης"
@@ -3934,8 +3935,14 @@ msgid "Could not connect to the server."
 msgstr "Δεν ήταν δυνατή η σύνδεση με τον διακομιστή."
 
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
-msgstr "Δεν ήταν δυνατή η σύνδεση με τον διακομιστή. Δεν βρέθηκε διακομιστής για αυτό το όνομα λογαριασμού αποθήκευσης: ελέγξτε ότι έχει γραφτεί σωστά και ότι υπάρχει σύνδεση δικτύου."
+msgid ""
+"Could not connect to the server. No server was found for this storage "
+"account name: check that it is spelled correctly, and that there is a "
+"network connection."
+msgstr ""
+"Δεν ήταν δυνατή η σύνδεση με τον διακομιστή. Δεν βρέθηκε διακομιστής για "
+"αυτό το όνομα λογαριασμού αποθήκευσης: ελέγξτε ότι έχει γραφτεί σωστά και "
+"ότι υπάρχει σύνδεση δικτύου."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -4052,7 +4059,6 @@ msgstr "Δεν ήταν δυνατό το άνοιγμα του οδηγού χ�
 #. Translators: {app} is the name of an application, {error} the error message.
 #: crates/lcmd-app/src/launch/open_rule.rs
 #: crates/lcmd-app/src/launch/open_with.rs
-#: crates/lcmd-app/src/panel/interactions/launch.rs
 msgid "Could not open with {app}: {error}"
 msgstr "Δεν ήταν δυνατό το άνοιγμα με {app}: {error}"
 
@@ -5048,6 +5054,16 @@ msgstr "Τομέας"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Don't show output"
 msgstr "Να μην εμφανίζεται η έξοδος"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with GitHub Sponsors"
+msgstr "Δωρεά μέσω GitHub Sponsors"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with Ko-fi"
+msgstr "Δωρεά μέσω Ko-fi"
 
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "Done"
@@ -17069,7 +17085,7 @@ msgstr "Ο διακομιστής δεν αναφέρει τα δικαιώμα�
 msgid "The server does not support changing permissions"
 msgstr "Ο διακομιστής δεν υποστηρίζει την αλλαγή δικαιωμάτων"
 
-#: crates/lcmd-app/src/panel/render.rs
+#: crates/lcmd-app/src/panel/render.rs crates/lcmd-cloud/src/vfs.rs
 msgid "The server of this folder is not connected."
 msgstr "Ο διακομιστής αυτού του φακέλου δεν είναι συνδεδεμένος."
 
@@ -24431,6 +24447,11 @@ msgid "sudo;root;elevate;admin;superuser;privileges;uac;run as administrator"
 msgstr ""
 "sudo;root;ανύψωση δικαιωμάτων;διαχειριστής;υπερχρήστης;προνόμια;uac;εκτέλεση "
 "ως διαχειριστής"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "support;sponsor;donation;contribute;money;tip;coffee"
+msgstr "υποστήριξη;δωρεά;χορηγία;χορηγός;συνεισφορά;χρήματα;καφές"
 
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "swap"

@@ -20,7 +20,7 @@ contains Preferences and the panel layout choice (Automatic, Horizontal,
 Vertical); Help contains Help (opens in browser), Keyboard shortcuts, Quick tour, Open log folder (command
 `open-diagnostics-folder`; insensitive until the diagnostic log is on or its
 folder exists; opens the log folder, on Windows also the crash dump folder, as
-tabs of the active panel), on Windows Check for updates… (command `check-updates`; absent elsewhere) and About (its Troubleshooting section shows the
+tabs of the active panel), on Windows Check for updates… (command `check-updates`; absent elsewhere), Donate with GitHub Sponsors and Donate with Ko-fi (they open the page in the browser; also rows under Details in About) and About (its Troubleshooting section shows the
 header of the diagnostic log and the latest breadcrumbs as debugging
 information; *Third-party licenses* (a row under Details, and a link on the legal page)
 leads to a searchable list of the libraries and crates, built only then: type to search by name or license, Down and Enter

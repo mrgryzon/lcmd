@@ -160,6 +160,29 @@ fn f1_and_the_help_menu_open_the_guide_in_the_browser() {
 
 #[test]
 #[ignore = "requires a graphical display; run in its own process"]
+fn the_help_menu_opens_the_donation_pages() {
+    let harness = Harness::new("helpdonate");
+    let mut items = Vec::new();
+    menu_items(&harness.window.imp_main_menu_model().unwrap(), &mut items);
+    for (label, address) in [
+        (
+            "Donate with GitHub Sponsors",
+            "https://github.com/sponsors/mrgryzon",
+        ),
+        ("Donate with Ko-fi", "https://ko-fi.com/mrgryzon"),
+    ] {
+        let (_, action) = items
+            .iter()
+            .find(|(item, _)| item == label)
+            .unwrap_or_else(|| panic!("no {label} in the menu"));
+        gtk::prelude::WidgetExt::activate_action(&harness.window, action, None).unwrap();
+        assert_eq!(seam::take(), [address]);
+    }
+    assert!(harness.dialog().is_none());
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
 fn a_browser_that_cannot_start_leaves_the_address_to_copy() {
     let harness = Harness::new("helpfails");
     seam::set_failing(true);

@@ -872,6 +872,7 @@ msgstr "Pääsy estetty: tunnistetiedot eivät salli tätä toimintoa."
 msgid "Access key"
 msgstr "Käyttöavain"
 
+#: crates/lcmd-app/src/network/cloud.rs
 #: crates/lcmd-app/src/network/cloud_form.rs
 msgid "Access key ID"
 msgstr "Käyttöavaimen tunniste"
@@ -3878,8 +3879,14 @@ msgid "Could not connect to the server."
 msgstr "Palvelimeen ei voitu yhdistää."
 
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
-msgstr "Palvelimeen ei voitu yhdistää. Tälle tallennustilin nimelle ei löytynyt palvelinta: tarkista, että se on kirjoitettu oikein ja että verkkoyhteys on käytössä."
+msgid ""
+"Could not connect to the server. No server was found for this storage "
+"account name: check that it is spelled correctly, and that there is a "
+"network connection."
+msgstr ""
+"Palvelimeen ei voitu yhdistää. Tälle tallennustilin nimelle ei löytynyt "
+"palvelinta: tarkista, että se on kirjoitettu oikein ja että verkkoyhteys on "
+"käytössä."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -3994,7 +4001,6 @@ msgstr "Käyttöopasta ei voitu avata"
 #. Translators: {app} is the name of an application, {error} the error message.
 #: crates/lcmd-app/src/launch/open_rule.rs
 #: crates/lcmd-app/src/launch/open_with.rs
-#: crates/lcmd-app/src/panel/interactions/launch.rs
 msgid "Could not open with {app}: {error}"
 msgstr "Avaaminen sovelluksella {app} epäonnistui: {error}"
 
@@ -4982,6 +4988,16 @@ msgstr "Toimialue"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Don't show output"
 msgstr "Älä näytä tulostetta"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with GitHub Sponsors"
+msgstr "Lahjoita GitHub Sponsorsin kautta"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with Ko-fi"
+msgstr "Lahjoita Ko-fin kautta"
 
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "Done"
@@ -16828,7 +16844,7 @@ msgstr "Palvelin ei ilmoita tämän kohteen oikeuksia"
 msgid "The server does not support changing permissions"
 msgstr "Palvelin ei tue oikeuksien muuttamista"
 
-#: crates/lcmd-app/src/panel/render.rs
+#: crates/lcmd-app/src/panel/render.rs crates/lcmd-cloud/src/vfs.rs
 msgid "The server of this folder is not connected."
 msgstr "Tämän kansion palvelimeen ei ole yhteyttä."
 
@@ -24000,6 +24016,11 @@ msgctxt "command search terms"
 msgid "sudo;root;elevate;admin;superuser;privileges;uac;run as administrator"
 msgstr ""
 "sudo;root;korota oikeudet;admin;pääkäyttäjä;oikeudet;uac;suorita ylläpitäjänä"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "support;sponsor;donation;contribute;money;tip;coffee"
+msgstr "tue;tuki;lahjoitus;sponsori;raha;tippi;kahvi"
 
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "swap"

@@ -874,6 +874,7 @@ msgstr ""
 msgid "Access key"
 msgstr "Hozzáférési kulcs"
 
+#: crates/lcmd-app/src/network/cloud.rs
 #: crates/lcmd-app/src/network/cloud_form.rs
 msgid "Access key ID"
 msgstr "Hozzáférési kulcs azonosítója"
@@ -3892,8 +3893,14 @@ msgid "Could not connect to the server."
 msgstr "Nem sikerült csatlakozni a kiszolgálóhoz."
 
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
-msgstr "Nem sikerült csatlakozni a kiszolgálóhoz. Ehhez a tárfióknévhez nem található kiszolgáló: ellenőrizze, hogy helyesen írta-e, és hogy van-e hálózati kapcsolat."
+msgid ""
+"Could not connect to the server. No server was found for this storage "
+"account name: check that it is spelled correctly, and that there is a "
+"network connection."
+msgstr ""
+"Nem sikerült csatlakozni a kiszolgálóhoz. Ehhez a tárfióknévhez nem "
+"található kiszolgáló: ellenőrizze, hogy helyesen írta-e, és hogy van-e "
+"hálózati kapcsolat."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -4009,7 +4016,6 @@ msgstr "A felhasználói útmutató nem nyitható meg"
 #. Translators: {app} is the name of an application, {error} the error message.
 #: crates/lcmd-app/src/launch/open_rule.rs
 #: crates/lcmd-app/src/launch/open_with.rs
-#: crates/lcmd-app/src/panel/interactions/launch.rs
 msgid "Could not open with {app}: {error}"
 msgstr "Nem sikerült megnyitni ezzel: {app}: {error}"
 
@@ -4999,6 +5005,16 @@ msgstr "Tartomány"
 #: crates/lcmd-core/src/config/settings.rs
 msgid "Don't show output"
 msgstr "Ne jelenítse meg a kimenetet"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with GitHub Sponsors"
+msgstr "Adományozás a GitHub Sponsorson"
+
+#: crates/lcmd-app/src/commands/command_surfaces.rs
+#: crates/lcmd-app/src/window/about.rs
+msgid "Donate with Ko-fi"
+msgstr "Adományozás a Ko-fin"
 
 #: crates/lcmd-app/src/window/quick_tour.rs
 msgid "Done"
@@ -16862,7 +16878,7 @@ msgstr "A kiszolgáló nem közli ennek az elemnek a jogosultságait"
 msgid "The server does not support changing permissions"
 msgstr "A kiszolgáló nem támogatja a jogosultságok módosítását"
 
-#: crates/lcmd-app/src/panel/render.rs
+#: crates/lcmd-app/src/panel/render.rs crates/lcmd-cloud/src/vfs.rs
 msgid "The server of this folder is not connected."
 msgstr "E mappa kiszolgálója nincs csatlakoztatva."
 
@@ -24092,6 +24108,11 @@ msgid "sudo;root;elevate;admin;superuser;privileges;uac;run as administrator"
 msgstr ""
 "sudo;root;jogosultságemelés;admin;rendszergazda;jogosultságok;uac;futtatás "
 "rendszergazdaként"
+
+#: crates/lcmd-app/src/commands/palette_terms.rs
+msgctxt "command search terms"
+msgid "support;sponsor;donation;contribute;money;tip;coffee"
+msgstr "támogatás;adomány;szponzor;hozzájárulás;pénz;borravaló;kávé"
 
 #: crates/lcmd-formats/src/archive/vdisk/filesystem.rs
 msgid "swap"
