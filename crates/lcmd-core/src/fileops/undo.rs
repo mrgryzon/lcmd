@@ -30,7 +30,9 @@
 //! Nothing is reversed blindly: another program may have changed things since. Before
 //! a step runs, the item is checked at its new place (same kind, and for files the
 //! same size and modification time; for what a copy or "new folder" created, the same
-//! tree). A step that no longer applies is dropped with a reason. A step that finds
+//! tree). A step that no longer applies is dropped with a reason; one that fails on
+//! an error, such as a full or failing disk, says so and stays, so that Undo can
+//! be tried again. A step that finds
 //! the original place taken asks the usual conflict question, so nothing is
 //! overwritten without an answer; one given for all holds for the steps that follow.
 //!
@@ -653,9 +655,11 @@ pub enum StepState {
     /// Not reached (the job was cancelled first): stays in the journal.
     Pending,
     Done,
-    /// Cannot apply any more (changed, gone, failed): removed from the journal.
+    /// Cannot apply any more (changed, gone, not allowed): removed from the
+    /// journal.
     Dropped,
-    /// Left for later by the user's answer: stays in the journal.
+    /// Left for later, by the user's answer or after an error: stays in the
+    /// journal.
     Kept,
 }
 
@@ -907,6 +911,8 @@ enum Reversed {
     Done,
     Dropped(JobError),
     Kept(Location),
+    /// It failed and may work another time: said, and the step stays.
+    Failed(JobError),
     Cancelled,
 }
 
@@ -916,11 +922,19 @@ fn display_name(location: &Location) -> String {
         .into_owned()
 }
 
-fn dropped(location: &Location, message: impl Into<FailureText>) -> Reversed {
-    Reversed::Dropped(JobError {
+fn job_error(location: &Location, message: impl Into<FailureText>) -> JobError {
+    JobError {
         location: location.clone(),
         message: message.into(),
-    })
+    }
+}
+
+fn dropped(location: &Location, message: impl Into<FailureText>) -> Reversed {
+    Reversed::Dropped(job_error(location, message))
+}
+
+fn failed(location: &Location, message: impl Into<FailureText>) -> Reversed {
+    Reversed::Failed(job_error(location, message))
 }
 
 /// Reverses the steps of one journal entry, newest first. Per-step errors are
@@ -952,27 +966,30 @@ impl Undo {
     /// Runs `operation` for the step at `at` and maps its outcome.
     fn nested(ctx: &mut JobCtx, operation: &mut dyn Operation, at: &Location) -> Reversed {
         if let Err(error) = operation.plan(ctx) {
-            return if matches!(error, VfsError::Cancelled) {
-                Reversed::Cancelled
-            } else {
-                dropped(at, FailureText::of(&error))
+            return match error {
+                VfsError::Cancelled => Reversed::Cancelled,
+                // Trying again would not change these.
+                VfsError::Denied(_) | VfsError::Unsupported => dropped(at, FailureText::of(&error)),
+                _ if error.is_not_found() => dropped(at, FailureText::of(&error)),
+                _ => failed(at, FailureText::of(&error)),
             };
         }
         match operation.run(ctx) {
             Outcome::Ok | Outcome::NoMatches => Reversed::Done,
             Outcome::Cancelled => Reversed::Cancelled,
-            Outcome::Failed(message) => dropped(at, message),
+            Outcome::Failed(message) => failed(at, message),
             Outcome::Partial {
                 errors, skipped, ..
             } => match errors.into_iter().next() {
-                Some(error) => Reversed::Dropped(error),
+                Some(error) => Reversed::Failed(error),
                 None => Reversed::Kept(skipped.into_iter().next().unwrap_or_else(|| at.clone())),
             },
         }
     }
 
-    /// Whether the folder `location` is in still exists.
-    fn folder_exists(ctx: &JobCtx, location: &Location) -> Result<(), String> {
+    /// Whether the folder `location` is in still exists; otherwise how its step
+    /// ends.
+    fn folder_exists(ctx: &JobCtx, location: &Location) -> Result<(), Reversed> {
         let Some(parent) = crate::parent_location(location) else {
             return Ok(());
         };
@@ -980,11 +997,13 @@ impl Undo {
             Ok(entry) if entry.is_dir() || matches!(entry.kind, EntryKind::Symlink { .. }) => {
                 Ok(())
             }
-            _ => Err(
+            Err(error) if !error.is_not_found() => Err(failed(location, FailureText::of(&error))),
+            _ => Err(dropped(
+                location,
                 // Translators: {folder} is a folder path.
                 gettext("The folder {folder} no longer exists")
                     .fill(&[("folder", &parent.to_string())]),
-            ),
+            )),
         }
     }
 
@@ -1016,10 +1035,10 @@ impl Undo {
                                 .fill(&[("name", &name)]),
                         );
                     }
-                    Err(error) => return dropped(to, FailureText::of(&error)),
+                    Err(error) => return failed(to, FailureText::of(&error)),
                 }
-                if let Err(message) = Self::folder_exists(ctx, from) {
-                    return dropped(from, message);
+                if let Err(reversed) = Self::folder_exists(ctx, from) {
+                    return reversed;
                 }
                 let mut operation = crate::ops::Move::new(vec![to.clone()], from.clone());
                 operation.options.copy_options.exact_destination = true;
@@ -1038,19 +1057,19 @@ impl Undo {
             Step::Trashed { original, item } => {
                 let trash = trash();
                 if let Err(error) = trash.stat(item) {
-                    return dropped(
-                        original,
-                        if error.is_not_found() {
+                    return if error.is_not_found() {
+                        dropped(
+                            original,
                             // Translators: {name} is a file or folder name.
                             gettext("“{name}” is no longer in the trash")
-                                .fill(&[("name", &display_name(original))])
-                        } else {
-                            error.to_string()
-                        },
-                    );
+                                .fill(&[("name", &display_name(original))]),
+                        )
+                    } else {
+                        failed(original, FailureText::of(&error))
+                    };
                 }
-                if let Err(message) = Self::folder_exists(ctx, original) {
-                    return dropped(original, message);
+                if let Err(reversed) = Self::folder_exists(ctx, original) {
+                    return reversed;
                 }
                 let mut operation = crate::ops::Restore::new(vec![item.clone()]);
                 operation.trash = Some(trash);
@@ -1070,7 +1089,7 @@ impl Undo {
         let _released = crate::platform::folder_watch::release_locations([location]);
         match ctx.platform.trash(std::slice::from_ref(location)) {
             Ok(()) => Reversed::Done,
-            Err(error) => dropped(location, FailureText::of(&error)),
+            Err(error) => failed(location, FailureText::of(&error)),
         }
     }
 
@@ -1092,7 +1111,7 @@ impl Undo {
                 // Translators: {name} is a file or folder name.
                 gettext("“{name}” is no longer there").fill(&[("name", &name)]),
             )),
-            Err(error) => Err(dropped(location, FailureText::of(&error))),
+            Err(error) => Err(failed(location, FailureText::of(&error))),
         }
     }
 
@@ -1109,6 +1128,10 @@ impl Undo {
             match reversed {
                 Reversed::Dropped(error) => {
                     self.report.set(index, StepState::Dropped);
+                    errors.push(error);
+                }
+                Reversed::Failed(error) => {
+                    self.report.set(index, StepState::Kept);
                     errors.push(error);
                 }
                 _ => self.report.set(index, StepState::Done),
@@ -1162,7 +1185,7 @@ impl Undo {
             }
             Err(error) if part.len() == 1 => {
                 let (index, location, _) = part[0];
-                finish(ctx, index, dropped(location, FailureText::of(&error)));
+                finish(ctx, index, failed(location, FailureText::of(&error)));
             }
             // The error is of one of them: some may be in the trash, and the
             // others may still go there. Each gets its own answer.
@@ -1288,6 +1311,10 @@ impl Operation for Undo {
                 Reversed::Done => self.report.set(index, StepState::Done),
                 Reversed::Dropped(error) => {
                     self.report.set(index, StepState::Dropped);
+                    errors.push(error);
+                }
+                Reversed::Failed(error) => {
+                    self.report.set(index, StepState::Kept);
                     errors.push(error);
                 }
                 Reversed::Kept(location) => {

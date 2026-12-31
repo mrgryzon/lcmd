@@ -1,6 +1,6 @@
 //! Undo on a full disk, without permission, with a read or write error: what
-//! is not taken back stays whole where it is and is said, the rest can still
-//! be undone, and nothing another program made is replaced.
+//! is not taken back stays whole where it is, is said and can be undone again,
+//! and nothing another program made is replaced.
 
 use std::fs;
 use std::sync::Arc;
@@ -76,7 +76,7 @@ fn an_undo_of_a_move_that_fails_half_way_says_what_stays() {
                 let dir = f.path("dir");
                 let root = f.path("");
                 // Moving each of the three back cannot be done by a rename.
-                let _other_drive: Vec<_> = (1..=3)
+                let other_drive: Vec<_> = (1..=3)
                     .map(|n| arm(&dir, Point::Rename, n, Fault::Fail(EXDEV)))
                     .collect();
                 // What is removed is where the items are now.
@@ -85,11 +85,13 @@ fn an_undo_of_a_move_that_fails_half_way_says_what_stays() {
                 let skipped = if point == Point::Rename { 3 } else { 0 };
                 let fault = arm(below, point, skipped + nth, Fault::Fail(errno));
                 let (outcome, states) = f.undo(&mut journal, skip);
-                let what = format!("{point:?} {nth}, error {errno}: {outcome:?}");
-                all_there(&f, &what);
-                if hits(&fault) < skipped + nth {
+                let hit = hits(&fault) >= skipped + nth;
+                drop((other_drive, fault));
+                if !hit {
                     break;
                 }
+                let what = format!("{point:?} {nth}, error {errno}: {outcome:?}");
+                all_there(&f, &what);
                 for (name, state) in NAMES.iter().zip(&states) {
                     if *state == StepState::Done {
                         assert!(f.exists(name), "{what}: {name} not back");
@@ -97,14 +99,37 @@ fn an_undo_of_a_move_that_fails_half_way_says_what_stays() {
                 }
                 if outcome == Outcome::Ok {
                     assert_eq!(states, [StepState::Done; 3], "{what}");
-                } else {
-                    failures += 1;
-                    assert!(
-                        NAMES.iter().any(|name| f.exists(&format!("dir/{name}"))),
-                        "{what}"
-                    );
+                    assert!(journal.is_empty(), "{what}: a step stayed");
+                    continue;
                 }
-                assert!(journal.is_empty(), "{what}: a step stayed");
+                failures += 1;
+                assert!(
+                    NAMES.iter().any(|name| f.exists(&format!("dir/{name}"))),
+                    "{what}"
+                );
+                // What is not done stays in the history, and only that.
+                let left = states
+                    .iter()
+                    .filter(|state| **state != StepState::Done)
+                    .count();
+                assert!(left > 0, "{what}: the failed step is gone");
+                // The disk works again. A file that was copied back and then
+                // kept where it was too (the copy not made durable, or the
+                // source not removed) is at both places: that is asked.
+                let (outcome, states) = f.undo(&mut journal, |question| {
+                    assert!(
+                        matches!(point, Point::Sync | Point::Unlink),
+                        "{what}: {question:?}"
+                    );
+                    Answer::Overwrite
+                });
+                assert_eq!(outcome, Outcome::Ok, "{what}");
+                assert_eq!(states, vec![StepState::Done; left], "{what}");
+                assert!(journal.is_empty(), "{what}");
+                for name in NAMES {
+                    assert_eq!(f.read(name), name, "{what}");
+                    assert!(!f.exists(&format!("dir/{name}")), "{what}: {name}");
+                }
             }
         }
     }
@@ -157,4 +182,33 @@ fn an_undo_never_replaces_what_appears_under_the_old_name() {
     assert_eq!(f.read("dir/two"), "two");
     assert_eq!(f.read("one"), "one");
     assert_eq!(f.read("three"), "three");
+}
+
+/// Restoring from the trash into a folder that refuses it: the step stays.
+#[cfg(unix)]
+#[test]
+fn a_restore_from_the_trash_that_fails_can_be_tried_again() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let f = Fixture::new();
+    let mut journal = Journal::new();
+    f.file("a", "a");
+    f.file("sub/b", "b");
+    let delete = Delete::trash(vec![f.loc("a"), f.loc("sub/b")]);
+    assert_eq!(f.record(&mut journal, delete, no_question), Outcome::Ok);
+    let mode = |mode| {
+        fs::set_permissions(f.path("sub"), fs::Permissions::from_mode(mode)).unwrap();
+    };
+    mode(0o555);
+    let (outcome, states) = f.undo(&mut journal, skip);
+    mode(0o755);
+    assert!(matches!(outcome, Outcome::Partial { .. }), "{outcome:?}");
+    assert_eq!(states, [StepState::Done, StepState::Kept], "{outcome:?}");
+    assert!(!f.exists("sub/b"));
+    let (outcome, states) = f.undo(&mut journal, no_question);
+    assert_eq!(outcome, Outcome::Ok);
+    assert_eq!(states, [StepState::Done]);
+    assert!(journal.is_empty());
+    assert_eq!(f.read("a"), "a");
+    assert_eq!(f.read("sub/b"), "b");
 }

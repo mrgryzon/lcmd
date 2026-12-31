@@ -1221,10 +1221,10 @@ fn an_item_the_trash_refuses_stays_and_the_rest_of_its_part_goes() {
     many_created(&f, &mut journal, 120);
     *f.trash.refused.lock().unwrap() = vec!["f60".into(), "f50".into()];
     let (outcome, states) = f.undo(&mut journal, no_question);
-    let dropped: Vec<_> = (0..120)
-        .filter(|index| states[*index] == StepState::Dropped)
+    let kept: Vec<_> = (0..120)
+        .filter(|index| states[*index] == StepState::Kept)
         .collect();
-    assert_eq!(dropped, [50, 60]);
+    assert_eq!(kept, [50, 60]);
     assert!(states.iter().all(|state| *state != StepState::Pending));
     let errors = errors(&outcome);
     assert_eq!(errors.len(), 2);
@@ -1234,6 +1234,13 @@ fn an_item_the_trash_refuses_stays_and_the_rest_of_its_part_goes() {
         assert!(f.exists(name));
     }
     assert_eq!(f.trash.names().len(), 118);
+    // The two can be undone again, once the trash takes them.
+    f.trash.refused.lock().unwrap().clear();
+    let (outcome, states) = f.undo(&mut journal, no_question);
+    assert_eq!(outcome, Outcome::Ok);
+    assert_eq!(states, [StepState::Done; 2]);
+    assert!(journal.is_empty());
+    assert_eq!(f.trash.names().len(), 120);
 }
 
 #[test]
