@@ -164,9 +164,15 @@ if ($Handoff) {
     $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Handoff)
     $gui = @($binaries | Where-Object { @(Get-IgnoredTests $_.Exe).Count -gt 0 })
     if (-not $gui) { throw 'no test program has GUI tests' }
-    # target\debug, above the deps folder of the test programs.
-    $debug = Split-Path (Split-Path $gui[0].Exe)
-    $target = Split-Path $debug
+    # Asked of cargo: where in it the test programs are depends on its version.
+    Push-Location $repo
+    $ErrorActionPreference = 'Continue'
+    try {
+        $metadata = cargo metadata --no-deps --locked --format-version 1 2>$null
+        if ($LASTEXITCODE -ne 0) { throw 'cargo metadata failed (run it without the script to see why)' }
+    } finally { Pop-Location; $ErrorActionPreference = 'Stop' }
+    $target = ($metadata | ConvertFrom-Json).target_directory
+    $debug = Join-Path $target 'debug'
     $files = @($gui | ForEach-Object { $_.Exe })
     # Programs that tests start, such as lcmd and its helpers.
     $files += @(Get-ChildItem -LiteralPath $debug -File | Where-Object { $_.Name -like '*.exe' } |
@@ -187,7 +193,7 @@ if ($Handoff) {
     New-Item -ItemType Directory -Force $destination | Out-Null
     $bytes = 0
     foreach ($file in $files) {
-        if (-not $file.StartsWith($target, [StringComparison]::OrdinalIgnoreCase)) {
+        if (-not $file.StartsWith("$target\", [StringComparison]::OrdinalIgnoreCase)) {
             throw "$file is not in the target folder $target"
         }
         $copy = Join-Path $destination $file.Substring($target.Length + 1)
