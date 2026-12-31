@@ -421,6 +421,9 @@ fn disk_usage_lists_the_biggest_items_others_and_share_bars() {
         usage_view::title(&h.location()).as_deref(),
         Some("Usage: left")
     );
+    // Nor does the tooltip show the internal address.
+    let page = h.window.panel(Side::Left).tab_pages()[0].1.clone();
+    assert_eq!(page.tooltip().as_deref(), Some("Usage: left"));
     assert_eq!(
         usage_view::real_root(&h.location()),
         Some(Location::local(h.left()))

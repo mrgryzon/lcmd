@@ -54,8 +54,7 @@ struct Open {
     window: glib::WeakRef<LcmdWindow>,
     dialog: glib::WeakRef<adw::Dialog>,
     /// Keeps the manager alive while its dialog is open: the dialog's
-    /// buttons hold it weakly only (and tests find it here, [`current`]).
-    #[cfg_attr(not(test), allow(dead_code))]
+    /// buttons hold it weakly only.
     manager: Rc<Manager>,
 }
 
@@ -69,6 +68,16 @@ thread_local! {
 #[cfg(test)]
 pub(crate) fn current() -> Option<Rc<Manager>> {
     OPEN.with_borrow(|open| open.last().map(|open| open.manager.clone()))
+}
+
+/// Rebuilds the list of every open manager, after the locations were changed
+/// from outside it.
+pub(crate) fn refresh_open() {
+    let managers: Vec<_> =
+        OPEN.with_borrow(|open| open.iter().map(|open| open.manager.clone()).collect());
+    for manager in managers {
+        manager.refresh(None);
+    }
 }
 
 fn icon_button(icon: &str, tooltip: &str) -> gtk::Button {

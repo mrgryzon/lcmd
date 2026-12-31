@@ -477,6 +477,12 @@ fn search_results_chip_feed_leave_and_reopen(inline: bool) {
         format!("Search results: /\\.rs$/ in {folder}"),
         "the path bar shows a readable title"
     );
+    let page = h.window.panel(Side::Left).tab_pages()[0].1.clone();
+    assert_eq!(
+        page.tooltip().as_deref(),
+        Some(format!("Search results: /\\.rs$/ in {folder}").as_str()),
+        "so does the tooltip of the tab"
+    );
     assert_eq!(h.search_chip(Side::Right), None, "other panel unaffected");
     let (chip, _, _, _) = h.window.panel(Side::Left).search_chip();
     let tip = chip.tooltip_text().unwrap().to_string();

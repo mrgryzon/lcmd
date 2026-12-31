@@ -20,6 +20,10 @@
 - A running **Disk usage** scan follows its tab when the tab moves to the other
   panel or to another window; its progress and result were lost before. Closing
   the tab now stops the scan.
+- The tooltip of a tab with search results, duplicate files, a branch view, a
+  Disk usage listing or the trash shows its title instead of an internal address.
+- **Network locations** no longer says that a password is stored in the settings
+  file after **Forget password** in the notice about it.
 - An error of S3 or Azure storage says first what happened, with the long
   technical text of the service below it.
 - **Saved locations** in **Connect to server** says what kind of place a plugin's

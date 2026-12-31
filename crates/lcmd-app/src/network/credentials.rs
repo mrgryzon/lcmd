@@ -339,6 +339,8 @@ fn say_saved_in_settings(window: &LcmdWindow, id: &str, name: &str) {
             if let Err(message) = forget_in_settings(&window, &id).await {
                 window.show_setting_error(&message);
             }
+            // The notice may be over an open list, which names the place.
+            crate::network::net_locations::refresh_open();
         });
     });
     NOTICE.set(Some((id, dialog.downgrade())));

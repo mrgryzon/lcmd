@@ -844,11 +844,23 @@ fn a_password_without_a_keyring_is_said_and_can_be_forgotten() {
     save();
     assert_eq!(notice().as_ref(), Some(&dialog));
     assert!(harness.locations()[0].secret.is_some());
+    let manager = harness.manager();
+    let subtitle = || Harness::row_texts(&manager)[0].1.clone();
+    assert!(
+        subtitle().ends_with("Password stored encrypted in settings"),
+        "{}",
+        subtitle()
+    );
     dialog.respond("forget");
     harness.wait("forgotten", &|| {
         let location = &harness.locations()[0];
         location.secret.is_none() && location.credential == CredentialMode::Ask
     });
+    // The open list says so too.
+    harness.wait("list refreshed", &|| {
+        subtitle().ends_with("Asks for password")
+    });
+    manager.dialog.close();
     assert_no_plaintext(&harness.config_path());
 }
 

@@ -450,11 +450,15 @@ fn lock_texts(lock: TabLock) -> (&'static str, String) {
     }
 }
 
-/// The tooltip of a tab's page (Pango markup): the folder's path and, on a
-/// line of its own, the lock. The tab bar shows no tooltip of the padlock and
-/// gives assistive technology only this text as the tab's description.
+/// The tooltip of a tab's page (Pango markup): the folder's path (the title,
+/// where the path is an internal address) and, on a line of its own, the lock.
+/// The tab bar shows no tooltip of the padlock and gives assistive technology
+/// only this text as the tab's description.
 pub(super) fn tab_tooltip(tab: &TabState) -> String {
-    let mut tooltip = glib::markup_escape_text(&tab.location.to_string()).to_string();
+    let place = crate::window::location_title::title(&tab.location)
+        .or_else(|| crate::tools::usage_view::title(&tab.location))
+        .unwrap_or_else(|| tab.location.to_string());
+    let mut tooltip = glib::markup_escape_text(&place).to_string();
     let (_, lock) = lock_texts(tab.lock);
     if !lock.is_empty() {
         tooltip.push('\n');
