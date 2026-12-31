@@ -622,6 +622,8 @@ struct SourceFile {
     location: Location,
     components: Vec<String>,
     size: u64,
+    /// Its permission bits ([`crate::split::source_mode`]).
+    mode: Option<u32>,
 }
 
 /// Hashes files and writes checksum files (a job).
@@ -631,6 +633,9 @@ struct SourceFile {
 /// `output` equal to `base` the checksum files can be verified where they are.
 /// In another folder they list the names relative to `base`; moving the checksum
 /// file next to the files makes it verifiable.
+///
+/// A checksum file tells names and sums, so it is as private as the files it
+/// lists: a local one gets no permission bits that one of them lacks.
 pub struct CreateChecksums {
     pub sources: Vec<Location>,
     pub base: Location,
@@ -686,6 +691,7 @@ impl CreateChecksums {
                 location: location.clone(),
                 components,
                 size: entry.size.unwrap_or(0),
+                mode: crate::split::source_mode(location, &entry),
             });
         }
         Ok(())
@@ -772,6 +778,8 @@ impl Operation for CreateChecksums {
         let mut content = String::new();
         let mut written = std::collections::HashSet::new();
         let mut hashed = 0_u64;
+        // What every listed file allows.
+        let mut mode = None;
         for (index, file) in self.files.clone().iter().enumerate() {
             if ctx.is_cancelled() {
                 return Outcome::Cancelled;
@@ -813,6 +821,7 @@ impl Operation for CreateChecksums {
                 }
             };
             hashed += 1;
+            mode = crate::split::narrower(mode, file.mode);
             let Some((target, listed)) = self.target_for(file) else {
                 errors.push(job_error(&file.location, &VfsError::Unsupported));
                 continue;
@@ -830,7 +839,9 @@ impl Operation for CreateChecksums {
                         continue;
                     }
                     let text = format_line(&digest, &listed);
-                    if let Err(error) = crate::split::write_text(ctx, &target, &text, true) {
+                    if let Err(error) =
+                        crate::split::write_text(ctx, &target, &text, true, file.mode)
+                    {
                         errors.push(job_error(&target, &error));
                     }
                 }
@@ -850,7 +861,7 @@ impl Operation for CreateChecksums {
             if ctx.is_cancelled() {
                 return Outcome::Cancelled;
             }
-            if let Err(error) = crate::split::write_text(ctx, &target, &content, true) {
+            if let Err(error) = crate::split::write_text(ctx, &target, &content, true, mode) {
                 return Outcome::Failed(FailureText::of(&error));
             }
         }

@@ -785,3 +785,53 @@ proptest! {
         }
     }
 }
+
+/// Encoded and decoded files get no more rights than what they are made from.
+#[cfg(unix)]
+#[test]
+fn encoding_and_decoding_keep_a_private_file_private() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempdir().unwrap();
+    let set_mode = |path: &Path, mode| {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    };
+    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o7777;
+    let private = dir.path().join("private");
+    let open = dir.path().join("open");
+    fs::write(&private, content(500)).unwrap();
+    fs::write(&open, content(50)).unwrap();
+    set_mode(&private, 0o700);
+    set_mode(&open, 0o644);
+    for (folder, format) in [("base64", Format::Base64), ("mime", Format::Mime)] {
+        let encoded = dir.path().join(folder);
+        fs::create_dir(&encoded).unwrap();
+        let outcome = encode(
+            &manager(ConflictPolicy::Ask),
+            &[open.clone(), private.clone()],
+            &encoded,
+            options(format, SplitBy::None),
+        );
+        assert!(matches!(outcome, Outcome::Ok), "{outcome:?}");
+    }
+    // One message holds both.
+    let message = fs::read_dir(dir.path().join("mime"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    assert_eq!(mode(&message), 0o600);
+    assert_eq!(mode(&dir.path().join("base64/private.b64")), 0o600);
+    assert_eq!(mode(&dir.path().join("base64/open.b64")) & 0o044, 0o044);
+
+    let decoded = dir.path().join("decoded");
+    fs::create_dir(&decoded).unwrap();
+    let outcome = run(
+        &manager(ConflictPolicy::Ask),
+        DecodeFiles::new(vec![Location::local(&message)], Location::local(&decoded)),
+    );
+    assert!(matches!(outcome, Outcome::Ok), "{outcome:?}");
+    assert_eq!(mode(&decoded.join("open")), 0o600);
+    assert_eq!(mode(&decoded.join("private")), 0o600);
+}

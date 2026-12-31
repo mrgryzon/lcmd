@@ -43,7 +43,7 @@ use crate::jobs::{
 use crate::ops::Compared;
 use crate::policy::FsOperation;
 use crate::unfinished::Unfinished;
-use crate::vfs::{CancelToken, Vfs, WriteOpts};
+use crate::vfs::{CancelToken, Vfs, WriteOpts, mode_while_written};
 use crate::{Location, VfsError};
 
 /// The most parts a split may produce (a part size of a few bytes for a large
@@ -497,17 +497,48 @@ pub(crate) fn path_of(location: &Location) -> &std::path::Path {
     }
 }
 
-/// Writes the small file `location` whole; `replace` as in [`Staged::for_target`].
+/// The permission bits of the source `location`, whose stat is `entry`, when
+/// they mean something: what is made from it gets no others. A local link
+/// stands for what it leads to; where that cannot be told, the source counts
+/// as private.
+pub(crate) fn source_mode(location: &Location, entry: &crate::Entry) -> Option<u32> {
+    if !matches!(entry.kind, crate::EntryKind::Symlink { .. }) {
+        return entry.attrs.unix_mode;
+    }
+    #[cfg(unix)]
+    if let Location::Local(path) = location {
+        use std::os::unix::fs::PermissionsExt;
+        let Ok(target) = std::fs::canonicalize(path) else {
+            return Some(0o600);
+        };
+        if !crate::LocalVfs::keeps_unix_modes(&target) {
+            return None;
+        }
+        return Some(std::fs::metadata(&target).map_or(0o600, |found| found.permissions().mode()));
+    }
+    let _ = location;
+    Some(0o600)
+}
+
+/// The bits both `left` and `right` have; `None` stands for no limit.
+pub(crate) fn narrower(left: Option<u32>, right: Option<u32>) -> Option<u32> {
+    match (left, right) {
+        (Some(left), Some(right)) => Some(left & right),
+        (left, right) => left.or(right),
+    }
+}
+
+/// Writes the small file `location` whole; `replace` and `source` as in
+/// [`Staged::for_target`].
 pub(crate) fn write_text(
     ctx: &JobCtx,
     location: &Location,
     text: &str,
     replace: bool,
+    source: Option<u32>,
 ) -> Result<(), VfsError> {
-    let staged = Staged::for_target(ctx, location, replace)?;
-    let vfs = ctx.registry.resolve(&staged.written);
-    let mut output = vfs.open_write(&staged.written, WriteOpts)?;
-    staged.keep_mode(ctx, true);
+    let staged = Staged::for_target(ctx, location, replace, source)?;
+    let mut output = staged.open(ctx)?;
     let written = fault::hit(Point::Write, path_of(&staged.written))
         .and_then(|()| output.write_all(text.as_bytes()))
         .and_then(|()| output.flush())
@@ -575,6 +606,9 @@ pub(crate) struct Staged {
     /// readable for others. Where they cannot be set (a server, Windows) the
     /// new file is like any other.
     mode: Option<u32>,
+    /// What a local file is created with, before the umask: nobody can open it
+    /// whom the replaced file or the source is closed to.
+    create: Option<u32>,
     /// Nothing is to be at the target.
     free: bool,
     _unfinished: Unfinished,
@@ -582,11 +616,14 @@ pub(crate) struct Staged {
 
 impl Staged {
     /// `replace`: what is at `target` may be replaced. Else nothing was there,
-    /// and what is there by now is an error.
+    /// and what is there by now is an error. `source` are the permission bits
+    /// of what the file is made from ([`source_mode`]): a local file gets none
+    /// beyond them, and none to run it.
     pub(crate) fn for_target(
         ctx: &JobCtx,
         target: &Location,
         replace: bool,
+        source: Option<u32>,
     ) -> Result<Self, VfsError> {
         let vfs = ctx.registry.resolve(target);
         let there = matches!(target, Location::Local(_) | Location::Remote { .. })
@@ -600,6 +637,10 @@ impl Staged {
         let mode = replaced
             .filter(|entry| matches!(entry.kind, crate::EntryKind::File))
             .and_then(|entry| entry.attrs.unix_mode);
+        let limit = source
+            .filter(|_| matches!(target, Location::Local(_)))
+            .map(mode_while_written);
+        let mode = mode.map(|mode| limit.map_or(mode, |limit| mode & limit));
         let written = if replacing || matches!(target, Location::Local(_)) {
             crate::ops::temporary_remote_sibling(target, &*vfs, ctx)?
         } else {
@@ -615,6 +656,7 @@ impl Staged {
             written,
             replacing,
             mode,
+            create: mode.or(limit),
             free: !replace,
             _unfinished: unfinished,
         })
@@ -658,6 +700,19 @@ impl Staged {
         if removed.is_err_and(|error| !error.is_not_found()) {
             crate::unfinished::left(&self.written);
         }
+    }
+
+    /// Creates the file to write to.
+    pub(crate) fn open(&self, ctx: &JobCtx) -> Result<Box<dyn Write + Send>, VfsError> {
+        let vfs = ctx.registry.resolve(&self.written);
+        let output = match self.create {
+            Some(mode) if matches!(self.written, Location::Local(_)) => {
+                vfs.open_new_with_mode(&self.written, Some(mode), &ctx.cancel)?
+            }
+            _ => vfs.open_write_with_cancel(&self.written, WriteOpts, &ctx.cancel)?,
+        };
+        self.keep_mode(ctx, true);
+        Ok(output)
     }
 
     /// Call once right after creating the file and once when it is complete:
@@ -921,6 +976,7 @@ impl SplitFile {
         written: &mut Vec<Location>,
         parts: &[Location],
         replace: &dyn Fn(&Location) -> bool,
+        mode: Option<u32>,
     ) -> Result<(u64, Digests, u64), VfsError> {
         let source_vfs = ctx.registry.resolve(&self.source);
         let mut input = source_vfs.open_read_with_cancel(&self.source, &ctx.cancel)?;
@@ -954,10 +1010,8 @@ impl SplitFile {
                 // The file grew while it was split.
                 None => self.child(&part_name(&self.name(), index + 1))?,
             };
-            let vfs = ctx.registry.resolve(&part);
-            let aside = Staged::for_target(ctx, &part, replace(&part))?;
-            let mut output = vfs.open_write_with_cancel(&aside.written, WriteOpts, &ctx.cancel)?;
-            aside.keep_mode(ctx, true);
+            let aside = Staged::for_target(ctx, &part, replace(&part), mode)?;
+            let mut output = aside.open(ctx)?;
             // A cancelled upload fails; that is no error of the target.
             let failed = |ctx: &JobCtx, error| {
                 if ctx.is_cancelled() {
@@ -1112,6 +1166,9 @@ impl Operation for SplitFile {
         let (mut write_crc, mut write_sha) = (Some(crc_target), sha_target);
         let source = ctx.registry.resolve(&self.source).stat(&self.source).ok();
         let modified = source.as_ref().and_then(|entry| entry.modified);
+        let mode = source
+            .as_ref()
+            .and_then(|entry| source_mode(&self.source, entry));
         let shown =
             source.map(|entry| crate::ops::metadata_text(entry.size, entry.modified, false));
         for (index, part) in parts.iter().enumerate() {
@@ -1163,18 +1220,18 @@ impl Operation for SplitFile {
         let all = conflicts.overwrites(ctx);
         let replace = |location: &Location| all || agreed.contains(location);
         let mut written: Vec<Location> = Vec::new();
-        let (total, digests, produced) = match self.copy_parts(ctx, &mut written, &parts, &replace)
-        {
-            Ok(result) => result,
-            Err(VfsError::Cancelled) => {
-                Self::clean_up(ctx, &written);
-                return Outcome::Cancelled;
-            }
-            Err(error) => {
-                Self::clean_up(ctx, &written);
-                return Outcome::Failed(FailureText::of(&error));
-            }
-        };
+        let (total, digests, produced) =
+            match self.copy_parts(ctx, &mut written, &parts, &replace, mode) {
+                Ok(result) => result,
+                Err(VfsError::Cancelled) => {
+                    Self::clean_up(ctx, &written);
+                    return Outcome::Cancelled;
+                }
+                Err(error) => {
+                    Self::clean_up(ctx, &written);
+                    return Outcome::Failed(FailureText::of(&error));
+                }
+            };
         if ctx.is_cancelled() {
             Self::clean_up(ctx, &written);
             return Outcome::Cancelled;
@@ -1183,7 +1240,7 @@ impl Operation for SplitFile {
         let mut errors = Vec::new();
         if let Some(location) = write_crc {
             let text = crc_file_text(&name, total, crc);
-            if let Err(error) = write_text(ctx, &location, &text, replace(&location)) {
+            if let Err(error) = write_text(ctx, &location, &text, replace(&location), mode) {
                 errors.push(JobError {
                     location,
                     message: FailureText::of(&error),
@@ -1192,7 +1249,7 @@ impl Operation for SplitFile {
         }
         if let (Some(location), Some(hasher)) = (write_sha, digests.sha256) {
             let text = checksum::format_line(&hasher.finalize_hex(), &name);
-            if let Err(error) = write_text(ctx, &location, &text, replace(&location)) {
+            if let Err(error) = write_text(ctx, &location, &text, replace(&location), mode) {
                 errors.push(JobError {
                     location,
                     message: FailureText::of(&error),
@@ -1340,6 +1397,8 @@ pub struct JoinFiles {
     sizes: Vec<u64>,
     /// When the newest part was modified.
     modified: Option<std::time::SystemTime>,
+    /// The permission bits every part has.
+    mode: Option<u32>,
 }
 
 impl JoinFiles {
@@ -1365,6 +1424,7 @@ impl JoinFiles {
                 expected_sha256: None,
                 sizes: Vec::new(),
                 modified: None,
+                mode: None,
             },
             report,
         )
@@ -1427,6 +1487,7 @@ impl Operation for JoinFiles {
             .map_err(VfsError::Denied)?;
         self.sizes.clear();
         self.modified = None;
+        self.mode = None;
         for part in &self.parts {
             let entry = ctx
                 .registry
@@ -1439,6 +1500,7 @@ impl Operation for JoinFiles {
                 });
             }
             self.sizes.push(entry.size.unwrap_or(0));
+            self.mode = narrower(self.mode, source_mode(part, &entry));
             self.modified = self.modified.max(entry.modified);
         }
         let mut report = JoinReport::default();
@@ -1514,17 +1576,16 @@ impl Operation for JoinFiles {
             }
         }
         let vfs = ctx.registry.resolve(&target);
-        let aside = match Staged::for_target(ctx, &target, replace) {
+        let aside = match Staged::for_target(ctx, &target, replace, self.mode) {
             Ok(aside) => aside,
             Err(error) => return Outcome::Failed(FailureText::of(&error)),
         };
         let written = aside.written.clone();
-        let mut output = match vfs.open_write_with_cancel(&written, WriteOpts, &ctx.cancel) {
+        let mut output = match aside.open(ctx) {
             Ok(output) => output,
             Err(VfsError::Cancelled) => return Outcome::Cancelled,
             Err(error) => return Outcome::Failed(FailureText::of(&error)),
         };
-        aside.keep_mode(ctx, true);
         let mut crc = crc32fast::Hasher::new();
         let mut sha = self
             .expected_sha256

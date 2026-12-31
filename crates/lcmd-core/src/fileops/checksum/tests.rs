@@ -720,3 +720,51 @@ fn a_child_of_an_address_with_an_empty_host_is_found() {
     };
     assert_eq!(child_location(&bare, "bucket".as_ref()), None);
 }
+
+/// A checksum file tells names and sums: it is as private as what it lists.
+#[cfg(unix)]
+#[test]
+fn a_checksum_file_is_as_private_as_the_files_it_lists() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = tempdir().unwrap();
+    for (name, mode) in [("open", 0o755), ("private", 0o600)] {
+        let path = root.path().join(name);
+        fs::write(&path, "abc").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
+    }
+    let base = Location::local(root.path());
+    let sources = || {
+        ["open", "private"]
+            .map(|name| Location::local(root.path().join(name)))
+            .to_vec()
+    };
+    for layout in [
+        ChecksumLayout::PerFile,
+        ChecksumLayout::Single { name: "all".into() },
+    ] {
+        let outcome = run(
+            &manager(),
+            CreateChecksums::new(
+                sources(),
+                base.clone(),
+                base.clone(),
+                Algorithm::Sha1,
+                layout,
+            ),
+        );
+        assert_eq!(outcome, Outcome::Ok);
+    }
+    let mode = |name: &str| {
+        fs::metadata(root.path().join(name))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o7777
+    };
+    assert_eq!(mode("private.sha1"), 0o600);
+    assert_eq!(mode("all"), 0o600);
+    // Never a program, else like any new file.
+    assert_eq!(mode("open.sha1") & 0o111, 0);
+    assert_eq!(mode("open.sha1") & 0o044, 0o044);
+}

@@ -30,10 +30,9 @@ use crate::jobs::FailureText;
 use crate::jobs::{JobCtx, JobError, JobKind, JobProgress, Operation, Outcome, Plan};
 use crate::policy::FsOperation;
 use crate::split::{
-    Conflicts, Resolution, Staged, exists, fill, make_missing_folder, part_name, path_of,
-    split_part_name,
+    Conflicts, Resolution, Staged, exists, fill, make_missing_folder, narrower, part_name, path_of,
+    source_mode, split_part_name,
 };
-use crate::vfs::WriteOpts;
 use crate::{Location, VfsError};
 
 use lcmd_formats::coding::{
@@ -361,6 +360,8 @@ struct Writer<'a> {
     current: Option<(Location, Staged, Box<dyn Write + Send>)>,
     /// The name of the current file, for messages.
     current_name: String,
+    /// What the decoded files may be given ([`Staged::for_target`]).
+    mode: Option<u32>,
     errors: Vec<JobError>,
     skipped: Vec<Location>,
     /// The user cancelled at a conflict question.
@@ -414,15 +415,12 @@ impl DecodeSink for Writer<'_> {
         } else {
             target
         };
-        let opened = Staged::for_target(self.ctx, &target, true).and_then(|staged| {
-            let vfs = self.ctx.registry.resolve(&staged.written);
-            let output =
-                vfs.open_write_with_cancel(&staged.written, WriteOpts, &self.ctx.cancel)?;
+        let opened = Staged::for_target(self.ctx, &target, true, self.mode).and_then(|staged| {
+            let output = staged.open(self.ctx)?;
             Ok((staged, output))
         });
         match opened {
             Ok((staged, output)) => {
-                staged.keep_mode(self.ctx, true);
                 self.current_name = name;
                 self.current = Some((target, staged, output));
                 Ok(true)
@@ -499,6 +497,8 @@ pub struct DecodeFiles {
     pub target_dir: Location,
     make_folder: bool,
     total: u64,
+    /// The permission bits every input has.
+    mode: Option<u32>,
 }
 
 impl DecodeFiles {
@@ -516,6 +516,7 @@ impl DecodeFiles {
             target_dir,
             make_folder: false,
             total: 0,
+            mode: None,
         }
     }
 }
@@ -543,6 +544,7 @@ impl Operation for DecodeFiles {
             .check(FsOperation::CreateFile, &[], Some(&self.target_dir))
             .map_err(VfsError::Denied)?;
         let mut total = 0_u64;
+        self.mode = None;
         for input in &self.inputs {
             let entry = ctx
                 .registry
@@ -555,6 +557,7 @@ impl Operation for DecodeFiles {
                 });
             }
             total = total.saturating_add(entry.size.unwrap_or(0));
+            self.mode = narrower(self.mode, source_mode(input, &entry));
         }
         self.total = total;
         Ok(Plan {
@@ -589,6 +592,7 @@ impl Operation for DecodeFiles {
             conflicts: Conflicts::new(),
             current: None,
             current_name: String::new(),
+            mode: self.mode,
             errors: Vec::new(),
             skipped: Vec::new(),
             aborted: false,
@@ -676,6 +680,8 @@ struct Output<'a> {
     parts: Parts,
     conflicts: &'a mut Conflicts,
     current: Option<(Staged, Box<dyn Write + Send>)>,
+    /// What the files may be given ([`Staged::for_target`]).
+    mode: Option<u32>,
     number: u64,
     bytes: u64,
     lines: u64,
@@ -741,15 +747,11 @@ impl Output<'_> {
         } else {
             target
         };
-        let staged = Staged::for_target(self.ctx, &target, true)
+        let staged = Staged::for_target(self.ctx, &target, true, self.mode)
             .map_err(|error| io::Error::other(error.to_string()))?;
-        let output = self
-            .ctx
-            .registry
-            .resolve(&staged.written)
-            .open_write_with_cancel(&staged.written, WriteOpts, &self.ctx.cancel)
+        let output = staged
+            .open(self.ctx)
             .map_err(|error| io::Error::other(error.to_string()))?;
-        staged.keep_mode(self.ctx, true);
         self.current = Some((staged, output));
         self.bytes = 0;
         self.lines = 0;
@@ -849,6 +851,8 @@ pub struct EncodeFiles {
     pub options: EncodeOptions,
     make_folder: bool,
     sizes: Vec<u64>,
+    /// The permission bits of each source.
+    modes: Vec<Option<u32>>,
     total: u64,
 }
 
@@ -868,6 +872,7 @@ impl EncodeFiles {
             options,
             make_folder: false,
             sizes: Vec::new(),
+            modes: Vec::new(),
             total: 0,
         }
     }
@@ -970,6 +975,7 @@ impl EncodeFiles {
             parts: self.parts(),
             conflicts,
             current: None,
+            mode: self.modes.get(index).copied().flatten(),
             number: 0,
             bytes: 0,
             lines: 0,
@@ -1030,6 +1036,7 @@ impl EncodeFiles {
             parts: self.parts(),
             conflicts,
             current: None,
+            mode: self.modes.iter().copied().fold(None, narrower),
             number: 0,
             bytes: 0,
             lines: 0,
@@ -1094,6 +1101,7 @@ impl Operation for EncodeFiles {
             .check(FsOperation::CreateFile, &[], Some(&self.target_dir))
             .map_err(VfsError::Denied)?;
         self.sizes.clear();
+        self.modes.clear();
         for source in &self.sources {
             let entry = ctx
                 .registry
@@ -1106,6 +1114,7 @@ impl Operation for EncodeFiles {
                 });
             }
             self.sizes.push(entry.size.unwrap_or(0));
+            self.modes.push(source_mode(source, &entry));
         }
         self.total = self.sizes.iter().sum();
         Ok(Plan {

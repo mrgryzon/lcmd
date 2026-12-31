@@ -64,6 +64,10 @@ The checksum file goes into the panel's folder. If that cannot be written to (an
 archive, a read-only disk), it goes into the other panel's folder; to verify it,
 move it to the folder of the files. An existing file of that name is replaced.
 
+A checksum file tells the names and sums of its files, so on Linux it is as
+private as they are: if only you may read one of them, only you may read the
+checksum file.
+
 **To verify**, mark checksum files and choose Files > **Verify checksum
 file…**, or **Verify checksums…** in the context menu of a checksum file (under
 **More > File tools**). lcmd
@@ -196,6 +200,10 @@ plain file names, without folders.
 
 Both work with parts in archives and on network places that can be read and
 written.
+
+On Linux, what Split, Combine, Encode and Decode write on this computer is never
+open to more people than what it is made from: parts of a file that only you may
+read are readable by you only. It is never executable.
 
 ### The target folder
 

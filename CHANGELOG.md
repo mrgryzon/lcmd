@@ -4,6 +4,9 @@
 
 ### Fixes
 
+- Split, Combine, Encode, Decode and checksum files no longer let other people
+  read what is made from a file that only you may read. On Linux, what they
+  write has no more rights than its sources.
 - Closing **Compare by content** while the files were still being read could end
   lcmd.
 - A cloud connection with an endpoint of its own that you did not save keeps it

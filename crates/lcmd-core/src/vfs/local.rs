@@ -461,6 +461,30 @@ impl Vfs for LocalVfs {
         Ok(Box::new(BufWriter::new(file)))
     }
 
+    /// Closed from the first moment to whom `mode` is closed (the umask applies
+    /// too); the caller sets the exact bits.
+    #[cfg(unix)]
+    fn open_new_with_mode(
+        &self,
+        location: &Location,
+        mode: Option<u32>,
+        cancel: &CancelToken,
+    ) -> Result<Box<dyn std::io::Write + Send>, VfsError> {
+        use std::os::unix::fs::OpenOptionsExt;
+
+        let Some(mode) = mode else {
+            return self.open_write_with_cancel(location, WriteOpts, cancel);
+        };
+        let path = Self::path(location)?;
+        let file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(crate::vfs::mode_while_written(mode))
+            .open(path)
+            .map_err(|error| VfsError::from_io(&location.to_string(), error))?;
+        Ok(Box::new(BufWriter::new(file)))
+    }
+
     fn supports_append(&self, location: &Location) -> bool {
         matches!(location, Location::Local(_))
     }

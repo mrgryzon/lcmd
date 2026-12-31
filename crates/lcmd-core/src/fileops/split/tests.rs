@@ -913,3 +913,94 @@ fn a_shorter_split_reports_the_parts_left_by_a_longer_one() {
     fs::create_dir(target.join("x.005")).unwrap();
     assert_eq!(run_split(7), Vec::<Location>::new());
 }
+
+#[cfg(unix)]
+fn mode_of(path: &std::path::Path) -> u32 {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path).unwrap().permissions().mode() & 0o7777
+}
+
+#[cfg(unix)]
+fn set_mode(path: &std::path::Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+}
+
+/// What is made from a private file is as private, never a program, and so is
+/// what is made through a link to it.
+#[cfg(unix)]
+#[test]
+fn parts_and_joined_files_get_no_more_rights_than_their_sources() {
+    let dir = tempdir().unwrap();
+    let source = dir.path().join("f.bin");
+    fs::write(&source, content(250)).unwrap();
+    set_mode(&source, 0o700);
+    let link = dir.path().join("l.bin");
+    std::os::unix::fs::symlink(&source, &link).unwrap();
+    let out = dir.path().join("out");
+    fs::create_dir(&out).unwrap();
+    for source in [&source, &link] {
+        let outcome = split(&manager(ConflictPolicy::Ask), source, &out, 100, true);
+        assert!(matches!(outcome, Outcome::Ok), "{outcome:?}");
+    }
+    for entry in fs::read_dir(&out).unwrap() {
+        let path = entry.unwrap().path();
+        assert_eq!(mode_of(&path), 0o600, "{}", path.display());
+    }
+
+    // One private part is enough, also over a file that everyone could read.
+    for part in ["f.bin.001", "f.bin.002", "f.bin.003"] {
+        set_mode(&out.join(part), 0o644);
+    }
+    set_mode(&out.join("f.bin.002"), 0o600);
+    let set = set_of(&out, "f.bin.001");
+    let fresh = dir.path().join("fresh");
+    let replaced = dir.path().join("replaced");
+    fs::write(&replaced, b"old").unwrap();
+    set_mode(&replaced, 0o755);
+    for joined in [&fresh, &replaced] {
+        let (outcome, _) = join(&manager(ConflictPolicy::Overwrite), &out, &set, joined);
+        assert!(matches!(outcome, Outcome::Ok), "{outcome:?}");
+        assert_eq!(mode_of(joined), 0o600, "{}", joined.display());
+    }
+}
+
+/// The file under its temporary name is private before the first byte is in it.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_part_is_private_while_it_is_written() {
+    use crate::fileops::fault;
+
+    for replaced in [None, Some(0o600)] {
+        let dir = tempdir().unwrap();
+        let source = dir.path().join("f.bin");
+        fs::write(&source, content(50)).unwrap();
+        // Private by itself, or by what it replaces.
+        set_mode(&source, if replaced.is_some() { 0o644 } else { 0o600 });
+        let out = dir.path().join("out");
+        fs::create_dir(&out).unwrap();
+        if let Some(mode) = replaced {
+            fs::write(out.join("f.bin.001"), b"old").unwrap();
+            set_mode(&out.join("f.bin.001"), mode);
+        }
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let noted = seen.clone();
+        let _rule = fault::arm(
+            &out,
+            fault::Point::Write,
+            1,
+            fault::Action::Call(Arc::new(move |path| {
+                noted.lock().unwrap().push(mode_of(path));
+            })),
+        );
+        let outcome = split(
+            &manager(ConflictPolicy::Overwrite),
+            &source,
+            &out,
+            100,
+            false,
+        );
+        assert!(matches!(outcome, Outcome::Ok), "{outcome:?}");
+        assert_eq!(*seen.lock().unwrap(), [0o600], "replaced: {replaced:?}");
+    }
+}
