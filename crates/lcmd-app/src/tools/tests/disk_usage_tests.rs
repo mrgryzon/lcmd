@@ -1490,3 +1490,96 @@ fn leaving_an_archive_from_a_normal_listing_still_opens_its_folder() {
         h.cursor_name().as_deref() == Some("pack.zip")
     });
 }
+
+impl Harness {
+    /// Waits until `side` of `window` lists the result, with nothing left running.
+    fn wait_for_result(&self, window: &LcmdWindow, side: Side) {
+        self.wait("the usage panel", &|| {
+            usage_view::is_usage(&window.location(side)) && !usage_view::scan_running()
+        });
+    }
+
+    /// Starts a slow scan in the left panel and waits for its progress.
+    fn start_slow_scan(&self) {
+        let slow = self.slow_root();
+        usage_view::start_usage(&self.window, Side::Left, self.options(&slow));
+        self.wait("the scan to show", &|| {
+            usage_view::scanning(&self.window, Side::Left)
+                && self.window.panel(Side::Left).usage_scan_shown()
+        });
+    }
+
+    fn left_tab(&self) -> u64 {
+        self.window.with_active_tab(Side::Left, |tab| tab.id)
+    }
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn disk_usage_scan_follows_its_tab_to_the_other_panel() {
+    let h = Harness::new("diskusagemovetab");
+    h.start_slow_scan();
+    let tab_id = h.left_tab();
+    h.window.dispatch(lcmd_core::Msg::MoveTab {
+        from: Side::Left,
+        to: Side::Right,
+        tab_id,
+        position: 1,
+    });
+    h.wait("the scan in the right panel", &|| {
+        usage_view::scanning(&h.window, Side::Right)
+    });
+    h.wait("the progress in the right panel", &|| {
+        h.window.panel(Side::Right).usage_scan_shown()
+    });
+    assert!(!h.window.panel(Side::Left).usage_scan_shown());
+    h.wait_for_result(&h.window, Side::Right);
+    assert!(!usage_view::is_usage(&h.location()));
+    assert!(!h.window.panel(Side::Right).usage_scan_shown());
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn disk_usage_scan_follows_its_tab_when_the_panels_are_swapped() {
+    let h = Harness::new("diskusageswap");
+    h.start_slow_scan();
+    h.window.dispatch(lcmd_core::Msg::SwapPanels);
+    h.wait("the progress in the right panel", &|| {
+        h.window.panel(Side::Right).usage_scan_shown()
+    });
+    assert!(!h.window.panel(Side::Left).usage_scan_shown());
+    h.wait_for_result(&h.window, Side::Right);
+    assert!(!usage_view::is_usage(&h.location()));
+    assert!(!h.window.panel(Side::Right).usage_scan_shown());
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn disk_usage_scan_follows_its_tab_to_a_new_window() {
+    let h = Harness::new("diskusagenewwindow");
+    h.start_slow_scan();
+    let window = h
+        .window
+        .move_tab_to_new_window(Side::Left, h.left_tab())
+        .expect("a new window");
+    h.wait("the progress in the new window", &|| {
+        window.panel(Side::Left).usage_scan_shown()
+    });
+    assert!(!h.window.panel(Side::Left).usage_scan_shown());
+    h.wait_for_result(&window, Side::Left);
+    assert!(!usage_view::is_usage(&h.location()));
+    assert!(!window.panel(Side::Left).usage_scan_shown());
+}
+
+#[test]
+#[ignore = "requires a graphical display; run in its own process"]
+fn disk_usage_scan_stops_when_its_tab_is_closed() {
+    let h = Harness::new("diskusageclosetab");
+    h.window.dispatch(lcmd_core::Msg::OpenTab);
+    h.start_slow_scan();
+    h.action("close-tab");
+    h.wait("the scan to stop", &|| !usage_view::scan_running());
+    Harness::pump(Duration::from_millis(500));
+    assert!(usage_view::cache().is_empty());
+    assert!(!usage_view::is_usage(&h.location()));
+}

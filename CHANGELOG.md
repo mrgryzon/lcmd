@@ -12,6 +12,9 @@
   leaves the history, so that the older operations can be undone.
 - Unpack no longer stops at the first file it cannot write. It asks as Copy does,
   with Retry, Skip and the same answer for all errors of that kind.
+- A running **Disk usage** scan follows its tab when the tab moves to the other
+  panel or to another window; its progress and result were lost before. Closing
+  the tab now stops the scan.
 - Closing **Compare by content** while the files were still being read could end
   lcmd.
 - A cloud connection with an endpoint of its own that you did not save keeps it

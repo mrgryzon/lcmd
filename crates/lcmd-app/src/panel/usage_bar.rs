@@ -310,4 +310,10 @@ impl PanelView {
             bar.update(None, self.imp().usage_scan.borrow().as_deref());
         }
     }
+
+    /// Whether the shown tab says that a scan runs.
+    #[cfg(test)]
+    pub(crate) fn usage_scan_shown(&self) -> bool {
+        self.active_content().imp().usage_scan.borrow().is_some()
+    }
 }

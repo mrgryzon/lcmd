@@ -133,6 +133,8 @@ impl LcmdWindow {
             position,
             replace,
         });
+        let new_id = target.with_active_tab(target_side, |tab| tab.id);
+        crate::tools::usage_view::tab_moved(self, tab_id, target, new_id);
         target.present();
         target.panel(target_side).focus_list();
     }

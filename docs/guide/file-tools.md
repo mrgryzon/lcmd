@@ -138,7 +138,9 @@ Press **Alt+Shift+F7** to see what takes up space. The dialog asks for:
   occupy).
 
 **Enter** starts and **Esc** cancels. The choices are remembered. While the scan
-runs, the panel shows the items and bytes counted so far.
+runs, the panel shows the items and bytes counted so far. The scan belongs to
+its tab: it goes along when the tab moves to the other panel or to another
+window, and closing the tab stops it.
 
 The result opens in the active panel: the biggest items first, each with a bar
 behind its name for its share of the total, and a last row "Others (n items)"

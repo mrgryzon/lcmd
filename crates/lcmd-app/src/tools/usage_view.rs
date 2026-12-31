@@ -9,9 +9,11 @@
 //! keep the totals right without a rescan.
 //!
 //! State is per main thread (like `branch_view`): the shared [`UsageCache`], the
-//! running scans (one per tab) and the memoized info lines of usage locations.
+//! running scans (one per tab; a scan goes where its tab goes, also into another
+//! window, and stops when the tab is closed) and the memoized info lines of usage
+//! locations.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::rc::Rc;
@@ -62,14 +64,22 @@ pub(crate) struct UsageInfo {
 struct Running {
     scan: UsageScan,
     options: UsageOptions,
-    side: Side,
+    /// The window and tab the scan belongs to; tab ids are only unique within
+    /// a window.
+    window: glib::WeakRef<LcmdWindow>,
+    tab_id: u64,
+    /// The panel that shows the progress, and its text.
+    shown_in: Option<Side>,
+    text: String,
     /// The usage location a rescan returns to once it is done.
     return_to: Option<Location>,
 }
 
 struct Shared {
     cache: Arc<UsageCache>,
+    /// Running scans by a number of their own.
     scans: RefCell<HashMap<u64, Running>>,
+    last_scan: Cell<u64>,
     infos: RefCell<HashMap<Location, Option<UsageInfo>>>,
 }
 
@@ -77,6 +87,7 @@ thread_local! {
     static SHARED: Rc<Shared> = Rc::new(Shared {
         cache: Arc::new(UsageCache::new(CACHED_TREES)),
         scans: RefCell::new(HashMap::new()),
+        last_scan: Cell::new(0),
         infos: RefCell::new(HashMap::new()),
     });
 }
@@ -642,6 +653,26 @@ fn show(window: &LcmdWindow, side: Side, location: Location) {
     navigate(window, side, location);
 }
 
+/// The scan of the tab `tab_id` of `window`.
+fn scan_of(window: &LcmdWindow, tab_id: u64) -> Option<u64> {
+    shared()
+        .scans
+        .borrow()
+        .iter()
+        .find(|(_, running)| {
+            running.tab_id == tab_id && running.window.upgrade().as_ref() == Some(window)
+        })
+        .map(|(number, _)| *number)
+}
+
+/// The panel of `window` that has the tab `tab_id`.
+fn side_of_tab(window: &LcmdWindow, tab_id: u64) -> Option<Side> {
+    let state = window.state_snapshot();
+    [Side::Left, Side::Right]
+        .into_iter()
+        .find(|side| state.panel(*side).tabs.iter().any(|tab| tab.id == tab_id))
+}
+
 fn start_scan(window: &LcmdWindow, side: Side, options: UsageOptions, return_to: Option<Location>) {
     let shared = shared();
     let tab_id = active_tab_id(window, side);
@@ -649,72 +680,107 @@ fn start_scan(window: &LcmdWindow, side: Side, options: UsageOptions, return_to:
     let scan = disk_usage::start_scan(vfs, options.clone());
     let text = progress_text(&options, None);
     // Replacing a running scan of the tab cancels it (dropping it cancels).
+    if let Some(old) = scan_of(window, tab_id) {
+        shared.scans.borrow_mut().remove(&old);
+    }
+    let number = shared.last_scan.get() + 1;
+    shared.last_scan.set(number);
     shared.scans.borrow_mut().insert(
-        tab_id,
+        number,
         Running {
             scan,
             options,
-            side,
+            window: window.downgrade(),
+            tab_id,
+            shown_in: Some(side),
+            text: text.clone(),
             return_to,
         },
     );
     if let Some(content) = window.panel(side).tab_content(tab_id) {
         content.set_usage_scan(Some(text));
     }
-    let weak = window.downgrade();
-    glib::timeout_add_local(Duration::from_millis(80), move || {
-        let Some(window) = weak.upgrade() else {
-            return glib::ControlFlow::Break;
-        };
-        poll(&window, tab_id)
-    });
+    glib::timeout_add_local(Duration::from_millis(80), move || poll(number));
 }
 
-/// Delivers the events of the scan of `tab_id`; ends the polling when it is over.
-fn poll(window: &LcmdWindow, tab_id: u64) -> glib::ControlFlow {
+/// The tab `tab_id` of `from` is now the tab `new_id` of `to`: its scan goes
+/// with it.
+pub(crate) fn tab_moved(from: &LcmdWindow, tab_id: u64, to: &LcmdWindow, new_id: u64) {
+    let Some(number) = scan_of(from, tab_id) else {
+        return;
+    };
+    if let Some(running) = shared().scans.borrow_mut().get_mut(&number) {
+        running.window = to.downgrade();
+        running.tab_id = new_id;
+        // The new window has yet to be told.
+        running.shown_in = None;
+    }
+}
+
+/// Delivers the events of the scan `number`; ends the polling when it is over.
+fn poll(number: u64) -> glib::ControlFlow {
     let shared = shared();
-    let mut progress = None;
     let mut finished = None;
-    {
-        let scans = shared.scans.borrow();
-        let Some(running) = scans.get(&tab_id) else {
+    let (window, side) = {
+        let mut scans = shared.scans.borrow_mut();
+        let Some(running) = scans.get_mut(&number) else {
+            return glib::ControlFlow::Break;
+        };
+        let window = running.window.upgrade();
+        let side = window
+            .as_ref()
+            .and_then(|window| side_of_tab(window, running.tab_id));
+        // The tab or its window is closed: dropping the scan cancels it.
+        let (Some(window), Some(side)) = (window, side) else {
+            scans.remove(&number);
             return glib::ControlFlow::Break;
         };
         while let Ok(event) = running.scan.events.try_recv() {
             match event {
-                UsageEvent::Progress(update) => progress = Some(update),
+                UsageEvent::Progress(update) => {
+                    running.text = progress_text(&running.options, Some(&update));
+                    running.shown_in = None;
+                }
                 UsageEvent::Finished(result) => {
                     finished = Some(*result);
                     break;
                 }
             }
         }
-    }
+        (window, side)
+    };
     if let Some(result) = finished {
-        let Some(running) = shared.scans.borrow_mut().remove(&tab_id) else {
+        let Some(running) = shared.scans.borrow_mut().remove(&number) else {
             return glib::ControlFlow::Break;
         };
-        finish(window, tab_id, running, result);
+        finish(&window, side, running, result);
         return glib::ControlFlow::Break;
     }
-    if let Some(update) = progress {
-        let scans = shared.scans.borrow();
-        if let Some(running) = scans.get(&tab_id)
-            && let Some(content) = window.panel(running.side).tab_content(tab_id)
-        {
-            content.set_usage_scan(Some(progress_text(&running.options, Some(&update))));
-        }
+    // Progress, or the tab is in another panel by now.
+    let text = shared
+        .scans
+        .borrow_mut()
+        .get_mut(&number)
+        .and_then(|running| {
+            let new = running.shown_in != Some(side);
+            running.shown_in = Some(side);
+            new.then(|| (running.tab_id, running.text.clone()))
+        });
+    if let Some((tab_id, text)) = text
+        && let Some(content) = window.panel(side).tab_content(tab_id)
+    {
+        content.set_usage_scan(Some(text));
     }
     glib::ControlFlow::Continue
 }
 
 fn finish(
     window: &LcmdWindow,
-    tab_id: u64,
+    side: Side,
     running: Running,
     result: Result<disk_usage::UsageTree, VfsError>,
 ) {
-    let side = running.side;
+    let tab_id = running.tab_id;
     if let Some(content) = window.panel(side).tab_content(tab_id) {
         content.set_usage_scan(None);
     }
@@ -841,11 +907,16 @@ fn change_view(
 }
 
 fn cancel(window: &LcmdWindow, tab_id: u64) -> bool {
-    let Some(running) = shared().scans.borrow_mut().remove(&tab_id) else {
+    let Some(number) = scan_of(window, tab_id) else {
+        return false;
+    };
+    let Some(running) = shared().scans.borrow_mut().remove(&number) else {
         return false;
     };
     running.scan.cancel();
-    if let Some(content) = window.panel(running.side).tab_content(tab_id) {
+    if let Some(side) = side_of_tab(window, tab_id)
+        && let Some(content) = window.panel(side).tab_content(tab_id)
+    {
         content.set_usage_scan(None);
     }
     true
@@ -867,10 +938,7 @@ pub(crate) fn scan_running() -> bool {
 /// Whether a scan started from `side`'s active tab is running.
 #[cfg(test)]
 pub(crate) fn scanning(window: &LcmdWindow, side: Side) -> bool {
-    shared()
-        .scans
-        .borrow()
-        .contains_key(&active_tab_id(window, side))
+    scan_of(window, active_tab_id(window, side)).is_some()
 }
 
 #[cfg(test)]
