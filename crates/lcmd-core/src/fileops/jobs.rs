@@ -901,6 +901,20 @@ pub enum LinkAction {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ItemErrors {
     retried: bool,
+    /// Nothing is left to try again: only Skip and Cancel are offered, and a
+    /// remembered Retry does not count.
+    no_retry: bool,
+}
+
+impl ItemErrors {
+    /// For a failure after which the item cannot be tried again.
+    #[must_use]
+    pub fn no_retry() -> Self {
+        Self {
+            retried: false,
+            no_retry: true,
+        }
+    }
 }
 
 impl JobCtx {
@@ -1704,19 +1718,19 @@ impl JobCtx {
             .map(|(_, policy)| *policy);
         match policy {
             Some(ErrorPolicy::Skip) => return ErrorAction::Skip,
-            Some(ErrorPolicy::Retry) if !item.retried => {
+            Some(ErrorPolicy::Retry) if !item.retried && !item.no_retry => {
                 item.retried = true;
                 return ErrorAction::Retry;
             }
             _ => {}
         }
-        let answer = self.ask_error(loc, err);
+        let answer = self.ask_error(loc, err, !item.no_retry);
         let (answer, all) = match answer {
             Answer::ApplyToAll(inner) => (*inner, true),
             other => (other, false),
         };
         match answer {
-            Answer::Retry => {
+            Answer::Retry if !item.no_retry => {
                 item.retried = true;
                 if all {
                     self.remember_error(&err.kind, ErrorPolicy::Retry);
@@ -1851,7 +1865,7 @@ impl JobCtx {
             .clone()
     }
 
-    fn ask_error(&self, loc: Location, err: &VfsErrorCompat) -> Answer {
+    fn ask_error(&self, loc: Location, err: &VfsErrorCompat, can_retry: bool) -> Answer {
         // Looked up here, on the job's thread, again for every retry.
         let text = self.error_text(err);
         let summary = text.technical().map(|_| text.plain().to_owned());
@@ -1862,7 +1876,7 @@ impl JobCtx {
                 loc: self.shown(loc),
                 err: self.shown_text(text.to_string()),
                 summary,
-                can_retry: true,
+                can_retry,
             },
             reply: tx,
         });

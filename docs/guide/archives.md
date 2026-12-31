@@ -240,6 +240,14 @@ archives there is one notice at the end, such as "Unpacked 5 archives ·
 out* ones not at all (for example when you gave no password). **Show** then
 lists what went wrong, archive by archive.
 
+**If a file cannot be written** (a full or failing disk, no permission), lcmd
+asks as Copy does: **Retry**, **Skip** (leaves out only that file, with no part
+of it left) or **Abort**. "Apply to all errors of this kind" answers the later
+ones too. The job then ends as partly done and names the files that were left
+out. Retry is not offered once a file was written but could not be saved or
+given its name. A damaged archive and a member that is refused for safety are
+not asked about.
+
 ### A folder for each archive
 
 The folder is named after the archive without its ending: `photos.zip`,

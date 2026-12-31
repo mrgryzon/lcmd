@@ -9,6 +9,8 @@
   write has no more rights than its sources.
 - A step of Undo that fails on an error, such as a full or failing disk, stays in
   the history, so that Ctrl+Z can try it again.
+- Unpack no longer stops at the first file it cannot write. It asks as Copy does,
+  with Retry, Skip and the same answer for all errors of that kind.
 - Closing **Compare by content** while the files were still being read could end
   lcmd.
 - A cloud connection with an endpoint of its own that you did not save keeps it

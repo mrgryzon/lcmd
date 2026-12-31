@@ -217,6 +217,11 @@ impl Unpack {
         }
         let mut skipped = Vec::new();
         let mut conflicts = Conflicts::new(self.conflict_policy, self.folding);
+        // Not into the staging folder of the elevated mode, whose paths are not
+        // the user's.
+        if !self.in_staging {
+            conflicts.ask_about_writes(&self.target);
+        }
         let result = (|| {
             if read_by_browser(&self.archive, ctx)? {
                 return browsed::extract(

@@ -230,6 +230,7 @@ impl Copies {
             source,
             mode,
             modified,
+            conflicts.asks_below(),
             ctx,
             progress,
         );

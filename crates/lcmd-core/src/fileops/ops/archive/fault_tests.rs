@@ -15,14 +15,16 @@ use tempfile::tempdir;
 
 use super::tar_replace_tests::compress;
 use super::{AddToArchive, DeleteFromZip, Pack, PackFormat, PackOptions, Unpack};
-use crate::Location;
 use crate::fileops::fault::{Action, Point, arm, hits};
-use crate::jobs::{ConflictPolicy, JobEvent, JobManager, JobState, Operation, Outcome};
+use crate::jobs::{
+    ConflictPolicy, JobEvent, JobManager, JobQuestion, JobState, Operation, Outcome,
+};
 use crate::location::ArchivePath;
 use crate::ops::fault_tests::{Reply, run};
 use crate::ops::{Copy, CopyOptions, Move};
 use crate::vfs::archive::Codec;
 use crate::vfs::archive::fat::{FloppySize, format_floppy};
+use crate::{Answer, Location};
 
 const EIO: i32 = 5;
 const ENOSPC: i32 = 28;
@@ -968,8 +970,8 @@ fn limited_archive_child() {
     }
     let unpack = Unpack::new(root.join("big.zip"), root.join("to"))
         .with_conflict_policy(ConflictPolicy::Overwrite);
-    let outcome = run(unpack, Reply::Abort);
-    assert!(matches!(outcome, Outcome::Failed(_)), "{outcome:?}");
+    // Unpacking asks about the member it cannot write, and Cancel ends it.
+    assert_eq!(run(unpack, Reply::Abort), Outcome::Cancelled);
 }
 
 #[test]
@@ -1152,4 +1154,174 @@ fn a_member_the_tool_did_not_write_keeps_the_old_file() {
         }
     }
     assert!(failed.is_empty(), "{failed:?}");
+}
+
+/// Unpacks `archive` into `target` and gives every question about an error the
+/// next of `answers`. Returns the outcome and, for each question, whether it
+/// offered Retry.
+fn unpack_answering(archive: &Path, target: &Path, answers: Vec<Answer>) -> (Outcome, Vec<bool>) {
+    let mut manager = JobManager::new(1);
+    manager.set_conflict_policy(ConflictPolicy::Overwrite);
+    let events = manager.subscribe();
+    let id = manager.submit(Unpack::new(archive, target));
+    let mut answers = answers.into_iter();
+    let mut asked = Vec::new();
+    loop {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
+            JobEvent::Question {
+                question: JobQuestion::Error { can_retry, err, .. },
+                reply,
+                ..
+            } => {
+                asked.push(can_retry);
+                let answer = answers.next();
+                reply
+                    .send(answer.unwrap_or_else(|| panic!("one question too many: {err}")))
+                    .unwrap();
+            }
+            JobEvent::State {
+                id: event,
+                state: JobState::Finished(outcome),
+            } if event == id => return (outcome, asked),
+            _ => {}
+        }
+    }
+}
+
+/// An archive of a file that takes several writes, `big`, and a short one,
+/// `small`.
+fn two_members(root: &Path, format: PackFormat, name: &str) -> (PathBuf, Vec<(PathBuf, Vec<u8>)>) {
+    let from = root.join("from");
+    fs::create_dir_all(&from).unwrap();
+    fs::write(from.join("big"), noise(3_000_000)).unwrap();
+    fs::write(from.join("small"), b"small").unwrap();
+    let archive = root.join(format!("a.{name}"));
+    let sources = [from.join("big"), from.join("small")];
+    assert_eq!(
+        run(pack(format, &sources, &archive), Reply::Abort),
+        Outcome::Ok
+    );
+    (archive, files(&from))
+}
+
+/// Retry writes what was in hand once more, also from an archive that is read
+/// as one stream; Skip leaves nothing of the member and goes on.
+#[test]
+fn a_write_error_while_unpacking_is_asked_about() {
+    for (format, name) in FORMATS {
+        let root = tempdir().unwrap();
+        let (archive, members) = two_members(root.path(), format, name);
+        for (point, nth) in [(Point::Create, 1), (Point::Write, 1), (Point::Write, 2)] {
+            let what = format!("{name}, {point:?} {nth}");
+            let target = tempdir().unwrap();
+            let fault = arm(target.path(), point, nth, Action::Fail(ENOSPC));
+            let (outcome, asked) = unpack_answering(&archive, target.path(), vec![Answer::Retry]);
+            assert!(
+                hits(&fault) >= nth,
+                "{what}: {outcome:?} {:?} {asked:?} {:?}",
+                hits(&fault),
+                names(target.path())
+            );
+            drop(fault);
+            assert_eq!(outcome, Outcome::Ok, "{what}");
+            assert_eq!(asked, [true], "{what}");
+            assert_eq!(files(target.path()), members, "{what}");
+        }
+        for (point, can_retry) in [
+            (Point::Create, true),
+            (Point::Write, true),
+            (Point::Close, false),
+            (Point::Rename, false),
+        ] {
+            let what = format!("{name}, {point:?}");
+            let target = tempdir().unwrap();
+            fs::write(target.path().join("big"), b"older").unwrap();
+            let fault = arm(target.path(), point, 1, Action::Fail(EIO));
+            let (outcome, asked) = unpack_answering(&archive, target.path(), vec![Answer::Skip]);
+            drop(fault);
+            let Outcome::Partial { errors, .. } = outcome else {
+                panic!("{what}: {outcome:?}");
+            };
+            assert_eq!(errors.len(), 1, "{what}");
+            assert_eq!(
+                errors[0].location,
+                Location::local(target.path().join("big")),
+                "{what}"
+            );
+            assert_eq!(asked, [can_retry], "{what}");
+            // The older file and the other member, and nothing else.
+            assert_eq!(
+                files(target.path()),
+                [("big".into(), b"older".to_vec()), members[1].clone()],
+                "{what}"
+            );
+        }
+        let target = tempdir().unwrap();
+        let _fault = arm(target.path(), Point::Write, 1, Action::Fail(ENOSPC));
+        let (outcome, _) = unpack_answering(&archive, target.path(), vec![Answer::Abort]);
+        assert_eq!(outcome, Outcome::Cancelled, "{name}");
+        assert_eq!(files(target.path()), [], "{name}");
+    }
+}
+
+/// One answer covers the rest of a full disk, and a remembered Retry does not
+/// stand for one that cannot be done.
+#[test]
+fn an_answer_for_all_write_errors_of_a_kind_holds_for_the_unpack() {
+    let root = tempdir().unwrap();
+    let (archive, members) = two_members(root.path(), PackFormat::TarGz, "a.tar.gz");
+
+    let target = tempdir().unwrap();
+    let _full: Vec<_> = (1..=2)
+        .map(|nth| arm(target.path(), Point::Write, nth, Action::Fail(ENOSPC)))
+        .collect();
+    let all = Answer::ApplyToAll(Box::new(Answer::Skip));
+    let (outcome, asked) = unpack_answering(&archive, target.path(), vec![all]);
+    let Outcome::Partial { errors, .. } = outcome else {
+        panic!("{outcome:?}");
+    };
+    assert_eq!((errors.len(), asked.len()), (2, 1));
+    assert_eq!(files(target.path()), []);
+
+    let target = tempdir().unwrap();
+    let _write = arm(target.path(), Point::Write, 1, Action::Fail(EIO));
+    let _close = arm(target.path(), Point::Close, 2, Action::Fail(EIO));
+    let answers = vec![Answer::ApplyToAll(Box::new(Answer::Retry)), Answer::Skip];
+    let (outcome, asked) = unpack_answering(&archive, target.path(), answers);
+    assert!(matches!(outcome, Outcome::Partial { .. }), "{outcome:?}");
+    assert_eq!(asked, [true, false]);
+    assert_eq!(files(target.path()), [members[0].clone()]);
+}
+
+/// The folders are checked again after a question: one that has become a link
+/// leads nowhere out of the target.
+#[test]
+fn a_retry_checks_the_folders_again() {
+    let root = tempdir().unwrap();
+    let from = root.path().join("from/dir");
+    fs::create_dir_all(&from).unwrap();
+    fs::write(from.join("file"), b"data").unwrap();
+    let archive = root.path().join("a.tar");
+    assert_eq!(
+        run(pack(PackFormat::Tar, &[from], &archive), Reply::Abort),
+        Outcome::Ok
+    );
+    let target = tempdir().unwrap();
+    let outside = tempdir().unwrap();
+    let (folder, elsewhere) = (target.path().join("dir"), outside.path().to_path_buf());
+    let file = target.path().join("dir/file");
+    let _swap = arm(
+        &file,
+        Point::Create,
+        1,
+        Action::Call(Arc::new(move |_| {
+            fs::remove_dir(&folder).unwrap();
+            std::os::unix::fs::symlink(&elsewhere, &folder).unwrap();
+        })),
+    );
+    let _fail = arm(&file, Point::Create, 1, Action::Fail(EIO));
+    let (outcome, asked) = unpack_answering(&archive, target.path(), vec![Answer::Retry]);
+    assert!(matches!(outcome, Outcome::Failed(_)), "{outcome:?}");
+    assert_eq!(asked, [true]);
+    assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
 }

@@ -253,6 +253,7 @@ pub(super) fn extract_zip(
                 path,
                 mode,
                 item.modified,
+                conflicts.asks_below(),
                 ctx,
                 &mut progress,
             )

@@ -518,10 +518,11 @@ impl Operation for WriteMember {
             Path::new("member.zip"),
             0o644,
             None::<SystemTime>,
+            None,
             ctx,
             &mut progress,
         ) {
-            Ok(()) => Outcome::Ok,
+            Ok(_) => Outcome::Ok,
             Err(error) => Outcome::Failed(FailureText::of(&error)),
         }
     }

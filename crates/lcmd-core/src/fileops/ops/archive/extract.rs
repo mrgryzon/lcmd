@@ -1,11 +1,11 @@
 use std::fs::{self, File};
-use std::io::{self, Read, Write};
+use std::io::{self, Read, Seek, Write};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
 use crate::file_id::FileId;
-use crate::jobs::{FailureText, JobCtx, JobError};
+use crate::jobs::{ErrorAction, FailureText, ItemErrors, JobCtx, JobError, VfsErrorCompat};
 use crate::{Location, VfsError};
 
 use super::super::replacing;
@@ -161,6 +161,7 @@ pub(super) fn extract_regular_at<R: Read>(
         source,
         mode,
         restored,
+        conflicts.asks_below(),
         ctx,
         progress,
     );
@@ -174,7 +175,12 @@ pub(super) fn extract_regular_at<R: Read>(
 /// only once all of `input` was read without an error (so a CRC or authentication
 /// failure at its end leaves nothing). Where nothing is to be, it replaces nothing
 /// and fails with "already exists".
-#[allow(clippy::too_many_arguments)]
+///
+/// With `asks_below`, the folder unpacked into, a failure to write is asked
+/// about; the error of a member the user skips is returned, and nothing of it is
+/// left. Only the destination's errors are: those of the archive, and refusals,
+/// end the job.
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub(super) fn write_extracted<R: Read>(
     mut input: R,
     size: u64,
@@ -182,19 +188,36 @@ pub(super) fn write_extracted<R: Read>(
     source: &Path,
     mode: u32,
     restored: impl Into<Restored>,
+    asks_below: Option<&Path>,
     ctx: &JobCtx,
     progress: &mut (u64, u64),
-) -> Result<(), VfsError> {
+) -> Result<Option<JobError>, VfsError> {
     let restored = restored.into();
     let free = destination.free;
     let destination: &Path = destination;
     let parent = destination
         .parent()
         .ok_or_else(|| invalid(destination, "destination has no parent"))?;
-    fs::create_dir_all(parent).map_err(|error| io_error(parent, error))?;
-    fault::hit(Point::Create, destination).map_err(|error| io_error(destination, error))?;
-    let mut temporary =
-        super::pack::partial_file(parent).map_err(|error| io_error(parent, error))?;
+    let mut errors = ItemErrors::default();
+    let failed =
+        |error, errors: &mut ItemErrors| write_failed(ctx, destination, error, asks_below, errors);
+    let mut temporary = loop {
+        let created = fs::create_dir_all(parent)
+            .map_err(|error| io_error(parent, error))
+            .and_then(|()| {
+                fault::hit(Point::Create, destination)
+                    .map_err(|error| io_error(destination, error))?;
+                super::pack::partial_file(parent).map_err(|error| io_error(parent, error))
+            });
+        match created {
+            Ok(temporary) => break temporary,
+            Err(error) => {
+                if let Some(skipped) = failed(error, &mut errors)? {
+                    return Ok(Some(skipped));
+                }
+            }
+        }
+    };
     let mut buffer = vec![0_u8; COPY_BUFFER];
     let mut written = 0_u64;
     loop {
@@ -211,13 +234,25 @@ pub(super) fn write_extracted<R: Read>(
         // The limits were checked against the declared size; a member that
         // decompresses to more than that is refused, not written out (the
         // temporary file is removed when it is dropped).
+        let before = written;
         written = written.saturating_add(count as u64);
         if written > size {
             return Err(larger_than_declared(source));
         }
-        fault::hit(Point::Write, destination)
-            .and_then(|()| temporary.write_all(&buffer[..count]))
-            .map_err(|error| io_error(destination, error))?;
+        let mut chunk = fault::hit(Point::Write, destination)
+            .and_then(|()| temporary.write_all(&buffer[..count]));
+        // What was read is still here: it can be written again, whether or not
+        // the archive can be read again.
+        while let Err(error) = chunk {
+            if let Some(skipped) = failed(io_error(destination, error), &mut errors)? {
+                return Ok(Some(skipped));
+            }
+            chunk = fault::hit(Point::Write, destination).and_then(|()| {
+                temporary.as_file().set_len(before)?;
+                temporary.seek(io::SeekFrom::Start(before))?;
+                temporary.write_all(&buffer[..count])
+            });
+        }
         progress.0 = progress.0.saturating_add(count as u64);
         // The count and the totals of the plan stay.
         let mut published = ctx.progress();
@@ -233,9 +268,14 @@ pub(super) fn write_extracted<R: Read>(
     // On the open file, before the mode may take away the write access
     // that setting them needs.
     set_user_xattrs(temporary.as_file(), &restored.xattrs);
-    fault::hit(Point::Close, destination)
-        .and_then(|()| temporary.as_file().sync_all())
-        .map_err(|error| io_error(destination, error))?;
+    // After a failed flush or rename what was written cannot be relied on, and
+    // the member is not at hand any more: no Retry.
+    if let Err(error) =
+        fault::hit(Point::Close, destination).and_then(|()| temporary.as_file().sync_all())
+    {
+        let error = io_error(destination, error);
+        return failed(error, &mut ItemErrors::no_retry());
+    }
     if !free && fs::symlink_metadata(destination).is_ok_and(|metadata| metadata.is_dir()) {
         return Err(invalid(
             destination,
@@ -243,22 +283,62 @@ pub(super) fn write_extracted<R: Read>(
         ));
     }
     // What is there stays until the new file has its name.
-    fault::hit(Point::Rename, destination).map_err(|error| io_error(destination, error))?;
-    // Flushed above; a file system without a journal is synced at the end.
-    let held = replacing::note_replacing(ctx, destination);
     let PartialFile { file, unfinished } = temporary;
-    if free {
-        persist_new(file, destination).map_err(|error| io_error(destination, error))?;
-    } else {
-        persist_extracted(file, destination)?;
-    }
+    let named = fault::hit(Point::Rename, destination)
+        .map_err(|error| io_error(destination, error))
+        .and_then(|()| {
+            // Flushed above; a file system without a journal is synced at the
+            // end.
+            let held = replacing::note_replacing(ctx, destination);
+            if free {
+                persist_new(file, destination).map_err(|error| io_error(destination, error))?;
+            } else {
+                persist_extracted(file, destination)?;
+            }
+            Ok(held)
+        });
     drop(unfinished);
+    let held = match named {
+        Ok(held) => held,
+        // For `Conflicts::placed`: the name was taken meanwhile.
+        Err(error) if free && error.is_already_exists() => return Err(error),
+        Err(error) => return failed(error, &mut ItemErrors::no_retry()),
+    };
     held.done();
     fault::hit(Point::Chmod, destination).map_err(|error| io_error(destination, error))?;
     set_metadata_times(destination, mode, restored.times)?;
     progress.1 = progress.1.saturating_add(1);
     ctx.item_done();
-    Ok(())
+    Ok(None)
+}
+
+/// What to do about `error`, met while `destination` was written: `None` to try
+/// again, the member's error when it is skipped. Without `asks_below`, and for
+/// Cancel, the job ends.
+fn write_failed(
+    ctx: &JobCtx,
+    destination: &Path,
+    error: VfsError,
+    asks_below: Option<&Path>,
+    errors: &mut ItemErrors,
+) -> Result<Option<JobError>, VfsError> {
+    let Some(root) = asks_below else {
+        return Err(error);
+    };
+    let location = Location::local(destination);
+    let error = VfsErrorCompat::of(&error, &location);
+    match ctx.resolve_error(location.clone(), &error, errors) {
+        ErrorAction::Retry => {
+            // The folders may have changed while the question was open.
+            ensure_safe_parent(root, destination)?;
+            Ok(None)
+        }
+        ErrorAction::Skip => Ok(Some(JobError {
+            location,
+            message: ctx.error_text(&error),
+        })),
+        ErrorAction::Abort => Err(VfsError::Cancelled),
+    }
 }
 
 /// The refusal of a member that unpacks to more bytes than the archive declares

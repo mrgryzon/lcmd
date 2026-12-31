@@ -236,6 +236,9 @@ pub(super) struct Conflicts {
     folders: MadeFolders,
     /// What was written for members without a time.
     pub(super) undated: HashSet<PathBuf>,
+    /// The folder unpacked into, when a failure to write a member is asked
+    /// about ([`Self::ask_about_writes`]); else it ends the job.
+    asks_below: Option<PathBuf>,
 }
 
 impl Conflicts {
@@ -251,7 +254,19 @@ impl Conflicts {
             info: None,
             folders: MadeFolders::default(),
             undated: HashSet::new(),
+            asks_below: None,
         }
+    }
+
+    /// From now on a member that cannot be written below `root` is asked about
+    /// (Skip, Retry, Cancel) as Copy asks.
+    pub(super) fn ask_about_writes(&mut self, root: &Path) {
+        self.asks_below = Some(root.to_path_buf());
+    }
+
+    /// What [`super::extract::write_extracted`] takes.
+    pub(super) fn asks_below(&self) -> Option<&Path> {
+        self.asks_below.as_deref()
     }
 
     pub(super) fn folding(&self) -> Folding {
@@ -447,14 +462,21 @@ impl Conflicts {
     }
 
     /// Whether the file `destination` was written (`written`): `false`, and the
-    /// member failed, when its name was free and is taken by now.
+    /// member failed, when the user skipped it after an error or its name was
+    /// free and is taken by now.
     pub(super) fn placed(
         &mut self,
         destination: &Destination,
-        written: Result<(), VfsError>,
+        written: Result<Option<JobError>, VfsError>,
         ctx: &JobCtx,
     ) -> Result<bool, VfsError> {
         match written {
+            Ok(Some(error)) => {
+                self.undated.remove(&**destination);
+                self.errors.push(error);
+                ctx.item_done();
+                Ok(false)
+            }
             Err(error) if destination.free && error.is_already_exists() && exists(destination) => {
                 self.undated.remove(&**destination);
                 self.errors.push(JobError {
@@ -464,7 +486,7 @@ impl Conflicts {
                 ctx.item_done();
                 Ok(false)
             }
-            written => written.map(|()| true),
+            written => written.map(|_| true),
         }
     }
 

@@ -297,6 +297,7 @@ pub(super) fn extract(
                         path,
                         item.mode.unwrap_or(0o644),
                         item.modified,
+                        conflicts.asks_below(),
                         ctx,
                         &mut progress,
                     )

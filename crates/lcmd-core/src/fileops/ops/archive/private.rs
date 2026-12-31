@@ -115,6 +115,7 @@ pub(crate) fn copy_file(from: &Path, to: &Path, max: u64, ctx: &JobCtx) -> Resul
         from,
         0o644,
         None,
+        None,
         ctx,
         &mut (0, 0),
     )?;
