@@ -8,7 +8,8 @@
   read what is made from a file that only you may read. On Linux, what they
   write has no more rights than its sources.
 - A step of Undo that fails on an error, such as a full or failing disk, stays in
-  the history, so that Ctrl+Z can try it again.
+  the history, so that Ctrl+Z can try it again. If it fails a second time, it
+  leaves the history, so that the older operations can be undone.
 - Unpack no longer stops at the first file it cannot write. It asks as Copy does,
   with Retry, Skip and the same answer for all errors of that kind.
 - Closing **Compare by content** while the files were still being read could end

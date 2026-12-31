@@ -203,7 +203,7 @@ fn a_restore_from_the_trash_that_fails_can_be_tried_again() {
     let (outcome, states) = f.undo(&mut journal, skip);
     mode(0o755);
     assert!(matches!(outcome, Outcome::Partial { .. }), "{outcome:?}");
-    assert_eq!(states, [StepState::Done, StepState::Kept], "{outcome:?}");
+    assert_eq!(states, [StepState::Done, StepState::Failed], "{outcome:?}");
     assert!(!f.exists("sub/b"));
     let (outcome, states) = f.undo(&mut journal, no_question);
     assert_eq!(outcome, Outcome::Ok);
@@ -211,4 +211,71 @@ fn a_restore_from_the_trash_that_fails_can_be_tried_again() {
     assert!(journal.is_empty());
     assert_eq!(f.read("a"), "a");
     assert_eq!(f.read("sub/b"), "b");
+}
+
+/// A new folder and then a move, of which the second file cannot go back.
+fn moved_after_a_folder() -> (Fixture, Journal) {
+    let f = Fixture::new();
+    for name in NAMES {
+        f.file(name, name);
+    }
+    let mut journal = Journal::new();
+    let folder = Mkdir::new(f.loc("dir"));
+    assert_eq!(f.record(&mut journal, folder, no_question), Outcome::Ok);
+    let sources = NAMES.iter().map(|name| f.loc(name)).collect();
+    let moving = Move::new(sources, f.loc("dir"));
+    assert_eq!(f.record(&mut journal, moving, no_question), Outcome::Ok);
+    (f, journal)
+}
+
+/// `dir/two` cannot go back: it is on another drive by now, and the disk is full.
+fn two_cannot_go_back(f: &Fixture) -> [crate::fileops::fault::Armed; 2] {
+    [
+        arm(&f.path("dir/two"), Point::Rename, 1, Fault::Fail(EXDEV)),
+        arm(&f.path("two"), Point::Write, 1, Fault::Fail(ENOSPC)),
+    ]
+}
+
+/// One step of an entry fails each time: it leaves the history after the second
+/// failure, and the older entry can be undone.
+#[test]
+fn a_step_that_fails_twice_leaves_the_history() {
+    let (f, mut journal) = moved_after_a_folder();
+    let fault = two_cannot_go_back(&f);
+    let (outcome, states) = f.undo(&mut journal, skip);
+    drop(fault);
+    assert_eq!(
+        states,
+        [StepState::Done, StepState::Failed, StepState::Done],
+        "{outcome:?}"
+    );
+    assert_eq!(journal.len(), 2);
+
+    let fault = two_cannot_go_back(&f);
+    let (outcome, states) = f.undo(&mut journal, skip);
+    drop(fault);
+    assert_eq!(states, [StepState::Failed], "{outcome:?}");
+    assert_eq!(journal.len(), 1, "the step stayed");
+    assert_eq!(f.read("dir/two"), "two");
+
+    // The older entry is next; its folder still holds the file, so it is kept.
+    fs::rename(f.path("dir/two"), f.path("two")).unwrap();
+    let (outcome, states) = f.undo(&mut journal, no_question);
+    assert_eq!(outcome, Outcome::Ok);
+    assert_eq!(states, [StepState::Done]);
+    assert!(journal.is_empty());
+    assert!(!f.exists("dir"));
+}
+
+/// Cancel at the error is not a failure of the step.
+#[test]
+fn a_step_that_was_stopped_is_not_counted_as_failed() {
+    let (f, mut journal) = moved_after_a_folder();
+    for _ in 0..3 {
+        let fault = two_cannot_go_back(&f);
+        let (outcome, _) = f.undo(&mut journal, |_| Answer::Abort);
+        drop(fault);
+        assert_ne!(outcome, Outcome::Ok);
+    }
+    assert_eq!(journal.len(), 2);
 }

@@ -727,7 +727,8 @@ now.
   with the reason, and the rest is undone. A copy or new file that you edited is
   kept.
 - A step that fails on an error, such as a full or failing disk, says so and
-  stays in the history: the next Ctrl+Z tries it again.
+  stays in the history: the next Ctrl+Z tries it again. If it fails a second
+  time, it leaves the history, so that the older operations can be undone.
 - If the original place is taken again, lcmd asks (skip, rename, overwrite).
 - Undo runs as a job, with progress and Cancel. After Cancel, the next Ctrl+Z
   goes on with the rest.

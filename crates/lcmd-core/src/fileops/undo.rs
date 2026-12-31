@@ -31,8 +31,9 @@
 //! a step runs, the item is checked at its new place (same kind, and for files the
 //! same size and modification time; for what a copy or "new folder" created, the same
 //! tree). A step that no longer applies is dropped with a reason; one that fails on
-//! an error, such as a full or failing disk, says so and stays, so that Undo can
-//! be tried again. A step that finds
+//! an error, such as a full or failing disk, says so and stays for one more try.
+//! When it fails again it is dropped, so that a step that always fails does not
+//! block the older entries. A step that finds
 //! the original place taken asks the usual conflict question, so nothing is
 //! overwritten without an answer; one given for all holds for the steps that follow.
 //!
@@ -625,6 +626,8 @@ pub struct JournalEntry {
     pub id: u64,
     pub action: Action,
     pub steps: Vec<Step>,
+    /// The steps that failed once: the next failure removes them.
+    failed: Vec<Step>,
 }
 
 impl JournalEntry {
@@ -658,9 +661,10 @@ pub enum StepState {
     /// Cannot apply any more (changed, gone, not allowed): removed from the
     /// journal.
     Dropped,
-    /// Left for later, by the user's answer or after an error: stays in the
-    /// journal.
+    /// Left for later by the user's answer: stays in the journal.
     Kept,
+    /// Failed on an error: stays in the journal, unless it failed before.
+    Failed,
 }
 
 /// The per-step results of an [`Undo`], shared with the application.
@@ -723,7 +727,12 @@ impl Journal {
         }
         self.next_id += 1;
         let id = self.next_id;
-        self.entries.push_back(JournalEntry { id, action, steps });
+        self.entries.push_back(JournalEntry {
+            id,
+            action,
+            steps,
+            failed: Vec::new(),
+        });
         while self.entries.len() > HISTORY_LIMIT {
             self.entries.pop_front();
         }
@@ -882,7 +891,8 @@ impl Journal {
     }
 
     /// Applies the result of an undo of entry `id`: finished and dropped steps
-    /// leave the journal; steps not reached or left for later stay. An entry
+    /// and those that failed for the second time leave the journal; steps not
+    /// reached, left for later or failed for the first time stay. An entry
     /// without steps goes.
     pub fn settle(&mut self, id: u64, report: &UndoReport) {
         let Some(position) = self.entries.iter().position(|entry| entry.id == id) else {
@@ -895,10 +905,17 @@ impl Journal {
         let mut known = report.steps().iter().zip(&states);
         entry.steps.retain(|step| {
             let state = known.find(|(started, _)| *started == step);
-            matches!(
-                state,
-                Some((_, StepState::Pending | StepState::Kept)) | None
-            )
+            match state {
+                Some((_, StepState::Pending | StepState::Kept)) | None => true,
+                Some((_, StepState::Failed)) => {
+                    let first = !entry.failed.contains(step);
+                    if first {
+                        entry.failed.push(step.clone());
+                    }
+                    first
+                }
+                Some((_, StepState::Done | StepState::Dropped)) => false,
+            }
         });
         if entry.steps.is_empty() {
             self.entries.remove(position);
@@ -911,7 +928,7 @@ enum Reversed {
     Done,
     Dropped(JobError),
     Kept(Location),
-    /// It failed and may work another time: said, and the step stays.
+    /// It failed and may work another time: said, and the step stays once.
     Failed(JobError),
     Cancelled,
 }
@@ -1131,7 +1148,7 @@ impl Undo {
                     errors.push(error);
                 }
                 Reversed::Failed(error) => {
-                    self.report.set(index, StepState::Kept);
+                    self.report.set(index, StepState::Failed);
                     errors.push(error);
                 }
                 _ => self.report.set(index, StepState::Done),
@@ -1314,7 +1331,7 @@ impl Operation for Undo {
                     errors.push(error);
                 }
                 Reversed::Failed(error) => {
-                    self.report.set(index, StepState::Kept);
+                    self.report.set(index, StepState::Failed);
                     errors.push(error);
                 }
                 Reversed::Kept(location) => {

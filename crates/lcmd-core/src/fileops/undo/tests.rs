@@ -1222,7 +1222,7 @@ fn an_item_the_trash_refuses_stays_and_the_rest_of_its_part_goes() {
     *f.trash.refused.lock().unwrap() = vec!["f60".into(), "f50".into()];
     let (outcome, states) = f.undo(&mut journal, no_question);
     let kept: Vec<_> = (0..120)
-        .filter(|index| states[*index] == StepState::Kept)
+        .filter(|index| states[*index] == StepState::Failed)
         .collect();
     assert_eq!(kept, [50, 60]);
     assert!(states.iter().all(|state| *state != StepState::Pending));
