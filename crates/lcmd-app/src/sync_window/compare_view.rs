@@ -891,6 +891,12 @@ pub(super) fn install(
         views.push(Rc::downgrade(&compare.inner));
     });
     compare.wire();
+    // Closed with its page or window: what is still being read is dropped. Text
+    // views that are filled after they left the screen can abort GTK.
+    window.connect_unrealize(compare.weakly(|me, _| {
+        let generation = &me.inner.generation;
+        generation.set(generation.get() + 1);
+    }));
     compare
 }
 

@@ -650,3 +650,30 @@ fn quit_asks_about_unsaved_edits_of_the_compare_view() {
     );
     h.window.close();
 }
+
+/// Closing the page while its files still load, with a dialog closed just
+/// before, must not end in a crash in the text views.
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn compare_by_content_closed_while_loading_is_dropped() {
+    let h = Harness::new("cmpearly", false, &text_files);
+    let (left, right) = (h.entry(Side::Left, "a.txt"), h.entry(Side::Right, "a.txt"));
+    for _ in 0..3 {
+        let dialog = adw::Dialog::builder()
+            .title("Before")
+            .child(&gtk::Button::with_label("Close"))
+            .build();
+        dialog.present(Some(&h.window));
+        h.wait("dialog", &|| h.window.visible_dialog().is_some());
+        dialog.close();
+        let weak = h.window.downgrade();
+        let (left, right) = (left.clone(), right.clone());
+        glib::idle_add_local_once(move || {
+            crate::sync_window::open_pair(&weak.upgrade().unwrap(), &left, &right);
+        });
+        h.wait("page", &|| h.find("compare-page").is_some());
+        crate::window::inline_host::close(&h.window, "compare-files");
+        Harness::pump(Duration::from_millis(800));
+        assert!(!h.compare_shown());
+    }
+}

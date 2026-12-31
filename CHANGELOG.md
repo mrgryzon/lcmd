@@ -4,6 +4,8 @@
 
 ### Fixes
 
+- Closing **Compare by content** while the files were still being read could end
+  lcmd.
 - A cloud connection with an endpoint of its own that you did not save keeps it
   across a restart: its tabs go to that server again, not to Amazon or Azure, and
   ask you to sign in.
