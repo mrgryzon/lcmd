@@ -3947,21 +3947,13 @@ msgstr "Nu s-a putut reveni la numele „{name}”: {error}"
 msgid "Could not check for updates"
 msgstr "Nu s-au putut căuta actualizări"
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server: {detail}"
-msgstr "Nu s-a putut realiza conexiunea la server: {detail}"
+msgid "Could not connect to the server."
+msgstr "Nu s-a putut realiza conexiunea la server."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid ""
-"Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled "
-"correctly, and that there is a network connection."
-msgstr ""
-"Nu s-a putut realiza conexiunea la server: {detail}\n"
-"Nu s-a găsit niciun server pentru acest nume de cont de stocare: verificați "
-"că este scris corect și că există o conexiune la rețea."
+msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
+msgstr "Nu s-a putut realiza conexiunea la server. Nu s-a găsit niciun server pentru acest nume de cont de stocare: verificați că este scris corect și că există o conexiune la rețea."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -15484,10 +15476,9 @@ msgstr "Conținutul clipboardului este prea mare pentru a fi lipit ca fișier"
 msgid "The cloud storage of this file is not available."
 msgstr "Stocarea în cloud a acestui fișier nu este disponibilă."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "The cloud storage reported an error: {detail}"
-msgstr "Stocarea în cloud a raportat o eroare: {detail}"
+msgid "The cloud storage reported an error."
+msgstr "Stocarea în cloud a raportat o eroare."
 
 #. Translators: {error} is why the template of a custom column fails.
 #: crates/lcmd-app/src/settings/columns_editor.rs
@@ -17563,6 +17554,10 @@ msgstr "Această adresă nu are o schemă acceptată"
 #: crates/lcmd-core/src/fileops/ops/pack_spec.rs
 msgid "This archive format cannot be created."
 msgstr "Acest format de arhivă nu poate fi creat."
+
+#: crates/lcmd-app/src/operations/undo.rs
+msgid "This can no longer be undone"
+msgstr "Aceasta nu mai poate fi anulată"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid ""

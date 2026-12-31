@@ -3866,21 +3866,13 @@ msgstr "Kunde inte bytas tillbaka till ”{name}”: {error}"
 msgid "Could not check for updates"
 msgstr "Det gick inte att söka efter uppdateringar"
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server: {detail}"
-msgstr "Kunde inte ansluta till servern: {detail}"
+msgid "Could not connect to the server."
+msgstr "Kunde inte ansluta till servern."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid ""
-"Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled "
-"correctly, and that there is a network connection."
-msgstr ""
-"Kunde inte ansluta till servern: {detail}\n"
-"Ingen server hittades för detta lagringskontonamn: kontrollera att det är "
-"rätt stavat och att det finns en nätverksanslutning."
+msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
+msgstr "Kunde inte ansluta till servern. Ingen server hittades för detta lagringskontonamn: kontrollera att det är rätt stavat och att det finns en nätverksanslutning."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -15276,10 +15268,9 @@ msgstr "Urklippets innehåll är för stort för att klistras in som en fil"
 msgid "The cloud storage of this file is not available."
 msgstr "Molnlagringen för denna fil är inte tillgänglig."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "The cloud storage reported an error: {detail}"
-msgstr "Molnlagringen rapporterade ett fel: {detail}"
+msgid "The cloud storage reported an error."
+msgstr "Molnlagringen rapporterade ett fel."
 
 #. Translators: {error} is why the template of a custom column fails.
 #: crates/lcmd-app/src/settings/columns_editor.rs
@@ -17295,6 +17286,10 @@ msgstr "Denna adress har inget schema som stöds"
 #: crates/lcmd-core/src/fileops/ops/pack_spec.rs
 msgid "This archive format cannot be created."
 msgstr "Detta arkivformat kan inte skapas."
+
+#: crates/lcmd-app/src/operations/undo.rs
+msgid "This can no longer be undone"
+msgstr "Detta kan inte längre ångras"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid ""

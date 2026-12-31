@@ -3611,16 +3611,12 @@ msgstr ""
 msgid "Could not check for updates"
 msgstr ""
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server: {detail}"
+msgid "Could not connect to the server."
 msgstr ""
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid ""
-"Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
+msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
 msgstr ""
 
 #: crates/lcmd-app/src/archives/archive_open.rs
@@ -14441,9 +14437,8 @@ msgstr ""
 msgid "The cloud storage of this file is not available."
 msgstr ""
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "The cloud storage reported an error: {detail}"
+msgid "The cloud storage reported an error."
 msgstr ""
 
 #. Translators: {error} is why the template of a custom column fails.
@@ -16085,6 +16080,10 @@ msgstr ""
 
 #: crates/lcmd-core/src/fileops/ops/pack_spec.rs
 msgid "This archive format cannot be created."
+msgstr ""
+
+#: crates/lcmd-app/src/operations/undo.rs
+msgid "This can no longer be undone"
 msgstr ""
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs

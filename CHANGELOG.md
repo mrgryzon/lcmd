@@ -15,6 +15,12 @@
 - A running **Disk usage** scan follows its tab when the tab moves to the other
   panel or to another window; its progress and result were lost before. Closing
   the tab now stops the scan.
+- An error of S3 or Azure storage says first what happened, with the long
+  technical text of the service below it.
+- **Saved locations** in **Connect to server** says what kind of place a plugin's
+  location is instead of showing its internal address.
+- The **Undo** button of an old message no longer says that the operation is
+  undone already when it was not and can no longer be.
 - Closing **Compare by content** while the files were still being read could end
   lcmd.
 - A cloud connection with an endpoint of its own that you did not save keeps it

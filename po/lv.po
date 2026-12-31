@@ -3915,21 +3915,13 @@ msgstr "Neizdevās pārdēvēt atpakaļ par “{name}”: {error}"
 msgid "Could not check for updates"
 msgstr "Neizdevās pārbaudīt atjauninājumus"
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server: {detail}"
-msgstr "Neizdevās savienoties ar serveri: {detail}"
+msgid "Could not connect to the server."
+msgstr "Neizdevās savienoties ar serveri."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid ""
-"Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled "
-"correctly, and that there is a network connection."
-msgstr ""
-"Neizdevās savienoties ar serveri: {detail}\n"
-"Šim krātuves konta nosaukumam serveris netika atrasts: pārbaudiet, vai tas "
-"uzrakstīts pareizi un vai ir tīkla savienojums."
+msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
+msgstr "Neizdevās savienoties ar serveri. Šim krātuves konta nosaukumam serveris netika atrasts: pārbaudiet, vai tas uzrakstīts pareizi un vai ir tīkla savienojums."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -15346,10 +15338,9 @@ msgstr "Starpliktuves saturs ir pārāk liels, lai to ielīmētu kā failu"
 msgid "The cloud storage of this file is not available."
 msgstr "Šī faila mākoņkrātuve nav pieejama."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "The cloud storage reported an error: {detail}"
-msgstr "Mākoņkrātuve ziņoja par kļūdu: {detail}"
+msgid "The cloud storage reported an error."
+msgstr "Mākoņkrātuve ziņoja par kļūdu."
 
 #. Translators: {error} is why the template of a custom column fails.
 #: crates/lcmd-app/src/settings/columns_editor.rs
@@ -17355,6 +17346,10 @@ msgstr "Šai adresei nav atbalstītas shēmas"
 #: crates/lcmd-core/src/fileops/ops/pack_spec.rs
 msgid "This archive format cannot be created."
 msgstr "Šāda formāta arhīvu nevar izveidot."
+
+#: crates/lcmd-app/src/operations/undo.rs
+msgid "This can no longer be undone"
+msgstr "To vairs nevar atsaukt"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid ""

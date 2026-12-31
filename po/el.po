@@ -3929,21 +3929,13 @@ msgstr "Δεν ήταν δυνατή η επαναφορά του ονόματο
 msgid "Could not check for updates"
 msgstr "Δεν ήταν δυνατός ο έλεγχος για ενημερώσεις"
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server: {detail}"
-msgstr "Δεν ήταν δυνατή η σύνδεση με τον διακομιστή: {detail}"
+msgid "Could not connect to the server."
+msgstr "Δεν ήταν δυνατή η σύνδεση με τον διακομιστή."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid ""
-"Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled "
-"correctly, and that there is a network connection."
-msgstr ""
-"Δεν ήταν δυνατή η σύνδεση με τον διακομιστή: {detail}\n"
-"Δεν βρέθηκε διακομιστής για αυτό το όνομα λογαριασμού αποθήκευσης: ελέγξτε "
-"ότι έχει γραφτεί σωστά και ότι υπάρχει σύνδεση δικτύου."
+msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
+msgstr "Δεν ήταν δυνατή η σύνδεση με τον διακομιστή. Δεν βρέθηκε διακομιστής για αυτό το όνομα λογαριασμού αποθήκευσης: ελέγξτε ότι έχει γραφτεί σωστά και ότι υπάρχει σύνδεση δικτύου."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -15521,10 +15513,9 @@ msgstr ""
 msgid "The cloud storage of this file is not available."
 msgstr "Ο χώρος αποθήκευσης cloud αυτού του αρχείου δεν είναι διαθέσιμος."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "The cloud storage reported an error: {detail}"
-msgstr "Η αποθήκευση στο νέφος ανέφερε σφάλμα: {detail}"
+msgid "The cloud storage reported an error."
+msgstr "Η αποθήκευση στο νέφος ανέφερε σφάλμα."
 
 #. Translators: {error} is why the template of a custom column fails.
 #: crates/lcmd-app/src/settings/columns_editor.rs
@@ -17633,6 +17624,10 @@ msgstr "Αυτή η διεύθυνση δεν έχει υποστηριζόμε�
 #: crates/lcmd-core/src/fileops/ops/pack_spec.rs
 msgid "This archive format cannot be created."
 msgstr "Αυτή η μορφή συμπιεσμένου αρχείου δεν μπορεί να δημιουργηθεί."
+
+#: crates/lcmd-app/src/operations/undo.rs
+msgid "This can no longer be undone"
+msgstr "Αυτό δεν μπορεί πλέον να αναιρεθεί"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid ""

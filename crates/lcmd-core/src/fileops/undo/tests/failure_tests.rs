@@ -279,3 +279,29 @@ fn a_step_that_was_stopped_is_not_counted_as_failed() {
     }
     assert_eq!(journal.len(), 2);
 }
+
+/// What left the history undone is told apart from what only left it.
+#[test]
+fn the_journal_knows_what_was_undone() {
+    let (f, mut journal) = moved_after_a_folder();
+    let moving = journal.last().unwrap().id;
+    for _ in 0..2 {
+        let fault = two_cannot_go_back(&f);
+        f.undo(&mut journal, skip);
+        drop(fault);
+    }
+    assert!(journal.entry(moving).is_none());
+    assert!(!journal.was_undone(moving), "it failed twice");
+
+    fs::rename(f.path("dir/two"), f.path("two")).unwrap();
+    let making = journal.last().unwrap().id;
+    assert!(!journal.was_undone(making));
+    assert_eq!(f.undo(&mut journal, no_question).0, Outcome::Ok);
+    assert!(journal.was_undone(making));
+
+    let (f, mut journal) = moved();
+    let moving = journal.last().unwrap().id;
+    journal.forget_replaced(&[f.loc("dir/one")]);
+    assert_eq!(f.undo(&mut journal, no_question).0, Outcome::Ok);
+    assert!(!journal.was_undone(moving), "one step was replaced");
+}

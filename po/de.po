@@ -3921,21 +3921,13 @@ msgstr "Konnte nicht zurück in „{name}“ umbenannt werden: {error}"
 msgid "Could not check for updates"
 msgstr "Suche nach Aktualisierungen fehlgeschlagen"
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server: {detail}"
-msgstr "Keine Verbindung zum Server möglich: {detail}"
+msgid "Could not connect to the server."
+msgstr "Keine Verbindung zum Server möglich."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid ""
-"Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled "
-"correctly, and that there is a network connection."
-msgstr ""
-"Keine Verbindung zum Server möglich: {detail}\n"
-"Für diesen Speicherkontonamen wurde kein Server gefunden: Prüfen Sie, ob er "
-"richtig geschrieben ist und ob eine Netzwerkverbindung besteht."
+msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
+msgstr "Keine Verbindung zum Server möglich. Für diesen Speicherkontonamen wurde kein Server gefunden: Prüfen Sie, ob er richtig geschrieben ist und ob eine Netzwerkverbindung besteht."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -15508,10 +15500,9 @@ msgstr "Der Inhalt der Zwischenablage ist zu groß, um ihn als Datei einzufügen
 msgid "The cloud storage of this file is not available."
 msgstr "Der Cloud-Speicher dieser Datei ist nicht verfügbar."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "The cloud storage reported an error: {detail}"
-msgstr "Der Cloud-Speicher meldete einen Fehler: {detail}"
+msgid "The cloud storage reported an error."
+msgstr "Der Cloud-Speicher meldete einen Fehler."
 
 #. Translators: {error} is why the template of a custom column fails.
 #: crates/lcmd-app/src/settings/columns_editor.rs
@@ -17629,6 +17620,10 @@ msgstr "Diese Adresse hat kein unterstütztes Schema"
 #: crates/lcmd-core/src/fileops/ops/pack_spec.rs
 msgid "This archive format cannot be created."
 msgstr "Dieses Archivformat kann nicht angelegt werden."
+
+#: crates/lcmd-app/src/operations/undo.rs
+msgid "This can no longer be undone"
+msgstr "Dies kann nicht mehr rückgängig gemacht werden"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid ""

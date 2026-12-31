@@ -3871,21 +3871,13 @@ msgstr "Kunne ikke omdøbes tilbage til “{name}”: {error}"
 msgid "Could not check for updates"
 msgstr "Kunne ikke søge efter opdateringer"
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server: {detail}"
-msgstr "Kunne ikke oprette forbindelse til serveren: {detail}"
+msgid "Could not connect to the server."
+msgstr "Kunne ikke oprette forbindelse til serveren."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid ""
-"Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled "
-"correctly, and that there is a network connection."
-msgstr ""
-"Kunne ikke oprette forbindelse til serveren: {detail}\n"
-"Der blev ikke fundet nogen server for dette navn på lagerkontoen: "
-"kontrollér, at det er stavet rigtigt, og at der er en netværksforbindelse."
+msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
+msgstr "Kunne ikke oprette forbindelse til serveren. Der blev ikke fundet nogen server for dette navn på lagerkontoen: kontrollér, at det er stavet rigtigt, og at der er en netværksforbindelse."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -15298,10 +15290,9 @@ msgstr "Udklipsholderens indhold er for stort til at indsætte som fil"
 msgid "The cloud storage of this file is not available."
 msgstr "Skylageret for denne fil er ikke tilgængeligt."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "The cloud storage reported an error: {detail}"
-msgstr "Skylageret meldte en fejl: {detail}"
+msgid "The cloud storage reported an error."
+msgstr "Skylageret meldte en fejl."
 
 #. Translators: {error} is why the template of a custom column fails.
 #: crates/lcmd-app/src/settings/columns_editor.rs
@@ -17333,6 +17324,10 @@ msgstr "Denne adresse har intet understøttet skema"
 #: crates/lcmd-core/src/fileops/ops/pack_spec.rs
 msgid "This archive format cannot be created."
 msgstr "Dette arkivformat kan ikke oprettes."
+
+#: crates/lcmd-app/src/operations/undo.rs
+msgid "This can no longer be undone"
+msgstr "Dette kan ikke længere fortrydes"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid ""

@@ -3868,21 +3868,13 @@ msgstr "Kunne ikke gi tilbake navnet «{name}»: {error}"
 msgid "Could not check for updates"
 msgstr "Kunne ikke se etter oppdateringer"
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server: {detail}"
-msgstr "Kunne ikke koble til tjeneren: {detail}"
+msgid "Could not connect to the server."
+msgstr "Kunne ikke koble til tjeneren."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid ""
-"Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled "
-"correctly, and that there is a network connection."
-msgstr ""
-"Kunne ikke koble til tjeneren: {detail}\n"
-"Det ble ikke funnet noen tjener for dette navnet på lagringskontoen: "
-"kontroller at det er skrevet riktig, og at det finnes en nettverkstilkobling."
+msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
+msgstr "Kunne ikke koble til tjeneren. Det ble ikke funnet noen tjener for dette navnet på lagringskontoen: kontroller at det er skrevet riktig, og at det finnes en nettverkstilkobling."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -15289,10 +15281,9 @@ msgstr "Innholdet på utklippstavlen er for stort til å limes inn som en fil"
 msgid "The cloud storage of this file is not available."
 msgstr "Skylagringen for denne filen er ikke tilgjengelig."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "The cloud storage reported an error: {detail}"
-msgstr "Skylagringen rapporterte en feil: {detail}"
+msgid "The cloud storage reported an error."
+msgstr "Skylagringen rapporterte en feil."
 
 #. Translators: {error} is why the template of a custom column fails.
 #: crates/lcmd-app/src/settings/columns_editor.rs
@@ -17323,6 +17314,10 @@ msgstr "Denne adressen har ikke noe skjema som støttes"
 #: crates/lcmd-core/src/fileops/ops/pack_spec.rs
 msgid "This archive format cannot be created."
 msgstr "Dette arkivformatet kan ikke opprettes."
+
+#: crates/lcmd-app/src/operations/undo.rs
+msgid "This can no longer be undone"
+msgstr "Dette kan ikke lenger angres"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid ""

@@ -269,13 +269,14 @@ impl Operations {
 
     /// The Undo button of a finished job's message: reverses the journal entry
     /// `entry` as Ctrl+Z does, and no other. When something came after it, or it
-    /// is undone already, only says so.
+    /// is undone already or can no longer be, only says so.
     pub(crate) fn undo_entry(self: &Rc<Self>, entry: u64) {
-        let (latest, known) = {
+        let (latest, known, undone) = {
             let journal = self.journal.borrow();
             (
                 journal.last().is_some_and(|last| last.id == entry),
                 journal.entry(entry).is_some(),
+                journal.was_undone(entry),
             )
         };
         if latest {
@@ -283,8 +284,10 @@ impl Operations {
         } else if let Some(window) = self.window.upgrade() {
             window.notify(crate::window::notice::Notice::new(if known {
                 gettext("Not undone: there are newer operations. Undo those first")
-            } else {
+            } else if undone {
                 gettext("This is undone already")
+            } else {
+                gettext("This can no longer be undone")
             }));
         }
     }

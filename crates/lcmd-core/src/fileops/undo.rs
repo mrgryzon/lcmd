@@ -628,6 +628,8 @@ pub struct JournalEntry {
     pub steps: Vec<Step>,
     /// The steps that failed once: the next failure removes them.
     failed: Vec<Step>,
+    /// A step left without being undone.
+    lost: bool,
 }
 
 impl JournalEntry {
@@ -706,6 +708,8 @@ impl UndoReport {
 pub struct Journal {
     entries: VecDeque<JournalEntry>,
     next_id: u64,
+    /// The newest entries that left because all of them was undone.
+    undone: VecDeque<u64>,
 }
 
 impl Journal {
@@ -732,6 +736,7 @@ impl Journal {
             action,
             steps,
             failed: Vec::new(),
+            lost: false,
         });
         while self.entries.len() > HISTORY_LIMIT {
             self.entries.pop_front();
@@ -753,6 +758,26 @@ impl Journal {
     #[must_use]
     pub fn last(&self) -> Option<&JournalEntry> {
         self.entries.back()
+    }
+
+    /// Whether the entry `id`, no longer in the journal, left it because all
+    /// of it was undone, and not because it can no longer be. Only the newest
+    /// [`HISTORY_LIMIT`] such entries are known.
+    #[must_use]
+    pub fn was_undone(&self, id: u64) -> bool {
+        self.undone.contains(&id)
+    }
+
+    /// Removes the entry at `index`, of which nothing is left to undo.
+    fn finish(&mut self, index: usize) {
+        if let Some(entry) = self.entries.remove(index)
+            && !entry.lost
+        {
+            self.undone.push_back(entry.id);
+            while self.undone.len() > HISTORY_LIMIT {
+                self.undone.pop_front();
+            }
+        }
     }
 
     /// The id of the newest entry of `action`. Ids only grow, so they also say
@@ -780,21 +805,29 @@ impl Journal {
         changes: &[(PathBuf, PathBuf)],
         left: &[(PathBuf, PathBuf)],
     ) {
-        let Some(index) = self
-            .entries
-            .iter()
-            .rposition(|entry| entry.is_multi_rename(changes))
-        else {
+        let Some(index) = self.multi_rename(changes) else {
             return;
         };
         let recorder = UndoRecorder::new();
         recorder.multi_renamed(left);
         match recorder.take() {
             Some((_, steps)) => self.entries[index].steps = steps,
-            None => {
-                self.entries.remove(index);
-            }
+            None => self.finish(index),
         }
+    }
+
+    /// Removes the entry of the multi-rename `changes`, whose undo failed and
+    /// is not offered again.
+    pub fn give_up_multi_rename(&mut self, changes: &[(PathBuf, PathBuf)]) {
+        if let Some(index) = self.multi_rename(changes) {
+            self.entries.remove(index);
+        }
+    }
+
+    fn multi_rename(&self, changes: &[(PathBuf, PathBuf)]) -> Option<usize> {
+        self.entries
+            .iter()
+            .rposition(|entry| entry.is_multi_rename(changes))
     }
 
     /// Removes the newest entry when it has `action`.
@@ -821,6 +854,7 @@ impl Journal {
                 .retain(|step| !matches!(step, Step::Trashed { item, .. } if gone.contains(item)));
             let dropped = entry.steps.len() != before;
             changed |= dropped;
+            entry.lost |= dropped;
             !(dropped && entry.steps.is_empty())
         });
         changed
@@ -864,6 +898,7 @@ impl Journal {
             entry.steps.retain(|step| !lost(step));
             let dropped = entry.steps.len() != before;
             changed |= dropped;
+            entry.lost |= dropped;
             !(dropped && entry.steps.is_empty())
         });
         changed
@@ -911,14 +946,20 @@ impl Journal {
                     let first = !entry.failed.contains(step);
                     if first {
                         entry.failed.push(step.clone());
+                    } else {
+                        entry.lost = true;
                     }
                     first
                 }
-                Some((_, StepState::Done | StepState::Dropped)) => false,
+                Some((_, StepState::Dropped)) => {
+                    entry.lost = true;
+                    false
+                }
+                Some((_, StepState::Done)) => false,
             }
         });
         if entry.steps.is_empty() {
-            self.entries.remove(position);
+            self.finish(position);
         }
     }
 }

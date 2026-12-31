@@ -241,9 +241,7 @@ fn map_rest_summary(uri: &CloudUri, subject: Subject, error: &RestError) -> VfsE
         other => io_error(
             &location,
             io::ErrorKind::Other,
-            // Translators: {detail} is a technical explanation in English.
-            gettext("The cloud storage reported an error: {detail}")
-                .fill(&[("detail", &short(&redact(&other.to_string())))]),
+            reported(&short(&redact(&other.to_string()))),
         ),
     }
 }
@@ -395,6 +393,7 @@ pub(crate) fn missing_container(uri: &CloudUri) -> String {
 
 /// "Could not connect", saying so when the host name does not resolve (for an
 /// Azure account with the hint that the account name may be wrong).
+/// The plain words first, the technical `detail` of the failure below them.
 fn could_not_connect(uri: &CloudUri, detail: &str) -> String {
     let lower = detail.to_ascii_lowercase();
     let no_such_host = lower.contains("dns error")
@@ -403,21 +402,28 @@ fn could_not_connect(uri: &CloudUri, detail: &str) -> String {
         || lower.contains("temporary failure in name resolution")
         || lower.contains("no such host");
     if uri.provider.has_account() && no_such_host {
-        // Translators: {detail} is a technical explanation in English.
-        gettext(
-            "Could not connect to the server: {detail}\nNo server was found for this storage account name: check that it is spelled correctly, and that there is a network connection.",
+        let plain = gettext(
+            "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection.",
+        );
+        format!("{plain}\n{detail}")
+    } else if no_such_host {
+        let plain = gettext("Could not connect to the server.");
+        format!(
+            "{plain}\n{}\n{detail}",
+            lcmd_core::network::name_lookup_failed()
         )
-        .fill(&[("detail", &detail)])
     } else {
-        let failed =
-            // Translators: {detail} is a technical explanation in English.
-            gettext("Could not connect to the server: {detail}").fill(&[("detail", &detail)]);
-        if no_such_host {
-            format!("{failed}\n{}", lcmd_core::network::name_lookup_failed())
-        } else {
-            failed
-        }
+        format!("{}\n{detail}", gettext("Could not connect to the server."))
     }
+}
+
+/// An error lcmd has no words for: that the service failed, and what it said
+/// below.
+fn reported(detail: &str) -> String {
+    format!(
+        "{}\n{detail}",
+        gettext("The cloud storage reported an error.")
+    )
 }
 
 fn generic(location: &str, uri: &CloudUri, error: &object_store::Error) -> VfsError {
@@ -465,12 +471,7 @@ fn generic(location: &str, uri: &CloudUri, error: &object_store::Error) -> VfsEr
             could_not_connect(uri, &short(&chain)),
         )
     } else {
-        (
-            io::ErrorKind::Other,
-            // Translators: {detail} is a technical explanation in English.
-            gettext("The cloud storage reported an error: {detail}")
-                .fill(&[("detail", &short(&chain))]),
-        )
+        (io::ErrorKind::Other, reported(&short(&chain)))
     };
     io_error(location, kind, message)
 }
@@ -633,21 +634,24 @@ mod tests {
         let detail = "dns error: failed to lookup address information: \
                       Temporary failure in name resolution";
         let s3 = could_not_connect(&uri(), detail);
-        assert!(
-            s3.ends_with(&lcmd_core::network::name_lookup_failed()),
-            "{s3}"
+        let plain = "Could not connect to the server.";
+        assert_eq!(
+            s3,
+            format!(
+                "{plain}\n{}\n{detail}",
+                lcmd_core::network::name_lookup_failed()
+            )
         );
         let azure = CloudUri::parse("azure://account/container/").unwrap();
         let azure = could_not_connect(&azure, detail);
+        assert!(azure.starts_with(plain), "{azure}");
         assert!(
-            azure.contains("that there is a network connection"),
+            azure.ends_with(&format!("that there is a network connection.\n{detail}")),
             "{azure}"
         );
         let refused = could_not_connect(&uri(), "Connection refused");
-        assert_eq!(
-            refused,
-            "Could not connect to the server: Connection refused"
-        );
+        assert_eq!(refused, format!("{plain}\nConnection refused"));
+        assert_eq!(reported("odd"), "The cloud storage reported an error.\nodd");
     }
 
     #[test]
@@ -662,10 +666,11 @@ mod tests {
             ),
         };
         let text = map(&uri(), Subject::Entry, error).to_string();
-        assert!(
-            text.ends_with(&lcmd_core::network::name_lookup_failed()),
-            "{text}"
+        let said = format!(
+            "Could not connect to the server.\n{}\n",
+            lcmd_core::network::name_lookup_failed()
         );
+        assert!(text.contains(&said), "{text}");
     }
 
     #[test]

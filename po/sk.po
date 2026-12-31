@@ -3921,21 +3921,13 @@ msgstr "Nepodarilo sa premenovať späť na „{name}“: {error}"
 msgid "Could not check for updates"
 msgstr "Aktualizácie sa nepodarilo skontrolovať"
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server: {detail}"
-msgstr "Nepodarilo sa pripojiť k serveru: {detail}"
+msgid "Could not connect to the server."
+msgstr "Nepodarilo sa pripojiť k serveru."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid ""
-"Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled "
-"correctly, and that there is a network connection."
-msgstr ""
-"Nepodarilo sa pripojiť k serveru: {detail}\n"
-"Pre tento názov účtu úložiska sa nenašiel žiadny server: skontrolujte, či je "
-"správne napísaný a či je k dispozícii pripojenie k sieti."
+msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
+msgstr "Nepodarilo sa pripojiť k serveru. Pre tento názov účtu úložiska sa nenašiel žiadny server: skontrolujte, či je správne napísaný a či je k dispozícii pripojenie k sieti."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -15383,10 +15375,9 @@ msgstr "Obsah schránky je príliš veľký na vloženie ako súbor"
 msgid "The cloud storage of this file is not available."
 msgstr "Cloudové úložisko tohto súboru nie je dostupné."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "The cloud storage reported an error: {detail}"
-msgstr "Cloudové úložisko ohlásilo chybu: {detail}"
+msgid "The cloud storage reported an error."
+msgstr "Cloudové úložisko ohlásilo chybu."
 
 #. Translators: {error} is why the template of a custom column fails.
 #: crates/lcmd-app/src/settings/columns_editor.rs
@@ -17413,6 +17404,10 @@ msgstr "Táto adresa nemá podporovanú schému"
 #: crates/lcmd-core/src/fileops/ops/pack_spec.rs
 msgid "This archive format cannot be created."
 msgstr "Tento formát archívu nemožno vytvoriť."
+
+#: crates/lcmd-app/src/operations/undo.rs
+msgid "This can no longer be undone"
+msgstr "Toto už nemožno vrátiť späť"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid ""

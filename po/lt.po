@@ -3934,21 +3934,13 @@ msgstr "Nepavyko pervadinti atgal į „{name}“: {error}"
 msgid "Could not check for updates"
 msgstr "Nepavyko patikrinti atnaujinimų"
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server: {detail}"
-msgstr "Nepavyko prisijungti prie serverio: {detail}"
+msgid "Could not connect to the server."
+msgstr "Nepavyko prisijungti prie serverio."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid ""
-"Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled "
-"correctly, and that there is a network connection."
-msgstr ""
-"Nepavyko prisijungti prie serverio: {detail}\n"
-"Šiam saugyklos paskyros pavadinimui serveris nerastas: patikrinkite, ar jis "
-"parašytas teisingai ir ar yra tinklo ryšys."
+msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
+msgstr "Nepavyko prisijungti prie serverio. Šiam saugyklos paskyros pavadinimui serveris nerastas: patikrinkite, ar jis parašytas teisingai ir ar yra tinklo ryšys."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -15412,10 +15404,9 @@ msgstr "Iškarpinės turinys per didelis, kad būtų įdėtas kaip failas"
 msgid "The cloud storage of this file is not available."
 msgstr "Šio failo debesų saugykla nepasiekiama."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "The cloud storage reported an error: {detail}"
-msgstr "Debesijos saugykla pranešė apie klaidą: {detail}"
+msgid "The cloud storage reported an error."
+msgstr "Debesijos saugykla pranešė apie klaidą."
 
 #. Translators: {error} is why the template of a custom column fails.
 #: crates/lcmd-app/src/settings/columns_editor.rs
@@ -17437,6 +17428,10 @@ msgstr "Šio adreso schema nepalaikoma"
 #: crates/lcmd-core/src/fileops/ops/pack_spec.rs
 msgid "This archive format cannot be created."
 msgstr "Šio formato archyvo sukurti negalima."
+
+#: crates/lcmd-app/src/operations/undo.rs
+msgid "This can no longer be undone"
+msgstr "Šio veiksmo nebegalima atšaukti"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid ""

@@ -3887,21 +3887,13 @@ msgstr "Nem sikerült visszanevezni erre: „{name}”: {error}"
 msgid "Could not check for updates"
 msgstr "Nem sikerült frissítéseket keresni"
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "Could not connect to the server: {detail}"
-msgstr "Nem sikerült csatlakozni a kiszolgálóhoz: {detail}"
+msgid "Could not connect to the server."
+msgstr "Nem sikerült csatlakozni a kiszolgálóhoz."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid ""
-"Could not connect to the server: {detail}\n"
-"No server was found for this storage account name: check that it is spelled "
-"correctly, and that there is a network connection."
-msgstr ""
-"Nem sikerült csatlakozni a kiszolgálóhoz: {detail}\n"
-"Ehhez a tárfióknévhez nem található kiszolgáló: ellenőrizze, hogy helyesen "
-"írta-e, és hogy van-e hálózati kapcsolat."
+msgid "Could not connect to the server. No server was found for this storage account name: check that it is spelled correctly, and that there is a network connection."
+msgstr "Nem sikerült csatlakozni a kiszolgálóhoz. Ehhez a tárfióknévhez nem található kiszolgáló: ellenőrizze, hogy helyesen írta-e, és hogy van-e hálózati kapcsolat."
 
 #: crates/lcmd-app/src/archives/archive_open.rs
 msgid "Could not create a temporary folder: {error}"
@@ -15355,10 +15347,9 @@ msgstr "A vágólap tartalma túl nagy a fájlként való beillesztéshez"
 msgid "The cloud storage of this file is not available."
 msgstr "A fájl felhőtárhelye nem érhető el."
 
-#. Translators: {detail} is a technical explanation in English.
 #: crates/lcmd-cloud/src/error.rs
-msgid "The cloud storage reported an error: {detail}"
-msgstr "A felhőtárhely hibát jelzett: {detail}"
+msgid "The cloud storage reported an error."
+msgstr "A felhőtárhely hibát jelzett."
 
 #. Translators: {error} is why the template of a custom column fails.
 #: crates/lcmd-app/src/settings/columns_editor.rs
@@ -17409,6 +17400,10 @@ msgstr "Ennek a címnek a sémája nem támogatott"
 #: crates/lcmd-core/src/fileops/ops/pack_spec.rs
 msgid "This archive format cannot be created."
 msgstr "Ilyen formátumú archívum nem hozható létre."
+
+#: crates/lcmd-app/src/operations/undo.rs
+msgid "This can no longer be undone"
+msgstr "Ez már nem vonható vissza"
 
 #: crates/lcmd-formats/src/archive/vdisk/crypt/efs/pkcs12.rs
 msgid ""

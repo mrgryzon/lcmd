@@ -2428,7 +2428,8 @@ fn populate_saved_locations(
     dialog: &adw::Dialog,
     container: &gtk::Box,
 ) {
-    let locations = window.config_snapshot().network.locations;
+    let config = window.config_snapshot();
+    let locations = config.network.locations;
     let heading = gtk::Label::new(Some(&gettext("Saved locations")));
     heading.set_xalign(0.0);
     heading.add_css_class("heading");
@@ -2438,9 +2439,17 @@ fn populate_saved_locations(
     list.add_css_class("boxed-list");
     list.set_selection_mode(gtk::SelectionMode::None);
     for location in &locations {
+        // The address of a place of a plugin is lcmd's own: say what it is.
+        let address = if location.plugin_place().is_some() {
+            crate::plugins::places::kind_text(location, &config.plugins)
+                .or_else(|| crate::plugins::places::problem(location, &config.plugins))
+                .unwrap_or_default()
+        } else {
+            location.uri.clone()
+        };
         let row = adw::ActionRow::builder()
             .title(glib::markup_escape_text(&location.display_name()))
-            .subtitle(glib::markup_escape_text(&location.uri))
+            .subtitle(glib::markup_escape_text(&address))
             .activatable(true)
             .build();
         row.set_tooltip_text(Some(&gettext(location.credential_state().description())));

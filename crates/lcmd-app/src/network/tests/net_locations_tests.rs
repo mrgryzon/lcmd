@@ -502,9 +502,16 @@ fn network_locations_dark_screenshots() {
 fn network_locations_appear_in_connect_dialog_and_places() {
     let harness = Harness::new("netconnect", CredentialStorage::Encrypted);
     let location = NetworkLocation::new("Build server", "sftp://build.example/home").unwrap();
+    // A saved place of a plugin: its address says nothing to anyone.
+    let place = NetworkLocation {
+        id: "work".to_owned(),
+        name: "Work mail".to_owned(),
+        uri: lcmd_core::plugins::PluginPlace::root("imap-python", "imap", Some("work")).to_uri(),
+        ..NetworkLocation::default()
+    };
     harness
         .window
-        .save_config_setting("network.locations", &vec![location])
+        .save_config_setting("network.locations", &vec![location, place])
         .unwrap();
 
     crate::network::present(&harness.window, Side::Left, None);
@@ -514,6 +521,7 @@ fn network_locations_appear_in_connect_dialog_and_places() {
     for expected in [
         "Saved locations",
         "Build server",
+        "Work mail",
         "Save as network location",
         "Remember password",
     ] {
@@ -522,6 +530,10 @@ fn network_locations_appear_in_connect_dialog_and_places() {
             "{expected}: {found:?}"
         );
     }
+    assert!(
+        !found.iter().any(|text| text.contains("lcmd-plugin:")),
+        "{found:?}"
+    );
     find_button(&dialog, "Manage network locations").emit_clicked();
     harness.wait("manager open", &|| {
         crate::network::net_locations::current().is_some()

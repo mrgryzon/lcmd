@@ -768,6 +768,34 @@ fn the_undo_button_never_undoes_a_later_operation() {
 
 #[test]
 #[ignore = "requires a graphical display and a dedicated GTK thread"]
+fn the_undo_button_says_whether_the_operation_was_undone() {
+    let h = Harness::new("undobuttongone");
+    // What the button of the message of a job does, long after the message.
+    let press = |entry: u64| {
+        h.dismiss_toasts();
+        h.window.operations().undo_entry(entry);
+    };
+    let last = || h.window.operations().journal_last_id().expect("an entry");
+    h.move_across("a.txt");
+    let entry = last();
+    h.press(&["Control_L+z"]);
+    assert!(h.wait(&|| h.left.join("a.txt").exists() && h.jobs_idle() && !h.undo_enabled()));
+    press(entry);
+    assert!(h.says("This is undone already"));
+
+    h.move_across("b.txt");
+    let entry = last();
+    // Another program changes it: the step is dropped, not undone.
+    std::fs::write(h.right.join("b.txt"), "changed since").unwrap();
+    h.press(&["Control_L+z"]);
+    assert!(h.wait(&|| h.jobs_idle() && !h.undo_enabled()));
+    press(entry);
+    assert!(h.says("This can no longer be undone"));
+    assert!(h.right.join("b.txt").exists());
+}
+
+#[test]
+#[ignore = "requires a graphical display and a dedicated GTK thread"]
 fn the_undo_button_of_a_trash_message_restores_the_item() {
     let h = Harness::new("undobuttontrash");
     h.trash("a.txt");

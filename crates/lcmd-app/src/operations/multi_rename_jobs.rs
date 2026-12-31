@@ -224,9 +224,14 @@ impl Operations {
                 Some(record) if !given_up => record.changes.as_slice(),
                 _ => &[],
             };
-            self.journal
-                .borrow_mut()
-                .settle_multi_rename(&undone.changes, left);
+            {
+                let mut journal = self.journal.borrow_mut();
+                if given_up {
+                    journal.give_up_multi_rename(&undone.changes);
+                } else {
+                    journal.settle_multi_rename(&undone.changes, left);
+                }
+            }
             self.rename_log
                 .borrow_mut()
                 .settle(undone, result.record.clone());
