@@ -51,6 +51,9 @@
   connections no longer fail with "accepts no more connections now" while the
   server still counts a connection that was just closed. They also no
   longer try a password that the server refuses each on their own.
+- Linux: `zbus` and `zgvariant`, libraries lcmd reads and saves passwords with,
+  are updated to versions without the weaknesses RUSTSEC-2026-0751 and
+  RUSTSEC-2026-0752. Neither affected lcmd.
 
 ## 1.0.0-beta.3 - 2026-12-30
 
