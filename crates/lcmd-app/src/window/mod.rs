@@ -68,6 +68,9 @@ mod settings_update;
 #[cfg(target_os = "linux")]
 mod shutdown;
 pub(crate) mod slow_loads;
+#[cfg(test)]
+#[path = "tests/watch_ended_tests.rs"]
+mod watch_ended_tests;
 pub(crate) use slow_loads::{place_name, waiting_text};
 mod tab_windows;
 mod terminal_panel;
@@ -403,12 +406,16 @@ fn changed_paths(events: Vec<notify_debouncer_mini::DebouncedEvent>) -> Vec<Path
     paths
 }
 
+/// Called when a watcher reports an error: the watch may have ended with it.
+type WatchFailed = std::sync::Arc<dyn Fn() + Send + Sync>;
+
 fn start_watcher<W: Watcher + Send + 'static>(
     path: &std::path::Path,
     sender: MsgSender,
     side: Side,
     tab_id: u64,
     r#gen: u64,
+    failed: WatchFailed,
 ) -> notify::Result<Box<dyn std::any::Any + Send>> {
     let config = Config::default()
         .with_timeout(Duration::from_millis(150))
@@ -437,15 +444,19 @@ fn start_watcher<W: Watcher + Send + 'static>(
             // Deleting the watched directory makes the Windows watcher fail
             // with "Access is denied"; like the directory disappearing on
             // Linux, that is not an error: a rescan finds out what happened.
-            Err(_) if !watched.exists() => {
-                let _ = sender.send(Msg::WatchChanged {
-                    side,
-                    tab_id,
-                    r#gen,
-                    paths: Vec::new(),
-                });
+            Err(error) => {
+                if watched.exists() {
+                    eprintln!("File watcher error: {error}");
+                } else {
+                    let _ = sender.send(Msg::WatchChanged {
+                        side,
+                        tab_id,
+                        r#gen,
+                        paths: Vec::new(),
+                    });
+                }
+                failed();
             }
-            Err(error) => eprintln!("File watcher error: {error}"),
         },
     )?;
     debouncer
@@ -463,6 +474,7 @@ fn start_parent_watcher<W: Watcher + Send + 'static>(
     side: Side,
     tab_id: u64,
     r#gen: u64,
+    failed: WatchFailed,
 ) -> Option<Box<dyn std::any::Any + Send>> {
     let parent = folder.parent()?.to_path_buf();
     let config = Config::default()
@@ -478,7 +490,10 @@ fn start_parent_watcher<W: Watcher + Send + 'static>(
                     folder_watch::names_folder(&folder, &changed_paths(events), cfg!(windows))
                 }
                 Ok(_) => true,
-                Err(_) => !folder.exists(),
+                Err(_) => {
+                    failed();
+                    !folder.exists()
+                }
             };
             if concerned {
                 let _ = sender.send(Msg::WatchChanged {

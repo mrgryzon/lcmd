@@ -2,10 +2,12 @@
 //! giving them up) and folders that disappear while they are shown.
 
 use std::cell::Cell;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use gtk::prelude::*;
+use lcmd_core::platform::folder_watch;
 use lcmd_core::{CancelToken, Location, Msg, Side, Stall, VfsRegistry};
 use libadwaita::prelude::*;
 
@@ -159,8 +161,20 @@ pub(super) fn watch_local(
     r#gen: u64,
 ) {
     let folder = identity(path);
+    let failed = watch_failed(window.clone(), path, side, tab_id, r#gen);
+    // A polling watcher goes on after an error.
+    let poll = || {
+        super::start_watcher::<notify::PollWatcher>(
+            path,
+            sender.clone(),
+            side,
+            tab_id,
+            r#gen,
+            std::sync::Arc::new(|| {}),
+        )
+    };
     let watcher = if super::needs_polling(path) {
-        super::start_watcher::<notify::PollWatcher>(path, sender.clone(), side, tab_id, r#gen)
+        poll()
     } else {
         super::start_watcher::<notify::RecommendedWatcher>(
             path,
@@ -168,10 +182,9 @@ pub(super) fn watch_local(
             side,
             tab_id,
             r#gen,
+            failed.clone(),
         )
-        .or_else(|_| {
-            super::start_watcher::<notify::PollWatcher>(path, sender.clone(), side, tab_id, r#gen)
-        })
+        .or_else(|_| poll())
     };
     let watcher = match watcher {
         Ok(watcher) => watcher,
@@ -181,7 +194,7 @@ pub(super) fn watch_local(
         }
     };
     // What the folder's own watcher does not report.
-    let beside = watch_beside(path, sender.clone(), side, tab_id, r#gen);
+    let beside = watch_beside(path, sender.clone(), side, tab_id, r#gen, failed);
     let restore = {
         let (window, path) = (window.clone(), path.to_path_buf());
         move || {
@@ -225,6 +238,29 @@ pub(super) fn watch_local(
     });
 }
 
+/// What the watchers of a listing call on an error: the first one has the
+/// window read the folder and watch it again ([`LcmdWindow::watch_ended`]).
+pub(super) fn watch_failed(
+    window: glib::SendWeakRef<LcmdWindow>,
+    path: &std::path::Path,
+    side: Side,
+    tab_id: u64,
+    r#gen: u64,
+) -> super::WatchFailed {
+    let path = path.to_path_buf();
+    let told = std::sync::atomic::AtomicBool::new(false);
+    std::sync::Arc::new(move || {
+        if !told.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            let (window, path) = (window.clone(), path.clone());
+            glib::idle_add_once(move || {
+                if let Some(window) = window.upgrade() {
+                    window.watch_ended(side, tab_id, r#gen, path);
+                }
+            });
+        }
+    })
+}
+
 /// On Windows an open watcher holds every folder above the watched one:
 /// `watcher` is registered so that a job can close it while it renames or
 /// removes one of them ([`lcmd_core::platform::folder_watch`]).
@@ -256,10 +292,11 @@ fn watch_beside(
     side: Side,
     tab_id: u64,
     r#gen: u64,
+    failed: super::WatchFailed,
 ) -> Option<Box<dyn std::any::Any + Send>> {
     if cfg!(windows) {
         return super::start_parent_watcher::<notify::RecommendedWatcher>(
-            path, sender, side, tab_id, r#gen,
+            path, sender, side, tab_id, r#gen, failed,
         );
     }
     #[cfg(target_os = "linux")]
@@ -291,6 +328,51 @@ pub(super) struct LocalWatch {
 }
 
 impl LcmdWindow {
+    /// The watch of the listing `r#gen` of `folder` ended with an error: when
+    /// the folder answers again, the tab reads it anew, which watches it again.
+    /// Until then it is tried at growing intervals, for as long as the tab
+    /// shows that listing.
+    pub(super) fn watch_ended(&self, side: Side, tab_id: u64, r#gen: u64, folder: PathBuf) {
+        let wait = folder_watch::retry_delay(&folder, std::time::Instant::now());
+        let weak = self.downgrade();
+        glib::timeout_add_local_once(wait, move || {
+            let Some(window) = weak.upgrade() else {
+                return;
+            };
+            if !window.shows_listing(side, tab_id, r#gen) {
+                return;
+            }
+            let weak: glib::SendWeakRef<LcmdWindow> = window.downgrade().into();
+            // A share that is away can take long to say so.
+            std::thread::spawn(move || {
+                let there = folder.is_dir();
+                glib::idle_add_once(move || {
+                    let Some(window) = weak.upgrade() else {
+                        return;
+                    };
+                    if !window.shows_listing(side, tab_id, r#gen) {
+                        return;
+                    }
+                    if there {
+                        window.dispatch(Msg::RefreshTab { side, tab_id });
+                    } else {
+                        window.watch_ended(side, tab_id, r#gen, folder);
+                    }
+                });
+            });
+        });
+    }
+
+    fn shows_listing(&self, side: Side, tab_id: u64, r#gen: u64) -> bool {
+        self.with_state(|state| {
+            state
+                .panel(side)
+                .tabs
+                .iter()
+                .any(|tab| tab.id == tab_id && tab.listing.generation == r#gen)
+        })
+    }
+
     /// Watches the progress of the read of `location`: says when it waits, and
     /// gives it up when nothing comes.
     pub(super) fn watch_progress(

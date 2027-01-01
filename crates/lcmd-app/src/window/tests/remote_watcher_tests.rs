@@ -144,9 +144,15 @@ fn local_watcher_ignores_reading_and_reports_changes() {
     std::fs::write(directory.0.join("file"), b"data").unwrap();
     let (sender, receiver) = crate::window::msg_channel::channel();
     let receiver = receiver.messages;
-    let _watcher =
-        start_watcher::<notify::RecommendedWatcher>(&directory.0, sender, Side::Left, 1, 1)
-            .unwrap();
+    let _watcher = start_watcher::<notify::RecommendedWatcher>(
+        &directory.0,
+        sender,
+        Side::Left,
+        1,
+        1,
+        std::sync::Arc::new(|| {}),
+    )
+    .unwrap();
     for _ in 0..20 {
         let _ = std::fs::read_dir(directory.0.join("folder"))
             .unwrap()

@@ -14,9 +14,15 @@ fn renaming_the_folder_is_reported_and_its_neighbours_are_not() {
     let folder = root.join("shown");
     std::fs::create_dir_all(&folder).unwrap();
     let (sender, receiver) = crate::window::msg_channel::channel();
-    let watcher =
-        start_parent_watcher::<notify::RecommendedWatcher>(&folder, sender, Side::Left, 1, 2)
-            .expect("a watcher of the parent");
+    let watcher = start_parent_watcher::<notify::RecommendedWatcher>(
+        &folder,
+        sender,
+        Side::Left,
+        1,
+        2,
+        std::sync::Arc::new(|| {}),
+    )
+    .expect("a watcher of the parent");
     let report = |wait: Duration| {
         let deadline = Instant::now() + wait;
         loop {

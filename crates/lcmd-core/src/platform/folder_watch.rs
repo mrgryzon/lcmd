@@ -16,14 +16,50 @@
 use std::any::Any;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::Location;
 
 /// How long [`release_below`] gives the system to close what was let go.
 const CLOSING: Duration = Duration::from_millis(100);
 
+/// The first wait before a folder whose watch ended is watched again.
+const FIRST_RETRY: Duration = Duration::from_secs(1);
+/// The longest wait between two tries.
+const LONGEST_RETRY: Duration = Duration::from_secs(60);
+/// A watch that lasted this long after a retry was a good one: the next end
+/// starts the waits over.
+const STEADY: Duration = Duration::from_secs(120);
+
 static WATCHES: Mutex<Vec<Weak<Watch>>> = Mutex::new(Vec::new());
+static ENDED: Mutex<Vec<Ended>> = Mutex::new(Vec::new());
+
+/// A folder whose watch ended not long ago.
+struct Ended {
+    folder: PathBuf,
+    waited: Duration,
+    at: Instant,
+}
+
+/// How long to wait before watching `folder` again, its watch having ended with
+/// an error (or a try having failed) at `now`. The waits double up to a minute,
+/// so a folder that cannot be watched is never tried in a tight loop.
+#[must_use]
+pub fn retry_delay(folder: &Path, now: Instant) -> Duration {
+    let mut ended = locked(&ENDED);
+    ended.retain(|other| now.saturating_duration_since(other.at) < other.waited + STEADY);
+    if let Some(known) = ended.iter_mut().find(|other| other.folder == folder) {
+        known.waited = (known.waited * 2).min(LONGEST_RETRY);
+        known.at = now;
+        return known.waited;
+    }
+    ended.push(Ended {
+        folder: folder.to_path_buf(),
+        waited: FIRST_RETRY,
+        at: now,
+    });
+    FIRST_RETRY
+}
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -218,6 +254,27 @@ mod tests {
         drop(watch);
         drop(release_below(&[PathBuf::from("/released-test")]));
         assert_eq!(restored.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn the_waits_for_a_watch_that_keeps_ending_grow_to_a_minute() {
+        let folder = Path::new("/retry-test/folder");
+        let mut now = Instant::now();
+        let mut waits = Vec::new();
+        for _ in 0..8 {
+            let wait = retry_delay(folder, now);
+            waits.push(wait.as_secs());
+            now += wait;
+        }
+        assert_eq!(waits, [1, 2, 4, 8, 16, 32, 60, 60]);
+        // Each folder has its own.
+        assert_eq!(
+            retry_delay(Path::new("/retry-test/other"), now),
+            FIRST_RETRY
+        );
+        // A watch that held for a while starts over.
+        now += LONGEST_RETRY + STEADY;
+        assert_eq!(retry_delay(folder, now), FIRST_RETRY);
     }
 
     #[cfg(unix)]
