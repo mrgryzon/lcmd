@@ -46,6 +46,7 @@ fn renaming_the_folder_is_reported_and_its_neighbours_are_not() {
             side: Side::Left,
             tab_id: 1,
             r#gen: 2,
+            rescan: false,
             ..
         })
     ));

@@ -64,6 +64,9 @@ mod release_watch_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "tests/remote_watcher_tests.rs"]
 mod remote_watcher_tests;
+#[cfg(test)]
+#[path = "tests/rescan_tests.rs"]
+mod rescan_tests;
 mod settings_update;
 #[cfg(target_os = "linux")]
 mod shutdown;
@@ -328,14 +331,24 @@ glib::wrapper! {
                     gtk::ConstraintTarget, gtk::Native, gtk::Root, gtk::ShortcutManager;
 }
 
+/// What the watchers of a listing have reported and is not shown yet.
+#[derive(Default)]
+struct PendingChanges {
+    paths: HashSet<PathBuf>,
+    /// The folder's whole list is to be compared with what is shown.
+    rescan: bool,
+}
+
 struct Controller {
     store: RefCell<Store>,
     tokens: RefCell<HashMap<(Side, u64, u64), CancelToken>>,
     sender: MsgSender,
     watchers: RefCell<HashMap<(Side, u64), Box<dyn std::any::Any>>>,
     git_watches: RefCell<git_watch::GitWatches>,
-    pending: RefCell<HashMap<(Side, u64, u64), HashSet<PathBuf>>>,
+    pending: RefCell<HashMap<(Side, u64, u64), PendingChanges>>,
     delta_in_flight: RefCell<HashSet<(Side, u64, u64)>>,
+    /// When each rescan that is under way was started.
+    rescans: RefCell<HashMap<(Side, u64, u64), Instant>>,
     /// What the trash looked like when a tab that shows it was last read.
     trash_stamps: crate::window::listing::TrashStamps,
     /// Whether a look at the trash is due after a job.
@@ -426,24 +439,26 @@ fn start_watcher<W: Watcher + Send + 'static>(
         config,
         move |result: notify_debouncer_mini::DebounceEventResult| match result {
             Ok(events) => {
-                // `Rescan` (missed events) carries no paths; an empty list still
-                // schedules a full directory delta, like the polling watcher.
-                let paths = match events {
+                // `Rescan` (missed events: the system's queue was full)
+                // names no paths.
+                let (paths, rescan) = match events {
                     notify_debouncer_mini::DebouncedEventBatch::Events(events) => {
-                        changed_paths(events)
+                        (changed_paths(events), false)
                     }
-                    _ => Vec::new(),
+                    _ => (Vec::new(), true),
                 };
                 let _ = sender.send(Msg::WatchChanged {
                     side,
                     tab_id,
                     r#gen,
                     paths,
+                    rescan,
                 });
             }
             // Deleting the watched directory makes the Windows watcher fail
             // with "Access is denied"; like the directory disappearing on
-            // Linux, that is not an error: a rescan finds out what happened.
+            // Linux, that is not an error: a look at the folder finds out what
+            // happened.
             Err(error) => {
                 if watched.exists() {
                     eprintln!("File watcher error: {error}");
@@ -453,6 +468,7 @@ fn start_watcher<W: Watcher + Send + 'static>(
                         tab_id,
                         r#gen,
                         paths: Vec::new(),
+                        rescan: false,
                     });
                 }
                 failed();
@@ -467,7 +483,8 @@ fn start_watcher<W: Watcher + Send + 'static>(
 
 /// Watches the parent of `folder` for `folder` itself being renamed or removed,
 /// which the watcher of the folder does not report on Windows
-/// ([`folder_watch`]); a change is reported like one in the folder.
+/// ([`folder_watch`]); it is reported as a change that names nothing, which has
+/// the folder looked for but not read.
 fn start_parent_watcher<W: Watcher + Send + 'static>(
     folder: &std::path::Path,
     sender: MsgSender,
@@ -501,6 +518,7 @@ fn start_parent_watcher<W: Watcher + Send + 'static>(
                     tab_id,
                     r#gen,
                     paths: Vec::new(),
+                    rescan: false,
                 });
             }
         },
@@ -639,6 +657,8 @@ fn start_remote_watcher(
                             tab_id,
                             r#gen,
                             paths: Vec::new(),
+                            // A remote folder is read anew at every change.
+                            rescan: false,
                         })
                         .is_err()
                     {
@@ -774,6 +794,7 @@ impl LcmdWindow {
                 git_watches: RefCell::default(),
                 pending: RefCell::new(HashMap::new()),
                 delta_in_flight: RefCell::new(HashSet::new()),
+                rescans: RefCell::new(HashMap::new()),
                 trash_stamps: std::sync::Arc::default(),
                 trash_check_due: std::cell::Cell::new(false),
                 name_notices: RefCell::new(HashSet::new()),

@@ -1,15 +1,23 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc;
+use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use gtk::prelude::*;
 use lcmd_core::platform::winpath;
-use lcmd_core::{BasicPlatform, Entry, LocalVfs, Location, Msg, PlatformServices, Side, Vfs};
+use lcmd_core::{
+    BasicPlatform, Entry, Listing, LocalVfs, Location, Msg, PlatformServices, Side, Vfs,
+};
 
 use super::{LcmdWindow, chunk_render_delay, needs_polling};
 use crate::appearance::size_format;
 use crate::i18n::{Fill, gettext};
+
+#[cfg(test)]
+thread_local! {
+    /// How often a folder was read again for changes that went unreported.
+    pub(crate) static RESCANS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
 
 #[cfg(target_os = "linux")]
 use super::RemoteWatcher;
@@ -310,12 +318,32 @@ impl LcmdWindow {
         if controller.delta_in_flight.borrow().contains(&key) {
             return;
         }
-        let Some(paths) = controller.pending.borrow_mut().remove(&key) else {
+        let Some(changes) = controller.pending.borrow_mut().remove(&key) else {
             return;
         };
         controller.delta_in_flight.borrow_mut().insert(key);
         if matches!(location, Location::Local(_)) {
-            self.stat_paths(side, tab_id, r#gen, location, paths.into_iter().collect());
+            let shown = changes
+                .rescan
+                .then(|| {
+                    controller
+                        .store
+                        .borrow()
+                        .state()
+                        .panel(side)
+                        .tabs
+                        .iter()
+                        .find(|tab| tab.id == tab_id && tab.listing.generation == r#gen)
+                        .map(|tab| tab.listing.clone())
+                })
+                .flatten();
+            if shown.is_some() {
+                controller.rescans.borrow_mut().insert(key, Instant::now());
+                #[cfg(test)]
+                RESCANS.set(RESCANS.get() + 1);
+            }
+            let paths = changes.paths.into_iter().collect();
+            self.stat_paths(side, tab_id, r#gen, location, paths, shown);
         } else if matches!(location, Location::Remote { .. }) {
             #[cfg(target_os = "linux")]
             self.refresh_remote_listing(side, tab_id, r#gen, location);
@@ -420,6 +448,9 @@ impl LcmdWindow {
         });
     }
 
+    /// Looks, off the main thread, at what became of the `paths` a watcher
+    /// named. With `shown`, the listing on show, changes may have gone
+    /// unreported: the folder is read and compared with it.
     pub(super) fn stat_paths(
         &self,
         side: Side,
@@ -427,6 +458,7 @@ impl LcmdWindow {
         r#gen: u64,
         location: &Location,
         paths: Vec<PathBuf>,
+        shown: Option<Arc<Listing>>,
     ) {
         let Location::Local(directory) = location else {
             return;
@@ -445,9 +477,14 @@ impl LcmdWindow {
         let registry = self.controller().registry.clone();
         let location = location.clone();
         std::thread::spawn(move || {
-            let ignores_case =
-                registry.info(&location).traits.case != lcmd_core::CaseSensitivity::Sensitive;
-            let (removed, upserted) = watched_changes(&directory, &paths, ignores_case);
+            // A folder that cannot be read keeps its rows, but for those of
+            // the named paths.
+            let reread = shown.and_then(|shown| reread_changes(&location, &shown.entries));
+            let (removed, upserted) = reread.unwrap_or_else(|| {
+                let ignores_case =
+                    registry.info(&location).traits.case != lcmd_core::CaseSensitivity::Sensitive;
+                watched_changes(&directory, &paths, ignores_case)
+            });
             let _ = sender.send(Msg::ListingDelta {
                 side,
                 tab_id,
@@ -478,6 +515,27 @@ impl LcmdWindow {
             crate::viewer::viewer_integration::toggle_panel_quick_view(self, side);
         }
         self.controller().navigation.borrow()[side.index()].edit(&self.location(side));
+    }
+}
+
+/// What is different in the folder at `location` from the entries `shown`, by
+/// its whole list; `None` when it cannot be read.
+fn reread_changes(
+    location: &Location,
+    shown: &[Arc<Entry>],
+) -> Option<(Vec<lcmd_core::EntryKey>, Vec<Entry>)> {
+    let mut read = Vec::new();
+    let result = LocalVfs.read_dir(location, &lcmd_core::CancelToken::default(), &mut |batch| {
+        read.extend(batch);
+    });
+    match result {
+        Ok(()) => Some(lcmd_core::listing_changes(shown, read)),
+        Err(error) => {
+            if !error.is_not_found() {
+                eprintln!("Could not refresh {location}: {error}");
+            }
+            None
+        }
     }
 }
 

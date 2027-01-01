@@ -423,6 +423,14 @@ pointer, works on the rows that differ and splices those ranges (at most about
 200; closer ones are joined beyond that). Row objects of a very large removal
 are released in idle callbacks.
 
+A watcher can lose changes (the queue of inotify or the buffer of
+`ReadDirectoryChangesW` overflows) and a job on Windows closes watchers for its
+duration: `Msg::WatchChanged` then says `rescan`. The folder is read again on a
+worker thread and `listing_changes` reduces it to a delta against the entries on
+show. Rescans that arrive meanwhile are joined into the next one, and a slow one
+is followed by a rest. The watchers of the parent and of the folders above never
+ask for a rescan.
+
 **Listing cache.** `AppState::listing_cache` (`lcmd-core/src/model/state/listing_cache.rs`)
 is a bounded LRU (32 folders, 200,000 entries in all) of completed listings of
 `Location::Local` folders, sharing the entries by `Arc`. A tab stores its

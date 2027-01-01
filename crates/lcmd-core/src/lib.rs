@@ -158,7 +158,7 @@ pub use state::{
 };
 pub use store::{
     Effect, GIVE_UP_AFTER, MarkMatching, Msg, STILL_WAITING_AFTER, Stall, StateChange, Store,
-    location_name, parent_location, stall, update,
+    listing_changes, location_name, parent_location, stall, update,
 };
 pub use sync::{
     ApplyOutcome, CompareBy, DiffItem, DiffStatus, SyncAction, SyncOptions, SyncPlanError, SyncRun,

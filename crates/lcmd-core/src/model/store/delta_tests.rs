@@ -1,6 +1,6 @@
 //! A delta leaves the tab as sorting everything from scratch would.
 
-use super::listing::{cursor_after_vanish, sort_listing};
+use super::listing::{cursor_after_vanish, listing_changes, sort_listing};
 use super::*;
 use crate::{Attrs, EntryKind, Mask, SortKey, SortSpec};
 use proptest::prelude::*;
@@ -224,4 +224,32 @@ proptest! {
             prop_assert_eq!(tab.cursor.clone(), want);
         }
     }
+}
+
+#[test]
+fn a_folder_read_again_says_only_what_is_different() {
+    let file = |name: usize, size| {
+        entry(
+            "/folder",
+            &Item {
+                name,
+                kind: false,
+                size: Some(size),
+                day: 1,
+            },
+        )
+    };
+    let shown: Vec<Arc<Entry>> = [file(0, 1), file(3, 1), file(5, 1)]
+        .into_iter()
+        .map(Arc::new)
+        .collect();
+
+    // In another order, as a folder is read: nothing to do.
+    let same = vec![file(5, 1), file(0, 1), file(3, 1)];
+    assert_eq!(listing_changes(&shown, same), (Vec::new(), Vec::new()));
+
+    let read = vec![file(7, 1), file(3, 2), file(0, 1)];
+    let (removed, upserted) = listing_changes(&shown, read);
+    assert_eq!(removed, vec![file(5, 1).key()]);
+    assert_eq!(upserted, vec![file(7, 1), file(3, 2)]);
 }

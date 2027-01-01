@@ -9,6 +9,9 @@
 
 ### Fixes
 
+- A panel no longer misses files that were added, removed or changed when more
+  happens in its folder at once than the system can report; Ctrl+R was needed
+  before.
 - On Windows, a panel showing a folder on a network share updates by itself
   again after the share was away for a while.
 - Split, Combine, Encode, Decode and checksum files no longer let other people

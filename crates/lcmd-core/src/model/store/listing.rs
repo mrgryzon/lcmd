@@ -114,6 +114,31 @@ impl<'a> From<&'a Entry> for KeyRef<'a> {
     }
 }
 
+/// The delta that turns the entries `shown` into `read`, the folder's list read
+/// again: the keys that are gone, and the entries that are new or differ.
+#[must_use]
+pub fn listing_changes(shown: &[Arc<Entry>], mut read: Vec<Entry>) -> (Vec<EntryKey>, Vec<Entry>) {
+    let places: HashMap<KeyRef, usize> = shown
+        .iter()
+        .enumerate()
+        .map(|(at, entry)| (KeyRef::from(&**entry), at))
+        .collect();
+    let mut there = vec![false; shown.len()];
+    read.retain(|entry| {
+        places.get(&KeyRef::from(entry)).is_none_or(|&at| {
+            there[at] = true;
+            *shown[at] != *entry
+        })
+    });
+    let removed = shown
+        .iter()
+        .zip(there)
+        .filter(|(_, there)| !there)
+        .map(|(entry, _)| entry.key())
+        .collect();
+    (removed, read)
+}
+
 /// Applies a change of the folder to the listing of a tab, its marks and its
 /// cursor. With `k` entries removed or upserted out of `n` this costs
 /// `O(k log n)` comparisons and one pass over the listing, unless the order

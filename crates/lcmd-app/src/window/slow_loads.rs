@@ -209,6 +209,7 @@ pub(super) fn watch_local(
                     tab_id,
                     r#gen,
                     paths: Vec::new(),
+                    rescan: true,
                 });
             });
         }
@@ -312,6 +313,7 @@ fn watch_beside(
                 tab_id,
                 r#gen,
                 paths: Vec::new(),
+                rescan: false,
             });
         })?;
         Some(Box::new(watch))

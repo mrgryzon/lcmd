@@ -21,7 +21,17 @@ use crate::i18n::{Fill, gettext};
 /// rebuilt the listing again as soon as it was done with it, and keys waited
 /// behind that for seconds.
 fn delta_rest(took: Duration) -> Option<Duration> {
-    (took > Duration::from_millis(40)).then(|| took.saturating_mul(4).min(Duration::from_secs(2)))
+    rest(took, Duration::from_secs(2))
+}
+
+/// The same after the folder was read again, which took `took` in all: a
+/// program that writes without end makes the system lose changes over and over.
+fn rescan_rest(took: Duration) -> Option<Duration> {
+    rest(took, Duration::from_secs(10))
+}
+
+fn rest(took: Duration, longest: Duration) -> Option<Duration> {
+    (took > Duration::from_millis(40)).then(|| took.saturating_mul(4).min(longest))
 }
 
 impl LcmdWindow {
@@ -106,6 +116,7 @@ impl LcmdWindow {
             tab_id,
             r#gen,
             paths,
+            rescan,
         } = msg
         {
             let store = controller.store.borrow();
@@ -125,12 +136,12 @@ impl LcmdWindow {
                 tab.load,
                 lcmd_core::LoadState::Loading { .. } | lcmd_core::LoadState::Loaded { .. }
             ) {
-                controller
-                    .pending
-                    .borrow_mut()
-                    .entry((side, tab_id, r#gen))
-                    .or_default()
-                    .extend(paths);
+                {
+                    let mut pending = controller.pending.borrow_mut();
+                    let changes = pending.entry((side, tab_id, r#gen)).or_default();
+                    changes.paths.extend(paths);
+                    changes.rescan |= rescan;
+                }
                 if matches!(tab.load, lcmd_core::LoadState::Loaded { .. }) {
                     self.schedule_delta(side, tab_id, r#gen, &tab.location);
                 }
@@ -149,6 +160,7 @@ impl LcmdWindow {
             controller.watchers.borrow_mut().clear();
             controller.pending.borrow_mut().clear();
             controller.delta_in_flight.borrow_mut().clear();
+            controller.rescans.borrow_mut().clear();
         }
         // A tab moved by a message that names it (a drive went away, a plugin
         // was turned off): the active tab of a side is shown like after
@@ -370,6 +382,8 @@ impl LcmdWindow {
             Msg::ListingDone { side, tab_id, .. } => Some((*side, *tab_id)),
             _ => None,
         };
+        // How long the folder took to be read again, if this is what it read.
+        let mut rescan_took = None;
         let completed = match &msg {
             Msg::ListingDone {
                 side,
@@ -386,6 +400,11 @@ impl LcmdWindow {
                     .delta_in_flight
                     .borrow_mut()
                     .remove(&(*side, *tab_id, *r#gen));
+                rescan_took = controller
+                    .rescans
+                    .borrow_mut()
+                    .remove(&(*side, *tab_id, *r#gen))
+                    .map(|started| started.elapsed());
                 Some((*side, *tab_id, *r#gen))
             }
             _ => None,
@@ -506,6 +525,10 @@ impl LcmdWindow {
                         .delta_in_flight
                         .borrow_mut()
                         .retain(|(s, id, _)| *s != side || *id != tab_id);
+                    controller
+                        .rescans
+                        .borrow_mut()
+                        .retain(|(s, id, _), _| *s != side || *id != tab_id);
                     // The elevation helper has no file watcher (no WATCH
                     // capability): its panels refresh after operations and
                     // with Ctrl+R. The worker below starts it, before it
@@ -786,8 +809,12 @@ impl LcmdWindow {
             if tab.is_some_and(|tab| tab.load == (lcmd_core::LoadState::Loaded { r#gen })) {
                 let tab = tab.unwrap();
                 // A delta that was slow to show (a folder of very many files
-                // being written to) is followed by a rest.
-                match delta_rest(started.elapsed()).filter(|_| git_refresh.is_some()) {
+                // being written to) is followed by a rest, and so is a folder
+                // that was slow to read again.
+                let rest = delta_rest(started.elapsed())
+                    .filter(|_| git_refresh.is_some())
+                    .max(rescan_took.and_then(rescan_rest));
+                match rest {
                     Some(rest) => self.schedule_delta_after(rest, side, tab_id, r#gen),
                     None => self.schedule_delta(side, tab_id, r#gen, &tab.location),
                 }
@@ -879,6 +906,19 @@ impl LcmdWindow {
 #[cfg(test)]
 mod delta_rest_tests {
     use super::*;
+
+    #[test]
+    fn the_rest_after_reading_again_grows_with_the_time_it_took() {
+        assert_eq!(rescan_rest(Duration::from_millis(40)), None);
+        assert_eq!(
+            rescan_rest(Duration::from_millis(900)),
+            Some(Duration::from_millis(3600))
+        );
+        assert_eq!(
+            rescan_rest(Duration::from_secs(30)),
+            Some(Duration::from_secs(10))
+        );
+    }
 
     #[test]
     fn a_slow_delta_is_followed_by_a_rest_and_a_quick_one_is_not() {

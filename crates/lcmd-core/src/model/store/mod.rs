@@ -71,6 +71,9 @@ pub enum Msg {
         tab_id: TabId,
         r#gen: u64,
         paths: Vec<std::path::PathBuf>,
+        /// Changes in the folder may have gone unreported: its whole list is
+        /// to be compared with what is shown ([`listing_changes`]).
+        rescan: bool,
     },
     ListingDelta {
         side: Side,
@@ -1778,6 +1781,7 @@ mod slow;
 #[cfg(test)]
 mod tests;
 
+pub use listing::listing_changes;
 use listing::{add_chunk, apply_delta, ensure_visible_cursor, sort_listing};
 use navigate::{
     adopt_tab, arrive_by_history, close_tab, detach_tab, divert_from_locked, entry_key_in_parent,
