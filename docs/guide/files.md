@@ -565,6 +565,10 @@ creates. A folder that was already there keeps its own.
   filled or after a cancel.
 - **Restore** from the trash keeps permissions and times, also when it moves the
   item to another file system.
+- On Linux, a copy does not keep access control lists (ACLs) and extended
+  attributes, and hard links to one file become separate files. The same is true
+  of a move to another file system. A move within one file system keeps all of
+  them.
 
 ## Clipboard and drag and drop
 
