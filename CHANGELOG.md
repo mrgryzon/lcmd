@@ -67,6 +67,8 @@
 - An operation on an FTP server with room for one connection no longer fails with
   "accepts no more connections now" when lcmd has just closed its own and the
   server has not noticed yet. It is tried again for up to three seconds.
+- On Windows, a file unpacked over a read-only one is no longer marked as
+  temporary, which some backup and synchronization programs leave out.
 - Linux: `zbus` and `zgvariant`, libraries lcmd reads and saves passwords with,
   are updated to versions without the weaknesses RUSTSEC-2026-0751 and
   RUSTSEC-2026-0752. Neither affected lcmd.

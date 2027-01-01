@@ -3086,3 +3086,25 @@ fn pack_stores_a_selected_link_as_a_link() {
         assert_eq!(fs::read_dir(&out).unwrap().count(), 2, "{name}");
     }
 }
+
+/// A read-only file is replaced by a rename of its own, which must not leave the
+/// new file marked as temporary.
+#[cfg(windows)]
+#[test]
+fn a_file_unpacked_over_a_read_only_one_is_not_marked_temporary() {
+    use std::io::Write as _;
+    use std::os::windows::fs::MetadataExt as _;
+    const FILE_ATTRIBUTE_TEMPORARY: u32 = 0x100;
+    let root = tempfile::tempdir().unwrap();
+    let target = root.path().join("a.txt");
+    fs::write(&target, "old").unwrap();
+    let mut permissions = fs::metadata(&target).unwrap().permissions();
+    permissions.set_readonly(true);
+    fs::set_permissions(&target, permissions).unwrap();
+    let mut temporary = tempfile::NamedTempFile::new_in(root.path()).unwrap();
+    temporary.write_all(b"new").unwrap();
+    super::extract::persist_extracted(temporary, &target).unwrap();
+    assert_eq!(fs::read_to_string(&target).unwrap(), "new");
+    let attributes = fs::metadata(&target).unwrap().file_attributes();
+    assert_eq!(attributes & FILE_ATTRIBUTE_TEMPORARY, 0, "{attributes:#x}");
+}

@@ -403,7 +403,14 @@ pub(super) fn persist_extracted(
     }
     let (file, mut path) = temporary.into_parts();
     drop(file);
-    path.disable_cleanup(true);
+    let path = if destination.as_os_str().len() < SHORT_PATH {
+        // Takes the "temporary" attribute off, which `persist` would have done.
+        path.keep()
+            .map_err(|error| io_error(destination, error.error))?
+    } else {
+        path.disable_cleanup(true);
+        path.to_path_buf()
+    };
     super::super::in_place::rename_over(&path, destination).map_err(|error| {
         let _ = fs::remove_file(&path);
         io_error(destination, error)
