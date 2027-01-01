@@ -79,6 +79,9 @@ pub struct Rules {
     pub most: usize,
     /// Refuse the one too many at the login (`530`), not at the greeting.
     pub refuse_at_login: bool,
+    /// So many of the next connections are refused at the greeting, whatever
+    /// is open.
+    pub refusals: usize,
     /// A connection that was closed, a refused one as well, counts for so much
     /// longer.
     pub linger: Duration,
@@ -130,6 +133,7 @@ impl Default for Rules {
             greeting: "220 Ready",
             most: 10,
             refuse_at_login: false,
+            refusals: 0,
             linger: Duration::ZERO,
             greeting_delay: Duration::ZERO,
             answers: Vec::new(),
@@ -737,7 +741,7 @@ impl Session {
         }
         let too_many = self.state.lock().unwrap().open > rules.most;
         std::thread::sleep(rules.greeting_delay);
-        if too_many && !rules.refuse_at_login {
+        if (too_many && !rules.refuse_at_login) || self.refuses() {
             return self.say("421 Too many connections");
         }
         self.say(rules.greeting)?;
@@ -768,6 +772,14 @@ impl Session {
             }
         }
         Ok(())
+    }
+
+    /// Whether this connection is one of [`Rules::refusals`].
+    fn refuses(&self) -> bool {
+        let mut rules = self.rules.lock().unwrap();
+        let refused = rules.refusals > 0;
+        rules.refusals = rules.refusals.saturating_sub(1);
+        refused
     }
 
     fn scripted(&self, verb: &str) -> Option<Vec<u8>> {

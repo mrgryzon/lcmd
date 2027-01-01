@@ -11,8 +11,10 @@
 //!   wait for what comes of it: together they would refuse each other, and a
 //!   wrong password would be tried by each. An error is the answer for all.
 //! - A server known to allow few connections may refuse the first one because
-//!   it still counts one that is closed already. Then nobody tries for a while,
-//!   longer after each refusal, and for [`CROWDED_FOR`] in all ([`Crowd`]).
+//!   it still counts one that is closed already. So may any server with `421`
+//!   when one of ours was closed just before ([`CLOSED_LATELY`]). Then nobody
+//!   tries for a while, longer after each refusal, and for [`CROWDED_FOR`] in
+//!   all ([`Crowd`]).
 //! - A reader keeps its connection while its file is read. When it is needed
 //!   and the reader is not in use, it is taken away; the reader opens the file
 //!   again where it stopped ([`Suspend`]). So a viewer left open does not keep
@@ -58,6 +60,9 @@ const CROWDED_FOR: Duration = Duration::from_secs(5);
 /// clients that try often.
 const CROWDED_PAUSE: Duration = Duration::from_millis(200);
 const CROWDED_GROWTH: u32 = 3;
+/// For so long after a connection of ours was closed the server may not have
+/// noticed.
+const CLOSED_LATELY: Duration = Duration::from_secs(3);
 
 /// An open file that can give up its connection.
 pub(crate) trait Suspend: Send + Sync {
@@ -118,6 +123,8 @@ struct Pool {
     limit: usize,
     /// The limit was lowered by a refused login, not by a refusal before it.
     full_at_login: bool,
+    /// When a connection was last closed. Not one that was refused.
+    closed: Option<Instant>,
     crowd: Option<Crowd>,
     /// Why the first connection could not be made, and when that was known: the
     /// answer for the operations that waited for it.
@@ -183,7 +190,7 @@ impl Lease {
         let mut pool = lock(&self.server.pool);
         let used_up = conn.tls.as_ref().is_some_and(|tls| tls.used_up());
         if conn.broken || used_up || conn.has_unread() || pool.generation != self.generation {
-            pool.open = pool.open.saturating_sub(1);
+            pool.closed(1);
         } else {
             pool.idle.push(conn);
             if !pool.upkeep {
@@ -202,7 +209,7 @@ impl Drop for Lease {
     fn drop(&mut self) {
         if self.conn.take().is_some() {
             let mut pool = lock(&self.server.pool);
-            pool.open = pool.open.saturating_sub(1);
+            pool.closed(1);
             drop(pool);
             self.server.changed.notify_waiters();
         }
@@ -210,6 +217,14 @@ impl Drop for Lease {
 }
 
 impl Pool {
+    /// Counts `count` connections no more, as they are closed.
+    fn closed(&mut self, count: usize) {
+        self.open = self.open.saturating_sub(count);
+        if count > 0 {
+            self.closed = Some(Instant::now());
+        }
+    }
+
     /// Counts a connection that is being made.
     fn start_making(&mut self, first: bool) -> Ticket {
         self.open += 1;
@@ -286,6 +301,7 @@ impl<'a> Making<'a> {
                     // Not for our own connections, so the limit says nothing,
                     // and the next operation need not try several times.
                     pool.limit = most;
+                    pool.closed = None;
                 }
                 pool.failed = Some((Instant::now(), error.clone()));
             }
@@ -311,10 +327,18 @@ impl Drop for Making<'_> {
 }
 
 /// Whether a refusal with no connection open may come from connections of ours
-/// that are closed: the server is known to have room for few. One that refuses
-/// those too many before the login means the password when it refuses a login.
+/// that are closed: the server is known to have room for few, or says that it
+/// has none just after one was closed. One that refuses those too many before
+/// the login means the password when it refuses a login.
 fn may_be_our_crowd(pool: &Pool, error: &ConnectError, most: usize) -> bool {
-    is_refusal(error) && pool.limit < most && (pool.full_at_login || !is_about_the_login(error))
+    let room_for_few = pool.limit < most && (pool.full_at_login || !is_about_the_login(error));
+    // Once it is waited for, how long ago the close was no longer counts.
+    let closed_lately = matches!(error, ConnectError::TooManyConnections { .. })
+        && (pool.crowd.is_some()
+            || pool
+                .closed
+                .is_some_and(|closed| closed.elapsed() < CLOSED_LATELY));
+    is_refusal(error) && (room_for_few || closed_lately)
 }
 
 /// Notes a refusal that may come from closed connections of ours; whether
@@ -370,6 +394,7 @@ impl Server {
                 first: false,
                 limit: options.max_connections.max(1),
                 full_at_login: false,
+                closed: None,
                 crowd: None,
                 failed: None,
                 generation: 0,
@@ -475,7 +500,7 @@ impl Server {
             let mut pool = lock(&self.pool);
             pool.generation += 1;
             let idle = std::mem::take(&mut pool.idle);
-            pool.open = pool.open.saturating_sub(idle.len());
+            pool.closed(idle.len());
             idle
         };
         lock(&self.folders).clear();
@@ -647,7 +672,7 @@ impl Server {
         let mut pool = lock(&self.pool);
         let count = pool.idle.len();
         pool.idle.clear();
-        pool.open = pool.open.saturating_sub(count);
+        pool.closed(count);
         drop(pool);
         self.changed.notify_waiters();
     }
@@ -676,7 +701,7 @@ impl Server {
                 conn.idle_since.elapsed() >= limit
             })
             .collect();
-        pool.open = pool.open.saturating_sub(old.len());
+        pool.closed(old.len());
         Some(old)
     }
 

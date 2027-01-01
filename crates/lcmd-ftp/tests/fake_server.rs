@@ -1488,6 +1488,104 @@ fn an_operation_that_waits_for_the_server_to_forget_can_be_cancelled() {
     });
 }
 
+/// A server and a client whose only connection was just lost; the server is
+/// not known to allow few.
+fn just_closed() -> (Server, FtpVfs, Location) {
+    let server = server(Style::Facts);
+    server.put("/f", What::File(pattern(1000)));
+    let vfs = client();
+    let file = remote(server.uri("ftp", "/f"));
+    vfs.stat(&file).unwrap();
+    assert_eq!(server.connections().2, 1);
+    vfs.break_connection(&server.uri("ftp", "/"));
+    (server, vfs, file)
+}
+
+const FULL: &str = "accepts no more connections now: Too many connections";
+
+#[test]
+fn a_refusal_just_after_a_close_is_tried_again() {
+    let (server, vfs, file) = just_closed();
+    server.rule(|rules| rules.refusals = 2);
+    vfs.stat(&file).unwrap();
+    assert_eq!(server.connections().2, 4);
+}
+
+#[test]
+fn a_server_that_refuses_for_good_after_a_close_is_asked_a_few_times() {
+    let (server, vfs, file) = just_closed();
+    server.rule(|rules| rules.refusals = usize::MAX);
+    let start = Instant::now();
+    let error = vfs.stat(&file).unwrap_err().to_string();
+    assert!(error.contains(FULL), "{error}");
+    assert!(start.elapsed() > Duration::from_secs(2));
+    assert!(start.elapsed() < Duration::from_secs(10));
+    assert_eq!(server.connections().2, 5);
+    // That close is waited out: one try says so now.
+    let error = vfs.stat(&file).unwrap_err().to_string();
+    assert!(error.contains(FULL), "{error}");
+    assert_eq!(server.connections().2, 6);
+}
+
+#[test]
+fn a_refusal_without_a_close_just_before_is_reported_at_once() {
+    let server = server(Style::Facts);
+    server.put("/f", What::File(pattern(1000)));
+    let file = remote(server.uri("ftp", "/f"));
+    let refused_once = |vfs: &FtpVfs| {
+        let before = server.connections().2;
+        server.rule(|rules| rules.refusals = usize::MAX);
+        let error = vfs.stat(&file).unwrap_err().to_string();
+        assert!(error.contains(FULL), "{error}");
+        assert_eq!(server.connections().2, before + 1);
+        server.rule(|rules| rules.refusals = 0);
+    };
+    // Nothing was ever open.
+    refused_once(&client());
+    // The last one was closed some time ago.
+    let vfs = FtpVfs::new(Options {
+        idle_timeout: Duration::from_millis(100),
+        last_idle_timeout: Duration::from_millis(100),
+        ..options()
+    })
+    .unwrap();
+    vfs.stat(&file).unwrap();
+    wait_for("the close", || server.connections().0 == 0);
+    std::thread::sleep(Duration::from_millis(3200));
+    refused_once(&vfs);
+}
+
+#[test]
+fn a_refused_password_just_after_a_close_is_not_tried_again() {
+    let (server, vfs, file) = just_closed();
+    server.rule(|rules| rules.login = Some(("me", "secret")));
+    let error = vfs.stat(&file).unwrap_err().to_string();
+    assert!(error.contains("refused the login"), "{error}");
+    assert_eq!(server.connections().2, 2);
+}
+
+#[test]
+fn the_wait_after_a_close_can_be_cancelled() {
+    let (server, vfs, file) = just_closed();
+    server.rule(|rules| rules.refusals = usize::MAX);
+    let cancel = CancelToken::default();
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| vfs.stat_with_cancel(&file, &cancel));
+        // The third refusal is followed by the longest pause.
+        wait_for("three refusals", || server.connections().2 == 4);
+        std::thread::sleep(Duration::from_millis(100));
+        let second = scope.spawn(|| vfs.stat(&file));
+        cancel.cancel();
+        let start = Instant::now();
+        let error = first.join().unwrap().unwrap_err();
+        assert!(matches!(error, VfsError::Cancelled), "{error}");
+        assert!(start.elapsed() < Duration::from_secs(1));
+        // The other one goes on.
+        server.rule(|rules| rules.refusals = 0);
+        second.join().unwrap().unwrap();
+    });
+}
+
 #[test]
 fn a_refused_password_is_not_tried_by_each_operation() {
     let count = 6;
