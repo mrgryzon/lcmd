@@ -261,3 +261,39 @@ fn only_rows_in_view_are_read_until_the_folder_is_sorted() {
     });
     std::fs::remove_dir_all(harness.cur.parent().unwrap().parent().unwrap()).unwrap();
 }
+
+/// The first cell of a row asks for the message, and it can be read while the
+/// next cell is filled: that one has to show it too. Files that arrive are
+/// used, as their cells are mostly filled once only.
+#[test]
+#[ignore = "requires a graphical display and a dedicated GTK thread"]
+fn a_message_read_while_its_cells_are_filled_shows_in_all_of_them() {
+    let harness = Harness::new(0);
+    harness.show_columns(true);
+    wait("the values", &|| {
+        harness.shows("Ann") && harness.shows("Hello from Bob") && harness.shows("Cy")
+    });
+    pump(Duration::from_millis(500));
+
+    // Long enough to read the message that the cell before asked for.
+    fields::REQUEST_DELAY.set(Duration::from_millis(100));
+    for number in 0..8 {
+        std::fs::write(
+            harness
+                .cur
+                .join(format!("170000001{number}.M4.host,S=1:2,")),
+            format!(
+                "From: Dan {number} <x@example.org>\nSubject: Hello {number}\n\
+                 Date: 0{} Nov 2023 12:00:00 +0000\n\nbody\n",
+                number + 1
+            ),
+        )
+        .unwrap();
+        wait("every cell of the new message", &|| {
+            harness.shows(&format!("Dan {number}"))
+                && harness.shows(&format!("Hello {number}"))
+                && harness.shows(&format!("2023-11-0{} 12:00", number + 1))
+        });
+    }
+    std::fs::remove_dir_all(harness.cur.parent().unwrap().parent().unwrap()).unwrap();
+}

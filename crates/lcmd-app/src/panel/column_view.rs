@@ -1257,6 +1257,17 @@ pub fn create_custom_column(
         let label = row.last_child().and_downcast::<gtk::Label>().unwrap();
         // The ".." row has no entry; a failing row has an empty cell.
         let source = entry.entry();
+        waiting.borrow_mut().remove(item);
+        // Asked before the cell is written: a value read between the two would
+        // be known to the request and missing from the cell for good.
+        let request = source
+            .as_ref()
+            .filter(|_| !definition_for_bind.plugin_keys().is_empty())
+            .zip(weak_panel.upgrade())
+            // All the columns of the row at once: a file is read once.
+            .and_then(|(source, panel)| {
+                crate::plugins::fields::request(source, &panel.plugin_keys(), true)
+            });
         label.set_label(
             &source
                 .as_ref()
@@ -1268,13 +1279,9 @@ pub fn create_custom_column(
         {
             panel.tell_runaway_column(&definition_for_bind);
         }
-        waiting.borrow_mut().remove(item);
         if let Some(source) = source
-            && !definition_for_bind.plugin_keys().is_empty()
+            && let Some(request) = request
             && let Some(panel) = weak_panel.upgrade()
-            // All the columns of the row at once: a file is read once.
-            && let Some(request) =
-                crate::plugins::fields::request(&source, &panel.plugin_keys(), true)
         {
             let definition = std::sync::Arc::clone(&definition_for_bind);
             let (label, panel) = (label.downgrade(), panel.downgrade());

@@ -60,12 +60,21 @@ pub(super) fn set_enabled(on: &BTreeSet<String>) {
     READER.with(|reader| reader.set_enabled(on));
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How long [`request`] waits before it asks, for tests of what is read
+    /// meanwhile.
+    pub(crate) static REQUEST_DELAY: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+}
+
 /// Asks for the fields `keys` of a file; `None` when nothing is to be waited
 /// for.
 pub(crate) fn request(entry: &Arc<Entry>, keys: &[String], urgent: bool) -> Option<FieldRequest> {
     if keys.is_empty() {
         return None;
     }
+    #[cfg(test)]
+    std::thread::sleep(REQUEST_DELAY.get());
     READER.with(|reader| reader.request(entry, keys, urgent))
 }
 

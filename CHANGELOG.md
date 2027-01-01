@@ -14,6 +14,8 @@
   then failed for every file and Places missed drives.
 - An SFTP or FTP connection to a server whose name takes too long to look up
   says that the name could not be looked up, not that the server did not answer.
+- The columns for the sender, subject and date of e-mail messages, and those of
+  plugins, no longer stay empty for some files now and then.
 - A panel no longer misses files that were added, removed or changed when more
   happens in its folder at once than the system can report; Ctrl+R was needed
   before.
