@@ -597,7 +597,7 @@ fn readme(libraries: &[&Library]) -> String {
          with its patches and build scripts are also attached to the same release as\n\
          this package, in one file: {sources}\n\n\
          lcmd's own licence is the GPL-3.0-or-later (LICENSE). The Rust crates linked\n\
-         into lcmd.exe are listed in THIRD_PARTY_LICENSES.txt. The Visual C++ run-time\n\
+         into lcmd.exe are listed in THIRD_PARTY_NOTICES.txt. The Visual C++ run-time\n\
          DLLs (vcruntime, msvcp) are redistributed under Microsoft's licence terms for\n\
          the Visual C++ Redistributable.\n\n\
          Portions of this software are copyright (c) The FreeType Project\n\

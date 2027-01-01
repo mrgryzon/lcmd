@@ -1,4 +1,4 @@
-//! The third-party notices in `THIRD_PARTY_LICENSES.txt`, written by
+//! The third-party notices in `THIRD_PARTY_NOTICES.txt`, written by
 //! `cargo xtask licenses` and shown in the About dialog.
 //!
 //! The file is a preamble followed by records. A record starts with a line
@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use thiserror::Error;
 
 /// The notices file as committed at the root of the repository.
-pub const NOTICES: &str = include_str!("../../../THIRD_PARTY_LICENSES.txt");
+pub const NOTICES: &str = include_str!("../../../THIRD_PARTY_NOTICES.txt");
 
 /// Starts every record header line.
 pub const SEPARATOR: &str = "================================================================ ";

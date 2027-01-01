@@ -1,4 +1,4 @@
-//! `cargo xtask licenses [--check]`: writes `THIRD_PARTY_LICENSES.txt`, the
+//! `cargo xtask licenses [--check]`: writes `THIRD_PARTY_NOTICES.txt`, the
 //! notices for everything the `lcmd` binary contains or links to.
 //!
 //! The list is derived from `cargo metadata`: every crate reachable from
@@ -22,7 +22,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const OUTPUT: &str = "THIRD_PARTY_LICENSES.txt";
+/// Not named "licenses": GitHub would take it for a second licence of lcmd and show none.
+const OUTPUT: &str = "THIRD_PARTY_NOTICES.txt";
 const ROOT_PACKAGE: &str = "lcmd-app";
 /// The platforms lcmd is built for; the crate list is their union.
 const TARGETS: &[&str] = &[

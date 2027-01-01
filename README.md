@@ -118,9 +118,11 @@ says how to build, test and propose a change. After cloning, run
 
 ## Licence
 
+Copyright © 2026 lcmd contributors.
+
 lcmd is free software under the GNU General Public License, version 3 or (at
 your option) any later version; see [LICENSE](LICENSE).
-[THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) lists the libraries and
+[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) lists the libraries and
 crates it uses, with their licences; the About dialog shows it too. Every
 release attaches the sources it was built from; see
 [Releasing](docs/RELEASING.md).

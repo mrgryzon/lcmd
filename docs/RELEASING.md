@@ -73,7 +73,7 @@ The MSI is not code-signed.
 lcmd is GPL-3.0-or-later (`LICENSE`). Every release attaches the source and
 vendored-crate archives it was built from.
 
-`THIRD_PARTY_LICENSES.txt` lists the libraries lcmd links to and every Rust
+`THIRD_PARTY_NOTICES.txt` lists the libraries lcmd links to and every Rust
 crate compiled into it, with their licences, source repositories and licence
 texts.
 

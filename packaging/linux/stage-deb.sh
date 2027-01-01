@@ -56,7 +56,7 @@ packaging/linux/install-locale.sh "$root/usr/share/locale"
 install -Dm644 packaging/linux/lcmd.lintian-overrides \
     "$root/usr/share/lintian/overrides/lcmd"
 install -Dm644 README.md "$doc/README.md"
-install -Dm644 THIRD_PARTY_LICENSES.txt "$doc/THIRD_PARTY_LICENSES.txt"
+install -Dm644 THIRD_PARTY_NOTICES.txt "$doc/THIRD_PARTY_NOTICES.txt"
 # The upstream changelog (Markdown) is changelog.gz; the Debian one,
 # generated here, is changelog.Debian.gz.
 gzip -9n -c CHANGELOG.md > "$doc/changelog.gz"
@@ -80,7 +80,7 @@ Source: $homepage
 Comment:
  The lcmd binary is statically linked with Rust crates that have their own
  licences (all compatible with GPL-3.0-or-later). Their notices are in
- /usr/share/doc/lcmd/THIRD_PARTY_LICENSES.txt.
+ /usr/share/doc/lcmd/THIRD_PARTY_NOTICES.txt.
 
 Files: *
 Copyright: 2026 lcmd contributors

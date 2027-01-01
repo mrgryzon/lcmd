@@ -34,7 +34,7 @@ install -Dm644 "data/icons/hicolor/scalable/apps/$app_id.svg" \
 install -Dm644 "data/icons/hicolor/symbolic/apps/$app_id-symbolic.svg" \
     "$root/share/icons/hicolor/symbolic/apps/$app_id-symbolic.svg"
 install -Dm644 LICENSE "$root/share/licenses/lcmd/LICENSE"
-install -Dm644 THIRD_PARTY_LICENSES.txt "$root/share/licenses/lcmd/THIRD_PARTY_LICENSES.txt"
+install -Dm644 THIRD_PARTY_NOTICES.txt "$root/share/licenses/lcmd/THIRD_PARTY_NOTICES.txt"
 install -Dm644 README.md "$root/share/doc/lcmd/README.md"
 install -Dm644 CHANGELOG.md "$root/share/doc/lcmd/CHANGELOG.md"
 packaging/linux/install-locale.sh "$root/share/locale"

@@ -108,7 +108,7 @@ fi
 install -Dm644 "$icon" "$icon_dst"
 install -Dm644 "$symbolic" "$symbolic_dst"
 install -Dm644 "$licenses/LICENSE" "$lic_dst/LICENSE"
-install -Dm644 "$licenses/THIRD_PARTY_LICENSES.txt" "$lic_dst/THIRD_PARTY_LICENSES.txt"
+install -Dm644 "$licenses/THIRD_PARTY_NOTICES.txt" "$lic_dst/THIRD_PARTY_NOTICES.txt"
 install -Dm644 "$docs/README.md" "$doc_dst/README.md"
 install -Dm644 "$docs/CHANGELOG.md" "$doc_dst/CHANGELOG.md"
 if [ -d "$here/share/locale" ] && [ -x "$here/bin/lcmd" ]; then

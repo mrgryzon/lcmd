@@ -87,7 +87,7 @@ modules:
       - install -Dm0644 data/icons/hicolor/symbolic/apps/io.github.mrgryzon.lcmd-symbolic.svg "${FLATPAK_DEST}/share/icons/hicolor/symbolic/apps/io.github.mrgryzon.lcmd-symbolic.svg"
       - bash packaging/linux/install-locale.sh "${FLATPAK_DEST}/share/locale"
       - install -Dm0644 LICENSE "${FLATPAK_DEST}/share/licenses/io.github.mrgryzon.lcmd/LICENSE"
-      - install -Dm0644 THIRD_PARTY_LICENSES.txt "${FLATPAK_DEST}/share/licenses/io.github.mrgryzon.lcmd/THIRD_PARTY_LICENSES.txt"
+      - install -Dm0644 THIRD_PARTY_NOTICES.txt "${FLATPAK_DEST}/share/licenses/io.github.mrgryzon.lcmd/THIRD_PARTY_NOTICES.txt"
     sources:
       - type: dir
         path: ../..

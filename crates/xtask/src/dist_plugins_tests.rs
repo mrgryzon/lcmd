@@ -177,7 +177,7 @@ fn the_total_commander_archive_keeps_its_programs_runnable() {
             "LICENSE",
             "MINGW_W64_COPYRIGHT.txt",
             "README.md",
-            "THIRD_PARTY_LICENSES.txt",
+            "THIRD_PARTY_NOTICES.txt",
             "lcmd-totalcmd"
         ]
         .map(|name| format!("{TOTALCMD_FOLDER}/{name}"))
@@ -188,7 +188,7 @@ fn the_total_commander_archive_keeps_its_programs_runnable() {
     assert_eq!(binary.unix_mode().map(|mode| mode & 0o777), Some(0o755));
     drop(binary);
     let mut notices = String::new();
-    zip.by_name(&format!("{TOTALCMD_FOLDER}/THIRD_PARTY_LICENSES.txt"))
+    zip.by_name(&format!("{TOTALCMD_FOLDER}/THIRD_PARTY_NOTICES.txt"))
         .unwrap()
         .read_to_string(&mut notices)
         .unwrap();

@@ -76,7 +76,7 @@ install -m 0644 /usr/share/icons/hicolor/index.theme \
 rsvg-convert -w 256 -h 256 \
     -o "$appdir/io.github.mrgryzon.lcmd.png" \
     data/icons/hicolor/scalable/apps/io.github.mrgryzon.lcmd.svg
-install -m 0644 LICENSE THIRD_PARTY_LICENSES.txt \
+install -m 0644 LICENSE THIRD_PARTY_NOTICES.txt \
     "$appdir/usr/share/licenses/io.github.mrgryzon.lcmd/"
 # AppRun must be a regular file, not a symlink to usr/bin/lcmd: it sets up the
 # bundled GTK environment before exec-ing the binary.

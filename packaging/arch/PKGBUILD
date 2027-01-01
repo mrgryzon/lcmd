@@ -85,6 +85,6 @@ package() {
   install -Dm644 README.md "$pkgdir/usr/share/doc/lcmd/README.md"
   install -Dm644 CHANGELOG.md "$pkgdir/usr/share/doc/lcmd/CHANGELOG.md"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/lcmd/LICENSE"
-  install -Dm644 THIRD_PARTY_LICENSES.txt \
-    "$pkgdir/usr/share/licenses/lcmd/THIRD_PARTY_LICENSES.txt"
+  install -Dm644 THIRD_PARTY_NOTICES.txt \
+    "$pkgdir/usr/share/licenses/lcmd/THIRD_PARTY_NOTICES.txt"
 }

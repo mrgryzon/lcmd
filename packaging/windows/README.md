@@ -123,7 +123,7 @@ What it does:
    compiled GSettings schemas, the pixbuf loaders with a relative
    `loaders.cache`, the Adwaita (without cursors) and hicolor icon themes with
    fresh icon caches plus lcmd's own icon, fontconfig's configuration, `LICENSE`,
-   `THIRD_PARTY_LICENSES.txt` and the licences of the bundled libraries
+   `THIRD_PARTY_NOTICES.txt` and the licences of the bundled libraries
    (`licenses\`, one folder per library). The table of libraries is in
    `crates/xtask/src/msi_licenses.rs`; a text comes from the GTK prefix or, where
    gvsbuild installs none, from [`licenses/`](licenses/SOURCES.md). The build

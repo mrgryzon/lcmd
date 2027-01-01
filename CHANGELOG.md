@@ -72,6 +72,10 @@
 - Linux: `zbus` and `zgvariant`, libraries lcmd reads and saves passwords with,
   are updated to versions without the weaknesses RUSTSEC-2026-0751 and
   RUSTSEC-2026-0752. Neither affected lcmd.
+- `THIRD_PARTY_LICENSES.txt`, the list of the libraries in lcmd with their
+  licences, is now `THIRD_PARTY_NOTICES.txt`, and `LICENSE` holds only the text of
+  the GPL, so that GitHub and other tools recognize the licence. The licence of
+  lcmd is the same as before: GPL, version 3 or later.
 
 ## 1.0.0-beta.3 - 2026-12-30
 

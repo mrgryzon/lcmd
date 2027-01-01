@@ -1,5 +1,5 @@
 //! The third-party licences: the libraries lcmd links to and the crates built
-//! into it (from `THIRD_PARTY_LICENSES.txt`, see `lcmd_core::third_party`),
+//! into it (from `THIRD_PARTY_NOTICES.txt`, see `lcmd_core::third_party`),
 //! and the Debian packages an `AppImage` bundles.
 //!
 //! There are hundreds of components, so nothing is read or built until the

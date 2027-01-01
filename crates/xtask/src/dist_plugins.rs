@@ -354,7 +354,7 @@ fn write_totalcmd(
         false,
     )?);
     items.push(Item {
-        path: format!("{folder}/THIRD_PARTY_LICENSES.txt"),
+        path: format!("{folder}/THIRD_PARTY_NOTICES.txt"),
         data: notices.into_bytes(),
         executable: false,
     });

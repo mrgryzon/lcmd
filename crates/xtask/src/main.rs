@@ -132,7 +132,7 @@ fn validate_appimage_inputs(root: &Path) -> Result<()> {
         "data/io.github.mrgryzon.lcmd.metainfo.xml",
         "data/icons/hicolor/scalable/apps/io.github.mrgryzon.lcmd.svg",
         "LICENSE",
-        "THIRD_PARTY_LICENSES.txt",
+        "THIRD_PARTY_NOTICES.txt",
     ] {
         if !root.join(path).exists() {
             bail!("missing AppImage input: {path}");

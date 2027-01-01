@@ -29,7 +29,7 @@ crates/lcmd-core/src/tools/metadata/certificate/fixtures/chain.p7b binary
 # says how to regenerate them)
 crates/lcmd-app/ui/generated/*.ui linguist-generated
 packaging/flatpak/cargo-sources.json linguist-generated
-THIRD_PARTY_LICENSES.txt linguist-generated
+THIRD_PARTY_NOTICES.txt linguist-generated
 Cargo.lock linguist-generated
 
 # Left out of `git archive` (cargo xtask dist-source); tools/ and .cargo/ are

@@ -4,7 +4,7 @@ The interface icons "Follow desktop" shows on Windows 11. They come from
 Microsoft's [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons),
 release 1.1.348 (commit b9d852d0c2b4d4a8e3c23873b83afae8964d74e1), under the
 MIT licence (`crates/xtask/licenses/fluentui-system-icons.txt`, listed in
-`THIRD_PARTY_LICENSES.txt`). Each file is the Regular style at 16 px, or at
+`THIRD_PARTY_NOTICES.txt`). Each file is the Regular style at 16 px, or at
 20 px where there is no 16 px one, unchanged; only its name is that of the
 Adwaita icon it replaces. `-rtl` files are used in right-to-left languages.
 

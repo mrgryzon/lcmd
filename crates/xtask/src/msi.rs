@@ -737,8 +737,8 @@ fn stage_icons(gtk: &Path, stage: &Path) -> Result<()> {
 fn stage_licenses(gtk: &Path, stage: &Path) -> Result<()> {
     fs::copy("LICENSE", stage.join("LICENSE"))?;
     fs::copy(
-        "THIRD_PARTY_LICENSES.txt",
-        stage.join("THIRD_PARTY_LICENSES.txt"),
+        "THIRD_PARTY_NOTICES.txt",
+        stage.join("THIRD_PARTY_NOTICES.txt"),
     )?;
     crate::msi_licenses::stage(Path::new("."), gtk, stage, &|name| {
         CRT_PREFIXES.iter().any(|prefix| name.starts_with(prefix))
