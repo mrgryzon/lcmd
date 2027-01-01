@@ -9,6 +9,9 @@
 
 ### Fixes
 
+- On Linux, one mount with `#` in its name (a network share, for example) no
+  longer hides all mounts from lcmd on newer kernels, where moving to the trash
+  then failed for every file and Places missed drives.
 - A panel no longer misses files that were added, removed or changed when more
   happens in its folder at once than the system can report; Ctrl+R was needed
   before.

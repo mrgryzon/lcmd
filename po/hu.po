@@ -22454,10 +22454,6 @@ msgid "invalid mount ID"
 msgstr "érvénytelen csatolásazonosító"
 
 #: crates/lcmd-core/src/platform/basic_unix.rs
-msgid "invalid mountinfo escape"
-msgstr "érvénytelen mountinfo escape-sorozat"
-
-#: crates/lcmd-core/src/platform/basic_unix.rs
 msgid "invalid mountinfo fields"
 msgstr "érvénytelen mountinfo mezők"
 
@@ -28954,6 +28950,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (törött)"
+
+#~ msgid "invalid mountinfo escape"
+#~ msgstr "érvénytelen mountinfo escape-sorozat"
 
 #~ msgid ""
 #~ "Could not connect to the server: {detail}\n"

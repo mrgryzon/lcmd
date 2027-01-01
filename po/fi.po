@@ -22398,10 +22398,6 @@ msgid "invalid mount ID"
 msgstr "virheellinen liitostunniste"
 
 #: crates/lcmd-core/src/platform/basic_unix.rs
-msgid "invalid mountinfo escape"
-msgstr "virheellinen mountinfo-ohjausmerkintä"
-
-#: crates/lcmd-core/src/platform/basic_unix.rs
 msgid "invalid mountinfo fields"
 msgstr "virheelliset mountinfo-kentät"
 
@@ -28841,6 +28837,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (rikkinäinen)"
+
+#~ msgid "invalid mountinfo escape"
+#~ msgstr "virheellinen mountinfo-ohjausmerkintä"
 
 #~ msgid ""
 #~ "Could not connect to the server: {detail}\n"

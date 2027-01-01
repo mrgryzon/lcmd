@@ -43,7 +43,8 @@ pub struct Mount {
 }
 
 /// Decodes the kernel's `\ooo` octal escapes (space is `\040`, tab `\011`, newline
-/// `\012`, backslash `\134`). Anything else is kept as is.
+/// `\012`, backslash `\134`, and `#` is `\043` for some fields of newer
+/// kernels). Anything else is kept as is.
 fn unescape(field: &str) -> String {
     let bytes = field.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -80,7 +81,9 @@ fn has_ro(options: &str) -> bool {
 pub fn parse_mountinfo(text: &str) -> Vec<Mount> {
     text.lines()
         .filter_map(|line| {
-            let fields: Vec<&str> = line.split_whitespace().collect();
+            // One space ends a field: an empty mount source leaves two next to
+            // each other, and a name may hold other white space (U+3000).
+            let fields: Vec<&str> = line.split(' ').collect();
             let dash = fields.iter().skip(6).position(|field| *field == "-")? + 6;
             let point = unescape(fields.get(4)?);
             let options = fields.get(5)?;
@@ -340,6 +343,16 @@ garbage line
             Path::new("/mnt/back\\slash")
         );
         assert_eq!(unescape("a\\040b\\011c\\12"), "a b\tc\\12");
+    }
+
+    #[test]
+    fn only_a_space_ends_a_field() {
+        let mounts = parse_mountinfo("1 0 0:1 / /mnt/a\u{3000}\\043b rw - ext4  ro\n");
+        assert_eq!(mounts.len(), 1);
+        assert_eq!(mounts[0].point, Path::new("/mnt/a\u{3000}#b"));
+        assert_eq!(mounts[0].source, "");
+        assert_eq!(mounts[0].options, "ro");
+        assert!(mounts[0].read_only);
     }
 
     #[test]

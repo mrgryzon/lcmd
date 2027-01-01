@@ -22753,10 +22753,6 @@ msgid "invalid mount ID"
 msgstr "identifiant de montage invalide"
 
 #: crates/lcmd-core/src/platform/basic_unix.rs
-msgid "invalid mountinfo escape"
-msgstr "séquence d’échappement mountinfo invalide"
-
-#: crates/lcmd-core/src/platform/basic_unix.rs
 msgid "invalid mountinfo fields"
 msgstr "champs mountinfo invalides"
 
@@ -29354,6 +29350,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (rompu)"
+
+#~ msgid "invalid mountinfo escape"
+#~ msgstr "séquence d’échappement mountinfo invalide"
 
 #~ msgid ""
 #~ "Could not connect to the server: {detail}\n"

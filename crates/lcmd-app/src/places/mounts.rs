@@ -153,7 +153,6 @@ pub fn read_mounts() -> Vec<MountEntry> {
         return Vec::new();
     };
     lcmd_core::platform::basic_unix::parse_mountinfo(&data)
-        .unwrap_or_default()
         .into_iter()
         .map(|mount| MountEntry {
             mount_point: mount.mount_point,

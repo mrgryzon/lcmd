@@ -24,7 +24,7 @@ use std::fmt::Write as _;
 use std::fs::DirBuilder;
 use std::io::{self, Write as _};
 use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::path::{Path, PathBuf};
 
@@ -35,6 +35,7 @@ use super::record::slot_name;
 use super::restore_local::rename_new_at;
 use crate::fileops::fault;
 use crate::i18n::gettext;
+use crate::platform::basic_unix::unescape;
 use crate::platform::cannot_recycle::CannotRecycle;
 use crate::vfs::local::read_only::{current_user, make_movable};
 
@@ -68,7 +69,7 @@ struct Folder {
 impl Places {
     /// The places of this process.
     pub(crate) fn current() -> io::Result<Self> {
-        let mounts: Vec<PathBuf> = crate::platform::basic_unix::mounts()
+        let mounts: Vec<PathBuf> = crate::platform::basic_unix::every_mount()
             .map_err(io::Error::other)?
             .into_iter()
             .map(|mount| mount.mount_point)
@@ -372,30 +373,9 @@ fn without_trash(text: &[u8], fstab: bool) -> Vec<PathBuf> {
             options
                 .split(|byte| *byte == b',')
                 .any(|option| option == b"x-gvfs-notrash")
-                .then(|| unescaped(target))
+                .then(|| unescape(target).into())
         })
         .collect()
-}
-
-/// A field of the mount tables: `\ooo` is the byte with that octal number.
-fn unescaped(field: &[u8]) -> PathBuf {
-    let mut out = Vec::with_capacity(field.len());
-    let mut rest = field;
-    while let Some((&byte, after)) = rest.split_first() {
-        let code = after
-            .get(..3)
-            .filter(|_| byte == b'\\')
-            .and_then(|digits| std::str::from_utf8(digits).ok())
-            .and_then(|digits| u8::from_str_radix(digits, 8).ok());
-        if let Some(decoded) = code {
-            out.push(decoded);
-            rest = &after[3..];
-        } else {
-            out.push(byte);
-            rest = after;
-        }
-    }
-    OsString::from_vec(out).into()
 }
 
 #[cfg(test)]

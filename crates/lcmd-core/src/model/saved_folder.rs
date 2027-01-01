@@ -34,7 +34,7 @@ impl Mounts {
         #[cfg(target_os = "linux")]
         {
             let mounted = std::fs::read("/proc/self/mountinfo")
-                .and_then(|data| crate::platform::basic_unix::parse_mountinfo(&data))
+                .map(|data| crate::platform::basic_unix::parse_mountinfo(&data))
                 .map(|mounts| {
                     mounts
                         .into_iter()
@@ -42,7 +42,7 @@ impl Mounts {
                         .collect()
                 })
                 .unwrap_or_default();
-            let configured = std::fs::read_to_string("/etc/fstab")
+            let configured = std::fs::read("/etc/fstab")
                 .map(|text| fstab_mount_points(&text))
                 .unwrap_or_default();
             Self {
@@ -92,13 +92,18 @@ impl Mounts {
     }
 }
 
-#[cfg(any(all(test, unix), target_os = "linux"))]
-fn fstab_mount_points(text: &str) -> Vec<PathBuf> {
-    text.lines()
-        .filter(|line| !line.trim_start().starts_with('#'))
-        .filter_map(|line| line.split_whitespace().nth(1))
-        .filter(|point| point.starts_with('/'))
-        .map(|point| PathBuf::from(point.replace("\\040", " ").replace("\\011", "\t")))
+/// By bytes: a line that is not UTF-8 does not cost the others.
+#[cfg(target_os = "linux")]
+fn fstab_mount_points(text: &[u8]) -> Vec<PathBuf> {
+    text.split(|byte| *byte == b'\n')
+        .filter(|line| !line.trim_ascii_start().starts_with(b"#"))
+        .filter_map(|line| {
+            line.split(u8::is_ascii_whitespace)
+                .filter(|field| !field.is_empty())
+                .nth(1)
+        })
+        .filter(|point| point.starts_with(b"/"))
+        .map(|point| crate::platform::basic_unix::unescape(point).into())
         .collect()
 }
 
@@ -204,17 +209,28 @@ mod tests {
         std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).unwrap();
     }
 
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn every_line_of_fstab_gives_its_mount_point() {
+        let points = fstab_mount_points(
+            b"# caf\xe9 /nowhere\nUUID=1 /mnt/a\\043b\\134c ext4 rw 0 1\n\n//h/s /mnt/caf\xc3\xa9 cifs rw\n",
+        );
+        assert_eq!(points, [Path::new("/mnt/a#b\\c"), Path::new("/mnt/café")]);
+    }
+
+    #[cfg(target_os = "linux")]
     #[test]
     fn drives_and_shares_that_are_not_mounted_are_not_gone() {
-        let mounts = |mounted: &[(&str, &str)]| Mounts {
+        let mounts = |mounted: &[(&str, &str)]| {
+            Mounts {
             mounted: mounted
                 .iter()
                 .map(|(point, kind)| (PathBuf::from(point), (*kind).to_owned()))
                 .collect(),
             configured: fstab_mount_points(
-                "# comment /nowhere\nUUID=1 / ext4 rw 0 1\nnas:/x /home/u/my\\040nas nfs noauto 0 0\n",
+                b"# comment /nowhere\nUUID=1 / ext4 rw 0 1\nnas:/x /home/u/my\\040nas nfs noauto 0 0\n",
             ),
+        }
         };
         let root = [("/", "ext4")];
         let away = |mounted: &[(&str, &str)], gone: &str, left: &str| {

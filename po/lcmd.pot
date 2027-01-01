@@ -20642,10 +20642,6 @@ msgid "invalid mount ID"
 msgstr ""
 
 #: crates/lcmd-core/src/platform/basic_unix.rs
-msgid "invalid mountinfo escape"
-msgstr ""
-
-#: crates/lcmd-core/src/platform/basic_unix.rs
 msgid "invalid mountinfo fields"
 msgstr ""
 

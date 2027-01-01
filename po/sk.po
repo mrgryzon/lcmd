@@ -22441,10 +22441,6 @@ msgid "invalid mount ID"
 msgstr "neplatné ID pripojenia"
 
 #: crates/lcmd-core/src/platform/basic_unix.rs
-msgid "invalid mountinfo escape"
-msgstr "neplatná úniková sekvencia mountinfo"
-
-#: crates/lcmd-core/src/platform/basic_unix.rs
 msgid "invalid mountinfo fields"
 msgstr "neplatné polia mountinfo"
 
@@ -28930,6 +28926,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (poškodený)"
+
+#~ msgid "invalid mountinfo escape"
+#~ msgstr "neplatná úniková sekvencia mountinfo"
 
 #~ msgid ""
 #~ "Could not connect to the server: {detail}\n"

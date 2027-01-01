@@ -22377,10 +22377,6 @@ msgid "invalid mount ID"
 msgstr "nederīgs montējuma ID"
 
 #: crates/lcmd-core/src/platform/basic_unix.rs
-msgid "invalid mountinfo escape"
-msgstr "nederīga mountinfo atsoļa secība"
-
-#: crates/lcmd-core/src/platform/basic_unix.rs
 msgid "invalid mountinfo fields"
 msgstr "nederīgi mountinfo lauki"
 
@@ -28845,6 +28841,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (bojāta)"
+
+#~ msgid "invalid mountinfo escape"
+#~ msgstr "nederīga mountinfo atsoļa secība"
 
 #~ msgid ""
 #~ "Could not connect to the server: {detail}\n"

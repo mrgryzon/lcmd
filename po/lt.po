@@ -22494,10 +22494,6 @@ msgid "invalid mount ID"
 msgstr "netinkamas prijungimo ID"
 
 #: crates/lcmd-core/src/platform/basic_unix.rs
-msgid "invalid mountinfo escape"
-msgstr "netinkama mountinfo kaitos seka"
-
-#: crates/lcmd-core/src/platform/basic_unix.rs
 msgid "invalid mountinfo fields"
 msgstr "netinkami mountinfo laukai"
 
@@ -29002,6 +28998,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (sugadinta)"
+
+#~ msgid "invalid mountinfo escape"
+#~ msgstr "netinkama mountinfo kaitos seka"
 
 #~ msgid ""
 #~ "Could not connect to the server: {detail}\n"

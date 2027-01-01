@@ -22320,10 +22320,6 @@ msgid "invalid mount ID"
 msgstr "ugyldig monterings-ID"
 
 #: crates/lcmd-core/src/platform/basic_unix.rs
-msgid "invalid mountinfo escape"
-msgstr "ugyldig escape-sekvens i mountinfo"
-
-#: crates/lcmd-core/src/platform/basic_unix.rs
 msgid "invalid mountinfo fields"
 msgstr "ugyldige felt i mountinfo"
 
@@ -28748,6 +28744,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (brutt)"
+
+#~ msgid "invalid mountinfo escape"
+#~ msgstr "ugyldig escape-sekvens i mountinfo"
 
 #~ msgid ""
 #~ "Could not connect to the server: {detail}\n"

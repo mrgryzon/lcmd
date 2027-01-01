@@ -22247,10 +22247,6 @@ msgid "invalid mount ID"
 msgstr "vigane haakimise ID"
 
 #: crates/lcmd-core/src/platform/basic_unix.rs
-msgid "invalid mountinfo escape"
-msgstr "vigane mountinfo paojada"
-
-#: crates/lcmd-core/src/platform/basic_unix.rs
 msgid "invalid mountinfo fields"
 msgstr "vigased mountinfo väljad"
 
@@ -28643,6 +28639,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (katkine)"
+
+#~ msgid "invalid mountinfo escape"
+#~ msgstr "vigane mountinfo paojada"
 
 #~ msgid ""
 #~ "Could not connect to the server: {detail}\n"

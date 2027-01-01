@@ -22537,10 +22537,6 @@ msgid "invalid mount ID"
 msgstr "nieprawidłowy identyfikator montowania"
 
 #: crates/lcmd-core/src/platform/basic_unix.rs
-msgid "invalid mountinfo escape"
-msgstr "nieprawidłowa sekwencja specjalna w mountinfo"
-
-#: crates/lcmd-core/src/platform/basic_unix.rs
 msgid "invalid mountinfo fields"
 msgstr "nieprawidłowe pola mountinfo"
 
@@ -29063,6 +29059,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (uszkodzone)"
+
+#~ msgid "invalid mountinfo escape"
+#~ msgstr "nieprawidłowa sekwencja specjalna w mountinfo"
 
 #~ msgid ""
 #~ "Could not connect to the server: {detail}\n"

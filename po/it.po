@@ -22587,10 +22587,6 @@ msgid "invalid mount ID"
 msgstr "ID di montaggio non valido"
 
 #: crates/lcmd-core/src/platform/basic_unix.rs
-msgid "invalid mountinfo escape"
-msgstr "sequenza di escape di mountinfo non valida"
-
-#: crates/lcmd-core/src/platform/basic_unix.rs
 msgid "invalid mountinfo fields"
 msgstr "campi di mountinfo non validi"
 
@@ -29135,6 +29131,9 @@ msgstr "→ {target}"
 #: crates/lcmd-app/src/sync_window/mod.rs
 msgid "→ {target} (broken)"
 msgstr "→ {target} (interrotto)"
+
+#~ msgid "invalid mountinfo escape"
+#~ msgstr "sequenza di escape di mountinfo non valida"
 
 #~ msgid ""
 #~ "Could not connect to the server: {detail}\n"
