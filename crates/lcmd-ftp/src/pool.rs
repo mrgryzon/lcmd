@@ -7,6 +7,12 @@
 //!
 //! - A server that refuses one more connection (`421`, or `530` for a login
 //!   that just worked) lowers the limit; the operation waits.
+//! - With no connection open, one operation makes the first and the others
+//!   wait for what comes of it: together they would refuse each other, and a
+//!   wrong password would be tried by each. An error is the answer for all.
+//! - A server known to allow few connections may refuse the first one because
+//!   it still counts one that is closed already. Then nobody tries for a while,
+//!   longer after each refusal, and for [`CROWDED_FOR`] in all ([`Crowd`]).
 //! - A reader keeps its connection while its file is read. When it is needed
 //!   and the reader is not in use, it is taken away; the reader opens the file
 //!   again where it stopped ([`Suspend`]). So a viewer left open does not keep
@@ -43,9 +49,15 @@ const READER_IDLE: Duration = Duration::from_secs(2);
 const STREAM_IDLE: Duration = Duration::from_secs(30);
 /// How often a waiting operation looks for a chance.
 const WAIT_STEP: Duration = Duration::from_millis(200);
-/// How often a refused connection is tried again when the refusal may come
-/// from our own attempts made at the same time.
-const CROWDED_TRIES: u32 = 3;
+/// How long a refused connection is tried again when the server may still count
+/// one of ours that is closed.
+const CROWDED_FOR: Duration = Duration::from_secs(5);
+/// The pause after the first such refusal. Each one after it is longer by
+/// [`CROWDED_GROWTH`], as the refused connection may be counted for as long as
+/// the one before it. This makes four tries in [`CROWDED_FOR`]: servers lock out
+/// clients that try often.
+const CROWDED_PAUSE: Duration = Duration::from_millis(200);
+const CROWDED_GROWTH: u32 = 3;
 
 /// An open file that can give up its connection.
 pub(crate) trait Suspend: Send + Sync {
@@ -84,11 +96,32 @@ impl StreamUse {
     }
 }
 
+/// The server refuses connections while none is open: it may still count
+/// closed ones.
+struct Crowd {
+    /// The first refusal.
+    since: Instant,
+    /// After the last refusal.
+    pause: Duration,
+    /// Nobody tries before.
+    until: Instant,
+}
+
 struct Pool {
     idle: Vec<Conn>,
     /// Free, used and being made.
     open: usize,
+    /// Those of `open` that are being made.
+    making: usize,
+    /// An operation makes the first connection.
+    first: bool,
     limit: usize,
+    /// The limit was lowered by a refused login, not by a refusal before it.
+    full_at_login: bool,
+    crowd: Option<Crowd>,
+    /// Why the first connection could not be made, and when that was known: the
+    /// answer for the operations that waited for it.
+    failed: Option<(Instant, ConnectError)>,
     /// Connections of an earlier generation are not used again.
     generation: u64,
     /// The files that hold a connection.
@@ -176,16 +209,100 @@ impl Drop for Lease {
     }
 }
 
+impl Pool {
+    /// Counts a connection that is being made.
+    fn start_making(&mut self, first: bool) -> Ticket {
+        self.open += 1;
+        self.making += 1;
+        self.first |= first;
+        Ticket {
+            generation: self.generation,
+            first,
+        }
+    }
+}
+
+/// What a connection being made was counted as.
+#[derive(Clone, Copy)]
+struct Ticket {
+    generation: u64,
+    /// No other was open, see [`Pool::first`].
+    first: bool,
+}
+
 /// Counts a connection while it is made.
 struct Making<'a> {
     server: &'a Server,
+    ticket: Ticket,
     done: bool,
 }
 
+impl<'a> Making<'a> {
+    fn new(server: &'a Server, ticket: Ticket) -> Self {
+        Self {
+            server,
+            ticket,
+            done: false,
+        }
+    }
+
+    fn end(&mut self, pool: &mut Pool) {
+        self.done = true;
+        pool.making = pool.making.saturating_sub(1);
+        if self.ticket.first {
+            pool.first = false;
+        }
+    }
+
+    /// The connection is there; it stays counted.
+    fn made(mut self) {
+        let mut pool = lock(&self.server.pool);
+        self.end(&mut pool);
+        pool.crowd = None;
+        pool.failed = None;
+        drop(pool);
+        self.server.changed.notify_waiters();
+    }
+
+    /// The connection could not be made. `None` when the operation should wait
+    /// for another chance, else the error to fail with.
+    fn failed(mut self, error: ConnectError) -> Option<ConnectError> {
+        let mut pool = lock(&self.server.pool);
+        self.end(&mut pool);
+        pool.open = pool.open.saturating_sub(1);
+        let most = self.server.options.max_connections.max(1);
+        let result = if is_refusal(&error) && pool.open > 0 {
+            // No room for another connection while there are some: then the
+            // limit is what there is.
+            pool.limit = pool.open.min(pool.limit).max(1);
+            pool.full_at_login = is_about_the_login(&error);
+            None
+        } else if may_be_our_crowd(&pool, &error, most) && crowded(&mut pool) {
+            None
+        } else {
+            pool.crowd = None;
+            if self.ticket.first && self.ticket.generation == pool.generation {
+                if is_refusal(&error) {
+                    // Not for our own connections, so the limit says nothing,
+                    // and the next operation need not try several times.
+                    pool.limit = most;
+                }
+                pool.failed = Some((Instant::now(), error.clone()));
+            }
+            Some(error)
+        };
+        drop(pool);
+        self.server.changed.notify_waiters();
+        result
+    }
+}
+
 impl Drop for Making<'_> {
+    /// Given up (cancelled).
     fn drop(&mut self) {
         if !self.done {
             let mut pool = lock(&self.server.pool);
+            self.end(&mut pool);
             pool.open = pool.open.saturating_sub(1);
             drop(pool);
             self.server.changed.notify_waiters();
@@ -193,11 +310,41 @@ impl Drop for Making<'_> {
     }
 }
 
+/// Whether a refusal with no connection open may come from connections of ours
+/// that are closed: the server is known to have room for few. One that refuses
+/// those too many before the login means the password when it refuses a login.
+fn may_be_our_crowd(pool: &Pool, error: &ConnectError, most: usize) -> bool {
+    is_refusal(error) && pool.limit < most && (pool.full_at_login || !is_about_the_login(error))
+}
+
+/// Notes a refusal that may come from closed connections of ours; whether
+/// there is time for another try.
+fn crowded(pool: &mut Pool) -> bool {
+    let now = Instant::now();
+    let (since, pause) = match &pool.crowd {
+        Some(crowd) => (crowd.since, crowd.pause * CROWDED_GROWTH),
+        None => (now, CROWDED_PAUSE),
+    };
+    let until = now + pause;
+    if until.duration_since(since) > CROWDED_FOR {
+        return false;
+    }
+    pool.crowd = Some(Crowd {
+        since,
+        pause,
+        until,
+    });
+    true
+}
+
 /// What [`Server::next`] found.
 enum Next {
     Free(Box<Conn>, u64),
-    Make(u64),
-    Wait,
+    Make(Ticket),
+    /// For a change, this long at most.
+    Wait(Duration),
+    /// The connection this operation waited for could not be made.
+    Failed(ConnectError),
     /// Nobody will give one back.
     Stuck(usize),
 }
@@ -219,7 +366,12 @@ impl Server {
             pool: Mutex::new(Pool {
                 idle: Vec::new(),
                 open: 0,
+                making: 0,
+                first: false,
                 limit: options.max_connections.max(1),
+                full_at_login: false,
+                crowd: None,
+                failed: None,
                 generation: 0,
                 streams: Vec::new(),
                 readers: Vec::new(),
@@ -295,23 +447,22 @@ impl Server {
         let _one = self.connecting.lock().await;
         *lock(&self.login) = login;
         self.close().await;
-        let generation = {
+        let ticket = {
             let mut pool = lock(&self.pool);
             pool.limit = self.options.max_connections.max(1);
-            pool.open += 1;
-            pool.generation
+            pool.crowd = None;
+            pool.failed = None;
+            // Not as the first one: nobody waits for the user's answers.
+            pool.start_making(false)
         };
-        let mut making = Making {
-            server: self,
-            done: false,
-        };
+        let making = Making::new(self, ticket);
         let (conn, session) = self.make(prompter, true).await?;
-        making.done = true;
+        making.made();
         Ok((
             Lease {
                 server: self.clone(),
                 conn: Some(conn),
-                generation,
+                generation: ticket.generation,
             },
             session,
         ))
@@ -342,14 +493,33 @@ impl Server {
         }
     }
 
-    fn next(&self) -> Next {
+    /// What an operation that waits since `start` can do.
+    fn next(&self, start: Instant) -> Next {
         let mut pool = lock(&self.pool);
         if let Some(conn) = pool.idle.pop() {
             return Next::Free(Box::new(conn), pool.generation);
         }
+        if let Some((at, error)) = &pool.failed
+            && start <= *at
+        {
+            return Next::Failed(error.clone());
+        }
         if pool.open < pool.limit {
-            pool.open += 1;
-            return Next::Make(pool.generation);
+            let first = pool.open == pool.making;
+            if first && pool.first {
+                return Next::Wait(WAIT_STEP);
+            }
+            if let Some(crowd) = &pool.crowd {
+                let now = Instant::now();
+                if now < crowd.until {
+                    return Next::Wait(WAIT_STEP.min(crowd.until - now));
+                }
+                if now.duration_since(crowd.until) > CROWDED_FOR {
+                    // From operations that were cancelled.
+                    pool.crowd = None;
+                }
+            }
+            return Next::Make(pool.start_making(first));
         }
         pool.streams.retain(|stream| stream.strong_count() > 0);
         let here = std::thread::current().id();
@@ -363,7 +533,7 @@ impl Server {
         if held >= pool.open && hopeless == held {
             return Next::Stuck(pool.open);
         }
-        Next::Wait
+        Next::Wait(WAIT_STEP)
     }
 
     /// Takes the connection of a reader that is not in use.
@@ -382,11 +552,11 @@ impl Server {
 
     /// A connection to work with.
     pub(crate) async fn checkout(self: &Arc<Self>) -> Result<Lease, Failure> {
-        let mut tries = 0;
+        let start = Instant::now();
         loop {
             // Registered before looking, so that no change is missed.
             let changed = self.changed.notified();
-            match self.next() {
+            match self.next(start) {
                 Next::Free(conn, generation) => {
                     let mut lease = Lease {
                         server: self.clone(),
@@ -400,35 +570,26 @@ impl Server {
                         return Ok(lease);
                     }
                 }
-                Next::Make(generation) => {
-                    let mut making = Making {
-                        server: self,
-                        done: false,
-                    };
+                Next::Make(ticket) => {
+                    let making = Making::new(self, ticket);
                     let learn = !*lock(&self.known);
                     match self.make(Arc::new(NoPrompter), learn).await {
                         Ok((conn, _)) => {
-                            making.done = true;
+                            making.made();
                             return Ok(Lease {
                                 server: self.clone(),
                                 conn: Some(conn),
-                                generation,
+                                generation: ticket.generation,
                             });
                         }
                         Err(error) => {
-                            drop(making);
-                            if !self.is_one_too_many(&error) {
-                                if tries == CROWDED_TRIES || !self.may_be_our_crowd(&error) {
-                                    return Err(error.into());
-                                }
-                                // The server may not have noticed yet that
-                                // the refused ones are closed.
-                                tries += 1;
-                                tokio::time::sleep(WAIT_STEP).await;
+                            if let Some(error) = making.failed(error) {
+                                return Err(error.into());
                             }
                         }
                     }
                 }
+                Next::Failed(error) => return Err(error.into()),
                 Next::Stuck(open) if !self.suspend_a_reader() => {
                     return Err(Failure::Other(
                         std::io::ErrorKind::ResourceBusy,
@@ -442,34 +603,13 @@ impl Server {
                     ));
                 }
                 Next::Stuck(_) => {}
-                Next::Wait => {
+                Next::Wait(time) => {
                     if !self.suspend_a_reader() {
-                        let _ = tokio::time::timeout(WAIT_STEP, changed).await;
+                        let _ = tokio::time::timeout(time, changed).await;
                     }
                 }
             }
         }
-    }
-
-    /// Whether `error` says that the server has no room for another
-    /// connection while there are some: then the limit is what there is.
-    fn is_one_too_many(&self, error: &ConnectError) -> bool {
-        if !is_refusal(error) {
-            return false;
-        }
-        let mut pool = lock(&self.pool);
-        if pool.open == 0 {
-            return false;
-        }
-        pool.limit = pool.open.min(pool.limit).max(1);
-        true
-    }
-
-    /// Whether a refusal with no connection open may come from attempts of
-    /// ours made at the same time, which the server counted against each
-    /// other: one of them has lowered the limit.
-    fn may_be_our_crowd(&self, error: &ConnectError) -> bool {
-        is_refusal(error) && lock(&self.pool).limit < self.options.max_connections
     }
 
     /// Runs `operation` on a connection; when the connection was lost, once
@@ -575,6 +715,10 @@ fn is_refusal(error: &ConnectError) -> bool {
             | ConnectError::LoginRefused { .. }
             | ConnectError::Closed { .. }
     )
+}
+
+fn is_about_the_login(error: &ConnectError) -> bool {
+    matches!(error, ConnectError::LoginRefused { .. })
 }
 
 /// Closes free connections that are not needed any more and keeps the last

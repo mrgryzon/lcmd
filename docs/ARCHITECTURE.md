@@ -2623,7 +2623,11 @@ library are in the crate documentation, which also describes the rest. In short:
   without tickets is replaced.
 - *A pool per server* (`pool.rs`), as FTP carries one transfer per connection:
   three connections by default, fewer when the server refuses more. An open file
-  that is not being read gives its connection to whoever waits.
+  that is not being read gives its connection to whoever waits. With none open,
+  one operation makes the first and its error is the answer for all that waited,
+  so that they neither refuse each other nor try a wrong password one by one. A
+  server with room for few may still count a closed connection: it is tried
+  again a few times, with growing pauses, for all of them together.
 - *Nothing is lost silently*: a line of a listing that is not understood fails
   the listing; a transfer counts only with the server's final reply and the
   right size; a command never contains a line break.

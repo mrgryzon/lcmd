@@ -1376,6 +1376,155 @@ fn a_server_with_room_for_one_connection_gets_one() {
     }
 }
 
+/// Opens a file on the only connection `server` allows, calls `then`, starts
+/// `count` operations, which have to wait, and closes the file when the server
+/// has refused a second connection; what the operations came to.
+fn crowd(
+    server: &Server,
+    vfs: &FtpVfs,
+    count: usize,
+    then: impl FnOnce(),
+) -> Vec<Result<(), VfsError>> {
+    let file = remote(server.uri("ftp", "/f"));
+    let mut reader = vfs.open_read(&file).unwrap();
+    reader.read_exact(&mut [0; 1000]).unwrap();
+    then();
+    let before = server.connections().2;
+    std::thread::scope(|scope| {
+        let waiting: Vec<_> = (0..count)
+            .map(|_| scope.spawn(|| vfs.stat(&file).map(drop)))
+            .collect();
+        wait_for("a second connection", || server.connections().2 > before);
+        std::thread::sleep(Duration::from_millis(200));
+        drop(reader);
+        waiting
+            .into_iter()
+            .map(|thread| thread.join().unwrap())
+            .collect()
+    })
+}
+
+fn wait_for(what: &str, done: impl Fn() -> bool) {
+    let limit = Instant::now() + Duration::from_secs(30);
+    while !done() {
+        assert!(Instant::now() < limit, "{what} did not come");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// The most connections of a [`crowd`]: the file's, two that were too many, and
+/// four tries for all operations together.
+const CROWD: usize = 7;
+
+#[test]
+fn a_connection_the_server_still_counts_is_waited_for() {
+    for refuse_at_login in [false, true] {
+        let server = server(Style::Facts);
+        server.rule(|rules| {
+            rules.most = 1;
+            rules.refuse_at_login = refuse_at_login;
+            rules.linger = Duration::from_secs(1);
+        });
+        server.put("/f", What::File(pattern(5_000_000)));
+        for result in crowd(&server, &client(), 4, || ()) {
+            result.unwrap();
+        }
+        let total = server.connections().2;
+        assert!(total <= CROWD, "{total}");
+    }
+}
+
+#[test]
+fn a_server_that_stays_full_is_asked_a_few_times_for_all() {
+    let server = server(Style::Facts);
+    server.rule(|rules| rules.most = 1);
+    server.put("/f", What::File(pattern(5_000_000)));
+    let vfs = client();
+    let file = remote(server.uri("ftp", "/f"));
+    let start = Instant::now();
+    let results = crowd(&server, &vfs, 6, || server.rule(|rules| rules.most = 0));
+    assert!(start.elapsed() < Duration::from_secs(10));
+    let full = "accepts no more connections now: Too many connections";
+    for result in results {
+        let error = result.unwrap_err().to_string();
+        assert!(error.contains(full), "{error}");
+    }
+    let total = server.connections().2;
+    assert!(total <= CROWD, "{total}");
+    // Others fill it: one try says so.
+    let error = vfs.stat(&file).unwrap_err().to_string();
+    assert!(error.contains(full), "{error}");
+    assert_eq!(server.connections().2, total + 1);
+    wait_for("the end of the refused one", || server.connections().0 == 0);
+    server.rule(|rules| rules.most = 1);
+    vfs.stat(&file).unwrap();
+}
+
+#[test]
+fn an_operation_that_waits_for_the_server_to_forget_can_be_cancelled() {
+    let server = server(Style::Facts);
+    server.rule(|rules| rules.most = 1);
+    server.put("/f", What::File(pattern(5_000_000)));
+    let vfs = client();
+    let file = remote(server.uri("ftp", "/f"));
+    let mut reader = vfs.open_read(&file).unwrap();
+    reader.read_exact(&mut [0; 1000]).unwrap();
+    server.rule(|rules| rules.most = 0);
+    let cancel = CancelToken::default();
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| vfs.stat_with_cancel(&file, &cancel));
+        wait_for("a second connection", || server.connections().2 > 1);
+        let second = scope.spawn(|| vfs.stat(&file));
+        std::thread::sleep(Duration::from_millis(200));
+        let before = server.connections().2;
+        drop(reader);
+        wait_for("another try", || server.connections().2 > before);
+        cancel.cancel();
+        let error = first.join().unwrap().unwrap_err();
+        assert!(matches!(error, VfsError::Cancelled), "{error}");
+        // The other one does not wait for it.
+        server.rule(|rules| rules.most = 1);
+        second.join().unwrap().unwrap();
+    });
+}
+
+#[test]
+fn a_refused_password_is_not_tried_by_each_operation() {
+    let count = 6;
+    let refused = |result: Result<(), VfsError>| {
+        let error = result.unwrap_err().to_string();
+        assert!(error.contains("refused the login"), "{error}");
+    };
+    // Never accepted, and all start with no connection open.
+    let server = server(Style::Facts);
+    server.rule(|rules| {
+        rules.login = Some(("me", "secret"));
+        rules.greeting_delay = Duration::from_millis(300);
+    });
+    server.put("/f", What::File(pattern(5_000_000)));
+    let vfs = client();
+    let file = remote(server.uri("ftp", "/f"));
+    std::thread::scope(|scope| {
+        for _ in 0..count {
+            scope.spawn(|| refused(vfs.stat(&file).map(drop)));
+        }
+    });
+    // One for all; one more for each that started late.
+    let tried = server.count("PASS");
+    assert!(tried < count, "{tried}");
+
+    // Not accepted any more, by a server that refuses a connection too many
+    // before the login: this is about the password.
+    let server = self::server(Style::Facts);
+    server.rule(|rules| rules.most = 1);
+    server.put("/f", What::File(pattern(5_000_000)));
+    let results = crowd(&server, &client(), count, || {
+        server.rule(|rules| rules.login = Some(("me", "secret")));
+    });
+    results.into_iter().for_each(refused);
+    assert_eq!(server.count("PASS"), 2);
+}
+
 #[test]
 fn free_connections_are_closed_and_the_last_one_kept_alive() {
     let server = server(Style::Facts);

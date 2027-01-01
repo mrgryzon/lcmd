@@ -79,6 +79,11 @@ pub struct Rules {
     pub most: usize,
     /// Refuse the one too many at the login (`530`), not at the greeting.
     pub refuse_at_login: bool,
+    /// A connection that was closed, a refused one as well, counts for so much
+    /// longer.
+    pub linger: Duration,
+    /// How long a connection waits for its greeting or its refusal.
+    pub greeting_delay: Duration,
     /// Raw answers instead of doing the command, by its verb: `(verb, answer,
     /// how often)`.
     pub answers: Vec<(&'static str, Vec<u8>, usize)>,
@@ -125,6 +130,8 @@ impl Default for Rules {
             greeting: "220 Ready",
             most: 10,
             refuse_at_login: false,
+            linger: Duration::ZERO,
+            greeting_delay: Duration::ZERO,
             answers: Vec::new(),
             lying_pasv: false,
             v6: false,
@@ -312,6 +319,11 @@ impl Server {
                         }
                         let _ = session.serve();
                         session.control.close();
+                        let linger = session.rules().linger;
+                        if !linger.is_zero() {
+                            session.control = Wire::Gone;
+                            std::thread::sleep(linger);
+                        }
                         session.state.lock().unwrap().open -= 1;
                     });
                 }
@@ -724,6 +736,7 @@ impl Session {
             self.protected = true;
         }
         let too_many = self.state.lock().unwrap().open > rules.most;
+        std::thread::sleep(rules.greeting_delay);
         if too_many && !rules.refuse_at_login {
             return self.say("421 Too many connections");
         }
