@@ -896,9 +896,12 @@ impl LcmdWindow {
             let (path, sender) = (path.clone(), self.controller().sender.clone());
             let window: glib::SendWeakRef<Self> = self.downgrade().into();
             std::thread::spawn(move || {
-                crate::window::slow_loads::watch_local(window, sender, &path, side, tab_id, r#gen);
+                crate::window::slow_loads::watch_local_again(
+                    window, &sender, &path, side, tab_id, r#gen,
+                );
             });
         }
+        // It looks for changes by itself as it starts.
         self.watch_remote(side, tab_id, location, r#gen);
     }
 }

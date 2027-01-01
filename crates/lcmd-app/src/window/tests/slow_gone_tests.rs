@@ -215,6 +215,76 @@ fn escape_cancels_a_stalled_read_and_goes_back() {
     h.wait("right panel", &|| h.names(Side::Right).len() == 2);
 }
 
+/// What changes in the folder that stays shown while another one is opened is
+/// there after the cancel, with the cursor, the marks and the view as after a
+/// cancel without changes.
+#[test]
+#[ignore = "requires isolated X11 and a dedicated GTK thread"]
+fn changes_during_a_cancelled_opening_are_shown() {
+    let h = Harness::new("slowmissed");
+    let folder = h.left.join("a");
+    for number in 0..200 {
+        std::fs::write(folder.join(format!("f{number:03}")), "x").unwrap();
+    }
+    std::fs::create_dir(folder.join("slow")).unwrap();
+    h.go(&folder);
+    h.wait("rows", &|| h.names(Side::Left).len() == 202);
+    let key = |name: &str| lcmd_core::EntryKey {
+        location: Location::local(folder.join(name)),
+        name: name.into(),
+    };
+    h.window.dispatch(Msg::ToggleMarkEntry(key("f090")));
+    h.window.dispatch(Msg::SetCursor(Some(key("f100"))));
+    let slow = Location::local(folder.join("slow"));
+    h.stalled(&slow);
+    let scroll = h.window.panel(Side::Left).view().vadjustment().unwrap();
+    let cancelled_after = |change: &dyn Fn()| {
+        h.window.dispatch(Msg::Navigate(slow.clone()));
+        h.wait("loading page", &|| h.page() == "loading");
+        change();
+        // Longer than a watcher takes to report it.
+        Harness::pump(Duration::from_millis(700));
+        h.window
+            .panel(Side::Left)
+            .loading_cancel_button()
+            .emit_clicked();
+        h.listed(Side::Left, &folder);
+    };
+    cancelled_after(&|| ());
+    h.wait("the cursor row", &|| scroll.value() > 1000.0);
+    Harness::pump(Duration::from_millis(500));
+    let place = scroll.value();
+
+    cancelled_after(&|| {
+        std::fs::write(folder.join("new.txt"), "x").unwrap();
+        std::fs::remove_file(folder.join("f199")).unwrap();
+        std::fs::write(folder.join("f150"), "longer").unwrap();
+    });
+    h.wait("the changes", &|| {
+        let entries = h.window.panel(Side::Left).entries();
+        let size = |name: &str| {
+            entries
+                .iter()
+                .find(|entry| entry.name == name)
+                .and_then(|entry| entry.size)
+        };
+        size("new.txt") == Some(1) && size("f199").is_none() && size("f150") == Some(6)
+    });
+    Harness::pump(Duration::from_millis(300));
+    assert_eq!(h.cursor().as_deref(), Some("f100"));
+    h.window.with_active_tab(Side::Left, |tab| {
+        assert_eq!(tab.marks.len(), 1);
+        assert!(tab.marks.contains(&key("f090")));
+    });
+    let now = scroll.value();
+    assert!((now - place).abs() < 1.0, "{place} -> {now}");
+    // And it is watched again.
+    std::fs::write(folder.join("later.txt"), "x").unwrap();
+    h.wait("watched", &|| {
+        h.names(Side::Left).contains(&"later.txt".to_owned())
+    });
+}
+
 #[test]
 #[ignore = "requires isolated X11 and a dedicated GTK thread"]
 fn the_cancel_button_goes_back() {

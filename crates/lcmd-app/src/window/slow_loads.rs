@@ -200,17 +200,7 @@ pub(super) fn watch_local(
         move || {
             let (window, sender, path) = (window.clone(), sender.clone(), path.clone());
             std::thread::spawn(move || {
-                if path.is_dir() {
-                    watch_local(window, sender.clone(), &path, side, tab_id, r#gen);
-                }
-                // What changed meanwhile, also the folder being gone.
-                let _ = sender.send(Msg::WatchChanged {
-                    side,
-                    tab_id,
-                    r#gen,
-                    paths: Vec::new(),
-                    rescan: true,
-                });
+                watch_local_again(window, &sender, &path, side, tab_id, r#gen);
             });
         }
     };
@@ -236,6 +226,28 @@ pub(super) fn watch_local(
                 }),
             );
         }
+    });
+}
+
+/// [`watch_local`] for a listing that was not watched for a while: what changed
+/// in the meantime, also the folder being gone, is then looked for.
+pub(super) fn watch_local_again(
+    window: glib::SendWeakRef<LcmdWindow>,
+    sender: &crate::window::msg_channel::MsgSender,
+    path: &std::path::Path,
+    side: Side,
+    tab_id: u64,
+    r#gen: u64,
+) {
+    if path.is_dir() {
+        watch_local(window, sender.clone(), path, side, tab_id, r#gen);
+    }
+    let _ = sender.send(Msg::WatchChanged {
+        side,
+        tab_id,
+        r#gen,
+        paths: Vec::new(),
+        rescan: true,
     });
 }
 
