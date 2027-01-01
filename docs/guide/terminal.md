@@ -140,9 +140,10 @@ follow, whenever the shell has started a program that still runs.
 
 ### Which shell
 
-On Linux the shell is your `$SHELL`, or `/bin/sh`. On Windows it is PowerShell 7
-(`pwsh.exe`) if found on `PATH` or in `Program Files\PowerShell\7`, else
-Windows PowerShell, else `cmd.exe` (`%ComSpec%`).
+On Linux the shell is your `$SHELL`, or `/bin/sh`; in the Flatpak it is Bash.
+On Windows it is PowerShell 7 (`pwsh.exe`) if found on `PATH` or in
+`Program Files\PowerShell\7`, else Windows PowerShell, else `cmd.exe`
+(`%ComSpec%`).
 
 Preferences > Terminal > "Shell" chooses another one: an installed shell from
 the list, or "Other…" for any command, with arguments if you need them. The

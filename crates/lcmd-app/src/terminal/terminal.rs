@@ -33,6 +33,8 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gtk::prelude::*;
+#[cfg(not(windows))]
+use lcmd_core::platform::PlatformServices;
 use lcmd_core::platform::blockers::TerminalFolder;
 use lcmd_core::wsl::Message;
 use lcmd_core::{Location, TerminalColorScheme, TerminalConfig};
@@ -1393,16 +1395,32 @@ fn shell_argv(config: &TerminalConfig) -> Result<Vec<String>, TerminalError> {
     Ok(argv)
 }
 
-/// The shell when none is configured: `$SHELL` or `/bin/sh`; on Windows
-/// PowerShell 7, Windows PowerShell or the command interpreter.
+/// The shell when none is configured: `$SHELL` or `/bin/sh`, in the Flatpak
+/// Bash (see [`unix_shell`]); on Windows PowerShell 7, Windows PowerShell or the
+/// command interpreter.
 #[cfg(not(windows))]
 fn default_shell() -> Result<String, TerminalError> {
-    match std::env::var("SHELL") {
-        Ok(shell) => Ok(shell),
-        Err(std::env::VarError::NotPresent) => Ok("/bin/sh".into()),
+    let variable = match std::env::var("SHELL") {
+        Ok(shell) => Some(shell),
+        Err(std::env::VarError::NotPresent) => None,
         Err(std::env::VarError::NotUnicode(_)) => {
-            Err(TerminalError::InvalidInput(gettext("$SHELL is not UTF-8")))
+            return Err(TerminalError::InvalidInput(gettext("$SHELL is not UTF-8")));
         }
+    };
+    let sandboxed = lcmd_gio::GioPlatform.capabilities().flatpak_sandbox;
+    Ok(unix_shell(variable, sandboxed))
+}
+
+/// `variable` is `$SHELL`. Flatpak sets it to `/bin/sh` for every application,
+/// whatever the user's shell is. That is Bash there, but started as `sh` it gets
+/// no integration: the panel would not follow a `cd` and a failed command would
+/// not show its output.
+#[cfg_attr(windows, allow(dead_code))]
+fn unix_shell(variable: Option<String>, sandboxed: bool) -> String {
+    match variable {
+        Some(shell) if !(sandboxed && shell == "/bin/sh") => shell,
+        _ if sandboxed => "/bin/bash".into(),
+        _ => "/bin/sh".into(),
     }
 }
 
@@ -1589,6 +1607,18 @@ mod tests {
     use std::os::unix::ffi::OsStringExt;
     use std::process::Command;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn the_shell_of_the_flatpak_is_bash() {
+        let shell =
+            |variable: Option<&str>, sandboxed| unix_shell(variable.map(str::to_owned), sandboxed);
+        assert_eq!(shell(Some("/bin/sh"), true), "/bin/bash");
+        assert_eq!(shell(None, true), "/bin/bash");
+        assert_eq!(shell(Some("/usr/bin/zsh"), true), "/usr/bin/zsh");
+        assert_eq!(shell(Some("/bin/sh"), false), "/bin/sh");
+        assert_eq!(shell(None, false), "/bin/sh");
+        assert_eq!(shell(Some("/bin/fish"), false), "/bin/fish");
+    }
 
     #[test]
     fn quotes_are_literal_shell_words() {

@@ -17,6 +17,9 @@
   before.
 - On Windows, a panel showing a folder on a network share updates by itself
   again after the share was away for a while.
+- Flatpak: the terminal panel starts Bash, not `/bin/sh`, unless you chose a
+  shell: the panel follows a `cd` typed there again, and a command that failed
+  shows its output.
 - Split, Combine, Encode, Decode and checksum files no longer let other people
   read what is made from a file that only you may read. On Linux, what they
   write has no more rights than its sources.
