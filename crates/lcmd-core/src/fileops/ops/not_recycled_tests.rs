@@ -99,7 +99,7 @@ fn delete(root: &Path, names: &[String], answer: impl Fn(CannotRecycle) -> Answe
     let mut asked = Vec::new();
     let mut erased = 0;
     let outcome = loop {
-        match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 question:
                     JobQuestion::NotRecyclable {

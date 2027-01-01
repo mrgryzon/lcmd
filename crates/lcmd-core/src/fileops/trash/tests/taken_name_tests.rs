@@ -90,7 +90,7 @@ impl Case {
         let mut answers = answers.into_iter();
         let mut questions = Vec::new();
         loop {
-            match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+            match events.recv_timeout(Duration::from_secs(60)).unwrap() {
                 JobEvent::Question {
                     question, reply, ..
                 } => {

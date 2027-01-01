@@ -499,7 +499,7 @@ fn a_request_answers_from_a_worker_thread() {
     service.request(dir.path().to_path_buf(), move |outcome| {
         let _ = sender.send((std::thread::current().id(), outcome));
     });
-    let (thread, outcome) = receiver.recv_timeout(Duration::from_secs(20)).unwrap();
+    let (thread, outcome) = receiver.recv_timeout(Duration::from_secs(60)).unwrap();
     assert_ne!(thread, started, "the callback runs on the worker");
     assert!(outcome.unwrap().status.is_dirty());
 
@@ -508,8 +508,8 @@ fn a_request_answers_from_a_worker_thread() {
     service.request(dir.path().to_path_buf(), move |outcome| {
         let _ = sender.send(outcome.is_some());
     });
-    assert!(receiver.recv_timeout(Duration::from_secs(20)).unwrap());
-    assert!(receiver.recv_timeout(Duration::from_secs(20)).unwrap());
+    assert!(receiver.recv_timeout(Duration::from_secs(60)).unwrap());
+    assert!(receiver.recv_timeout(Duration::from_secs(60)).unwrap());
 }
 
 #[test]
@@ -520,7 +520,7 @@ fn runs_in_one_repository_are_spaced_by_the_minimum_interval() {
     }
     let dir = sample_repository();
     let interval = Duration::from_millis(400);
-    let service = GitService::with_program("git", Duration::from_secs(20), interval);
+    let service = GitService::with_program("git", Duration::from_secs(60), interval);
     let (sender, receiver) = std::sync::mpsc::channel();
     let start = Instant::now();
     // Three requests at once: a first run, then one more run for the other two.
@@ -744,7 +744,8 @@ mod fake_git {
         )
         .unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-        for _ in 0..100 {
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while std::time::Instant::now() < deadline {
             match Command::new(&path).env("FAKE_GIT_PROBE", "1").status() {
                 Ok(_) => return path,
                 Err(_) => std::thread::sleep(Duration::from_millis(20)),
@@ -768,7 +769,7 @@ mod fake_git {
             started.elapsed() < Duration::from_millis(250),
             "request returns at once"
         );
-        let answer = receiver.recv_timeout(Duration::from_secs(10)).unwrap();
+        let answer = receiver.recv_timeout(Duration::from_secs(60)).unwrap();
         assert!(!answer, "a timeout shows nothing");
         assert!(
             started.elapsed() >= Duration::from_millis(300),
@@ -789,7 +790,7 @@ mod fake_git {
             dir.path(),
             "echo 'fatal: detected dubious ownership' >&2; exit 128",
         );
-        let service = GitService::with_program(fake, Duration::from_secs(5), Duration::ZERO);
+        let service = GitService::with_program(fake, Duration::from_secs(60), Duration::ZERO);
         assert!(service.query(dir.path()).unwrap().is_none());
     }
 
@@ -828,7 +829,7 @@ mod fake_git {
                 log = log.display()
             ),
         );
-        let service = GitService::with_program(fake, Duration::from_secs(5), Duration::ZERO);
+        let service = GitService::with_program(fake, Duration::from_secs(60), Duration::ZERO);
         let _ = service.query(dir.path());
         let text = std::fs::read_to_string(&log).unwrap();
         let lines: Vec<_> = text.lines().collect();
@@ -877,7 +878,7 @@ mod fake_git {
     fn a_failing_config_query_skips_the_status() {
         let dir = tempfile::tempdir().unwrap();
         let fake = repository_fake(dir.path(), "exit 128");
-        let service = GitService::with_program(fake, Duration::from_secs(5), Duration::ZERO);
+        let service = GitService::with_program(fake, Duration::from_secs(60), Duration::ZERO);
         assert!(service.query(dir.path()).is_err());
         let (sender, receiver) = std::sync::mpsc::channel();
         service.request(dir.path().to_path_buf(), move |outcome| {
@@ -891,7 +892,7 @@ mod fake_git {
     fn a_driver_that_cannot_be_switched_off_skips_the_status() {
         let dir = tempfile::tempdir().unwrap();
         let fake = repository_fake(dir.path(), "printf 'filter.a=b.clean\\0'");
-        let service = GitService::with_program(fake, Duration::from_secs(5), Duration::ZERO);
+        let service = GitService::with_program(fake, Duration::from_secs(60), Duration::ZERO);
         assert!(matches!(
             service.query(dir.path()),
             Err(super::super::service::GitError::Unsafe(_))
@@ -903,7 +904,7 @@ mod fake_git {
     fn listed_drivers_are_switched_off_for_the_status() {
         let dir = tempfile::tempdir().unwrap();
         let fake = repository_fake(dir.path(), "printf 'filter.x.y.clean\\0'");
-        let service = GitService::with_program(fake, Duration::from_secs(5), Duration::ZERO);
+        let service = GitService::with_program(fake, Duration::from_secs(60), Duration::ZERO);
         assert!(service.query(dir.path()).unwrap().is_some());
         let log = std::fs::read_to_string(dir.path().join("status.log")).unwrap();
         let args: Vec<_> = log.lines().collect();

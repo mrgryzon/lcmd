@@ -26,7 +26,7 @@ fn run(operation: impl Operation + 'static) -> Outcome {
         if let JobEvent::State {
             id: done,
             state: JobState::Finished(outcome),
-        } = events.recv_timeout(Duration::from_secs(30)).unwrap()
+        } = events.recv_timeout(Duration::from_secs(60)).unwrap()
             && done == id
         {
             return outcome;

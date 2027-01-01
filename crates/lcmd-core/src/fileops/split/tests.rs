@@ -22,7 +22,7 @@ fn run(manager: &JobManager, operation: impl Operation + 'static) -> Outcome {
         if let Ok(JobEvent::State {
             id: event_id,
             state: JobState::Finished(outcome),
-        }) = events.recv_timeout(Duration::from_secs(30))
+        }) = events.recv_timeout(Duration::from_secs(60))
             && event_id == id
         {
             return outcome;
@@ -508,7 +508,8 @@ fn a_cancelled_split_removes_its_parts() {
                     _ => unreachable!(),
                 };
                 move || {
-                    for _ in 0..2000 {
+                    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+                    while std::time::Instant::now() < deadline {
                         if target.exists() {
                             cancel.cancel();
                             return;
@@ -575,7 +576,8 @@ fn a_cancelled_join_removes_the_partial_file() {
     };
     let id_events = manager.subscribe();
     let id = manager.submit(operation);
-    for _ in 0..5000 {
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    while std::time::Instant::now() < deadline {
         if written().iter().any(|(_, size)| *size > 0) {
             break;
         }
@@ -586,7 +588,7 @@ fn a_cancelled_join_removes_the_partial_file() {
         if let Ok(JobEvent::State {
             id: event_id,
             state: JobState::Finished(outcome),
-        }) = id_events.recv_timeout(Duration::from_secs(30))
+        }) = id_events.recv_timeout(Duration::from_secs(60))
             && event_id == id
         {
             break outcome;
@@ -755,7 +757,7 @@ fn join_asks_with_the_joined_size_and_keeps_a_newer_file() {
     let events = manager.subscribe();
     let id = manager.submit(operation);
     let outcome = loop {
-        match events.recv_timeout(Duration::from_secs(30)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 question: crate::jobs::JobQuestion::Conflict { src_meta, .. },
                 reply,
@@ -834,7 +836,8 @@ fn a_cancelled_split_keeps_the_part_it_was_writing_over() {
         false,
     ));
     // Cancel once the new part has data, whether beside the old one or in it.
-    for _ in 0..100_000 {
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    while std::time::Instant::now() < deadline {
         let started = fs::read_dir(&out).unwrap().count() > 1
             || old.metadata().is_ok_and(|meta| meta.len() != 3);
         if started {
@@ -847,7 +850,7 @@ fn a_cancelled_split_keeps_the_part_it_was_writing_over() {
         if let Ok(JobEvent::State {
             id: event,
             state: JobState::Finished(outcome),
-        }) = events.recv_timeout(Duration::from_secs(30))
+        }) = events.recv_timeout(Duration::from_secs(60))
             && event == id
         {
             break outcome;

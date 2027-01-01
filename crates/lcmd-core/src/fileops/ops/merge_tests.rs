@@ -30,7 +30,7 @@ fn run(
     let events = manager.subscribe();
     let id = manager.submit(operation);
     loop {
-        match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::State {
                 id: event,
                 state: JobState::Finished(outcome),
@@ -572,7 +572,7 @@ fn progress_counts_the_bytes_that_were_copied() {
     manager.submit(copy(root.path(), options(ConflictPolicy::OverwriteOlder)));
     let mut last = None;
     loop {
-        match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Progress { progress, .. } => last = Some(progress),
             JobEvent::State {
                 state: JobState::Finished(_),

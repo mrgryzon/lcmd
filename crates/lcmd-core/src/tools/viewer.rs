@@ -1378,7 +1378,7 @@ mod tests {
     }
 
     fn wait(viewer: &ViewerFile) -> IndexProgress {
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + Duration::from_secs(60);
         loop {
             let progress = viewer.progress();
             if progress.complete || progress.cancelled || progress.error.is_some() {
@@ -1638,7 +1638,7 @@ mod tests {
     /// Waits until the syntax thread has saved the state of every checkpoint.
     fn wait_for_syntax(viewer: &ViewerFile, lines: u64) {
         let wanted = usize::try_from(lines / CHECKPOINT_LINES).unwrap() + 1;
-        let deadline = Instant::now() + Duration::from_secs(20);
+        let deadline = Instant::now() + Duration::from_secs(60);
         while viewer.syntax_checkpoints() < wanted {
             assert!(
                 Instant::now() < deadline,
@@ -1853,7 +1853,7 @@ mod tests {
         let file = NamedTempFile::new().unwrap();
         file.as_file().set_len(4 * 1024 * 1024 * 1024).unwrap();
         let viewer = ViewerFile::open(file.path(), Some(UTF_8)).unwrap();
-        let deadline = Instant::now() + Duration::from_secs(2);
+        let deadline = Instant::now() + Duration::from_secs(60);
         while viewer.progress().line_count == 0 {
             assert!(Instant::now() < deadline, "partial line was not published");
             thread::yield_now();

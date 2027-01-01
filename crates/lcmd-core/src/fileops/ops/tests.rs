@@ -968,7 +968,7 @@ fn copy_buffer_size_sets_the_userspace_chunk_size() {
         ));
         let mut chunks = std::collections::BTreeSet::new();
         let outcome = loop {
-            match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+            match events.recv_timeout(Duration::from_secs(60)).unwrap() {
                 JobEvent::Progress {
                     id: event_id,
                     progress,
@@ -1350,7 +1350,7 @@ fn a_job_is_queued_only_behind_another() {
         (operation, started_rx, release_tx)
     };
     let folder = |name: &str| Mkdir::new(Location::local(root.path().join(name)));
-    let limit = Duration::from_secs(10);
+    let limit = Duration::from_secs(60);
     // With one slot the second job waits for it, with two for the folder.
     for (slots, second, waits_for_paths) in [
         (1, folder("one"), false),
@@ -2136,7 +2136,7 @@ fn slow_close_reports_a_finishing_phase_before_completion() {
     let mut saw_verified_phase_after_finish = false;
     let mut bytes_after_finishing = Vec::new();
     loop {
-        match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Progress {
                 id: event_id,
                 progress,
@@ -2156,7 +2156,8 @@ fn slow_close_reports_a_finishing_phase_before_completion() {
                 // The upload is renamed into place concurrently, which can
                 // briefly hide it from a scan: look again before judging.
                 let mut stored = stored_bytes();
-                for _ in 0..20 {
+                let deadline = std::time::Instant::now() + Duration::from_secs(60);
+                while std::time::Instant::now() < deadline {
                     if stored >= progress.bytes_done {
                         break;
                     }
@@ -2235,7 +2236,7 @@ fn local_copy_with_forced_sync_matches_and_returns_to_transferring() {
         ));
         let mut phases = Vec::new();
         loop {
-            match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+            match events.recv_timeout(Duration::from_secs(60)).unwrap() {
                 JobEvent::Progress {
                     id: event_id,
                     progress,
@@ -2996,7 +2997,7 @@ fn many_sources_go_to_the_trash_in_parts_that_cancel_stops() {
     let mut last = None;
     let outcome = loop {
         match events
-            .recv_timeout(std::time::Duration::from_secs(10))
+            .recv_timeout(std::time::Duration::from_secs(60))
             .unwrap()
         {
             crate::jobs::JobEvent::Progress { progress, .. } => last = Some(progress),

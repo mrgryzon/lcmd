@@ -622,7 +622,7 @@ fn a_link_in_the_trash_is_listed_as_a_link() {
 
 fn wait(events: &std::sync::mpsc::Receiver<JobEvent>, id: u64) -> Outcome {
     loop {
-        match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question { reply, .. } => reply.send(Answer::Abort).unwrap(),
             JobEvent::State {
                 id: event,

@@ -123,14 +123,12 @@ impl Attempt<'_> {
             reason,
         };
         let port = self.key.port_or_default();
-        let addresses: Vec<SocketAddr> = timeout(
-            self.limits.connect,
-            tokio::net::lookup_host((self.key.host.as_str(), port)),
-        )
-        .await
-        .map_err(|_| ConnectError::TimedOut)?
-        .map_err(|_| unreachable(lcmd_core::network::name_lookup_failed()))?
-        .collect();
+        let lookup = tokio::net::lookup_host((self.key.host.as_str(), port));
+        // A lookup that takes too long has not reached the server either.
+        let Ok(Ok(found)) = timeout(self.limits.connect, lookup).await else {
+            return Err(unreachable(lcmd_core::network::name_lookup_failed()));
+        };
+        let addresses: Vec<SocketAddr> = found.collect();
         // Every address gets its share of the time, so that one that does not
         // answer (IPv6 without a route) leaves some for the next.
         let count = u32::try_from(addresses.len().clamp(1, 8)).unwrap_or(1);

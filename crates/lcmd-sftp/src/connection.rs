@@ -9,6 +9,7 @@
 //! and passwords only pass through [`Secret`]s; decrypted keys stay in
 //! memory for reconnections and are never written anywhere.
 
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -306,15 +307,6 @@ fn io_reason(error: &russh::Error) -> Option<String> {
     }
 }
 
-/// Why `host` could not be reached: that its name gives no address, if so,
-/// else `reason`. The connection's error does not tell the two apart.
-async fn unreachable_reason(host: &str, port: u16, reason: String, limit: Duration) -> String {
-    match tokio::time::timeout(limit, tokio::net::lookup_host((host, port))).await {
-        Ok(Err(_)) => lcmd_core::network::name_lookup_failed(),
-        _ => reason,
-    }
-}
-
 /// Connects, checks the host key and logs in; then opens the SFTP channel.
 pub(crate) async fn connect(attempt: Attempt<'_>) -> Result<(Conn, LoggedIn), ConnectError> {
     let Attempt {
@@ -373,10 +365,20 @@ pub(crate) async fn connect(attempt: Attempt<'_>) -> Result<(Conn, LoggedIn), Co
         verifier: verifier.clone(),
         closed: closed.clone(),
     };
+    // Looked up on its own: a lookup that fails or takes too long has not
+    // reached the server, and the connection's error would not say so.
+    let found = tokio::time::timeout(timeout, tokio::net::lookup_host((host.as_str(), port))).await;
+    let Ok(Ok(found)) = found else {
+        return Err(ConnectError::Unreachable {
+            host: shown,
+            reason: lcmd_core::network::name_lookup_failed(),
+        });
+    };
+    let addresses: Vec<SocketAddr> = found.collect();
     // The TCP connection and the key exchange are bounded by the timeout,
     // except while the user answers the host key question (they may take
     // their time; the caller's cancel token ends it).
-    let connecting = russh::client::connect(config, (host.as_str(), port), client);
+    let connecting = russh::client::connect(config, &addresses[..], client);
     let connected = within_timeout(connecting, timeout, &verifier).await;
     let mut handle = match connected {
         None if verifier.outcome().is_none() => return Err(ConnectError::TimedOut),
@@ -389,7 +391,7 @@ pub(crate) async fn connect(attempt: Attempt<'_>) -> Result<(Conn, LoggedIn), Co
             return Err(match io_reason(&error) {
                 Some(reason) => ConnectError::Unreachable {
                     host: shown,
-                    reason: unreachable_reason(&host, port, reason, timeout).await,
+                    reason,
                 },
                 None => ConnectError::Protocol(error.to_string()),
             });

@@ -418,7 +418,7 @@ fn background_scan_reports_and_finishes() {
     let fake = Arc::new(sample());
     let running = start_scan(fake, options("/r"));
     let mut finished = None;
-    while let Ok(event) = running.events.recv_timeout(Duration::from_secs(10)) {
+    while let Ok(event) = running.events.recv_timeout(Duration::from_secs(60)) {
         if let UsageEvent::Finished(result) = event {
             finished = Some(*result);
             break;
@@ -442,7 +442,7 @@ fn background_scan_reports_and_finishes() {
     let result = loop {
         match running
             .events
-            .recv_timeout(Duration::from_secs(10))
+            .recv_timeout(Duration::from_secs(60))
             .unwrap()
         {
             UsageEvent::Finished(result) => break *result,

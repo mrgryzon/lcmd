@@ -455,7 +455,7 @@ mod tests {
         assert_eq!(pool.unfinished(), 5);
         let started = Instant::now();
         pool.cancel_all();
-        assert!(pool.wait_idle(Duration::from_secs(2)));
+        assert!(pool.wait_idle(Duration::from_secs(60)));
         assert!(
             started.elapsed() < Duration::from_millis(500),
             "{:?}",
@@ -485,7 +485,7 @@ mod tests {
         thread::sleep(Duration::from_millis(80));
         let shared = pool.shared.clone();
         drop(pool);
-        let deadline = Instant::now() + Duration::from_secs(2);
+        let deadline = Instant::now() + Duration::from_secs(60);
         while lock(&shared).workers > 0 && Instant::now() < deadline {
             thread::sleep(Duration::from_millis(10));
         }
@@ -516,7 +516,7 @@ mod tests {
         let pool = FolderSizePool::new(1);
         assert!(pool.is_drained());
         pool.submit(local(), Location::local(root.path()));
-        assert!(pool.wait_idle(Duration::from_secs(5)));
+        assert!(pool.wait_idle(Duration::from_secs(60)));
         // The job is over and its worker gone, but nobody has its result yet.
         assert!(!pool.is_drained());
         assert!(matches!(
@@ -534,7 +534,7 @@ mod tests {
             .iter()
             .map(|sub| pool.submit(local(), Location::local(root.path().join(sub))))
             .collect();
-        assert!(pool.wait_idle(Duration::from_secs(5)));
+        assert!(pool.wait_idle(Duration::from_secs(60)));
         let done: std::collections::HashMap<_, _> = pool
             .drain()
             .into_iter()

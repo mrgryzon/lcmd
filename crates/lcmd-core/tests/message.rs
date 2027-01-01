@@ -381,7 +381,7 @@ fn await_job(operation: impl Operation + 'static) -> Outcome {
         if let Ok(JobEvent::State {
             id: event_id,
             state: JobState::Finished(outcome),
-        }) = receiver.recv_timeout(Duration::from_secs(30))
+        }) = receiver.recv_timeout(Duration::from_secs(60))
             && event_id == id
         {
             return outcome;

@@ -354,6 +354,23 @@ fn a_name_that_cannot_be_looked_up_is_said() {
 }
 
 #[test]
+fn a_name_lookup_that_takes_too_long_is_said() {
+    let vfs = backend(SshSettings::defaults(None, AgentSource::None));
+    // No time at all: as with a name server that does not answer.
+    vfs.set_connect_timeout(Duration::ZERO);
+    let error = connect(
+        &vfs,
+        "sftp://me@lcmd-nonexistent.invalid/",
+        Login::default(),
+        &Scripted::new(Vec::new()),
+    )
+    .unwrap_err();
+    assert!(matches!(error, ConnectError::Unreachable { .. }), "{error}");
+    let expected = lcmd_core::network::name_lookup_failed();
+    assert!(error.to_string().ends_with(&expected), "{error}");
+}
+
+#[test]
 fn a_password_is_asked_until_it_is_right_and_kept_for_reconnecting() {
     let Some(server) = Server::start("password", Style::Password) else {
         return;

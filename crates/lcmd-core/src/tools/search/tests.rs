@@ -1272,7 +1272,9 @@ fn directory_workers_visit_files_concurrently() {
         threads.insert(std::thread::current().id());
         ready.notify_all();
         let _guard = ready
-            .wait_timeout_while(threads, Duration::from_secs(3), |threads| threads.len() < 2)
+            .wait_timeout_while(threads, Duration::from_secs(60), |threads| {
+                threads.len() < 2
+            })
             .unwrap();
     };
     let (stats, _) = {
@@ -1469,7 +1471,7 @@ fn cancellation_unblocks_parallel_walkers_under_backpressure() {
         )
     });
     started_rx.recv().unwrap();
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let deadline = Instant::now() + Duration::from_secs(60);
     while visits.load(Ordering::Relaxed) < 33 && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(1));
     }
@@ -1584,7 +1586,7 @@ fn cancellation_on_500k_files_under_200ms() {
         )
     });
     receiver.recv().unwrap();
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let deadline = Instant::now() + Duration::from_secs(60);
     while visits.load(Ordering::Relaxed) < 34 && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(1));
     }

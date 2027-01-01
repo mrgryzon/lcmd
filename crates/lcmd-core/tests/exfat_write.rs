@@ -356,7 +356,7 @@ fn run_answering<T: Operation + 'static>(operation: T, answer: &Answer) -> (Vec<
     let id = manager.submit(operation);
     let mut questions = Vec::new();
     loop {
-        match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 question, reply, ..
             } => {

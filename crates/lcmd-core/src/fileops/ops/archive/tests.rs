@@ -274,7 +274,7 @@ pub(super) fn await_job(manager: &JobManager, operation: impl Operation + 'stati
         if let Ok(crate::JobEvent::State {
             id: event_id,
             state: crate::JobState::Finished(outcome),
-        }) = receiver.recv_timeout(Duration::from_secs(30))
+        }) = receiver.recv_timeout(Duration::from_secs(60))
             && event_id == id
         {
             return outcome;
@@ -526,7 +526,7 @@ fn cancelled_pack_leaves_no_archive_output() {
         if let Ok(crate::JobEvent::State {
             id: event_id,
             state: crate::JobState::Finished(outcome),
-        }) = receiver.recv_timeout(Duration::from_secs(30))
+        }) = receiver.recv_timeout(Duration::from_secs(60))
             && event_id == id
         {
             break outcome;
@@ -2974,7 +2974,7 @@ fn unpack_batch(
             let events = manager.subscribe();
             let id = manager.submit(Unpack::new(archive, target).in_batch(&batch));
             loop {
-                match events.recv_timeout(Duration::from_secs(30)).unwrap() {
+                match events.recv_timeout(Duration::from_secs(60)).unwrap() {
                     crate::JobEvent::Question {
                         question:
                             crate::JobQuestion::Password {

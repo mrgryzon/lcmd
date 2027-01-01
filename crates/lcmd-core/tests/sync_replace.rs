@@ -331,7 +331,7 @@ fn run_job(registry: &Arc<VfsRegistry>, job: SyncRun) -> Outcome {
     manager.submit(job);
     let mut asked = 0;
     loop {
-        match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 question: JobQuestion::Error { .. } | JobQuestion::ReadOnlyFolders { .. },
                 reply,

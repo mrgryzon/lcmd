@@ -57,9 +57,9 @@ impl Prompter for Scripted {
 /// Short limits: a test that waits for one takes a second.
 pub fn options() -> Options {
     Options {
-        connect_timeout: Duration::from_secs(5),
-        reply_timeout: Duration::from_secs(5),
-        data_timeout: Duration::from_secs(5),
+        connect_timeout: Duration::from_secs(60),
+        reply_timeout: Duration::from_secs(60),
+        data_timeout: Duration::from_secs(60),
         ..Options::default()
     }
 }

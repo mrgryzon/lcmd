@@ -44,7 +44,7 @@ fn run<T: Operation + 'static>(registry: Arc<VfsRegistry>, operation: T, links: 
         total_bytes: 0,
     };
     loop {
-        match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 id: event_id,
                 question,

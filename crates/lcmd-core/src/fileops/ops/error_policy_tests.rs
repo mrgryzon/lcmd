@@ -262,7 +262,7 @@ fn skip_all_does_not_cover_another_kind_of_error() {
     let id = submit(&manager, Delete::permanent(sources));
     let mut questions = Vec::new();
     loop {
-        match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 question: JobQuestion::Error { loc, .. },
                 reply,

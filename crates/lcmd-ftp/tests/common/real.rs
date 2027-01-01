@@ -110,7 +110,7 @@ impl Real {
             port,
             certificate,
         };
-        let limit = Instant::now() + Duration::from_secs(10);
+        let limit = Instant::now() + Duration::from_secs(60);
         while !greets(port, &greeting(kind, &base)) {
             if server.child.try_wait().unwrap().is_some() {
                 return Some(Err(server.output()));

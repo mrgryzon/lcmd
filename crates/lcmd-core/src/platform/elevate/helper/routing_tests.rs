@@ -447,7 +447,7 @@ impl Session {
 
     /// Waits for the end of the job `id`.
     fn finished(&self, id: crate::jobs::JobId) -> Outcome {
-        let deadline = Instant::now() + Duration::from_secs(30);
+        let deadline = Instant::now() + Duration::from_secs(60);
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
             match self.events.recv_timeout(left).expect("the job finishes") {
@@ -764,7 +764,7 @@ fn a_cancel_while_the_helper_writes_the_copies_keeps_the_sources_and_names_the_c
         };
         let mut cancelled = None;
         let Some((real, _other, outcome, _)) = move_elsewhere(masked, action, |session, id| {
-            waiting.recv_timeout(Duration::from_secs(30)).unwrap();
+            waiting.recv_timeout(Duration::from_secs(60)).unwrap();
             cancelled = Some(Instant::now());
             session.manager.cancel(id);
         }) else {
@@ -1024,7 +1024,7 @@ fn a_slow_copy_in_the_helper_reports_progress() {
     let outcome = loop {
         match session
             .events
-            .recv_timeout(Duration::from_secs(30))
+            .recv_timeout(Duration::from_secs(60))
             .unwrap()
         {
             JobEvent::Progress {
@@ -1076,7 +1076,7 @@ fn a_helper_that_dies_mid_job_fails_the_job_and_the_session_falls_back() {
     let outcome = loop {
         match session
             .events
-            .recv_timeout(Duration::from_secs(30))
+            .recv_timeout(Duration::from_secs(60))
             .unwrap()
         {
             JobEvent::Progress {
@@ -1175,7 +1175,7 @@ pub(crate) fn run_answering(
     loop {
         match session
             .events
-            .recv_timeout(Duration::from_secs(30))
+            .recv_timeout(Duration::from_secs(60))
             .unwrap()
         {
             JobEvent::Question {

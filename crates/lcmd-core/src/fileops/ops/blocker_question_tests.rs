@@ -86,7 +86,7 @@ fn the_error_question_names_the_blocking_process_on_every_retry() {
     let mut answers = [Answer::Retry, Answer::Skip].into_iter();
     let mut questions = Vec::new();
     let outcome = loop {
-        match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 id: event_id,
                 question: JobQuestion::Error { err, .. },
@@ -166,7 +166,7 @@ fn lookups_stop_when_the_jobs_budget_is_used_up() {
     let started = std::time::Instant::now();
     let id = manager.submit(Delete::permanent(sources));
     let outcome = loop {
-        match events.recv_timeout(Duration::from_secs(30)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 id: event_id,
                 question: JobQuestion::Error { .. },

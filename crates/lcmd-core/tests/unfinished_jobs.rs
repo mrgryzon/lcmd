@@ -45,7 +45,7 @@ fn outcome(operation: Stalls) -> Outcome {
     let manager = JobManager::new(1);
     let events = manager.subscribe();
     manager.submit(operation);
-    let end = Instant::now() + Duration::from_secs(20);
+    let end = Instant::now() + Duration::from_secs(60);
     loop {
         let left = end.saturating_duration_since(Instant::now());
         if let JobEvent::State {

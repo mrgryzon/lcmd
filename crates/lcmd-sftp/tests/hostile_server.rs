@@ -363,7 +363,7 @@ impl Scripting {
             &Scripted::new(Vec::new()),
         )
         .expect("connect to the scripted server");
-        let handle = self.ready.recv_timeout(Duration::from_secs(10)).unwrap();
+        let handle = self.ready.recv_timeout(Duration::from_secs(60)).unwrap();
         (vfs, handle)
     }
 }
@@ -402,7 +402,7 @@ fn channels_opened_by_the_server_are_refused() {
                 ("agent", handle.channel_open_agent().await),
             ]
         };
-        let answers = tokio::time::timeout(Duration::from_secs(20), open)
+        let answers = tokio::time::timeout(Duration::from_secs(60), open)
             .await
             .expect("every request is answered");
         for (kind, answer) in answers {

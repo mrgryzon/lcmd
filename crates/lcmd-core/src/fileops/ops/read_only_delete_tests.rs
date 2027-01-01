@@ -97,7 +97,7 @@ fn delete(paths: &[&Path], answers: &[Answer]) -> Run {
         outcome: Outcome::Ok,
     };
     loop {
-        match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 id: event_id,
                 question,

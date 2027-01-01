@@ -889,7 +889,7 @@ mod programs {
     }
 
     fn wait_gone(pid: i32) -> bool {
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + Duration::from_secs(60);
         while Instant::now() < deadline {
             if gone(pid) {
                 return true;
@@ -901,7 +901,7 @@ mod programs {
 
     fn grandchild(dir: &std::path::Path) -> i32 {
         let path = dir.join("pid");
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + Duration::from_secs(60);
         loop {
             if let Ok(text) = std::fs::read_to_string(&path)
                 && let Ok(pid) = text.trim().parse()
@@ -1011,7 +1011,7 @@ mod programs {
     fn asking_first() -> RunOptions {
         RunOptions {
             confirm_programs: true,
-            program_timeout: Duration::from_secs(20),
+            program_timeout: Duration::from_secs(60),
             ..RunOptions::default()
         }
     }

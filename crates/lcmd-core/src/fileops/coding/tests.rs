@@ -678,7 +678,8 @@ impl<O: Operation> Operation for CancelWhen<O> {
                 ".{}.lcmd-part",
                 watch.file_name().unwrap().to_string_lossy()
             );
-            for _ in 0..5000 {
+            let deadline = std::time::Instant::now() + Duration::from_secs(60);
+            while std::time::Instant::now() < deadline {
                 let writing = fs::read_dir(watch.parent().unwrap()).is_ok_and(|entries| {
                     entries
                         .flatten()

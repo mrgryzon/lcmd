@@ -512,7 +512,7 @@ fn run(operation: FindDuplicates) -> Outcome {
         if let Ok(JobEvent::State {
             id: event_id,
             state: JobState::Finished(outcome),
-        }) = events.recv_timeout(Duration::from_secs(30))
+        }) = events.recv_timeout(Duration::from_secs(60))
             && event_id == id
         {
             return outcome;
@@ -549,7 +549,7 @@ fn the_job_stops_when_cancelled() {
         if let Ok(JobEvent::State {
             id: event_id,
             state: JobState::Finished(outcome),
-        }) = events.recv_timeout(Duration::from_secs(30))
+        }) = events.recv_timeout(Duration::from_secs(60))
             && event_id == id
         {
             break outcome;

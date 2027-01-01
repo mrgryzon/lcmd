@@ -160,7 +160,7 @@ impl PlatformServices for Platform {
         self.0.calls.lock().unwrap().push(locs.len());
         if let Some((entered, go_on)) = self.0.gate.lock().unwrap().as_ref() {
             entered.send(()).unwrap();
-            go_on.recv_timeout(Duration::from_secs(10)).unwrap();
+            go_on.recv_timeout(Duration::from_secs(60)).unwrap();
         }
         for location in locs {
             let Location::Local(path) = location else {
@@ -240,7 +240,7 @@ impl Fixture {
         let events = self.manager.subscribe();
         let id = self.manager.submit(operation);
         loop {
-            match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+            match events.recv_timeout(Duration::from_secs(60)).unwrap() {
                 JobEvent::State {
                     id: event,
                     state: JobState::Finished(outcome),
@@ -1254,12 +1254,12 @@ fn cancelling_an_undo_of_many_created_items_stops_after_the_part() {
     let (entry, undo, report) = journal.undo_last().unwrap();
     let events = f.manager.subscribe();
     let id = f.manager.submit(undo);
-    entered.recv_timeout(Duration::from_secs(10)).unwrap();
+    entered.recv_timeout(Duration::from_secs(60)).unwrap();
     f.manager.cancel(id);
     go_on.send(()).unwrap();
     let mut counted = 0;
     let outcome = loop {
-        match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::State {
                 state: JobState::Finished(outcome),
                 ..

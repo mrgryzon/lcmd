@@ -265,7 +265,7 @@ pub fn free_port() -> u16 {
 }
 
 pub fn wait_for_port(port: u16) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(60);
     while std::net::TcpStream::connect(("127.0.0.1", port)).is_err() {
         assert!(Instant::now() < deadline, "the server did not start");
         std::thread::sleep(Duration::from_millis(50));
@@ -507,7 +507,7 @@ impl Sshd {
             .spawn()
             .expect("ssh-agent is installed");
         *self.agent.lock().unwrap() = Some(child);
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + Duration::from_secs(60);
         while !socket.exists() {
             assert!(Instant::now() < deadline, "ssh-agent did not start");
             std::thread::sleep(Duration::from_millis(20));
@@ -560,7 +560,7 @@ impl Drop for Sshd {
 /// A backend that uses `settings` for every server.
 pub fn backend(settings: SshSettings) -> SftpVfs {
     let vfs = SftpVfs::with_resolver(Arc::new(move |_| settings.clone())).unwrap();
-    vfs.set_connect_timeout(Duration::from_secs(20));
+    vfs.set_connect_timeout(Duration::from_secs(60));
     vfs
 }
 

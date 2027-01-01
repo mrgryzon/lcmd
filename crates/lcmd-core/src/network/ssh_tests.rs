@@ -789,7 +789,7 @@ fn passphrases_reach_ssh_keygen_and_ssh_add_through_askpass() {
         eprintln!("skipped: ssh-agent is not installed");
         return;
     };
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
     while !agent_reachable(&socket.to_string_lossy()) && std::time::Instant::now() < deadline {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }

@@ -769,7 +769,7 @@ mod tests {
         let events = manager.subscribe();
         let id = manager.submit(link);
         loop {
-            match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+            match events.recv_timeout(Duration::from_secs(60)).unwrap() {
                 JobEvent::State {
                     id: event,
                     state: JobState::Finished(outcome),

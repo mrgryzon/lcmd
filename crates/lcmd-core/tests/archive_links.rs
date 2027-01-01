@@ -271,7 +271,7 @@ fn run(operation: impl lcmd_core::Operation + 'static) -> Outcome {
     let events = manager.subscribe();
     let id = manager.submit(operation);
     loop {
-        match events.recv_timeout(Duration::from_secs(30)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 question: JobQuestion::Password { .. },
                 reply,

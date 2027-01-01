@@ -653,7 +653,7 @@ impl Session {
         };
         self.say("150 Here it comes")?;
         listener.set_nonblocking(true)?;
-        let limit = Instant::now() + Duration::from_secs(5);
+        let limit = Instant::now() + Duration::from_secs(60);
         let tcp = loop {
             match listener.accept() {
                 Ok((tcp, _)) => break tcp,

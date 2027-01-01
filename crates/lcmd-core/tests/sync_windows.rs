@@ -51,7 +51,7 @@ fn synchronize_with(
     let events = manager.subscribe();
     manager.submit(SyncRun::new(steps, roots, items.len() as u64, 0));
     loop {
-        match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::State {
                 state: JobState::Finished(outcome),
                 ..

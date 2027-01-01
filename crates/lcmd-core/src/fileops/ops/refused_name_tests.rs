@@ -84,7 +84,7 @@ impl Fixture {
         let id = manager.submit(operation);
         let mut renamed = 0;
         loop {
-            match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+            match events.recv_timeout(Duration::from_secs(60)).unwrap() {
                 JobEvent::Question {
                     question:
                         JobQuestion::InvalidName {

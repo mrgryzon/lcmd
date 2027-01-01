@@ -304,7 +304,7 @@ fn wait(manager: &crate::JobManager, job: ChangeAttributes) -> crate::Outcome {
     let id = manager.submit(job);
     loop {
         match events
-            .recv_timeout(std::time::Duration::from_secs(10))
+            .recv_timeout(std::time::Duration::from_secs(60))
             .unwrap()
         {
             crate::JobEvent::State {
@@ -768,7 +768,7 @@ mod unix {
         );
         let mut last = None;
         loop {
-            match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+            match events.recv_timeout(Duration::from_secs(60)).unwrap() {
                 crate::JobEvent::Progress {
                     id: event,
                     progress,

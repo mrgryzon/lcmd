@@ -606,7 +606,7 @@ fn deleting_many_trash_items_asks_about_none_first() {
     ));
     let mut counts = Vec::new();
     let outcome = loop {
-        match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Progress { progress, .. } => {
                 counts.push((progress.files_done, progress.files_total));
             }

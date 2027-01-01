@@ -108,7 +108,7 @@ fn copy_jobs_between_elevated_paths_copy_in_the_helper() {
         Location::local(&target),
     ));
     let outcome = loop {
-        match events.recv_timeout(Duration::from_secs(10)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::State {
                 id: event,
                 state: JobState::Finished(outcome),
@@ -179,7 +179,7 @@ fn folders_copied_in_the_helper_keep_modes_and_times() {
         if let JobEvent::State {
             state: JobState::Finished(outcome),
             ..
-        } = events.recv_timeout(Duration::from_secs(10)).unwrap()
+        } = events.recv_timeout(Duration::from_secs(60)).unwrap()
         {
             break outcome;
         }

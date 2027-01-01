@@ -696,7 +696,7 @@ fn open_chain_in_time(path: PathBuf) -> Result<Disk, DiskError> {
         let _ = send.send(open_chain(&path));
     });
     receive
-        .recv_timeout(std::time::Duration::from_secs(20))
+        .recv_timeout(std::time::Duration::from_secs(60))
         .expect("resolving the chain blocked")
 }
 

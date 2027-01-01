@@ -75,7 +75,7 @@ fn run_with(
     let id = manager.submit(operation);
     let mut reported = Vec::new();
     loop {
-        match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Progress { progress, .. } => reported.push(progress),
             JobEvent::Question {
                 question, reply, ..

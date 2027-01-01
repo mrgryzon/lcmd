@@ -12,6 +12,8 @@
 - On Linux, one mount with `#` in its name (a network share, for example) no
   longer hides all mounts from lcmd on newer kernels, where moving to the trash
   then failed for every file and Places missed drives.
+- An SFTP or FTP connection to a server whose name takes too long to look up
+  says that the name could not be looked up, not that the server did not answer.
 - A panel no longer misses files that were added, removed or changed when more
   happens in its folder at once than the system can report; Ctrl+R was needed
   before.

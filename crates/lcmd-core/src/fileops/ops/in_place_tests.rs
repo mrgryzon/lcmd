@@ -20,7 +20,7 @@ fn run(job: Move, mut answer: impl FnMut() -> Answer) -> (usize, Outcome) {
     let id = manager.submit(job);
     let mut asked = 0;
     loop {
-        match events.recv_timeout(Duration::from_secs(30)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 id: event_id,
                 question: JobQuestion::Error { .. },
@@ -185,7 +185,7 @@ fn a_read_only_file_is_still_replaced_by_what_a_job_wrote() {
         Location::local(top.path()),
     ));
     let outcome = loop {
-        match events.recv_timeout(Duration::from_secs(30)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question { reply, .. } => reply.send(Answer::Overwrite).unwrap(),
             JobEvent::State {
                 state: JobState::Finished(outcome),

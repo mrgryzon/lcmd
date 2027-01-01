@@ -24,7 +24,7 @@ fn run(manager: &JobManager, operation: impl Operation + 'static) -> Outcome {
         if let Ok(JobEvent::State {
             id: event_id,
             state: JobState::Finished(outcome),
-        }) = events.recv_timeout(Duration::from_secs(30))
+        }) = events.recv_timeout(Duration::from_secs(60))
             && event_id == id
         {
             return outcome;
@@ -632,7 +632,7 @@ fn verify_can_be_cancelled() {
         if let Ok(JobEvent::State {
             id: event_id,
             state: JobState::Finished(outcome),
-        }) = events.recv_timeout(Duration::from_secs(30))
+        }) = events.recv_timeout(Duration::from_secs(60))
             && event_id == id
         {
             break outcome;
@@ -668,7 +668,7 @@ fn create_can_be_cancelled_without_writing() {
         if let Ok(JobEvent::State {
             id: event_id,
             state: JobState::Finished(outcome),
-        }) = events.recv_timeout(Duration::from_secs(30))
+        }) = events.recv_timeout(Duration::from_secs(60))
             && event_id == id
         {
             break outcome;

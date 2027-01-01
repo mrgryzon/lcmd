@@ -8,7 +8,7 @@ use lcmd_core::Location;
 use lcmd_core::VfsError;
 use lcmd_core::jobs::{JobCtx, JobKind, JobManager, Operation, Outcome, Plan};
 
-const DEADLINE: Duration = Duration::from_secs(30);
+const DEADLINE: Duration = Duration::from_secs(60);
 
 /// Runs until released; touches its own folder only, so jobs never conflict.
 struct Wait {

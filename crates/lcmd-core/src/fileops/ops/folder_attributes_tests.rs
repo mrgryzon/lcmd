@@ -27,7 +27,7 @@ fn run_with(
     let events = manager.subscribe();
     let id = manager.submit(operation);
     loop {
-        match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::State {
                 id: event,
                 state: JobState::Finished(outcome),

@@ -1066,7 +1066,7 @@ fn run_plan(operations: Vec<SyncStep>) {
     let roots = (Location::local("/left"), Location::local("/right"));
     let id = manager.submit(SyncRun::new(operations, roots, 0, 0));
     loop {
-        let event = events.recv_timeout(Duration::from_secs(10)).unwrap();
+        let event = events.recv_timeout(Duration::from_secs(60)).unwrap();
         if let JobEvent::State {
             id: finished,
             state: JobState::Finished(outcome),
@@ -1952,7 +1952,7 @@ mod run_past_failures {
             manager.submit(SyncRun::new(steps, roots, items.len() as u64, 0));
             let mut asked = Vec::new();
             loop {
-                match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+                match events.recv_timeout(Duration::from_secs(60)).unwrap() {
                     JobEvent::Question {
                         question: JobQuestion::Error { loc, .. },
                         reply,

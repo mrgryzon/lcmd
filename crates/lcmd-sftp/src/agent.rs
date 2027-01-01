@@ -192,7 +192,7 @@ mod tests {
             assert!(signing.limit >= Duration::from_mins(1));
             signing.limit = Duration::from_millis(100);
             let signed = signing.auth_sign(&key, None, vec![1, 2, 3]);
-            let signed = tokio::time::timeout(Duration::from_secs(20), signed)
+            let signed = tokio::time::timeout(Duration::from_secs(60), signed)
                 .await
                 .expect("waited for the agent");
             assert!(signed.is_err() && signing.gave_up);

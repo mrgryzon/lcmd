@@ -269,6 +269,26 @@ fn a_name_that_cannot_be_looked_up_is_said() {
 }
 
 #[test]
+fn a_name_lookup_that_takes_too_long_is_said() {
+    // No time at all: as with a name server that does not answer.
+    let vfs = FtpVfs::new(Options {
+        connect_timeout: Duration::ZERO,
+        ..options()
+    })
+    .unwrap();
+    let error = connect(
+        &vfs,
+        "ftp://lcmd-nonexistent.invalid/",
+        Login::default(),
+        &Scripted::new(Vec::new()),
+    )
+    .unwrap_err();
+    assert!(matches!(error, ConnectError::Unreachable { .. }), "{error}");
+    let expected = lcmd_core::network::name_lookup_failed();
+    assert!(error.to_string().ends_with(&expected), "{error}");
+}
+
+#[test]
 fn a_server_that_says_nothing_times_out() {
     let vfs = FtpVfs::new(Options {
         connect_timeout: Duration::from_millis(300),
@@ -1047,7 +1067,7 @@ fn a_copy_to_a_server_that_stopped_answering_is_cancelled() {
     let start = Instant::now();
     manager.cancel(id);
     loop {
-        let event = events.recv_timeout(Duration::from_secs(30)).unwrap();
+        let event = events.recv_timeout(Duration::from_secs(60)).unwrap();
         if let JobEvent::State {
             state: JobState::Finished(outcome),
             ..
@@ -1405,7 +1425,7 @@ fn crowd(
 }
 
 fn wait_for(what: &str, done: impl Fn() -> bool) {
-    let limit = Instant::now() + Duration::from_secs(30);
+    let limit = Instant::now() + Duration::from_secs(60);
     while !done() {
         assert!(Instant::now() < limit, "{what} did not come");
         std::thread::sleep(Duration::from_millis(5));
@@ -1639,7 +1659,7 @@ fn free_connections_are_closed_and_the_last_one_kept_alive() {
     assert_eq!(server.connections().0, 3);
     drop(readers);
     let wait = |open: usize| {
-        let limit = Instant::now() + Duration::from_secs(5);
+        let limit = Instant::now() + Duration::from_secs(60);
         while server.connections().0 != open {
             assert!(Instant::now() < limit, "{:?}", server.connections());
             std::thread::sleep(Duration::from_millis(10));

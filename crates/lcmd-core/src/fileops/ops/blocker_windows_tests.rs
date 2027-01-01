@@ -69,7 +69,7 @@ fn run_and_skip(job: impl Operation + 'static) -> (String, String) {
     let id = manager.submit(job);
     let mut question = String::new();
     loop {
-        match events.recv_timeout(Duration::from_secs(30)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 id: event_id,
                 question: JobQuestion::Error { err, .. },

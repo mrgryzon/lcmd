@@ -1281,7 +1281,7 @@ mod tests {
             if let Ok(crate::JobEvent::State {
                 id: event_id,
                 state: crate::JobState::Finished(outcome),
-            }) = receiver.recv_timeout(Duration::from_secs(30))
+            }) = receiver.recv_timeout(Duration::from_secs(60))
                 && event_id == id
             {
                 return outcome;

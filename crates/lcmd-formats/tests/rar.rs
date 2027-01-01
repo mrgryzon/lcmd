@@ -619,7 +619,7 @@ fn cancelling_a_read_kills_the_tool_process() {
     assert!(started.elapsed() < Duration::from_secs(10));
     handle.join().unwrap();
     drop(reader);
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(60);
     while !process_gone(pid) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
     }

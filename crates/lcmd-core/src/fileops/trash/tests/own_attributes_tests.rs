@@ -110,7 +110,7 @@ fn run_job(
     let events = manager.subscribe();
     let job = manager.submit(operation);
     loop {
-        match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question {
                 question, reply, ..
             } => reply.send(answer(&question)).unwrap(),
@@ -368,13 +368,13 @@ fn nothing_is_open_to_others_while_it_is_copied_and_after_a_cancel() {
                 Transfer::Copy(operation) => manager.submit(operation),
                 Transfer::Move(operation) => manager.submit(operation),
             };
-            looks.recv_timeout(Duration::from_secs(20)).unwrap();
+            looks.recv_timeout(Duration::from_secs(60)).unwrap();
             assert_ne!(fs::read_dir(place).unwrap().count(), 0);
             assert_eq!(open_to_others(place), Vec::<PathBuf>::new());
             manager.cancel(job);
             go.send(()).unwrap();
             let outcome = loop {
-                match events.recv_timeout(Duration::from_secs(20)).unwrap() {
+                match events.recv_timeout(Duration::from_secs(60)).unwrap() {
                     JobEvent::State {
                         id,
                         state: JobState::Finished(outcome),

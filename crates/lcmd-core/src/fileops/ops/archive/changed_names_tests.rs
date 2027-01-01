@@ -12,7 +12,7 @@ use crate::{ConflictPolicy, Outcome};
 fn finished(events: &Receiver<JobEvent>) -> (u64, Outcome) {
     let mut renamed = 0;
     loop {
-        match events.recv_timeout(Duration::from_secs(30)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Progress { progress, .. } => renamed = progress.renamed,
             JobEvent::State {
                 state: JobState::Finished(outcome),

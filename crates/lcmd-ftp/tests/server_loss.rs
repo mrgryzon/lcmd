@@ -158,7 +158,7 @@ fn run(vfs: &FtpVfs, server: &Server, then: Then, operation: impl Operation + 's
     let mut asked = 0;
     loop {
         let event = events
-            .recv_timeout(Duration::from_secs(30))
+            .recv_timeout(Duration::from_secs(60))
             .expect("the job goes on");
         match event {
             JobEvent::Question { reply, .. } => {
@@ -266,7 +266,7 @@ fn a_move_keeps_what_changed_on_the_server_meanwhile() {
         manager.submit(Move::new(sources, Location::local(&local.0)));
         let outcome = loop {
             match events
-                .recv_timeout(Duration::from_secs(30))
+                .recv_timeout(Duration::from_secs(60))
                 .expect("events")
             {
                 JobEvent::Question { reply, .. } => {

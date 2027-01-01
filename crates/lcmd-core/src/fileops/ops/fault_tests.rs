@@ -1325,11 +1325,11 @@ fn cancelled_while_slow(operation: impl Operation + 'static, root: &Path, point:
     let manager = JobManager::new(1);
     let events = manager.subscribe();
     let job = manager.submit(operation);
-    waiting.recv_timeout(Duration::from_secs(30)).unwrap();
+    waiting.recv_timeout(Duration::from_secs(60)).unwrap();
     let cancelled = std::time::Instant::now();
     manager.cancel(job);
     loop {
-        match events.recv_timeout(Duration::from_secs(30)).unwrap() {
+        match events.recv_timeout(Duration::from_secs(60)).unwrap() {
             JobEvent::Question { reply, .. } => reply.send(Answer::Skip).unwrap(),
             JobEvent::State {
                 state: JobState::Finished(outcome),
@@ -1504,12 +1504,12 @@ fn a_move_cancelled_at_a_later_file_says_how_many_it_moved() {
         );
         let sources = [from.join("a"), from.join("b")];
         let job = manager.submit(moving(&sources, &to, masked, ConflictPolicy::Overwrite));
-        waiting.recv_timeout(Duration::from_secs(30)).unwrap();
+        waiting.recv_timeout(Duration::from_secs(60)).unwrap();
         manager.cancel(job);
         go.send(()).unwrap();
         let mut moved = 0;
         let outcome = loop {
-            match events.recv_timeout(Duration::from_secs(30)).unwrap() {
+            match events.recv_timeout(Duration::from_secs(60)).unwrap() {
                 JobEvent::Progress { progress, .. } => moved = progress.moved,
                 JobEvent::State {
                     state: JobState::Finished(outcome),

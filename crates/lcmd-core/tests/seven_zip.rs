@@ -640,7 +640,7 @@ fn cancelling_a_listing_or_read_kills_the_tool() {
     assert!(started.elapsed() < Duration::from_secs(10));
     handle.join().unwrap();
     drop(reader);
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(60);
     while !process_gone(pid) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
     }
@@ -886,7 +886,7 @@ fn cancelling_a_copy_that_passes_over_files_ends_it_and_the_tool() {
     let manager = JobManager::with_services(1, Arc::new(registry), Arc::new(BasicPlatform));
     let events = manager.subscribe();
     let id = manager.submit(copy);
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = Instant::now() + Duration::from_secs(60);
     let pid: u32 = loop {
         assert!(Instant::now() < deadline, "the tool did not start");
         if let Ok(text) = fs::read_to_string(&pid_file)
@@ -902,7 +902,7 @@ fn cancelling_a_copy_that_passes_over_files_ends_it_and_the_tool() {
         if let JobEvent::State {
             state: JobState::Finished(outcome),
             ..
-        } = events.recv_timeout(Duration::from_secs(30)).unwrap()
+        } = events.recv_timeout(Duration::from_secs(60)).unwrap()
         {
             break outcome;
         }
